@@ -184,7 +184,7 @@ function calCard(r, i) {
   return `<article class="att-card" data-i="${i}">
   <header><div class="nm"><b>${esc(r.name)}</b><div class="sub">${esc(rLabel(r.role))}${secOf(r)}</div></div><div class="np ${left ? 'lv-ok' : 'lv-no'}"><span>বাকি ছুটি</span><b>${left ? bnNum(left) + ' দিন' : 'নেই'}</b></div></header>
   <div class="cal">${W.map((w, k) => `<i class="dow ${k === 5 ? 'wk' : ''}">${w}</i>`).join('')}${'<span></span>'.repeat(first)}${days}</div>
-  <div class="leave-line"><span class="leave-used">${r.used ? `${bnNum(r.used)} দিন ছুটি নিয়েছেন` : 'এ মাসে ছুটি নেননি'}</span>${r.unpaid ? `<span class="leave-overuse" role="status" aria-label="জমার চেয়ে ${bnNum(r.unpaid)} দিন বেশি ছুটি নিয়েছেন"><span class="leave-overuse-icon" aria-hidden="true">!</span><b>${bnNum(r.unpaid)} দিন বেশি</b><span>জমার চেয়ে</span></span>` : ''}</div></article>`;
+  <div class="leave-line"><span class="leave-used">${r.used ? `${bnNum(r.used)} দিন ছুটি নিয়েছেন` : 'এ মাসে ছুটি নেননি'}</span>${r.unpaid ? `<span class="leave-overuse" role="status">অতিরিক্ত ছুটি <b>${bnNum(r.unpaid)} দিন</b></span>` : ''}</div></article>`;
 }
 // বেতন শিট (Excel): সব কর্মী Excel-এর ক্রমে (কর্মী নম্বর অনুযায়ী); নতুন কর্মী যোগ হলে নিজে থেকে শেষে যোগ হয়
 // মোট উপস্থিতি = আজ পর্যন্ত যত দিন এসেছেন; বেতনের দিন = যত দিনের বেতন ধরা হয়েছে (বেতনের হিসাব আগের মতোই)
@@ -260,7 +260,7 @@ function renderDay() {
 }
 const HINT = {
   cal: 'যে দিনে আসেনি সেই দিনে চাপ দিন। প্রতি মাসে ২ দিন ছুটি আছে—না নিলে জমা হয়ে পরের মাসে যোগ হয়।',
-  sheet: 'মোট উপস্থিতি = আজ পর্যন্ত যত দিন এসেছেন, মোট ছুটি = যত দিন অনুপস্থিত, বেতনের দিন = যত দিনের বেতন ধরা হয়েছে। হলুদ ঘরে ভাতা, লোন কর্তন ও অগ্রিম লিখলেই সংরক্ষণ হবে। নতুন কর্মী যোগ করলে এখানে নিজে থেকে শেষে যোগ হয়। ভাতা ও লোন একই থাকলে "আগের মাসের ভাতা ও লোন আনুন" চাপুন, অগ্রিম প্রতি মাসে নতুন।'
+  sheet: 'মোট উপস্থিতি = আজ পর্যন্ত যত দিন এসেছেন, মোট ছুটি = যত দিন অনুপস্থিত, বেতনের দিন = যত দিনের বেতন ধরা হয়েছে। হলুদ ঘরে ভাতা, লোন কর্তন ও অগ্রিম লিখলেই সংরক্ষণ হবে। নতুন কর্মী যোগ করলে এখানে নিজে থেকে শেষে যোগ হয়।'
 };
 const TITLES = {
   day: ['দিনের হাজিরা', 'শুধু আজকের হাজিরা নিন।'], cal: ['মাসের ক্যালেন্ডার', 'কার কোন দিন অনুপস্থিত আর কত দিন ছুটি বাকি।'],
@@ -272,7 +272,7 @@ function applyView() {
   $('#attTitle').textContent = TITLES[V][0]; $('#attCap').textContent = TITLES[V][1];
   $('#dayView').hidden = V !== 'day'; $('#attGrid').hidden = V !== 'cal'; $('#sheetView').hidden = V !== 'sheet';
   $('#att .monthnav').hidden = V === 'day'; $('#att .hint').hidden = V === 'day'; $('#att .legend').hidden = V !== 'cal'; if (HINT[V]) $('#att .hint').textContent = HINT[V];
-  ['#csvBtn', '#copyBtn', '#printBtn'].forEach(sel => $(sel).hidden = V !== 'sheet');
+  $('#printBtn').hidden = V !== 'sheet';
 }
 // আগের তারিখ বদলাতে নিশ্চিতকরণ
 async function confirmPast(r, d, absent) {
@@ -325,22 +325,61 @@ $('#sheetView').onchange = safe(async e => {
   const foot = $('#sheetView tfoot'); if (foot) foot.innerHTML = xlFoot(visRows());
   toast('পরিবর্তন সংরক্ষণ করা হয়েছে');
 });
-$('#printBtn').onclick = () => window.print();
-$('#copyBtn').onclick = safe(async () => {   // আগের মাসের ভাতা ও লোন কর্তন নতুন মাসে আনে (অগ্রিম প্রতি মাসে নতুন)
-  const m = $('#attMonth').value, r = await api('/adjust/copy', 'POST', { from: shiftYm(m, -1), to: m });
-  toast(r.count ? `${bnNum(r.count)} জনের ভাতা ও লোন কর্তন আনা হয়েছে` : 'আনার মতো কিছু নেই'); loadAtt();
-});
-$('#csvBtn').onclick = () => {
-  if (!payRows.length) return toast('ডাউনলোড করার মতো বেতনের তথ্য নেই');
-  const rows = [['ক্রমিক নং', 'নাম', 'পদবী', 'সেকশন / বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'মোট ছুটি', 'বেতনের দিন', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'বাকি জমা ছুটি', 'বিনা বেতনের দিন'],
-  ...visRows().map(([r], k) => { const d = attDays(r); return [k + 1, r.name, rLabel(r.role), r.section || '', r.daily.toFixed(2), d.present, r.used, d.paid, r.salary, r.base, r.bonus, r.loan, r.advance, r.net, r.carry, r.unpaid]; })];
-  const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = `বেতনের-হিসাব-${$('#attMonth').value}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
+// প্রিন্টের জন্য আলাদা পরিষ্কার পাতা (A4 আড়াআড়ি)
+function printSheet() {
+  const vis = visRows();
+  if (!vis.length) return toast('প্রিন্ট করার মতো বেতনের তথ্য নেই');
+  const w = window.open('', '_blank');
+  if (!w) return toast('প্রিন্ট করতে পপ-আপ চালু করুন');
+  const month = monthName($('#attMonth').value), S = f => vis.reduce((t, [r]) => t + (+f(r) || 0), 0), K = k => S(r => r[k]);
+  const z = v => v ? money(v) : '–';
+  const head = ['ক্রমিক', 'নাম', 'পদবী', 'সেকশন / বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'মোট ছুটি', 'বেতনের দিন', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'স্বাক্ষর'];
+  const body = vis.map(([r], k) => {
+    const d = attDays(r);
+    return `<tr><td class="c">${bnNum(k + 1)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td>${esc(r.section || '–')}</td><td class="n">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c">${bnNum(d.present)}</td><td class="c">${z(r.used)}</td><td class="c">${bnNum(d.paid)}</td><td class="n">${money(r.salary)}</td><td class="n">${money(r.base)}</td><td class="n">${z(r.bonus)}</td><td class="n">${z(r.loan)}</td><td class="n">${z(r.advance)}</td><td class="n net">${money(r.net)}</td><td class="sg"></td></tr>`;
+  }).join('');
+  const sum = (l, v) => `<tr><td>${l}</td><td class="n">${v}</td></tr>`;
+  w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>বেতন শিট - ${month}</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  @page{size:A4 landscape;margin:9mm 8mm 11mm}
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{margin:0;color:#000;font:11.5px/1.4 'Noto Sans Bengali','Nirmala UI',sans-serif}
+  header{text-align:center;margin-bottom:8px}
+  h1{margin:0;font-size:22px;line-height:1.3}
+  header p{margin:0;font-size:11px}
+  h2{display:inline-block;margin:5px 0 0;padding:2px 14px;border:1px solid #000;border-radius:4px;font-size:12.5px}
+  table{border-collapse:collapse}
+  .main{width:calc(100% - 2px);margin:0 1px}
+  .main th,.main td{border:1px solid #444;padding:3px 4px;vertical-align:middle}
+  .main th{background:#e8eee9;font-size:11px;line-height:1.3}
+  .main td{height:26px}
+  .main tbody tr:nth-child(even){background:#f6f7f6}
+  tr{break-inside:avoid}
+  tfoot{display:table-row-group}
+  tfoot td{background:#e8eee9;font-weight:700}
+  .c{text-align:center}
+  .n{text-align:right;white-space:nowrap}
+  .nm{font-weight:600}
+  .net{font-weight:700;font-size:12px}
+  .sg{width:25mm}
+  .end{break-inside:avoid}
+  .sum{margin-top:10px;width:80mm;font-size:11px}
+  .sum td{border:1px solid #444;padding:3px 8px}
+  .sum tr:last-child{font-weight:700;background:#e8eee9}
+  .signs{display:flex;justify-content:space-between;gap:12mm;margin-top:18mm}
+  .signs span{flex:1;border-top:1px solid #000;padding-top:3px;text-align:center;font-weight:600}
+</style></head><body>
+<header><h1>ফুড প্লেস</h1><p>প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২</p><h2>কর্মকর্তা ও কর্মচারিদের ${month} মাসের বেতন শিট</h2></header>
+<table class="main"><thead><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${body}</tbody>
+<tfoot><tr><td colspan="5">সর্বমোট (${bnNum(vis.length)} জন)</td><td class="c">${bnNum(S(r => attDays(r).present))}</td><td class="c">${bnNum(K('used'))}</td><td class="c">${bnNum(S(r => attDays(r).paid))}</td><td class="n">${money(K('salary'))}</td><td class="n">${money(K('base'))}</td><td class="n">${money(K('bonus'))}</td><td class="n">${money(K('loan'))}</td><td class="n">${money(K('advance'))}</td><td class="n net">${money(K('net'))}</td><td></td></tr></tfoot></table>
+<div class="end"><table class="sum">${sum('মোট কর্মী', bnNum(vis.length) + ' জন')}${sum('মোট বেতন', money(K('base')))}${sum('ভাতা (+)', money(K('bonus')))}${sum('লোন কর্তন (−)', money(K('loan')))}${sum('অগ্রিম প্রদান (−)', money(K('advance')))}${sum('প্রদেয় বেতন', '৳ ' + money(K('net')))}</table>
+<div class="signs">${['চেয়ারম্যান', 'ব্যবস্থাপনা পরিচালক', 'জে.ম্যানেজার', 'ডি.ম্যানেজার', 'হিসাব বিভাগ'].map(t => `<span>${t}</span>`).join('')}</div></div>
+<script>onload = () => document.fonts.ready.then(() => print())<\/script>
+</body></html>`);
+  w.document.close();
+}
+$('#printBtn').onclick = printSheet;
 window.slip = i => {
   const r = payRows[i], m = $('#attMonth').value, w = window.open('', '_blank');
   if (!w) return toast('বেতনপত্র খুলতে পপ-আপ চালু করুন');

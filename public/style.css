@@ -3523,9 +3523,8 @@ aside nav .sm {
         line-height: 1.3
     }
 
-    .attendance-tools #copyBtn {
-        grid-column: 1/-1;
-        order: 3
+    .attendance-tools #printBtn {
+        grid-column: 1/-1
     }
 
     /* দিনের হাজিরা: নাম আর বোতাম এক লাইনে */
@@ -3893,4 +3892,115 @@ body {
     .xl-book .xl tbody tr td.secn {
         background: none
     }
+}
+
+/* ===== v12: ছোট লেখা বড় ও পরিষ্কার ===== */
+body {
+    -webkit-font-smoothing: auto;
+    text-rendering: auto
+}
+
+.page-caption {
+    font-size: 1rem
+}
+
+.sub {
+    font-size: .9rem
+}
+
+.chip {
+    font-size: .95rem;
+    font-weight: 500
+}
+
+.chip small {
+    font-size: .85rem;
+    font-weight: 600;
+    opacity: .7
+}
+
+.grp-h {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--ink)
+}
+
+.grp-h span {
+    font-size: .88rem
+}
+
+.st-card h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.5
+}
+
+.st-card .meta span {
+    font-size: .85rem;
+    font-weight: 400
+}
+
+.st-card .meta b {
+    font-size: 1.05rem;
+    font-weight: 600;
+    white-space: nowrap
+}
+
+.stat3 .stat span,
+.brand-name small {
+    font-size: .88rem
+}
+
+.hint {
+    font-size: .95rem
+}
+
+.att-card .sub,
+.att-card .np span,
+.legend,
+.cal .dow {
+    font-size: .88rem
+}
+
+/* অতিরিক্ত ছুটির সতর্কবার্তা */
+.leave-line .leave-overuse {
+    gap: .35rem;
+    padding: .3rem .8rem;
+    background: var(--warn-bg);
+    border: 0;
+    border-radius: 8px;
+    color: #92400e;
+    font-size: .9rem;
+    font-weight: 500
+}
+
+.leave-line .leave-overuse b {
+    font-size: .95rem;
+    font-weight: 700
+}
+
+@media screen and (max-width:800px) {
+    .chip {
+        font-size: .9rem
+    }
+
+    .brand-name small {
+        font-size: .62rem
+    }
+
+    .stat3 .stat span {
+        font-size: .8rem
+    }
+
+    .hint {
+        font-size: .86rem
+    }
+
+    .cal .dow {
+        font-size: .76rem
+    }
+}
+
+:root {
+    --mute: #55637a
 }
