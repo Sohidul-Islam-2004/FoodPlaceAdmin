@@ -4113,3 +4113,67 @@ body {
         font-size: .82rem
     }
 }
+
+
+/* ===== v11: গোছানো লেআউট (ফোন + ডেস্কটপ) ===== */
+.vswitch {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    max-width: 560px;
+    padding: 4px;
+    margin: 0 0 1rem;
+    background: #e2e8f0;
+    border-radius: 12px
+}
+
+.vswitch button {
+    border: 0;
+    background: transparent;
+    padding: .6rem .5rem;
+    border-radius: 9px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--mute);
+    cursor: pointer;
+    transition: background .15s, color .15s
+}
+
+.vswitch button.on {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: var(--sh)
+}
+
+@media(max-width:800px) {
+    .vswitch {
+        max-width: none
+    }
+
+    .vswitch button {
+        font-size: .82rem;
+        padding: .55rem .3rem
+    }
+}
+
+/* বড় পর্দায় সারসংক্ষেপে হাজিরা ও বেতন পাশাপাশি */
+@media(min-width:1200px) {
+    #dash:not([hidden]) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+        column-gap: 1.6rem;
+        align-items: start
+    }
+
+    #dash>.head,
+    #dash>.qa,
+    #dash>.mobile-out {
+        grid-column: 1/-1
+    }
+}
+
+@media print {
+    .vswitch {
+        display: none !important
+    }
+}

@@ -274,7 +274,7 @@ function renderDay() {
 }
 const HINT = {
   cal: 'যে দিনে আসেনি সেই দিনে চাপ দিন। প্রতি মাসে ২ দিন ছুটি আছে—না নিলে জমা হয়ে পরের মাসে যোগ হয়।',
-  sheet: 'মোট উপস্থিতি = আজ পর্যন্ত যত দিন এসেছেন, মোট ছুটি = যত দিন অনুপস্থিত, বেতনের দিন = যত দিনের বেতন ধরা হয়েছে। হলুদ ঘরে ভাতা, লোন কর্তন ও অগ্রিম লিখলেই সংরক্ষণ হবে। নতুন কর্মী যোগ করলে এখানে নিজে থেকে শেষে যোগ হয়।'
+  sheet: 'হলুদ ঘরে ভাতা, লোন কর্তন ও অগ্রিম লিখলেই নিজে থেকে সংরক্ষণ হয়। বেতনের দিন = যত দিনের বেতন ধরা হয়েছে।'
 };
 const TITLES = {
   day: ['দিনের হাজিরা', 'শুধু আজকের হাজিরা নিন।'], cal: ['মাসের ক্যালেন্ডার', 'কার কোন দিন অনুপস্থিত আর কত দিন ছুটি বাকি।'],
@@ -283,11 +283,13 @@ const TITLES = {
 function applyView() {
   const V = attView;
   $$('aside nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'att' && b.dataset.view === V));
+  $$('#viewSwitch button').forEach(b => b.classList.toggle('on', b.dataset.view === V));
   $('#attTitle').textContent = TITLES[V][0]; $('#attCap').textContent = TITLES[V][1];
   $('#dayView').hidden = V !== 'day'; $('#attGrid').hidden = V !== 'cal'; $('#sheetView').hidden = V !== 'sheet';
   $('#att .monthnav').hidden = V === 'day'; $('#att .hint').hidden = V === 'day'; $('#att .legend').hidden = V !== 'cal'; if (HINT[V]) $('#att .hint').textContent = HINT[V];
   $('#printBtn').hidden = V !== 'sheet';
 }
+$('#viewSwitch').onclick = e => { const b = e.target.closest('[data-view]'); if (!b) return; attView = b.dataset.view; if (attView === 'day') $('#attMonth').value = today.slice(0, 7); loadAtt(); };
 // আগের তারিখ বদলাতে নিশ্চিতকরণ
 async function confirmPast(r, d, absent) {
   if (d >= today) return true;
