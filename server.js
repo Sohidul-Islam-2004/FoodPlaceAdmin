@@ -142,6 +142,8 @@ app.get('/api/payroll', wrap(async (q, s) => {
 
 app.put('/api/adjust', wrap(async (q, s) => {
   const { staff, month, bonus, loan, advance } = q.body;
+  if (!validYm(month)) throw new Error('মাস সঠিক নয়');
+  if ([bonus, loan, advance].some(v => +v < 0)) throw new Error('টাকার পরিমাণ ঋণাত্মক হতে পারবে না');
   s.json(await Adjust.findOneAndUpdate({ staff, month }, Object.fromEntries(Object.entries({ bonus, loan, advance }).filter(([, v]) => v !== undefined).map(([k, v]) => [k, +v || 0])), { upsert: true, new: true }));
 }));
 

@@ -83,20 +83,20 @@ function renderDash() {
     ${d.off.length ? `<p class="absent-line"><i class="dot bad"></i>অনুপস্থিত: ${d.off.map(s => esc(s.name)).join(', ')}</p>` : ''}
   </section>
   <section class="dsec"><h3 class="dsec-t">বেতন</h3>
-    <div class="salary">
-      <div class="sal-top">
+    <div class="pay-card">
+      <div class="pay-top">
         <div class="mpick"><button class="mn" onclick="dashGo('${shiftYm(p.month, -1)}')" ${p.count ? '' : 'disabled'} aria-label="আগের মাস">‹</button><b>${monthName(p.month)}</b><button class="mn" onclick="dashGo('${shiftYm(p.month, 1)}')" ${p.month >= today.slice(0, 7) ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
+        ${p.count ? `<button class="btn" onclick="gotoSalarySheet('${p.month}')">বেতন শিট দেখুন</button>` : ''}
       </div>
-      ${p.count ? `<ul class="rows salary-summary">
-        <li class="count-row"><span>মোট কর্মী</span><b>${bnNum(p.count)} জন</b></li>
-        <li><span>মোট বেতন</span><b>৳ ${money(p.base)}</b></li>
-        <li><span>ভাতা</span><b>+ ৳ ${money(p.bonus)}</b></li>
-        <li><span>লোন বাবদ কর্তন</span><b class="bad">− ৳ ${money(p.loan)}</b></li>
-        <li><span>মোট অগ্রিম</span><b class="bad">− ৳ ${money(p.advance)}</b></li>
-        <li class="tot"><span>প্রদেয় বেতন</span><b>৳ ${money(p.net)}</b></li>
-      </ul>
-      <div class="sal-right"><button class="btn ghost" onclick="gotoSalarySheet('${p.month}')">বেতন শিট দেখুন</button></div>`
-      : '<p class="empty-sal" style="grid-column:1/-1">এই মাসের কোনো হিসাব নেই।</p>'}
+      ${p.count ? `<div class="pay-body">
+        <div class="pay-hero"><span>প্রদেয় বেতন</span><b>৳ ${money(p.net)}</b><small>${bnNum(p.count)} জন কর্মী${p.month === today.slice(0, 7) ? ' · চলতি মাস, হিসাব বদলাতে পারে' : ''}</small></div>
+        <dl class="pay-lines">
+          <div><dt>মোট বেতন</dt><dd>৳ ${money(p.base)}</dd></div>
+          <div><dt>ভাতা</dt><dd class="plus">+ ৳ ${money(p.bonus)}</dd></div>
+          <div><dt>লোন বাবদ কর্তন</dt><dd class="minus">− ৳ ${money(p.loan)}</dd></div>
+          <div><dt>অগ্রিম প্রদান</dt><dd class="minus">− ৳ ${money(p.advance)}</dd></div>
+        </dl>
+      </div>` : '<p class="empty-sal">এই মাসের কোনো হিসাব নেই।</p>'}
     </div>
   </section>
   <div class="qa"><button class="btn ghost" onclick="gotoAttendance()">হাজিরা নিন</button><button class="btn ghost" onclick="show('staff');openForm()">কর্মী যোগ করুন</button></div>
@@ -186,23 +186,34 @@ function calCard(r, i) {
   <div class="leave-line"><span class="leave-used">${r.used ? `${bnNum(r.used)} দিন ছুটি নিয়েছেন` : 'এ মাসে ছুটি নেননি'}</span>${r.unpaid ? `<span class="leave-overuse" role="status" aria-label="জমার চেয়ে ${bnNum(r.unpaid)} দিন বেশি ছুটি নিয়েছেন"><span class="leave-overuse-icon" aria-hidden="true">!</span><b>${bnNum(r.unpaid)} দিন বেশি</b><span>জমার চেয়ে</span></span>` : ''}</div></article>`;
 }
 // বেতন শিট (Excel): সব কর্মী Excel-এর ক্রমে (কর্মী নম্বর অনুযায়ী); নতুন কর্মী যোগ হলে নিজে থেকে শেষে যোগ হয়
+// মোট উপস্থিতি = আজ পর্যন্ত যত দিন এসেছেন; বেতনের দিন = যত দিনের বেতন ধরা হয়েছে (বেতনের হিসাব আগের মতোই)
+function attDays(r) {
+  const m = $('#attMonth').value, cur = today.slice(0, 7);
+  const upto = m < cur ? r.days : m === cur ? +today.slice(8) : 0;
+  return { present: Math.max(0, upto - r.pre - r.used), paid: Math.max(0, r.days - r.pre - r.unpaid) };
+}
 function xlRow(r, i, n) {
-  const pd = r.days - r.pre - r.unpaid;
+  const d = attDays(r);
   const inp = (k, l) => `<input class="n" data-k="${k}" type="number" min="0" value="${r[k]}" aria-label="${esc(r.name)} — ${l}">`;
   return `<tr data-i="${i}"><td class="c">${bnNum(n)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td><span class="sec-tag">${esc(r.section || '—')}</span></td>
-  <td class="num">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c">${bnNum(pd)}</td><td class="num">${money(r.salary)}</td><td class="num">${money(r.base)}</td>
-  <td>${inp('bonus', 'ভাতা')}</td><td>${inp('loan', 'লোন কর্তন')}</td><td>${inp('advance', 'অগ্রিম প্রদান')}</td>
+  <td class="num">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att present">${bnNum(d.present)}</td><td class="c att off${r.used ? ' has' : ''}">${bnNum(r.used)}</td><td class="c att">${bnNum(d.paid)}</td><td class="num">${money(r.salary)}</td><td class="num">${money(r.base)}</td>
+  <td class="adj">${inp('bonus', 'ভাতা')}</td><td class="adj">${inp('loan', 'লোন কর্তন')}</td><td class="adj">${inp('advance', 'অগ্রিম প্রদান')}</td>
   <td class="num net">${money(r.net)}</td><td class="sign"></td>
   <td class="act noprint"><button class="small" onclick="window.slip(${i})">বেতনপত্র</button></td></tr>`;
 }
+const visRows = () => payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => idNo(x[0]) - idNo(y[0]));
+function xlFoot(vis) {
+  const S = f => vis.reduce((a, [r]) => a + (+f(r) || 0), 0), K = k => money(S(r => r[k]));
+  return `<tr><td colspan="5">সর্বমোট</td><td class="c">${bnNum(S(r => attDays(r).present))}</td><td class="c">${bnNum(S(r => r.used))}</td><td class="c">${bnNum(S(r => attDays(r).paid))}</td><td class="num">${K('salary')}</td><td class="num">${K('base')}</td><td class="num">${K('bonus')}</td><td class="num">${K('loan')}</td><td class="num">${K('advance')}</td><td class="num net">${K('net')}</td><td></td><td class="noprint"></td></tr>`;
+}
 function xlTable() {
-  const vis = payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => idNo(x[0]) - idNo(y[0]));
+  const vis = visRows();
   if (!vis.length) return '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
-  const S = k => vis.reduce((a, [r]) => a + (+r[k] || 0), 0), net = S('net');
-  const head = ['ক্রমিক নং', 'নাম', 'পদবী', 'সেকশন / বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'স্বাক্ষর'];
+  const th = (t, c = '', extra = 'rowspan="2"') => `<th class="${c}" ${extra}>${t}</th>`;
   return `<div class="xl-book"><div class="xl-title"><b>ফুড প্লেস</b><span>প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২</span><h3>কর্মকর্তা ও কর্মচারিদের ${monthName($('#attMonth').value)} মাসের বেতন কাঠামোর বিস্তারিত বিবরণ</h3></div>
-  <div class="xl-scroll"><table class="xl"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}<th class="noprint">বেতনপত্র</th></tr></thead><tbody>${vis.map(([r, i], k) => xlRow(r, i, k + 1)).join('')}</tbody>
-  <tfoot><tr><td colspan="6">সর্বমোট</td><td class="num">${money(S('salary'))}</td><td class="num">${money(S('base'))}</td><td class="num">${money(S('bonus'))}</td><td class="num">${money(S('loan'))}</td><td class="num">${money(S('advance'))}</td><td class="num net">${money(net)}</td><td></td><td class="noprint"></td></tr></tfoot></table></div>
+  <div class="xl-scroll"><table class="xl"><thead><tr>${th('ক্রমিক নং')}${th('নাম')}${th('পদবী')}${th('সেকশন / বিভাগ')}${th('দৈনিক বেতন', 'g-pay')}${th('হাজিরা', 'g-att', 'colspan="3"')}${th('বেতন', 'g-pay')}${th('মোট বেতন', 'g-pay')}${th('ভাতা', 'g-add')}${th('লোন কর্তন', 'g-cut')}${th('অগ্রিম প্রদান', 'g-cut')}${th('প্রদেয় বেতন', 'g-net')}${th('স্বাক্ষর', 'g-misc')}${th('বেতনপত্র', 'g-misc noprint')}</tr>
+  <tr>${['মোট উপস্থিতি', 'মোট ছুটি', 'বেতনের দিন'].map(h => th(h, 'g-att', '')).join('')}</tr></thead><tbody>${vis.map(([r, i], k) => xlRow(r, i, k + 1)).join('')}</tbody>
+  <tfoot>${xlFoot(vis)}</tfoot></table></div>
   <div class="xl-tabs"><span class="tab">বেতন শিট</span><em>${bnNum(vis.length)} জন কর্মী</em></div></div>`;
 }
 const EMPTY = '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
@@ -247,7 +258,7 @@ function renderDay() {
 }
 const HINT = {
   cal: 'যে দিনে আসেনি সেই দিনে চাপ দিন। প্রতি মাসে ২ দিন ছুটি আছে—না নিলে জমা হয়ে পরের মাসে যোগ হয়।',
-  sheet: 'হলুদ ঘরে ভাতা, লোন কর্তন ও অগ্রিম লিখলেই সংরক্ষণ হবে। নতুন কর্মী যোগ করলে এখানে নিজে থেকে শেষে যোগ হয়। ভাতা ও লোন একই থাকলে "আগের মাসের ভাতা ও লোন আনুন" চাপুন, অগ্রিম প্রতি মাসে নতুন।'
+  sheet: 'মোট উপস্থিতি = আজ পর্যন্ত যত দিন এসেছেন, মোট ছুটি = যত দিন অনুপস্থিত, বেতনের দিন = যত দিনের বেতন ধরা হয়েছে। হলুদ ঘরে ভাতা, লোন কর্তন ও অগ্রিম লিখলেই সংরক্ষণ হবে। নতুন কর্মী যোগ করলে এখানে নিজে থেকে শেষে যোগ হয়। ভাতা ও লোন একই থাকলে "আগের মাসের ভাতা ও লোন আনুন" চাপুন, অগ্রিম প্রতি মাসে নতুন।'
 };
 const TITLES = {
   day: ['দিনের হাজিরা', 'শুধু আজকের হাজিরা নিন।'], cal: ['মাসের ক্যালেন্ডার', 'কার কোন দিন অনুপস্থিত আর কত দিন ছুটি বাকি।'],
@@ -297,11 +308,20 @@ const gridClick = safe(async e => {
   await refreshCard(el);
 });
 $('#attGrid').onclick = gridClick;
+// শুধু বদলানো সারি ও সর্বমোট হালনাগাদ হয়, যাতে স্ক্রল ও কার্সর জায়গায় থাকে
 $('#sheetView').onchange = safe(async e => {
   if (!e.target.matches('input.n')) return;
   const tr = e.target.closest('tr'), v = k => tr.querySelector(`[data-k="${k}"]`).value;
-  await api('/adjust', 'PUT', { staff: payRows[+tr.dataset.i].id, month: $('#attMonth').value, bonus: v('bonus'), loan: v('loan'), advance: v('advance') });
-  toast('পরিবর্তন সংরক্ষণ করা হয়েছে'); loadAtt();
+  const id = payRows[+tr.dataset.i].id, month = $('#attMonth').value;
+  try { await api('/adjust', 'PUT', { staff: id, month, bonus: v('bonus'), loan: v('loan'), advance: v('advance') }); }
+  catch (err) { loadAtt(); throw err; }
+  const rows = (await api('/payroll?month=' + month)).filter(r => r.inMonth);
+  if (month !== $('#attMonth').value) return;
+  payRows = rows;
+  const r = payRows.find(x => x.id === id);
+  if (r && tr.isConnected) tr.querySelector('td.net').textContent = money(r.net);
+  const foot = $('#sheetView tfoot'); if (foot) foot.innerHTML = xlFoot(visRows());
+  toast('পরিবর্তন সংরক্ষণ করা হয়েছে');
 });
 $('#printBtn').onclick = () => window.print();
 $('#copyBtn').onclick = safe(async () => {   // আগের মাসের ভাতা ও লোন কর্তন নতুন মাসে আনে (অগ্রিম প্রতি মাসে নতুন)
@@ -310,8 +330,8 @@ $('#copyBtn').onclick = safe(async () => {   // আগের মাসের ভ
 });
 $('#csvBtn').onclick = () => {
   if (!payRows.length) return toast('ডাউনলোড করার মতো বেতনের তথ্য নেই');
-  const rows = [['ক্রমিক নং', 'নাম', 'পদবী', 'সেকশন / বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'জমা ছুটি', 'ব্যবহৃত ছুটি', 'বিনা বেতনের দিন'],
-  ...payRows.filter(roleOk).map((r, k) => [k + 1, r.name, rLabel(r.role), r.section || '', r.daily.toFixed(2), r.days - r.pre - r.unpaid, r.salary, r.base, r.bonus, r.loan, r.advance, r.net, r.carry, r.used, r.unpaid])];
+  const rows = [['ক্রমিক নং', 'নাম', 'পদবী', 'সেকশন / বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'মোট ছুটি', 'বেতনের দিন', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'বাকি জমা ছুটি', 'বিনা বেতনের দিন'],
+  ...visRows().map(([r], k) => { const d = attDays(r); return [k + 1, r.name, rLabel(r.role), r.section || '', r.daily.toFixed(2), d.present, r.used, d.paid, r.salary, r.base, r.bonus, r.loan, r.advance, r.net, r.carry, r.unpaid]; })];
   const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -325,9 +345,9 @@ window.slip = i => {
   const line = (k, v, c = '') => `<tr><td>${k}</td><td style="text-align:right" class="${c}">${v}</td></tr>`;
   w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8">
 <title>বেতনপত্র - ${esc(r.name)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  body{font:15px 'Noto Sans Bengali', sans-serif;max-width:520px;margin:2rem auto;padding:0 1rem;color:#111827;}
+  body{font:16px 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', sans-serif;max-width:520px;margin:2rem auto;padding:0 1rem;color:#111827;}
   h1{margin:0 0 1rem 0;font-size:1.5rem;}
   table{width:100%;border-collapse:collapse;margin-top:1rem}
   td{padding:.6rem 0;border-bottom:1px solid #e5e7eb}
@@ -337,19 +357,19 @@ window.slip = i => {
 <p><b>${esc(r.name)}</b> &middot; ${esc(rLabel(r.role))}<br>মাস: ${monthName(m)} (${bnNum(r.days)} দিন)</p>
 <table>
 ${line('মাসিক বেতন', money(r.salary))}
-${line('দৈনিক বেতন', bnNum(r.daily, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
-${line('ব্যবহৃত ছুটি', bnNum(r.used))}
-${line('বাকি ছুটি', bnNum(r.avail))}
-${line('বিনা বেতনের দিন', bnNum(r.unpaid))}
-${line('কর্তন', '-' + money(r.deduction))}
+${line('দৈনিক বেতন (বেতন ÷ ৩০)', bnNum(r.daily, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+${line('মোট উপস্থিতি', bnNum(attDays(r).present) + ' দিন')}
+${line('মোট ছুটি', bnNum(r.used) + ' দিন')}
+${line('বিনা বেতনের দিন', bnNum(r.unpaid) + ' দিন')}
+${line('বেতনের দিন', bnNum(attDays(r).paid) + ' দিন')}
+${line('মোট বেতন (দৈনিক × বেতনের দিন)', money(r.base))}
 ${line('ভাতা', '+' + money(r.bonus))}
 ${line('লোন কর্তন', '-' + money(r.loan))}
-${line('জমা ছুটি', bnNum(r.carry) + ' দিন')}
 ${line('অগ্রিম', '-' + money(r.advance))}
 </table>
-<table class="t">${line('নিট বেতন', '৳ ' + money(r.net))}</table>
-<p style="margin-top:2rem;font-size:0.9rem;color:#6b7280">পরের মাসে জমা ছুটি: ${bnNum(r.carry)} দিন</p>
-<script>onload = () => print()<\/script>
+<table class="t">${line('প্রদেয় বেতন', '৳ ' + money(r.net))}</table>
+<p style="margin-top:2rem;font-size:0.9rem;color:#6b7280">পরের মাসে জমা থাকবে: ${bnNum(r.carry)} দিন ছুটি</p>
+<script>onload = () => document.fonts.ready.then(() => print())<\/script>
 </body></html>`);
   w.document.close();
 };
