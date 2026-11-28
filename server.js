@@ -89,7 +89,7 @@ async function calculatePayroll(ym) {
 app.post('/api/auth/login', wrap(async (q, s) => {
   const a = await Admin.findOne({ username: q.body.username });
   if (!a || !await bcrypt.compare(q.body.password || '', a.password)) return s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
-  s.json({ token: jwt.sign({ id: a._id }, SECRET, { expiresIn: '12h' }), username: a.username });
+  s.json({ token: jwt.sign({ id: a._id }, SECRET, { expiresIn: '30d' }), username: a.username });
 }));
 
 // Auth Middleware for all routes below
@@ -97,13 +97,6 @@ app.use('/api', (q, s, n) => {
   try { q.admin = jwt.verify((q.headers.authorization || '').replace('Bearer ', ''), SECRET); n(); }
   catch { s.status(401).json({ error: 'আবার প্রবেশ করুন' }); }
 });
-
-app.post('/api/auth/password', wrap(async (q, s) => {
-  const a = await Admin.findById(q.admin.id), { current, next } = q.body;
-  if (!await bcrypt.compare(current || '', a.password)) return s.status(400).json({ error: 'বর্তমান পাসওয়ার্ড ভুল' });
-  if (!next || next.length < 6) return s.status(400).json({ error: 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে' });
-  a.password = await bcrypt.hash(next, 10); await a.save(); s.json({ ok: true });
-}));
 
 app.get('/api/staff', wrap(async (q, s) => s.json(await Staff.find(q.query.status ? { status: q.query.status } : {}).sort('name'))));
 

@@ -5,6 +5,7 @@ const money = n => bnNum(n, { maximumFractionDigits: 0 });
 const pad = n => String(n).padStart(2, '0');
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = localDate(new Date());
+const OWNER_NAME = 'মিজানুর রহমান ফুলমিয়া'; // সাইডবার ও সারসংক্ষেপে যে নাম দেখাবে
 let staff = [], editId = null, payRows = [];
 
 // ---- role categories (shared by Staff + Attendance) ----
@@ -83,12 +84,14 @@ function logout() { localStorage.removeItem('token'); $('#app').hidden = true; $
 function boot() { $('#login').hidden = true; $('#app').hidden = false; show('dash'); }
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
-  try { localStorage.token = (await api('/auth/login', 'POST', { username: $('#user').value, password: $('#pass').value })).token; $('#pass').value = ''; $('#loginErr').textContent = ''; boot(); }
+  const btn = e.target.querySelector('.login-btn');
+  btn.disabled = true; btn.textContent = 'অপেক্ষা করুন…'; $('#loginErr').textContent = '';
+  try { localStorage.token = (await api('/auth/login', 'POST', { username: $('#user').value, password: $('#pass').value })).token; $('#pass').value = ''; boot(); }
   catch (err) { $('#loginErr').textContent = err.message; }
+  finally { btn.disabled = false; btn.textContent = 'প্রবেশ করুন'; }
 };
-$('#logout').onclick = logout;
-$('#pwBtn').onclick = () => $('#pwDlg').showModal();
-$('#pwForm').onsubmit = safe(async e => { e.preventDefault(); await api('/auth/password', 'POST', Object.fromEntries(new FormData(e.target))); $('#pwDlg').close(); e.target.reset(); toast('পাসওয়ার্ড বদলানো হয়েছে'); });
+$('#pwToggle').onclick = () => { const p = $('#pass'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('#pwToggle').textContent = show ? 'লুকান' : 'দেখান'; };
+$('#meName').textContent = OWNER_NAME; $('#meAv').textContent = [...OWNER_NAME][0];
 $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
 // ---- tabs ----
@@ -124,7 +127,7 @@ const loadDash = async () => {
 function renderDash() {
   const d = dashD, p = dashP, hr = new Date().getHours(), hi = hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ বিকেল' : 'শুভ সন্ধ্যা';
   const present = d.total - d.off.length;
-  $('#dash').innerHTML = `<div class="head"><div class="title-block"><h2>${hi}</h2><p class="page-caption">আজকের হাজিরা ও বেতনের সারসংক্ষেপ${catSel === 'all' ? '' : ' · ' + catSel}</p></div><span class="date-chip">${new Date().toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+  $('#dash').innerHTML = `<div class="head"><div class="title-block"><h2>${hi}, <span class="who">${esc(OWNER_NAME)}</span></h2><p class="page-caption">আজকের হাজিরা ও বেতনের সারসংক্ষেপ${catSel === 'all' ? '' : ' · ' + catSel}</p></div><span class="date-chip">${new Date().toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}</span>${installBtnHtml()}</div>
   <section class="dsec"><h3 class="dsec-t">আজকের হাজিরা</h3>
     <div class="stat3">
       <div class="stat s-blue"><span>মোট কর্মী</span><b>${bnNum(d.total)}</b></div>
@@ -496,6 +499,23 @@ ${line('অগ্রিম', '-' + money(r.advance))}
 window.$ = $;
 window.loadDash = loadDash;
 window.logout = logout;
+
+// ---- ফোনে ইনস্টল (PWA) ----
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const installBtnHtml = () => installEvt && !isStandalone() ? '<button type="button" class="btn ghost" data-install>অ্যাপ ইনস্টল করুন</button>' : '';
+function syncInstallUi() {
+  $('#installBtn').hidden = !(installEvt && !isStandalone());
+  $('#iosHint').hidden = !(/iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandalone());
+  if (!$('#app').hidden && curTab === 'dash' && dashD) renderDash();
+}
+async function doInstall() { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => { }); installEvt = null; syncInstallUi(); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; syncInstallUi(); });
+window.addEventListener('appinstalled', () => { installEvt = null; syncInstallUi(); });
+$('#installBtn').onclick = doInstall;
+$('#dash').addEventListener('click', e => { if (e.target.closest('[data-install]')) doInstall(); });
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+syncInstallUi();
 
 // ---- start app ----
 localStorage.token ? boot() : ($('#login').hidden = false);
