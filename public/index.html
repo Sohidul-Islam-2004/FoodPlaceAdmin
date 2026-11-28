@@ -40,13 +40,15 @@
       <div id="staffGrid"></div>
     </section>
     <section id="att" hidden>
-      <div class="head"><div class="title-block"><h2>হাজিরা ও বেতন</h2><p class="page-caption">প্রতি মাসের হাজিরা, ছুটি ও বেতনের হিসাব একসাথে দেখুন।</p></div><div class="tools attendance-tools"><div class="monthnav"><button class="btn ghost" id="mPrev" aria-label="আগের মাস">‹</button><input type="month" id="attMonth" aria-label="মাস বাছুন"><button class="btn ghost" id="mNext" aria-label="পরের মাস">›</button></div><button class="btn" id="payAll">সব বেতন পরিশোধ</button><button class="btn ghost" id="csvBtn">হিসাব ডাউনলোড</button></div></div>
-      <div class="view-switch" id="viewSwitch"><button type="button" data-view="day">দিনের হাজিরা</button><button type="button" data-view="month">মাসের হিসাব ও বেতন</button></div>
+      <div class="head"><div class="title-block"><h2>হাজিরা ও বেতন</h2><p class="page-caption">প্রতি মাসের হাজিরা, ছুটি ও বেতনের হিসাব একসাথে দেখুন।</p></div><div class="tools attendance-tools"><div class="monthnav"><button class="btn ghost" id="mPrev" aria-label="আগের মাস">‹</button><input type="month" id="attMonth" aria-label="মাস বাছুন"><button class="btn ghost" id="mNext" aria-label="পরের মাস">›</button></div><button class="btn" id="payAll">সব বেতন পরিশোধ</button><button class="btn ghost" id="csvBtn">হিসাব ডাউনলোড</button><button class="btn ghost" id="printBtn">প্রিন্ট</button></div></div>
+      <div class="view-switch" id="viewSwitch"><button type="button" data-view="day">দিনের হাজিরা</button><button type="button" data-view="month">মাসের হিসাব ও বেতন</button><button type="button" data-view="sheet">বেতন শিট (Excel)</button></div>
       <div id="roleChipsAtt" class="chips"></div>
       <div id="dayView"></div>
       <p class="hint">অনুপস্থিত দিনে চাপ দিন। প্রতি মাসে ২ দিন ছুটি বেতনসহ—না নিলে জমা হবে। বেতন পরের মাসের ১০ তারিখের মধ্যে দিন।</p>
       <div class="legend" aria-label="হাজিরার চিহ্ন"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot off"></i>অনুপস্থিত</span><span><i class="legend-dot fut"></i>সামনের দিন</span><span><i class="legend-dot pre"></i>যোগদানের আগে</span><span><i class="legend-dot today"></i>আজ</span></div>
-      <div id="attGrid" class="att-cards"></div>
+            <div id="attGrid" class="att-cards"></div>
+      <div class="print-head"><b>ফুড প্লেস</b><span>প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২</span><h3 id="printTitle"></h3></div>
+      <div id="sheetView" class="xl-wrap" hidden></div>
     </section>
   </main>
 </div>
@@ -57,7 +59,8 @@
     <div class="dlg-body">
       <section class="sec"><h4>ব্যক্তিগত তথ্য</h4><div class="fields">
         <label class="wide">পুরো নাম<input name="name" placeholder="যেমন: রহিম উদ্দিন" required></label>
-        <label>পদ<input name="role" list="roleList" placeholder="যেমন: রাঁধুনি, পরিচ্ছন্নতাকর্মী" autocomplete="off"></label><datalist id="roleList"></datalist>
+        <label>পদ<input name="role" required list="roleList" placeholder="যেমন: রাঁধুনি, পরিচ্ছন্নতাকর্মী" autocomplete="off"></label><datalist id="roleList"></datalist>
+        <label>সেকশন / বিভাগ<input name="section" list="secList" placeholder="যেমন: বাংলা রেস্টুরেন্ট" autocomplete="off"></label><datalist id="secList"></datalist>
         <label>বয়স<input name="age" type="number" inputmode="numeric" min="14" max="90"></label>
       </div></section>
       <section class="sec"><h4>কাজ ও বেতন</h4><div class="fields">
@@ -93,4 +96,4 @@
 <div id="toast"></div>
 <script src="app.js"></script>
 </body>
-</html>
+</html>

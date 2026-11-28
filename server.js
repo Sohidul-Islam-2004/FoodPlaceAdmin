@@ -55,9 +55,9 @@ async function calculatePayroll(ym) {
     const pre = (j.getUTCFullYear() === Y && j.getUTCMonth() + 1 === M) ? j.getUTCDate() - 1 : 0; // যোগদানের আগের দিন
     const base = r.avail ? Math.round(daily * Math.max(0, days - pre - r.unpaid)) : 0;
     return {
-      id: s._id, staffId: s.staffId, name: s.name, role: s.role, salary: s.salary, joinDate: s.joinDate, inMonth, pre, days, daily, ...r,
-      deduction: r.avail ? Math.round(daily * days) - base : 0, base, bonus: a.bonus || 0, advance: a.advance || 0,
-      net: base + (a.bonus || 0) - (a.advance || 0)
+      id: s._id, staffId: s.staffId, name: s.name, role: s.role, section: s.section, salary: s.salary, joinDate: s.joinDate, inMonth, pre, days, daily, ...r,
+      deduction: r.avail ? Math.round(daily * days) - base : 0, base, bonus: a.bonus || 0, loan: a.loan || 0, advance: a.advance || 0,
+      net: base + (a.bonus || 0) - (a.loan || 0) - (a.advance || 0)
     };
   });
 }
@@ -85,6 +85,7 @@ app.post('/api/auth/password', wrap(async (q, s) => {
 app.get('/api/staff', wrap(async (q, s) => s.json(await Staff.find(q.query.status ? { status: q.query.status } : {}).sort('name'))));
 
 app.post('/api/staff', wrap(async (q, s) => {
+  if (!String(q.body.role || '').trim()) throw new Error('পদবী লিখুন'); // নাম, পদবী ও বেতন বাধ্যতামূলক, বাকি সব ঐচ্ছিক
   if (!q.body.trackFrom) { // আগে যোগ দেওয়া কর্মীর হিসাব চলতি মাস থেকে শুরু
     const jm = new Date(q.body.joinDate || Date.now()).toISOString().slice(0, 7), cm = bdNow().toISOString().slice(0, 7);
     q.body.trackFrom = jm > cm ? jm : cm;
@@ -169,14 +170,14 @@ app.delete('/api/payment', wrap(async (q, s) => {
 }));
 
 app.put('/api/adjust', wrap(async (q, s) => {
-  const { staff, month, bonus, advance } = q.body;
-  s.json(await Adjust.findOneAndUpdate({ staff, month }, { bonus: +bonus || 0, advance: +advance || 0 }, { upsert: true, new: true }));
+  const { staff, month, bonus, loan, advance } = q.body;
+  s.json(await Adjust.findOneAndUpdate({ staff, month }, Object.fromEntries(Object.entries({ bonus, loan, advance }).filter(([, v]) => v !== undefined).map(([k, v]) => [k, +v || 0])), { upsert: true, new: true }));
 }));
 
 const sumPay = (rows, month, dueDate) => {
   const r = rows.filter(x => x.inMonth), paid = r.filter(x => x.paid), s = k => r.reduce((a, x) => a + (+x[k] || 0), 0);
   return {
-    month, dueDate, count: r.length, gross: s('base') + s('deduction'), deduction: s('deduction'), bonus: s('bonus'), advance: s('advance'), net: s('net'),
+    month, dueDate, count: r.length, gross: s('base') + s('deduction'), deduction: s('deduction'), bonus: s('bonus'), loan: s('loan'), advance: s('advance'), net: s('net'),
     paidCount: paid.length, paidAmount: paid.reduce((a, x) => a + x.paid.amount, 0), remaining: r.filter(x => !x.paid).reduce((a, x) => a + x.net, 0)
   };
 };

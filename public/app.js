@@ -14,7 +14,7 @@ const rKey = r => { const value = (r || '').trim().toLowerCase(); return ROLE_LA
 const rLabel = r => { const value = (r || '').trim(); return value ? ROLE_LABELS[value.toLowerCase()] || value : 'পদ উল্লেখ নেই'; };
 const roleOk = r => roleSel === 'all' || rKey(r.role) === roleSel;
 const PRESET = ['রাঁধুনি', 'পরিচ্ছন্নতাকর্মী', 'পরিবেশনকর্মী', 'ক্যাশিয়ার', 'ব্যবস্থাপক', 'সহকারী', 'বাসন পরিষ্কারক'];
-const fillRoles = items => { const s = new Set(PRESET); items.forEach(x => x.role && !ROLE_LABELS[x.role.trim().toLowerCase()] && s.add(x.role.trim())); $('#roleList').innerHTML = [...s].map(v => `<option value="${esc(v)}">`).join(''); };
+const fillRoles = items => { $('#secList').innerHTML = [...new Set(items.map(x => x.section).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join(''); const s = new Set(PRESET); items.forEach(x => x.role && !ROLE_LABELS[x.role.trim().toLowerCase()] && s.add(x.role.trim())); $('#roleList').innerHTML = [...s].map(v => `<option value="${esc(v)}">`).join(''); };
 function chipsHTML(items) {
   const m = new Map(); items.forEach(x => { const k = rKey(x.role), e = m.get(k) || { label: rLabel(x.role), n: 0 }; e.n++; m.set(k, e); });
   if (roleSel !== 'all' && !m.has(roleSel)) roleSel = 'all';
@@ -183,10 +183,32 @@ function card(r, i, open) {
     <div><dt>মাসিক বেতন</dt><dd>৳ ${money(r.salary)}</dd></div>
     <div><dt>দৈনিক বেতন</dt><dd>৳ ${bnNum(r.daily, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</dd></div>
     <div><dt>কর্তন${r.pre ? `<small>যোগদানের আগে ${bnNum(r.pre)} দিন</small>` : ''}</dt><dd class="${r.deduction ? 'bad' : ''}">${r.deduction ? '−৳ ' + money(r.deduction) : '—'}</dd></div>
-    <div><dt>বোনাস</dt><dd><input class="n" type="number" min="0" value="${r.bonus}" aria-label="${esc(r.name)}-এর বোনাস"></dd></div>
-    <div><dt>অগ্রিম</dt><dd><input class="n" type="number" min="0" value="${r.advance}" aria-label="${esc(r.name)}-এর অগ্রিম"></dd></div>
+    <div><dt>ভাতা / বোনাস</dt><dd><input class="n" data-k="bonus" type="number" min="0" value="${r.bonus}" aria-label="${esc(r.name)}-এর বোনাস"></dd></div>
+    <div><dt>লোন কর্তন</dt><dd><input class="n" data-k="loan" type="number" min="0" value="${r.loan}" aria-label="${esc(r.name)}-এর লোন কর্তন"></dd></div>
+    <div><dt>অগ্রিম</dt><dd><input class="n" data-k="advance" type="number" min="0" value="${r.advance}" aria-label="${esc(r.name)}-এর অগ্রিম"></dd></div>
   </dl></details>
   <footer>${pd}</footer></article>`;
+}
+const inp = (r, k, l) => `<input class="n" data-k="${k}" type="number" min="0" value="${r[k]}" aria-label="${esc(r.name)} — ${l}">`;
+function xlRow(r, i, n) {
+  const pd = r.days - r.pre - r.unpaid;
+  const act = r.paid
+    ? `<span class="paid-chip">${ICON_CHECK}পরিশোধিত</span><button class="small" data-unpay="1" title="${fmtD(r.paid.paidAt)} · ৳ ${money(r.paid.amount)}">বাতিল</button>`
+    : `<button class="btn sm" data-pay="1">পরিশোধ</button>`;
+  return `<tr class="${r.paid ? 'is-paid' : ''}" data-i="${i}"><td class="c">${bnNum(n)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td><span class="sec-tag">${esc(r.section || '—')}</span></td>
+  <td class="num">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c">${bnNum(pd)}</td><td class="num">${money(r.salary)}</td><td class="num">${money(r.base)}</td>
+  <td>${inp(r, 'bonus', 'ভাতা')}</td><td>${inp(r, 'loan', 'লোন কর্তন')}</td><td>${inp(r, 'advance', 'অগ্রিম প্রদান')}</td>
+  <td class="num net">${money(r.net)}</td><td class="c leave"><b>${bnNum(r.carry)}</b></td><td class="sign"></td>
+  <td class="act noprint">${act}<button class="small" onclick="window.slip(${i})">পত্র</button></td></tr>`;
+}
+function xlTable() {
+  const vis = payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => (x[0].section || '').localeCompare(y[0].section || '', 'bn') || x[0].name.localeCompare(y[0].name, 'bn'));
+  if (!vis.length) return '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
+  const S = k => vis.reduce((a, [r]) => a + (+r[k] || 0), 0), paid = vis.filter(([r]) => r.paid).reduce((a, [r]) => a + r.paid.amount, 0), net = S('net');
+  const sum = `<div class="xl-sum"><div><span>মোট প্রদেয় বেতন</span><b>৳ ${money(net)}</b></div><div class="ok"><span>পরিশোধিত</span><b>৳ ${money(paid)}</b></div><div class="${net - paid > 0 ? 'wait' : 'ok'}"><span>বাকি</span><b>৳ ${money(Math.max(0, net - paid))}</b></div><div><span>মোট জমা ছুটি</span><b>${bnNum(S('carry'))} দিন</b></div></div>`;
+  const head = ['ক্রমিক নং', 'নাম', 'পদবী', 'সেকশন / বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'জমা ছুটি', 'স্বাক্ষর'];
+  return `${sum}<div class="xl-scroll"><table class="xl"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}<th class="noprint">পরিশোধ</th></tr></thead><tbody>${vis.map(([r, i], k) => xlRow(r, i, k + 1)).join('')}</tbody>
+  <tfoot><tr><td colspan="6">সর্বমোট</td><td class="num">${money(S('salary'))}</td><td class="num">${money(S('base'))}</td><td class="num">${money(S('bonus'))}</td><td class="num">${money(S('loan'))}</td><td class="num">${money(S('advance'))}</td><td class="num net">${money(net)}</td><td class="c">${bnNum(S('carry'))}</td><td></td><td class="noprint"></td></tr></tfoot></table></div>`;
 }
 const monthName = m => new Date(m + '-01T00:00').toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' });
 const payDate = m => { const [Y, M] = m.split('-').map(Number); return fmtD(new Date(Y, M, 10)); };
@@ -205,13 +227,14 @@ const loadAtt = safe(async () => {
 const renderAtt = () => {
   $('#roleChipsAtt').innerHTML = chipsHTML(payRows);
   $('#attGrid').innerHTML = payRows.map((r, i) => roleOk(r) ? card(r, i) : '').join('') || '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
+  $('#sheetView').innerHTML = xlTable();
   paySum();
   applyView();
   if (isDayView()) renderDay();
 };
 const refreshCard = async el => {
   const i = +el.dataset.i, open = !!el.querySelector('details.more[open]'); payRows = (await api('/payroll?month=' + $('#attMonth').value)).filter(r => r.inMonth);
-  el.outerHTML = card(payRows[i], i, open); paySum();
+  el.outerHTML = card(payRows[i], i, open); $('#sheetView').innerHTML = xlTable(); paySum();
 };
 // ---- daily attendance: one line per staff, one tap ----
 let attView = 'day', selDay = today, saving = false;
@@ -241,11 +264,16 @@ function renderDay() {
     else { const on = s.querySelector('.on'); if (on) s.scrollLeft = on.offsetLeft - s.offsetLeft - s.clientWidth / 2; }
   }
 }
+const HINT = {
+  month: 'অনুপস্থিত দিনে চাপ দিন। প্রতি মাসে ২ দিন ছুটি বেতনসহ—না নিলে জমা হবে। বেতন পরের মাসের ১০ তারিখের মধ্যে দিন।',
+  sheet: 'ভাতা, লোন কর্তন ও অগ্রিমের ঘরে সংখ্যা লিখলেই নিজে থেকে সংরক্ষণ হবে। হাজিরা নিতে "দিনের হাজিরা" বা "মাসের হিসাব ও বেতন" ব্যবহার করুন।'
+};
 function applyView() {
-  const day = isDayView();
   $$('#viewSwitch button').forEach(b => b.classList.toggle('on', b.dataset.view === attView));
-  $('#dayView').hidden = !day;
-  ['#attGrid', '#att .hint', '#att .legend', '#payAll', '#csvBtn'].forEach(sel => $(sel).hidden = day);
+  const day = attView === 'day', mon = attView === 'month', sh = attView === 'sheet';
+  $('#dayView').hidden = !day; $('#attGrid').hidden = !mon; $('#sheetView').hidden = !sh; $('.print-head').hidden = !sh;
+  $('#att .hint').hidden = day; $('#att .legend').hidden = !mon; if (!day) $('#att .hint').textContent = HINT[attView];
+  $('#payAll').hidden = day; $('#csvBtn').hidden = day; $('#printBtn').hidden = !sh;
 }
 $('#viewSwitch').onclick = e => { const b = e.target.closest('button'); if (b) { attView = b.dataset.view; renderAtt(); } };
 // আগের তারিখ বদলাতে নিশ্চিতকরণ
@@ -297,6 +325,18 @@ $('#attGrid').onclick = safe(async e => {
   res.off ? offSet.add(k) : offSet.delete(k);
   await refreshCard(el);
 });
+$('#sheetView').onclick = safe(async e => {
+  const b = e.target.closest('[data-pay],[data-unpay]'); if (!b) return;
+  const r = payRows[+b.closest('tr').dataset.i], m = $('#attMonth').value;
+  if (b.dataset.pay) {
+    if (!await askConfirm('বেতন পরিশোধ করবেন?', `${monthName(m)} মাসের ৳ ${money(r.net)} বেতন ${r.name}-কে দেবেন?`, 'বেতন পরিশোধ')) return;
+    await api('/payment', 'POST', { staff: r.id, month: m }); toast('বেতন পরিশোধ করা হয়েছে');
+  } else {
+    if (!await askConfirm('বেতন পরিশোধ বাতিল করবেন?', `${monthName(m)} মাসে ${r.name}-এর বেতনের পরিশোধের চিহ্নটি মুছে দেবেন?`, 'পরিশোধ বাতিল করুন')) return;
+    await api(`/payment?staff=${r.id}&month=${m}`, 'DELETE');
+  }
+  loadAtt();
+});
 $('#payAll').onclick = safe(async () => {
   const m = $('#attMonth').value, todo = payRows.filter(r => roleOk(r) && !r.paid);
   if (!todo.length) return toast('সবার বেতন আগেই পরিশোধ করা হয়েছে');
@@ -305,14 +345,21 @@ $('#payAll').onclick = safe(async () => {
 });
 $('#attGrid').onchange = safe(async e => {
   if (!e.target.matches('input.n')) return;
-  const el = e.target.closest('.att-card'), [b, a] = el.querySelectorAll('input.n');
-  await api('/adjust', 'PUT', { staff: payRows[+el.dataset.i].id, month: $('#attMonth').value, bonus: b.value, advance: a.value });
+  const el = e.target.closest('.att-card'), v = k => el.querySelector(`[data-k="${k}"]`).value;
+  await api('/adjust', 'PUT', { staff: payRows[+el.dataset.i].id, month: $('#attMonth').value, bonus: v('bonus'), loan: v('loan'), advance: v('advance') });
   await refreshCard(el); toast('পরিবর্তন সংরক্ষণ করা হয়েছে');
 });
+$('#sheetView').onchange = safe(async e => {
+  if (!e.target.matches('input.n')) return;
+  const tr = e.target.closest('tr'), v = k => tr.querySelector(`[data-k="${k}"]`).value;
+  await api('/adjust', 'PUT', { staff: payRows[+tr.dataset.i].id, month: $('#attMonth').value, bonus: v('bonus'), loan: v('loan'), advance: v('advance') });
+  toast('পরিবর্তন সংরক্ষণ করা হয়েছে'); loadAtt();
+});
+$('#printBtn').onclick = () => { $('#printTitle').textContent = `কর্মকর্তা ও কর্মচারিদের ${monthName($('#attMonth').value)} মাসের বেতন কাঠামোর বিস্তারিত বিবরণ`; window.print(); };
 $('#csvBtn').onclick = () => {
   if (!payRows.length) return toast('ডাউনলোড করার মতো বেতনের তথ্য নেই');
-  const rows = [['কর্মী নম্বর', 'নাম', 'পদ', 'মাসিক বেতন', 'মাসের দিন', 'দৈনিক বেতন', 'ব্যবহৃত ছুটি', 'বিনা বেতনের দিন', 'জমা ছুটি', 'বোনাস', 'অগ্রিম', 'নিট বেতন'],
-  ...payRows.filter(roleOk).map(r => [r.staffId, r.name, rLabel(r.role), r.salary, r.days, r.daily.toFixed(2), r.used, r.unpaid, r.carry, r.bonus, r.advance, r.net])];
+  const rows = [['ক্রমিক নং', 'নাম', 'পদবী', 'সেকশন / বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'জমা ছুটি', 'ব্যবহৃত ছুটি', 'বিনা বেতনের দিন'],
+  ...payRows.filter(roleOk).map((r, k) => [k + 1, r.name, rLabel(r.role), r.section || '', r.daily.toFixed(2), r.days - r.pre - r.unpaid, r.salary, r.base, r.bonus, r.loan, r.advance, r.net, r.carry, r.used, r.unpaid])];
   const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -343,7 +390,9 @@ ${line('ব্যবহৃত ছুটি', bnNum(r.used))}
 ${line('বাকি ছুটি', bnNum(r.avail))}
 ${line('বিনা বেতনের দিন', bnNum(r.unpaid))}
 ${line('কর্তন', '-' + money(r.deduction))}
-${line('বোনাস', '+' + money(r.bonus))}
+${line('ভাতা', '+' + money(r.bonus))}
+${line('লোন কর্তন', '-' + money(r.loan))}
+${line('জমা ছুটি', bnNum(r.carry) + ' দিন')}
 ${line('অগ্রিম', '-' + money(r.advance))}
 </table>
 <table class="t">${line('নিট বেতন', '৳ ' + money(r.net))}</table>
@@ -359,4 +408,4 @@ window.loadDash = loadDash;
 window.logout = logout;
 
 // ---- start app ----
-localStorage.token ? boot() : ($('#login').hidden = false);
+localStorage.token ? boot() : ($('#login').hidden = false);

@@ -11,6 +11,7 @@ const staffSchema = new Schema({
   name: { type: String, required: true, trim: true },
   age: Number,
   role: String,
+  section: String, // সেকশন / বিভাগ (যেমন: বাংলা রেস্টুরেন্ট)
   dutyHour: Number,
   phonePersonal: String,
   phoneFamily: String,
@@ -40,7 +41,8 @@ const Staff = mongoose.model('Staff', staffSchema);
 const attSchema = new Schema({
   staff: { type: Schema.Types.ObjectId, ref: 'Staff', required: true },
   date: { type: String, required: true },
-  status: { type: String, enum: ['off'], default: 'off' }
+  status: { type: String, enum: ['off'], default: 'off' },
+  note: String // 'excel' = Excel থেকে ইমপোর্ট করা (তারিখ আনুমানিক)
 });
 attSchema.index({ staff: 1, date: 1 }, { unique: true });
 const Attendance = mongoose.model('Attendance', attSchema);
@@ -48,7 +50,8 @@ const Attendance = mongoose.model('Attendance', attSchema);
 const adjSchema = new Schema({
   staff: { type: Schema.Types.ObjectId, ref: 'Staff' },
   month: String,
-  bonus: { type: Number, default: 0 },
+  bonus: { type: Number, default: 0 }, // ভাতা
+  loan: { type: Number, default: 0 },  // লোন কর্তন
   advance: { type: Number, default: 0 }
 });
 adjSchema.index({ staff: 1, month: 1 }, { unique: true });
