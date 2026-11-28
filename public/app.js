@@ -10,7 +10,8 @@ let staff = [], editId = null, payRows = [];
 // ---- role categories (shared by Staff + Attendance) ----
 let roleSel = 'all';
 const ROLE_LABELS = { chef: 'রাঁধুনি', cook: 'রাঁধুনি', cleaner: 'পরিচ্ছন্নতাকর্মী', waiter: 'পরিবেশনকর্মী', cashier: 'ক্যাশিয়ার', manager: 'ব্যবস্থাপক', helper: 'সহকারী', dishwasher: 'বাসন পরিষ্কারক' };
-const rKey = r => { const value = (r || '').trim().toLowerCase(); return ROLE_LABELS[value] || value || '-'; };
+const rKey = r => { const value = (r || '').normalize('NFC').replace(/[\u200c\u200d]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); // একই পদ আলাদা ভাবে টাইপ হলেও এক ধরা হয়
+  return ROLE_LABELS[value] || value || '-'; };
 const rLabel = r => { const value = (r || '').trim(); return value ? ROLE_LABELS[value.toLowerCase()] || value : 'পদ উল্লেখ নেই'; };
 const roleOk = r => roleSel === 'all' || rKey(r.role) === roleSel;
 const PRESET = ['রাঁধুনি', 'পরিচ্ছন্নতাকর্মী', 'পরিবেশনকর্মী', 'ক্যাশিয়ার', 'ব্যবস্থাপক', 'সহকারী', 'বাসন পরিষ্কারক'];
@@ -346,9 +347,9 @@ window.slip = i => {
   const line = (k, v, c = '') => `<tr><td>${k}</td><td style="text-align:right" class="${c}">${v}</td></tr>`;
   w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8">
 <title>বেতনপত্র - ${esc(r.name)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  body{font:16px 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', sans-serif;max-width:520px;margin:2rem auto;padding:0 1rem;color:#111827;}
+  body{font:16px 'Noto Sans Bengali', 'Nirmala UI', sans-serif;max-width:520px;margin:2rem auto;padding:0 1rem;color:#111827;}
   h1{margin:0 0 1rem 0;font-size:1.5rem;}
   table{width:100%;border-collapse:collapse;margin-top:1rem}
   td{padding:.6rem 0;border-bottom:1px solid #e5e7eb}
