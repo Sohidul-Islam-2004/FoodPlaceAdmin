@@ -9,14 +9,21 @@ let staff = [], editId = null, payRows = [];
 
 // ---- role categories (shared by Staff + Attendance) ----
 let roleSel = 'all';
+const CATS = ['বাংলা রেস্টুরেন্ট', 'চাইনিজ রেস্টুরেন্ট']; // দুটি বিভাগ
+let catSel = CATS.includes(localStorage.cat) ? localStorage.cat : 'all', curTab = 'dash';
+const catOk = r => catSel === 'all' || r.section === catSel;
+const catQ = () => catSel === 'all' ? '' : 'section=' + encodeURIComponent(catSel);
 const ROLE_LABELS = { chef: 'রাঁধুনি', cook: 'রাঁধুনি', cleaner: 'পরিচ্ছন্নতাকর্মী', waiter: 'পরিবেশনকর্মী', cashier: 'ক্যাশিয়ার', manager: 'ব্যবস্থাপক', helper: 'সহকারী', dishwasher: 'বাসন পরিষ্কারক' };
-const rKey = r => { const value = (r || '').normalize('NFC').replace(/[\u200c\u200d]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); // একই পদ আলাদা ভাবে টাইপ হলেও এক ধরা হয়
-  return ROLE_LABELS[value] || value || '-'; };
+const rKey = r => {
+  const value = (r || '').normalize('NFC').replace(/[\u200c\u200d]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); // একই পদ আলাদা ভাবে টাইপ হলেও এক ধরা হয়
+  return ROLE_LABELS[value] || value || '-';
+};
 const rLabel = r => { const value = (r || '').trim(); return value ? ROLE_LABELS[value.toLowerCase()] || value : 'পদ উল্লেখ নেই'; };
-const roleOk = r => roleSel === 'all' || rKey(r.role) === roleSel;
+const roleOk = r => catOk(r) && (roleSel === 'all' || rKey(r.role) === roleSel);
 const PRESET = ['রাঁধুনি', 'পরিচ্ছন্নতাকর্মী', 'পরিবেশনকর্মী', 'ক্যাশিয়ার', 'ব্যবস্থাপক', 'সহকারী', 'বাসন পরিষ্কারক'];
-const fillRoles = items => { $('#secList').innerHTML = [...new Set(items.map(x => x.section).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join(''); const s = new Set(PRESET); items.forEach(x => x.role && !ROLE_LABELS[x.role.trim().toLowerCase()] && s.add(x.role.trim())); $('#roleList').innerHTML = [...s].map(v => `<option value="${esc(v)}">`).join(''); };
+const fillRoles = items => { const s = new Set(PRESET); items.forEach(x => x.role && !ROLE_LABELS[x.role.trim().toLowerCase()] && s.add(x.role.trim())); $('#roleList').innerHTML = [...s].map(v => `<option value="${esc(v)}">`).join(''); };
 function chipsHTML(items) {
+  items = items.filter(catOk);
   const m = new Map(); items.forEach(x => { const k = rKey(x.role), e = m.get(k) || { label: rLabel(x.role), n: 0 }; e.n++; m.set(k, e); });
   if (roleSel !== 'all' && !m.has(roleSel)) roleSel = 'all';
   if (m.size < 2) return '';
@@ -49,6 +56,7 @@ $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
 // ---- tabs ----
 function show(tab) {
+  curTab = tab; renderCats();
   $$('aside nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab && (!b.dataset.view || b.dataset.view === attView)));
   ['dash', 'staff', 'att'].forEach(id => $('#' + id).hidden = id !== tab);
   ({ dash: loadDash, staff: loadStaff, att: loadAtt })[tab]();
@@ -61,20 +69,25 @@ $$('aside nav button').forEach(b => b.onclick = () => {
   show(b.dataset.tab);
 });
 
+// ---- বিভাগ (বাংলা / চাইনিজ রেস্টুরেন্ট) ----
+function renderCats() { $('#catBar').innerHTML = ['all', ...CATS].map(c => `<button type="button" class="${catSel === c ? 'on' : ''}" data-cat="${c}">${c === 'all' ? 'সব বিভাগ' : c}</button>`).join(''); }
+function setCat(c) { catSel = c; c === 'all' ? localStorage.removeItem('cat') : localStorage.cat = c; roleSel = 'all'; show(curTab); }
+$('#catBar').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat); };
+
 // ---- dashboard ----
 function gotoSalarySheet(m) { $('#attMonth').value = m; attView = 'sheet'; show('att'); }
 function gotoAttendance() { $('#attMonth').value = today.slice(0, 7); attView = 'day'; show('att'); }
 let dashD = null, dashP = null;
 const shiftYm = (m, n) => { const [Y, M] = m.split('-').map(Number), d = new Date(Y, M - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
-async function dashGo(m) { try { dashP = await api('/summary?month=' + m); renderDash(); } catch (e) { toast(e.message); } }
+async function dashGo(m) { try { dashP = await api('/summary?month=' + m + (catQ() ? '&' + catQ() : '')); renderDash(); } catch (e) { toast(e.message); } }
 const loadDash = async () => {
-  try { dashD = await api('/dashboard'); dashP = dashD.pay.prev.count ? dashD.pay.prev : dashD.pay.cur; renderDash(); }
+  try { dashD = await api('/dashboard' + (catQ() ? '?' + catQ() : '')); dashP = dashD.pay.prev.count ? dashD.pay.prev : dashD.pay.cur; renderDash(); }
   catch (e) { $('#dash').innerHTML = `<div class="panel"><h3>সারসংক্ষেপ দেখানো যাচ্ছে না</h3><p class="bad">${esc(e.message)}</p><button class="btn" onclick="window.loadDash()">আবার চেষ্টা করুন</button></div>`; }
 };
 function renderDash() {
   const d = dashD, p = dashP, hr = new Date().getHours(), hi = hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ বিকেল' : 'শুভ সন্ধ্যা';
   const present = d.total - d.off.length;
-  $('#dash').innerHTML = `<div class="head"><div class="title-block"><h2>${hi}</h2><p class="page-caption">আজকের হাজিরা ও বেতনের সারসংক্ষেপ</p></div><span class="date-chip">${new Date().toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+  $('#dash').innerHTML = `<div class="head"><div class="title-block"><h2>${hi}</h2><p class="page-caption">আজকের হাজিরা ও বেতনের সারসংক্ষেপ${catSel === 'all' ? '' : ' · ' + catSel}</p></div><span class="date-chip">${new Date().toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
   <section class="dsec"><h3 class="dsec-t">আজকের হাজিরা</h3>
     <div class="stat3">
       <div class="stat s-blue"><span>মোট কর্মী</span><b>${bnNum(d.total)}</b></div>
@@ -113,9 +126,10 @@ function renderStaff() {
   const stCard = s => `<article class="st-card" data-id="${s._id}" tabindex="0" role="button" aria-label="বিস্তারিত দেখুন: ${esc(s.name)}">
     <header><div class="nm"><h3>${esc(s.name)}</h3><div class="sub">${s.age ? bnNum(s.age) + ' বছর · ' : ''}${esc(rLabel(s.role))}${s.section ? ' · ' + esc(s.section) : ''}</div></div><span class="chev">›</span></header>
     <div class="meta"><div><span>বেতন</span><b>৳ ${money(s.salary)}</b></div><div><span>দৈনিক কাজ</span><b>${s.dutyHour ? bnNum(s.dutyHour) + ' ঘণ্টা' : '-'}</b></div><div><span>যোগদান</span><b>${fmtD(s.joinDate)}</b></div></div></article>`;
-  const g = new Map(); list.forEach(s => { const k = rKey(s.role); if (!g.has(k)) g.set(k, { label: rLabel(s.role), items: [] }); g.get(k).items.push(s); });
+  const bySec = catSel === 'all', ord = l => { const i = CATS.indexOf(l); return i < 0 ? 9 : i; };
+  const g = new Map(); list.forEach(s => { const k = bySec ? (s.section || '-') : rKey(s.role); if (!g.has(k)) g.set(k, { label: bySec ? (s.section || 'বিভাগ ঠিক করা হয়নি') : rLabel(s.role), items: [] }); g.get(k).items.push(s); });
   $('#staffGrid').innerHTML = !list.length ? `<div class="panel empty" style="padding:2rem;text-align:center">${staff.length ? 'কোনো কর্মী মেলেনি।' : 'এখনো কোনো কর্মী যোগ করা হয়নি। প্রথম কর্মী যোগ করুন।'}</div>`
-    : roleSel === 'all' && g.size > 1 ? [...g.values()].sort((a, b) => a.label.localeCompare(b.label, 'bn')).map(x => `<section class="grp"><h4 class="grp-h">${esc(x.label)}<span>${bnNum(x.items.length)}</span></h4><div class="staff-cards">${x.items.map(stCard).join('')}</div></section>`).join('')
+    : g.size > 1 && (bySec || roleSel === 'all') ? [...g.values()].sort((a, b) => bySec ? ord(a.label) - ord(b.label) : a.label.localeCompare(b.label, 'bn')).map(x => `<section class="grp"><h4 class="grp-h">${esc(x.label)}<span>${bnNum(x.items.length)}</span></h4><div class="staff-cards">${x.items.map(stCard).join('')}</div></section>`).join('')
       : `<div class="staff-cards">${list.map(stCard).join('')}</div>`;
 }
 const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -150,7 +164,7 @@ window.openForm = id => {
   $('#dlgTitle').textContent = id ? 'কর্মীর তথ্য বদলান' : 'কর্মী যোগ করুন';
   const s = staff.find(x => x._id === id) || {};
   [...f.elements].forEach(el => { if (el.name) el.value = el.name === 'joinDate' ? String(s.joinDate || today).slice(0, 10) : (s[el.name] ?? ''); });
-  if (!id) f.elements.trackFrom.value = today.slice(0, 7); else if (!s.trackFrom) f.elements.trackFrom.value = String(s.joinDate).slice(0, 7);
+  if (!id) { f.elements.trackFrom.value = today.slice(0, 7); if (catSel !== 'all') f.elements.section.value = catSel; } else if (!s.trackFrom) f.elements.trackFrom.value = String(s.joinDate).slice(0, 7);
   $('#dlg').showModal();
 };
 $('#form').onsubmit = safe(async e => {
@@ -212,11 +226,11 @@ function xlTable() {
   const vis = visRows();
   if (!vis.length) return '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
   const th = (t, c = '', extra = 'rowspan="2"') => `<th class="${c}" ${extra}>${t}</th>`;
-  return `<div class="xl-book"><div class="xl-title"><b>ফুড প্লেস</b><span>প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২</span><h3>কর্মকর্তা ও কর্মচারিদের ${monthName($('#attMonth').value)} মাসের বেতন কাঠামোর বিস্তারিত বিবরণ</h3></div>
+  return `<div class="xl-book"><div class="xl-title"><b>ফুড প্লেস</b><span>প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২</span><h3>কর্মকর্তা ও কর্মচারিদের ${monthName($('#attMonth').value)} মাসের বেতন কাঠামোর বিস্তারিত বিবরণ</h3>${catSel === 'all' ? '' : `<span class="xl-cat">${esc(catSel)}</span>`}</div>
   <div class="xl-scroll"><table class="xl"><thead><tr>${th('ক্রমিক নং')}${th('নাম')}${th('পদবী')}${th('সেকশন / বিভাগ')}${th('দৈনিক বেতন', 'g-pay')}${th('হাজিরা', 'g-att', 'colspan="3"')}${th('বেতন', 'g-pay')}${th('মোট বেতন', 'g-pay')}${th('ভাতা', 'g-add')}${th('লোন কর্তন', 'g-cut')}${th('অগ্রিম প্রদান', 'g-cut')}${th('প্রদেয় বেতন', 'g-net')}${th('স্বাক্ষর', 'g-misc')}${th('বেতনপত্র', 'g-misc noprint')}</tr>
   <tr>${['মোট উপস্থিতি', 'মোট ছুটি', 'বেতনের দিন'].map(h => th(h, 'g-att', '')).join('')}</tr></thead><tbody>${vis.map(([r, i], k) => xlRow(r, i, k + 1)).join('')}</tbody>
   <tfoot>${xlFoot(vis)}</tfoot></table></div>
-  <div class="xl-tabs"><span class="tab">বেতন শিট</span><em>${bnNum(vis.length)} জন কর্মী</em></div></div>`;
+  <div class="xl-tabs">${['all', ...CATS].map(c => `<button type="button" class="tab${catSel === c ? ' on' : ''}" data-cat="${c}">${c === 'all' ? 'সব কর্মী' : c}</button>`).join('')}<em>${bnNum(vis.length)} জন কর্মী</em></div></div>`;
 }
 const EMPTY = '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
 const calList = () => payRows.map((r, i) => roleOk(r) ? calCard(r, i) : '').join('') || EMPTY;
@@ -311,6 +325,7 @@ const gridClick = safe(async e => {
 });
 $('#attGrid').onclick = gridClick;
 // শুধু বদলানো সারি ও সর্বমোট হালনাগাদ হয়, যাতে স্ক্রল ও কার্সর জায়গায় থাকে
+$('#sheetView').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat); };
 $('#sheetView').onchange = safe(async e => {
   if (!e.target.matches('input.n')) return;
   const tr = e.target.closest('tr'), v = k => tr.querySelector(`[data-k="${k}"]`).value;
@@ -370,7 +385,7 @@ function printSheet() {
   .signs{display:flex;justify-content:space-between;gap:12mm;margin-top:18mm}
   .signs span{flex:1;border-top:1px solid #000;padding-top:3px;text-align:center;font-weight:600}
 </style></head><body>
-<header><h1>ফুড প্লেস</h1><p>প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২</p><h2>কর্মকর্তা ও কর্মচারিদের ${month} মাসের বেতন শিট</h2></header>
+<header><h1>ফুড প্লেস</h1><p>প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২</p><h2>কর্মকর্তা ও কর্মচারিদের ${month} মাসের বেতন শিট${catSel === 'all' ? '' : ' — ' + esc(catSel)}</h2></header>
 <table class="main"><thead><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${body}</tbody>
 <tfoot><tr><td colspan="5">সর্বমোট (${bnNum(vis.length)} জন)</td><td class="c">${bnNum(S(r => attDays(r).present))}</td><td class="c">${bnNum(K('used'))}</td><td class="c">${bnNum(S(r => attDays(r).paid))}</td><td class="n">${money(K('salary'))}</td><td class="n">${money(K('base'))}</td><td class="n">${money(K('bonus'))}</td><td class="n">${money(K('loan'))}</td><td class="n">${money(K('advance'))}</td><td class="n net">${money(K('net'))}</td><td></td></tr></tfoot></table>
 <div class="end"><table class="sum">${sum('মোট কর্মী', bnNum(vis.length) + ' জন')}${sum('মোট বেতন', money(K('base')))}${sum('ভাতা (+)', money(K('bonus')))}${sum('লোন কর্তন (−)', money(K('loan')))}${sum('অগ্রিম প্রদান (−)', money(K('advance')))}${sum('প্রদেয় বেতন', '৳ ' + money(K('net')))}</table>

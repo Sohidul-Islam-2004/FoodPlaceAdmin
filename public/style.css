@@ -3184,7 +3184,7 @@ table.xl {
     margin-right: .35rem
 }
 
-@media(min-width:1400px) {
+@media (min-width: 1560px) {
     .xl-book .xl-scroll {
         overflow: visible
     }
@@ -3201,6 +3201,7 @@ table.xl {
 .att-card .np.lv-no b {
     color: var(--bad)
 }
+
 /* ===== v9: বেতন কার্ড (সারসংক্ষেপ) ===== */
 .pay-card {
     background: var(--card);
@@ -3445,6 +3446,7 @@ table.xl {
 }
 
 @media print {
+
     .xl-book .xl tbody td.net,
     .xl-book .xl tfoot td.net,
     .xl-book .xl tfoot td:first-child {
@@ -3771,7 +3773,8 @@ aside nav .sm {
 
 /* ===== v11: লেখা, পদের তালিকা, ফোনের বেতন কার্ড ===== */
 * {
-    letter-spacing: 0 !important /* বাংলা অক্ষরে ফাঁক দিলে লেখা ভেঙে যায় */
+    letter-spacing: 0 !important
+        /* বাংলা অক্ষরে ফাঁক দিলে লেখা ভেঙে যায় */
 }
 
 body {
@@ -3788,6 +3791,7 @@ body {
 }
 
 @media screen and (max-width:800px) {
+
     .xl-book .xl tr,
     .xl-book .xl tbody tr:nth-child(even),
     .xl-book .xl tbody tr:hover {
@@ -3887,6 +3891,7 @@ body {
 }
 
 @media screen and (max-width:800px) {
+
     .xl-book .xl tbody tr td.nm,
     .xl-book .xl tbody tr td.role,
     .xl-book .xl tbody tr td.secn {
@@ -4003,4 +4008,108 @@ body {
 
 :root {
     --mute: #55637a
+}
+
+
+/* ===== v10: দুটি বিভাগ (বাংলা / চাইনিজ রেস্টুরেন্ট) ===== */
+.cats {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    gap: 4px;
+    max-width: 620px;
+    padding: 4px;
+    margin: 0 0 1.2rem;
+    background: #e2e8f0;
+    border-radius: 14px
+}
+
+.cats button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    border: 0;
+    background: transparent;
+    padding: .6rem .9rem;
+    border-radius: 10px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--mute);
+    cursor: pointer;
+    transition: background .15s, color .15s
+}
+
+.cats button[data-cat="বাংলা রেস্টুরেন্ট"]::before,
+.cats button[data-cat="চাইনিজ রেস্টুরেন্ট"]::before {
+    content: "";
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #16a34a
+}
+
+.cats button[data-cat="চাইনিজ রেস্টুরেন্ট"]::before {
+    background: #dc2626
+}
+
+.cats button.on {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: var(--sh)
+}
+
+.xl-title .xl-cat {
+    display: inline-block;
+    margin-top: .45rem;
+    padding: .15rem .8rem;
+    border-radius: 99px;
+    background: #1d6f42;
+    color: #fff;
+    font-size: .85rem;
+    font-weight: 600
+}
+
+.xl-tabs button.tab {
+    font: inherit;
+    font-weight: 600;
+    background: #d5e0da;
+    border: 1px solid #b6c4bc;
+    border-left-width: 1px;
+    color: #476357;
+    cursor: pointer
+}
+
+.xl-tabs button.tab:hover {
+    background: #e8efeb
+}
+
+.xl-tabs button.tab.on {
+    background: #fff;
+    border-left: 3px solid #1d6f42;
+    color: #1d6f42
+}
+
+@media print {
+    #catBar {
+        display: none !important
+    }
+
+    .xl-title .xl-cat {
+        background: none;
+        color: #000;
+        border: 1px solid #000
+    }
+}
+
+@media(max-width:800px) {
+    .cats {
+        grid-template-columns: auto 1fr 1fr;
+        max-width: none
+    }
+
+    .cats button {
+        padding: .55rem .5rem;
+        font-size: .82rem
+    }
 }

@@ -33,6 +33,7 @@
     </div>
   </aside>
   <main>
+    <div id="catBar" class="cats" role="group" aria-label="রেস্টুরেন্ট বিভাগ"></div>
     <section id="dash"></section>
     <section id="staff" hidden>
       <div class="head"><div class="title-block"><h2>কর্মী</h2><p class="page-caption">কর্মীদের তথ্য যোগ করুন, দেখুন ও হালনাগাদ করুন।</p></div><div class="tools">
@@ -59,9 +60,9 @@
     <div class="dlg-body">
       <section class="sec"><h4>ব্যক্তিগত তথ্য</h4><div class="fields">
         <label class="wide">পুরো নাম<input name="name" placeholder="যেমন: রহিম উদ্দিন" required></label>
+        <label class="wide">রেস্টুরেন্ট বিভাগ<select name="section" required><option value="">বিভাগ বাছুন</option><option>বাংলা রেস্টুরেন্ট</option><option>চাইনিজ রেস্টুরেন্ট</option></select></label>
         <label>পদ<input name="role" required list="roleList" placeholder="যেমন: রাঁধুনি, পরিচ্ছন্নতাকর্মী" autocomplete="off"></label><datalist id="roleList"></datalist>
-        <label>সেকশন / বিভাগ<input name="section" list="secList" placeholder="যেমন: বাংলা রেস্টুরেন্ট" autocomplete="off"></label><datalist id="secList"></datalist>
-        <label>বয়স<input name="age" type="number" inputmode="numeric" min="14" max="90"></label>
+                <label>বয়স<input name="age" type="number" inputmode="numeric" min="14" max="90"></label>
       </div></section>
       <section class="sec"><h4>কাজ ও বেতন</h4><div class="fields">
         <label class="wide">মাসিক বেতন (৳)<input name="salary" type="number" inputmode="numeric" min="0" required></label>
