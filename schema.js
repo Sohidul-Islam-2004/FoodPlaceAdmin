@@ -11,7 +11,7 @@ const staffSchema = new Schema({
   name: { type: String, required: true, trim: true },
   age: Number,
   role: String,
-  section: String, // সেকশন / বিভাগ (যেমন: বাংলা রেস্টুরেন্ট)
+  section: { type: [{ type: String, enum: ['বাংলা রেস্টুরেন্ট', 'চাইনিজ রেস্টুরেন্ট'] }], default: [] },
   dutyHour: Number,
   phonePersonal: String,
   phoneFamily: String,

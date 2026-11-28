@@ -93,6 +93,17 @@ textarea:focus {
     box-shadow: 0 0 0 3px var(--ring)
 }
 
+input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none
+}
+
 ::placeholder {
     color: #98a2b3
 }
@@ -659,6 +670,58 @@ dialog form {
 
 .fields label.wide {
     grid-column: 1/-1
+}
+
+.department-picker {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0
+}
+
+.department-picker legend {
+    margin-bottom: .45rem;
+    font-size: .8rem;
+    font-weight: 600;
+    color: #475467
+}
+
+.department-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem
+}
+
+.department-picker .department-option {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-height: 44px;
+    padding: .5rem .75rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink);
+    cursor: pointer
+}
+
+.department-option:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-bg)
+}
+
+.department-option input[type="checkbox"] {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--accent)
+}
+
+.department-picker .field-hint {
+    display: block;
+    margin-top: .4rem
 }
 
 .actions {
@@ -2615,31 +2678,6 @@ details.more {
 }
 
 /* ================= v8: daily attendance ================= */
-.view-switch {
-    display: inline-flex;
-    gap: 4px;
-    padding: 4px;
-    margin-bottom: 1rem;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 12px
-}
-
-.view-switch button {
-    border: 0;
-    background: 0;
-    padding: .5rem 1.1rem;
-    border-radius: 9px;
-    cursor: pointer;
-    font-weight: 600;
-    color: var(--mute)
-}
-
-.view-switch button.on {
-    background: var(--accent);
-    color: #fff
-}
-
 .day-panel {
     padding: 1rem 1.2rem
 }
@@ -2765,15 +2803,6 @@ details.more {
 }
 
 @media (max-width: 640px) {
-    .view-switch {
-        display: flex
-    }
-
-    .view-switch button {
-        flex: 1;
-        padding: .55rem .4rem
-    }
-
     .panel ul.rolls .roll {
         flex-wrap: wrap
     }
@@ -2927,11 +2956,14 @@ table.xl {
     display: none
 }
 
+.print-only {
+    display: none !important
+}
+
 @media print {
 
     aside,
     .head,
-    .view-switch,
     .chips,
     .hint,
     .noprint,
@@ -3052,6 +3084,12 @@ table.xl {
 .xl-book .xl th,
 .xl-book .xl td {
     border-color: #cfd8d3
+}
+
+@media print {
+    .print-only {
+        display: table-cell !important
+    }
 }
 
 .xl-book .xl thead th {
@@ -4115,47 +4153,6 @@ body {
 }
 
 
-/* ===== v11: গোছানো লেআউট (ফোন + ডেস্কটপ) ===== */
-.vswitch {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 4px;
-    max-width: 560px;
-    padding: 4px;
-    margin: 0 0 1rem;
-    background: #e2e8f0;
-    border-radius: 12px
-}
-
-.vswitch button {
-    border: 0;
-    background: transparent;
-    padding: .6rem .5rem;
-    border-radius: 9px;
-    font-weight: 600;
-    line-height: 1.3;
-    color: var(--mute);
-    cursor: pointer;
-    transition: background .15s, color .15s
-}
-
-.vswitch button.on {
-    background: #fff;
-    color: var(--ink);
-    box-shadow: var(--sh)
-}
-
-@media(max-width:800px) {
-    .vswitch {
-        max-width: none
-    }
-
-    .vswitch button {
-        font-size: .82rem;
-        padding: .55rem .3rem
-    }
-}
-
 /* বড় পর্দায় সারসংক্ষেপে হাজিরা ও বেতন পাশাপাশি */
 @media(min-width:1200px) {
     #dash:not([hidden]) {
@@ -4165,15 +4162,51 @@ body {
         align-items: start
     }
 
-    #dash>.head,
-    #dash>.qa,
-    #dash>.mobile-out {
+    #dash>.head {
         grid-column: 1/-1
     }
 }
 
-@media print {
-    .vswitch {
-        display: none !important
+.import-preview {
+    overflow: auto;
+    max-height: 18rem;
+    border: 1px solid var(--line);
+    border-radius: 10px
+}
+
+.import-preview table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .82rem
+}
+
+.import-preview th,
+.import-preview td {
+    padding: .5rem .65rem;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    white-space: nowrap
+}
+
+.import-preview th {
+    position: sticky;
+    top: 0;
+    background: var(--soft)
+}
+
+.import-preview .import-error {
+    color: #b42318
+}
+
+@media (min-width: 1560px) {
+    .xl-book .xl-scroll {
+        max-height: 72vh;
+        overflow: auto
+    }
+
+    .xl-book .xl tfoot td {
+        position: sticky;
+        bottom: 0;
+        z-index: 2
     }
 }

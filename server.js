@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
+const XLSX = require('xlsx');
 
 const { Admin, Staff, Attendance, Adjust } = require('./schema');
 
@@ -16,7 +17,7 @@ const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
 
 // Middleware
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 app.use(express.static('public'));
 
 app.use('/api/auth/login', rateLimit({
@@ -32,7 +33,124 @@ const wrap = f => (q, s) => f(q, s).catch(e => s.status(400).json({ error: e.cod
 const FREE_OFF = 2; // প্রতি মাসে ২টি ফ্রি ছুটি
 const SECTIONS = ['বাংলা রেস্টুরেন্ট', 'চাইনিজ রেস্টুরেন্ট']; // দুটি বিভাগ
 const pickSec = v => SECTIONS.includes(v) ? v : null;
-const bySec = (rows, sec) => sec ? rows.filter(r => r.section === sec) : rows;
+const sectionValues = value => Array.isArray(value) ? value : value ? [value] : [];
+const validSections = value => sectionValues(value).every(section => SECTIONS.includes(section));
+const normalizeSections = value => [...new Set(sectionValues(value))];
+const hasSingleSection = (value, sec) => {
+  const sections = sectionValues(value);
+  return sections.length === 1 && sections[0] === sec;
+};
+const isOfficeWideRole = role => {
+  const key = String(role || '').normalize('NFC').replace(/[\u200c\u200d]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return ['ব্যবস্থাপক', 'ম্যানেজার', 'জেনারেল ম্যানেজার', 'জিএম', 'ডেপুটি ম্যানেজার', 'উপব্যবস্থাপক', 'একাউন্ট', 'অ্যাকাউন্ট', 'হিসাবরক্ষক', 'manager', 'general manager', 'account', 'accounts', 'accountant', 'accounting', 'deputy manager', 'gm'].includes(key);
+};
+const hasSection = (staff, sec) => isOfficeWideRole(staff.role) || hasSingleSection(staff.section, sec);
+const bySec = (rows, sec) => sec ? rows.filter(r => hasSection(r, sec)) : rows;
+const importFields = {
+  name: ['নাম', 'কর্মীর নাম', 'কর্মচারীর নাম', 'employee name', 'full name', 'name'],
+  role: ['পদ', 'পদবি', 'পদবী', 'পদনাম', 'designation', 'position', 'role'],
+  section: ['বিভাগ', 'রেস্টুরেন্ট বিভাগ', 'section', 'department', 'dept'],
+  salary: ['মাসিক বেতন', 'বেসিক বেতন', 'বেতন', 'বেতন (৳)', 'monthly salary', 'basic salary', 'salary', 'salary (৳)'],
+  age: ['বয়স', 'বয়স', 'age'],
+  dutyHour: ['দৈনিক কাজের সময়', 'দৈনিক কাজের সময়', 'কাজের সময়', 'কাজের সময়', 'duty hour', 'duty hours'],
+  joinDate: ['যোগদানের তারিখ', 'যোগদানের দিন', 'join date', 'joining date'],
+  trackFrom: ['হিসাব শুরুর মাস', 'সিস্টেমে হিসাব শুরুর মাস', 'track from'],
+  openLeave: ['অবশিষ্ট জমা ছুটি', 'শুরুর আগে অবশিষ্ট জমা ছুটি', 'open leave', 'opening leave'],
+  phonePersonal: ['নিজের ফোন', 'নিজের ফোন নম্বর', 'ফোন', 'মোবাইল', 'phone', 'mobile'],
+  phoneFamily: ['পরিবারের ফোন', 'পরিবারের ফোন নম্বর', 'family phone'],
+  presentAddress: ['বর্তমান ঠিকানা', 'present address'],
+  permanentAddress: ['স্থায়ী ঠিকানা', 'স্থায়ী ঠিকানা', 'permanent address']
+};
+const importText = value => String(value ?? '').normalize('NFC').replace(/[\u200c\u200d]/g, '').trim().toLowerCase();
+const importHeader = value => importText(value).replace(/[\s()[\]{}:./_-]/g, '');
+const bengaliDigits = value => String(value).replace(/[০-৯]/g, digit => String('০১২৩৪৫৬৭৮৯'.indexOf(digit)));
+const importNumber = value => {
+  if (value === '' || value === null || value === undefined) return undefined;
+  const parsed = Number(bengaliDigits(value).replace(/[,\s৳]/g, ''));
+  return Number.isFinite(parsed) ? parsed : NaN;
+};
+const importDate = value => {
+  if (value === '' || value === null || value === undefined) return undefined;
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+  if (typeof value === 'number') {
+    const parts = XLSX.SSF.parse_date_code(value);
+    if (parts) return `${parts.y}-${String(parts.m).padStart(2, '0')}-${String(parts.d).padStart(2, '0')}`;
+  }
+  const text = bengaliDigits(value).trim();
+  const dayFirst = text.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if (dayFirst) return `${dayFirst[3]}-${dayFirst[2].padStart(2, '0')}-${dayFirst[1].padStart(2, '0')}`;
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+};
+const importSection = value => {
+  const text = importText(value);
+  if (!text || text.includes('হেডঅফিস') || text.includes('headoffice')) return [];
+  if (text.includes('সববিভাগ') || text.includes('all')) return [...SECTIONS];
+  const sections = [];
+  if (text.includes('বাংলা') || text.includes('bengali') || text.includes('bangla')) sections.push(SECTIONS[0]);
+  if (text.includes('চাইনিজ') || text.includes('chinese')) sections.push(SECTIONS[1]);
+  return sections.length ? sections : null;
+};
+const mapWorkbook = buffer => {
+  const workbook = XLSX.read(buffer, { type: 'buffer', cellDates: true });
+  const sheetName = workbook.SheetNames[0];
+  if (!sheetName) throw new Error('Excel ফাইলে কোনো শিট পাওয়া যায়নি');
+  const matrix = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: '', raw: true });
+  let headerIndex = -1, columns;
+  for (let i = 0; i < Math.min(matrix.length, 20); i++) {
+    const candidate = Object.fromEntries(Object.entries(importFields).map(([field, aliases]) => [
+      field,
+      matrix[i].findIndex(cell => aliases.map(importHeader).includes(importHeader(cell)))
+    ]));
+    if (candidate.name >= 0 && candidate.role >= 0 && candidate.salary >= 0) {
+      headerIndex = i;
+      columns = candidate;
+      break;
+    }
+  }
+  if (headerIndex < 0) throw new Error('প্রথম শিটে নাম, পদ ও মাসিক বেতনের কলাম খুঁজে পাওয়া যায়নি');
+  const rows = [];
+  for (let i = headerIndex + 1; i < matrix.length; i++) {
+    const cells = matrix[i];
+    if (!cells.some(cell => String(cell ?? '').trim())) continue;
+    const get = field => columns[field] >= 0 ? cells[columns[field]] : '';
+    const name = String(get('name') ?? '').trim(), role = String(get('role') ?? '').trim();
+    const salary = importNumber(get('salary')), errors = [];
+    if (!name) errors.push('নাম নেই');
+    if (!role) errors.push('পদ নেই');
+    if (!Number.isFinite(salary) || salary < 0) errors.push('বেতন সঠিক নয়');
+    const section = columns.section >= 0 ? importSection(get('section')) : [];
+    if (section === null) errors.push('বিভাগ চেনা যায়নি');
+    const record = { name, role, salary, section: section || [] };
+    for (const field of ['age', 'dutyHour', 'openLeave']) {
+      if (columns[field] < 0 || get(field) === '') continue;
+      const number = importNumber(get(field));
+      if (!Number.isFinite(number) || number < 0) errors.push(`${field} সঠিক নয়`);
+      else record[field] = number;
+    }
+    for (const field of ['joinDate', 'trackFrom']) {
+      if (columns[field] < 0 || get(field) === '') continue;
+      if (field === 'trackFrom') {
+        const month = bengaliDigits(get(field)).trim();
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) errors.push('হিসাব শুরুর মাস সঠিক নয়');
+        else record[field] = month;
+      } else {
+        const date = importDate(get(field));
+        if (!date) errors.push('যোগদানের তারিখ সঠিক নয়');
+        else record[field] = date;
+      }
+    }
+    for (const field of ['phonePersonal', 'phoneFamily', 'presentAddress', 'permanentAddress']) {
+      if (columns[field] >= 0 && get(field) !== '') record[field] = String(get(field)).trim();
+    }
+    rows.push({ rowNumber: i + 1, record, error: errors.join(', ') });
+  }
+  return rows;
+};
+const duplicateStaff = (candidate, existing) => existing.some(person =>
+  importHeader(person.name) === importHeader(candidate.name) &&
+  (!person.phonePersonal || !candidate.phonePersonal || String(person.phonePersonal) === String(candidate.phonePersonal))
+);
 
 async function calculatePayroll(ym) {
   const [Y, M] = ym.split('-').map(Number), days = new Date(Y, M, 0).getDate();
@@ -58,7 +176,7 @@ async function calculatePayroll(ym) {
     const pre = (j.getUTCFullYear() === Y && j.getUTCMonth() + 1 === M) ? j.getUTCDate() - 1 : 0; // যোগদানের আগের দিন
     const base = r.avail ? Math.round(daily * Math.max(0, days - pre - r.unpaid)) : 0;
     return {
-      id: s._id, staffId: s.staffId, name: s.name, role: s.role, section: s.section, salary: s.salary, joinDate: s.joinDate, inMonth, pre, days, daily, ...r,
+      id: s._id, staffId: s.staffId, name: s.name, role: s.role, section: sectionValues(s.section), salary: s.salary, joinDate: s.joinDate, inMonth, pre, days, daily, ...r,
       deduction: r.avail ? Math.round(daily * days) - base : 0, base, bonus: a.bonus || 0, loan: a.loan || 0, advance: a.advance || 0,
       net: base + (a.bonus || 0) - (a.loan || 0) - (a.advance || 0)
     };
@@ -87,8 +205,60 @@ app.post('/api/auth/password', wrap(async (q, s) => {
 
 app.get('/api/staff', wrap(async (q, s) => s.json(await Staff.find(q.query.status ? { status: q.query.status } : {}).sort('name'))));
 
+app.post('/api/staff/import/preview', express.raw({ type: 'application/octet-stream', limit: '10mb' }), wrap(async (q, s) => {
+  if (!Buffer.isBuffer(q.body) || !q.body.length) throw new Error('একটি Excel ফাইল বাছুন');
+  const rows = mapWorkbook(q.body), existing = await Staff.find({}).select('name phonePersonal').lean(), seen = [];
+  rows.forEach(row => {
+    if (row.error) return;
+    if (duplicateStaff(row.record, existing) || duplicateStaff(row.record, seen)) row.error = 'এই নামের কর্মী আগে থেকেই আছে';
+    else seen.push(row.record);
+  });
+  s.json({ rows, validCount: rows.filter(row => !row.error).length });
+}));
+
+app.post('/api/staff/import', wrap(async (q, s) => {
+  if (!Array.isArray(q.body.rows) || q.body.rows.length > 200) throw new Error('সর্বোচ্চ ২০০টি কর্মী একবারে যোগ করা যাবে');
+  const existing = await Staff.find({}).select('name phonePersonal').lean(), skipped = [], failed = [];
+  let imported = 0;
+  for (const [index, item] of q.body.rows.entries()) {
+    const rowNumber = Number(item.rowNumber) || index + 1, record = item.record || {};
+    const name = String(record.name || '').trim(), role = String(record.role || '').trim(), salary = Number(record.salary);
+    if (!name || !role || !Number.isFinite(salary) || salary < 0 || !validSections(record.section)) {
+      failed.push({ rowNumber, name, reason: 'নাম, পদ, বেতন অথবা বিভাগ সঠিক নয়' });
+      continue;
+    }
+    if (duplicateStaff({ name, phonePersonal: record.phonePersonal }, existing)) {
+      skipped.push({ rowNumber, name, reason: 'এই নামের কর্মী আগে থেকেই আছে' });
+      continue;
+    }
+    const joinDate = record.joinDate ? new Date(record.joinDate) : bdNow();
+    if (Number.isNaN(joinDate.getTime())) {
+      failed.push({ rowNumber, name, reason: 'যোগদানের তারিখ সঠিক নয়' });
+      continue;
+    }
+    const joinMonth = joinDate.toISOString().slice(0, 7), currentMonth = bdNow().toISOString().slice(0, 7);
+    const trackFrom = record.trackFrom || (joinMonth > currentMonth ? joinMonth : currentMonth);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(trackFrom)) {
+      failed.push({ rowNumber, name, reason: 'হিসাব শুরুর মাস সঠিক নয়' });
+      continue;
+    }
+    try {
+      const created = await Staff.create({
+        ...record, name, role, salary, section: normalizeSections(record.section),
+        joinDate, trackFrom, status: 'active'
+      });
+      existing.push({ name: created.name, phonePersonal: created.phonePersonal });
+      imported++;
+    } catch (error) {
+      failed.push({ rowNumber, name, reason: error.code === 11000 ? 'এই কর্মী নম্বর আগে থেকেই আছে' : error.message });
+    }
+  }
+  s.json({ imported, skipped, failed });
+}));
+
 app.post('/api/staff', wrap(async (q, s) => {
-  if (!SECTIONS.includes(q.body.section)) throw new Error('বিভাগ বাছুন (বাংলা বা চাইনিজ রেস্টুরেন্ট)');
+  if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
+  q.body.section = normalizeSections(q.body.section);
   if (!String(q.body.role || '').trim()) throw new Error('পদবী লিখুন'); // নাম, পদবী ও বেতন বাধ্যতামূলক, বাকি সব ঐচ্ছিক
   if (!q.body.trackFrom) { // আগে যোগ দেওয়া কর্মীর হিসাব চলতি মাস থেকে শুরু
     const jm = new Date(q.body.joinDate || Date.now()).toISOString().slice(0, 7), cm = bdNow().toISOString().slice(0, 7);
@@ -106,7 +276,10 @@ app.post('/api/staff', wrap(async (q, s) => {
 
 app.put('/api/staff/:id', wrap(async (q, s) => {
   delete q.body.staffId;
-  if (q.body.section !== undefined && !SECTIONS.includes(q.body.section)) throw new Error('বিভাগ বাছুন (বাংলা বা চাইনিজ রেস্টুরেন্ট)');
+  if (q.body.section !== undefined) {
+    if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
+    q.body.section = normalizeSections(q.body.section);
+  }
   s.json(await Staff.findByIdAndUpdate(q.params.id, q.body, { new: true, runValidators: true }));
 }));
 
@@ -174,12 +347,12 @@ app.get('/api/dashboard', wrap(async (q, s) => {
   const ymOf = (y, m) => new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
   const prev = ymOf(Y, M - 1);
   const sec = pickSec(q.query.section);
-  const staff = (await Staff.find({ status: 'active' })).filter(x => !sec || x.section === sec);
+  const staff = (await Staff.find({ status: 'active' })).filter(x => !sec || hasSection(x, sec));
   const offToday = await Attendance.find({ date: today }).populate('staff', 'name role status section');
   const [prevRows, curRows] = await Promise.all([calculatePayroll(prev), calculatePayroll(ym)]);
   s.json({
     total: staff.length,
-    off: offToday.filter(o => o.staff?.status === 'active' && (!sec || o.staff.section === sec)).map(o => o.staff),
+    off: offToday.filter(o => o.staff?.status === 'active' && (!sec || hasSection(o.staff, sec))).map(o => o.staff),
     // আগের মাস ও চলতি মাসের বেতনের সারসংক্ষেপ
     pay: { prev: sumPay(bySec(prevRows, sec), prev), cur: sumPay(bySec(curRows, sec), ym) }
   });
