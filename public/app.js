@@ -84,7 +84,14 @@ function renderDash() {
         <div class="mpick"><button class="mn" onclick="dashGo('${shiftYm(p.month, -1)}')" ${p.count ? '' : 'disabled'} aria-label="আগের মাস">‹</button><b>${monthName(p.month)}</b><button class="mn" onclick="dashGo('${shiftYm(p.month, 1)}')" ${p.month >= today.slice(0, 7) ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
         ${p.count ? `<span class="state-chip ${st[0]}">${all ? ICON_CHECK : ''}${st[1]}</span>` : ''}
       </div>
-      ${p.count ? `<ul class="rows"><li><span>মোট বেতন</span><b>৳ ${money(p.gross)}</b></li><li><span>মোট কর্তন</span><b class="bad">${p.deduction ? '−' : ''}৳ ${money(p.deduction)}</b></li>${p.bonus || p.advance ? `<li><span>বোনাস ও অগ্রিম</span><b>${p.bonus ? '+৳ ' + money(p.bonus) : ''} ${p.advance ? '−৳ ' + money(p.advance) : ''}</b></li>` : ''}<li class="tot"><span>কর্তনের পর মোট বেতন</span><b>৳ ${money(p.net)}</b></li></ul>
+      ${p.count ? `<ul class="rows salary-summary">
+        <li class="count-row"><span>মোট কর্মী</span><b>${bnNum(p.count)} জন</b></li>
+        <li><span>মোট বেতন</span><b>৳ ${money(p.base)}</b></li>
+        <li><span>ভাতা</span><b>+ ৳ ${money(p.bonus)}</b></li>
+        <li><span>লোন বাবদ কর্তন</span><b class="bad">− ৳ ${money(p.loan)}</b></li>
+        <li><span>মোট অগ্রিম</span><b class="bad">− ৳ ${money(p.advance)}</b></li>
+        <li class="tot"><span>প্রদেয় বেতন</span><b>৳ ${money(p.net)}</b></li>
+      </ul>
       <div class="sal-right">${all
         ? `<div class="paid-ok"><span class="bigtick">${ICON_CHECK}</span><b>পরিশোধিত</b><small>${bnNum(p.count)} জনের মোট ৳ ${money(p.paidAmount)}</small></div><button class="btn ghost" onclick="gotoPay('${p.month}')">বেতন দেখুন</button>`
         : `<div class="paystat"><div class="ok"><span>পরিশোধিত</span><b>৳ ${money(p.paidAmount)}</b><small>${bnNum(p.paidCount)}/${bnNum(p.count)} জন</small></div><div class="${p.remaining ? 'wait' : 'ok'}"><span>বাকি</span><b>৳ ${money(p.remaining)}</b><small>${bnNum(p.count - p.paidCount)} জন</small></div></div><button class="btn" onclick="gotoPay('${p.month}')">বেতন পরিশোধ করুন</button>`}
@@ -176,7 +183,7 @@ function calCard(r, i) {
   return `<article class="att-card" data-i="${i}">
   <header><div class="nm"><b>${esc(r.name)}</b><div class="sub">${esc(rLabel(r.role))}${secOf(r)}</div></div><div class="np ${left ? 'lv-ok' : 'lv-no'}"><span>বাকি ছুটি</span><b>${left ? bnNum(left) + ' দিন' : 'নেই'}</b></div></header>
   <div class="cal">${W.map((w, k) => `<i class="dow ${k === 5 ? 'wk' : ''}">${w}</i>`).join('')}${'<span></span>'.repeat(first)}${days}</div>
-  <p class="leave-line">${r.unpaid ? `<span class="bad">জমা ছুটির চেয়ে ${bnNum(r.unpaid)} দিন বেশি নিয়েছেন</span>` : r.used ? `${bnNum(r.used)} দিন ছুটি নিয়েছেন` : 'এ মাসে ছুটি নেননি'}<span class="sep">·</span>${left ? `ছুটি আছে <b>${bnNum(left)}</b> দিন` : 'আর ছুটি নেই'}</p></article>`;
+  <div class="leave-line"><span class="leave-used">${r.used ? `${bnNum(r.used)} দিন ছুটি নিয়েছেন` : 'এ মাসে ছুটি নেননি'}</span>${r.unpaid ? `<span class="leave-overuse" role="status" aria-label="জমার চেয়ে ${bnNum(r.unpaid)} দিন বেশি ছুটি নিয়েছেন"><span class="leave-overuse-icon" aria-hidden="true">!</span><b>${bnNum(r.unpaid)} দিন বেশি</b><span>জমার চেয়ে</span></span>` : ''}</div></article>`;
 }
 // বেতন শিট (Excel): সব কর্মী Excel-এর ক্রমে (কর্মী নম্বর অনুযায়ী); নতুন কর্মী যোগ হলে নিজে থেকে শেষে যোগ হয়
 function xlRow(r, i, n) {

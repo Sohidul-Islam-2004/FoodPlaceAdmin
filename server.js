@@ -188,7 +188,7 @@ app.post('/api/adjust/copy', wrap(async (q, s) => {   // আগের মাস�
 const sumPay = (rows, month, dueDate) => {
   const r = rows.filter(x => x.inMonth), paid = r.filter(x => x.paid), s = k => r.reduce((a, x) => a + (+x[k] || 0), 0);
   return {
-    month, dueDate, count: r.length, gross: s('base') + s('deduction'), deduction: s('deduction'), bonus: s('bonus'), loan: s('loan'), advance: s('advance'), net: s('net'),
+    month, dueDate, count: r.length, gross: s('base') + s('deduction'), base: s('base'), deduction: s('deduction'), bonus: s('bonus'), loan: s('loan'), advance: s('advance'), net: s('net'),
     paidCount: paid.length, paidAmount: paid.reduce((a, x) => a + x.paid.amount, 0), remaining: r.filter(x => !x.paid).reduce((a, x) => a + x.net, 0)
   };
 };

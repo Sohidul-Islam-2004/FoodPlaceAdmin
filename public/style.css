@@ -2332,18 +2332,53 @@ aside nav button.on {
 }
 
 .leave-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .55rem;
     margin: 1rem 0 .7rem;
     font-size: .87rem;
     color: var(--mute)
 }
 
-.leave-line b {
-    color: var(--ink)
+.leave-used {
+    line-height: 1.4
 }
 
-.leave-line .sep {
-    margin: 0 .45rem;
-    opacity: .5
+.leave-overuse {
+    display: inline-flex;
+    align-items: center;
+    gap: .42rem;
+    max-width: 100%;
+    padding: .32rem .62rem;
+    border: 1px solid #f3c5c0;
+    border-radius: 999px;
+    background: var(--bad-bg);
+    color: var(--bad);
+    font-size: .76rem;
+    font-weight: 600;
+    line-height: 1.25
+}
+
+.leave-overuse b {
+    color: inherit;
+    font-size: .8rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap
+}
+
+.leave-overuse-icon {
+    display: grid;
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--bad);
+    color: #fff;
+    font-size: .7rem;
+    font-weight: 800
 }
 
 details.more {
@@ -2956,6 +2991,24 @@ details.more {
     display: inline-flex;
     flex-direction: row;
     align-items: center
+}
+
+.salary-summary li {
+    padding: .58rem 0
+}
+
+.salary-summary li b {
+    font-variant-numeric: tabular-nums
+}
+
+.salary-summary li.count-row {
+    color: var(--mute);
+    font-size: .9rem
+}
+
+.salary-summary li.tot {
+    border-top: 1px solid var(--line);
+    padding-top: .9rem
 }
 
 /* ================= v8: daily attendance ================= */
