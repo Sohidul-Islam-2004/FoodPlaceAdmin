@@ -33,7 +33,7 @@ const FREE_OFF = 2; // প্রতি মাসে ২টি ফ্রি ছ�
 
 async function calculatePayroll(ym) {
   const [Y, M] = ym.split('-').map(Number), days = new Date(Y, M, 0).getDate();
-  const staff = await Staff.find({ status: 'active' }).sort('name');
+  const staff = await Staff.find({ status: 'active' }).sort('staffId');
   const offs = await Attendance.find({ date: { $lte: ym + '-31' } });
   const adj = await Adjust.find({ month: ym });
   const count = {};

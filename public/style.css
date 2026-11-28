@@ -3660,3 +3660,11 @@ table.lv {
     background: #f2edfa;
     border-bottom: 0
 }
+
+.att-card .np.lv-ok b {
+    color: var(--ok)
+}
+
+.att-card .np.lv-no b {
+    color: var(--bad)
+}
