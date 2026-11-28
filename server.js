@@ -9,7 +9,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 
-const { Admin, Staff, Attendance, Adjust, Payment } = require('./schema');
+const { Admin, Staff, Attendance, Adjust } = require('./schema');
 
 const app = express();
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
@@ -135,38 +135,9 @@ app.put('/api/attendance', wrap(async (q, s) => {
 
 const bdNow = () => new Date(Date.now() + 6 * 3600e3); // Bangladesh time (UTC+6)
 const validYm = m => /^\d{4}-\d{2}$/.test(m || '');
-const withPaid = async ym => {
-  const [rows, pays] = await Promise.all([calculatePayroll(ym), Payment.find({ month: ym })]);
-  const by = Object.fromEntries(pays.map(p => [String(p.staff), p]));
-  return rows.map(r => { const p = by[String(r.id)]; return { ...r, paid: p ? { amount: p.amount, paidAt: p.paidAt } : null }; });
-};
 app.get('/api/payroll', wrap(async (q, s) => {
   if (!validYm(q.query.month)) throw new Error('মাস সঠিক নয়');
-  s.json(await withPaid(q.query.month));
-}));
-
-// ---- salary payments (monthly record) ----
-const checkPayMonth = m => {
-  if (!validYm(m)) throw new Error('মাস সঠিক নয়');
-  if (m > bdNow().toISOString().slice(0, 7)) throw new Error('ভবিষ্যতের মাসের বেতন দেওয়া যাবে না');
-};
-app.post('/api/payment', wrap(async (q, s) => {
-  const { staff, month } = q.body; checkPayMonth(month);
-  const row = (await calculatePayroll(month)).find(r => String(r.id) === String(staff));
-  if (!row || !row.inMonth) throw new Error('এই মাসে বেতন প্রযোজ্য নয়');
-  const p = await Payment.findOneAndUpdate({ staff, month }, { amount: row.net, paidAt: new Date() }, { upsert: true, new: true });
-  s.json({ amount: p.amount, paidAt: p.paidAt });
-}));
-app.post('/api/payment/all', wrap(async (q, s) => {
-  const { month } = q.body; checkPayMonth(month);
-  const ids = Array.isArray(q.body.staff) ? q.body.staff.map(String) : null;
-  const rows = (await withPaid(month)).filter(r => r.inMonth && !r.paid && (!ids || ids.includes(String(r.id))));
-  if (rows.length) await Payment.insertMany(rows.map(r => ({ staff: r.id, month, amount: r.net })));
-  s.json({ count: rows.length });
-}));
-app.delete('/api/payment', wrap(async (q, s) => {
-  await Payment.deleteOne({ staff: q.query.staff, month: q.query.month });
-  s.json({ ok: true });
+  s.json(await calculatePayroll(q.query.month));
 }));
 
 app.put('/api/adjust', wrap(async (q, s) => {
@@ -185,32 +156,30 @@ app.post('/api/adjust/copy', wrap(async (q, s) => {   // আগের মাস�
   s.json({ count: n });
 }));
 
-const sumPay = (rows, month, dueDate) => {
-  const r = rows.filter(x => x.inMonth), paid = r.filter(x => x.paid), s = k => r.reduce((a, x) => a + (+x[k] || 0), 0);
+const sumPay = (rows, month) => {
+  const r = rows.filter(x => x.inMonth), s = k => r.reduce((a, x) => a + (+x[k] || 0), 0);
   return {
-    month, dueDate, count: r.length, gross: s('base') + s('deduction'), base: s('base'), deduction: s('deduction'), bonus: s('bonus'), loan: s('loan'), advance: s('advance'), net: s('net'),
-    paidCount: paid.length, paidAmount: paid.reduce((a, x) => a + x.paid.amount, 0), remaining: r.filter(x => !x.paid).reduce((a, x) => a + x.net, 0)
+    month, count: r.length, gross: s('base') + s('deduction'), base: s('base'), deduction: s('deduction'), bonus: s('bonus'), loan: s('loan'), advance: s('advance'), net: s('net')
   };
 };
 app.get('/api/dashboard', wrap(async (q, s) => {
   const now = bdNow(), today = now.toISOString().slice(0, 10), ym = today.slice(0, 7), Y = now.getUTCFullYear(), M = now.getUTCMonth();
   const ymOf = (y, m) => new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
-  const prev = ymOf(Y, M - 1), next = ymOf(Y, M + 1);
+  const prev = ymOf(Y, M - 1);
   const staff = await Staff.find({ status: 'active' });
   const offToday = await Attendance.find({ date: today }).populate('staff', 'name role status');
-  const [prevRows, curRows] = await Promise.all([withPaid(prev), withPaid(ym)]);
+  const [prevRows, curRows] = await Promise.all([calculatePayroll(prev), calculatePayroll(ym)]);
   s.json({
     total: staff.length,
     off: offToday.filter(o => o.staff?.status === 'active').map(o => o.staff),
-    // pay.prev = আগের মাসের বেতন (চলতি মাসের ১০ তারিখে দেওয়া হয়), pay.cur = চলতি মাসের হিসাব
-    pay: { prev: sumPay(prevRows, prev, ym + '-10'), cur: sumPay(curRows, ym, next + '-10') }
+    // আগের মাস ও চলতি মাসের বেতনের সারসংক্ষেপ
+    pay: { prev: sumPay(prevRows, prev), cur: sumPay(curRows, ym) }
   });
 }));
 
 app.get('/api/summary', wrap(async (q, s) => { // যেকোনো মাসের বেতনের সারসংক্ষেপ
   const m = q.query.month; if (!validYm(m)) throw new Error('মাস সঠিক নয়');
-  const [Y, M] = m.split('-').map(Number), due = new Date(Date.UTC(Y, M, 1)).toISOString().slice(0, 7) + '-10';
-  s.json(sumPay(await withPaid(m), m, due));
+  s.json(sumPay(await calculatePayroll(m), m));
 }));
 
 // ---------- DB CONNECTION & START ----------

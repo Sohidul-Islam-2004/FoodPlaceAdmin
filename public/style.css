@@ -31,7 +31,7 @@ body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
-    font: 14px/1.5 'Noto Sans Bengali', 'Inter', system-ui, sans-serif;
+    font: 15px/1.55 'Nirmala UI', 'Noto Sans Bengali', 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased
 }
 
@@ -1579,87 +1579,10 @@ aside nav button.on {
     gap: .6rem
 }
 
-.pst {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    flex-wrap: wrap;
-    min-width: 0
-}
-
-.paid-chip {
-    background: var(--ok-bg);
-    color: var(--ok);
-    padding: .28rem .7rem;
-    border-radius: 99px;
-    font-size: .78rem;
-    font-weight: 600
-}
-
-.paid-chip em {
-    color: var(--bad);
-    font-style: normal
-}
-
 .btn.sm {
     padding: .42rem .9rem;
     font-size: .82rem;
     border-radius: 9px
-}
-
-.due {
-    display: grid;
-    grid-template-columns: 1.1fr 1.3fr auto;
-    gap: 1.4rem;
-    align-items: center;
-    padding: 1.2rem 1.4rem;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-left: 5px solid #f59e0b;
-    border-radius: var(--r);
-    box-shadow: var(--sh);
-    margin-bottom: 1.1rem
-}
-
-.due.late {
-    border-left-color: var(--bad)
-}
-
-.due.ok {
-    border-left-color: #16a34a
-}
-
-.due .lbl {
-    display: block;
-    font-size: .74rem;
-    font-weight: 600;
-    letter-spacing: 0;
-    color: var(--mute)
-}
-
-.due .amt {
-    display: block;
-    font-size: 1.9rem;
-    line-height: 1.25;
-    font-variant-numeric: tabular-nums
-}
-
-.due .state {
-    font-weight: 700;
-    color: var(--warn)
-}
-
-.due.late .state {
-    color: var(--bad)
-}
-
-.due.ok .state {
-    color: var(--ok)
-}
-
-.due .bar {
-    height: 8px;
-    margin: 0 0 .45rem
 }
 
 @media(max-width:800px) {
@@ -1670,44 +1593,6 @@ aside nav button.on {
     .monthnav input {
         flex: 1;
         min-width: 0
-    }
-
-    .due {
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: .65rem .85rem;
-        padding: .9rem
-    }
-
-    .due>div:first-child {
-        grid-column: 1;
-        min-width: 0
-    }
-
-    .due>div:nth-child(2) {
-        grid-column: 1/-1
-    }
-
-    .due .lbl {
-        font-size: .68rem
-    }
-
-    .due .amt {
-        font-size: 1.65rem
-    }
-
-    .due .sub {
-        font-size: .72rem
-    }
-
-    .due .btn {
-        grid-column: 2;
-        grid-row: 1;
-        width: auto;
-        min-width: 112px;
-        min-height: 44px;
-        padding: .6rem .7rem;
-        font-size: .82rem;
-        white-space: nowrap
     }
 
     .qa .btn {
@@ -1749,19 +1634,6 @@ aside nav button.on {
 
     .att-card footer {
         flex-wrap: wrap
-    }
-
-    .pst.is-paid {
-        flex: 1 1 100%
-    }
-
-    .pst.is-paid .paid-chip {
-        flex: 1 1 100%;
-        min-width: 0;
-        max-width: 100%;
-        white-space: normal;
-        overflow-wrap: anywhere;
-        line-height: 1.35
     }
 
     .att-card footer>.small {
@@ -2193,25 +2065,6 @@ aside nav button.on {
     font-size: 1.15rem
 }
 
-.state-chip {
-    padding: .28rem .8rem;
-    border-radius: 99px;
-    font-size: .8rem;
-    font-weight: 700;
-    background: var(--warn-bg);
-    color: var(--warn)
-}
-
-.state-chip.ok {
-    background: var(--ok-bg);
-    color: var(--ok)
-}
-
-.state-chip.late {
-    background: var(--bad-bg);
-    color: var(--bad)
-}
-
 .rows {
     list-style: none;
     margin: 0;
@@ -2246,40 +2099,6 @@ aside nav button.on {
     display: grid;
     gap: .9rem;
     align-content: start
-}
-
-.paystat {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: .7rem
-}
-
-.paystat>div {
-    padding: .85rem 1rem;
-    border-radius: 12px
-}
-
-.paystat .ok {
-    background: var(--ok-bg);
-    color: var(--ok)
-}
-
-.paystat .wait {
-    background: var(--warn-bg);
-    color: var(--warn)
-}
-
-.paystat span,
-.paystat small {
-    display: block;
-    font-size: .76rem;
-    font-weight: 600
-}
-
-.paystat b {
-    display: block;
-    font-size: 1.35rem;
-    line-height: 1.3
 }
 
 .sal-right .btn {
@@ -2509,130 +2328,8 @@ details.more {
     line-height: 1.5
 }
 
-/* ================= v5: green ticks, better phone form ================= */
-@keyframes pop {
-    0% {
-        transform: scale(.3);
-        opacity: 0
-    }
-
-    70% {
-        transform: scale(1.15)
-    }
-
-    100% {
-        transform: scale(1);
-        opacity: 1
-    }
-}
-
-.tick {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: #16a34a;
-    color: #fff;
-    animation: pop .35s
-}
-
-.tick svg,
-.bigtick svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round
-}
-
-.tick svg {
-    width: 15px;
-    height: 15px;
-    stroke-width: 3.2
-}
-
 .att-card header {
     gap: .6rem
-}
-
-.att-card.is-paid {
-    border-color: #a9dfc5;
-    box-shadow: 0 0 0 3px rgba(22, 163, 74, .08), var(--sh)
-}
-
-.paid-chip {
-    display: inline-flex;
-    align-items: center
-}
-
-.paid-chip svg,
-.state-chip svg,
-#payAll svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    margin-right: .3rem
-}
-
-.state-chip {
-    display: inline-flex;
-    align-items: center
-}
-
-#payAll.done {
-    background: var(--ok);
-    box-shadow: none;
-    opacity: 1;
-    cursor: default
-}
-
-#payAll {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center
-}
-
-.paid-ok {
-    display: grid;
-    justify-items: center;
-    gap: .3rem;
-    text-align: center;
-    padding: 1.3rem 1rem;
-    background: var(--ok-bg);
-    border-radius: 14px;
-    color: var(--ok)
-}
-
-.bigtick {
-    display: grid;
-    place-items: center;
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    background: #16a34a;
-    color: #fff;
-    animation: pop .4s;
-    box-shadow: 0 8px 20px -8px rgba(22, 163, 74, .7)
-}
-
-.bigtick svg {
-    width: 32px;
-    height: 32px;
-    stroke-width: 3.2
-}
-
-.paid-ok b {
-    font-size: 1.3rem
-}
-
-.paid-ok small {
-    color: #3f7f5f;
-    font-weight: 600
 }
 
 /* staff form */
@@ -2800,86 +2497,6 @@ details.more {
     font-size: .92rem
 }
 
-.sal-status {
-    display: grid;
-    gap: .75rem;
-    padding: 1rem 1.1rem;
-    background: var(--soft);
-    border: 1px solid var(--line);
-    border-radius: 14px
-}
-
-.sbar {
-    height: 8px;
-    border-radius: 99px;
-    background: var(--line);
-    overflow: hidden
-}
-
-.sbar i {
-    display: block;
-    height: 100%;
-    background: #16a34a;
-    border-radius: 99px
-}
-
-.srow {
-    display: flex;
-    justify-content: space-between;
-    gap: .6rem;
-    font-size: .8rem;
-    color: var(--mute)
-}
-
-.srow b {
-    display: block;
-    font-size: 1.12rem;
-    color: var(--ink)
-}
-
-.srow span:first-child b {
-    color: var(--ok)
-}
-
-.srow span:last-child {
-    text-align: right
-}
-
-.srow span:last-child b {
-    color: var(--warn)
-}
-
-.paid-strip {
-    display: flex;
-    align-items: center;
-    gap: .8rem
-}
-
-.paid-strip b {
-    display: block;
-    color: var(--ok);
-    font-size: 1.05rem
-}
-
-.paid-strip small {
-    color: #3f7f5f;
-    font-weight: 600
-}
-
-.tick.lg {
-    width: 42px;
-    height: 42px
-}
-
-.tick.lg svg {
-    width: 23px;
-    height: 23px
-}
-
-.sal-status .btn {
-    min-height: 44px
-}
-
 .empty-sal {
     margin: 1.2rem 0 .4rem;
     color: var(--mute);
@@ -2892,18 +2509,6 @@ details.more {
     gap: .55rem;
     margin-top: .9rem;
     justify-content: stretch
-}
-
-.att-card footer .pst {
-    display: flex
-}
-
-.att-card footer .pst .paid-chip {
-    flex: 1;
-    justify-content: center;
-    padding: .55rem .8rem;
-    white-space: normal;
-    text-align: center
 }
 
 .att-card footer .acts {
@@ -2971,10 +2576,6 @@ details.more {
     align-content: start
 }
 
-.paid-ok {
-    display: grid
-}
-
 @media(max-width:900px) {
     .salary {
         grid-template-columns: 1fr
@@ -3037,71 +2638,47 @@ details.more {
     color: #fff
 }
 
-.dstrip {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    padding-bottom: .5rem;
-    margin-bottom: .75rem
-}
-
-.dpick {
-    flex: 0 0 52px;
-    padding: .35rem 0;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--card);
-    cursor: pointer;
-    line-height: 1.3
-}
-
-.dpick small {
-    display: block;
-    font-size: .68rem;
-    color: var(--mute)
-}
-
-.dpick.wk small {
-    color: var(--bad)
-}
-
-.dpick.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff
-}
-
-.dpick.on small {
-    color: #fff
-}
-
-.dpick:disabled {
-    opacity: .4;
-    cursor: default
+.day-panel {
+    padding: 1rem 1.2rem
 }
 
 .day-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: .75rem;
-    flex-wrap: wrap
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: .9rem 1rem;
+    margin-bottom: .75rem;
+    border: 1px solid #dbeafe;
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f8fbff, #eff6ff)
+}
+
+.day-title>span {
+    color: var(--accent);
+    font-size: .82rem;
+    font-weight: 700
 }
 
 .day-head h3 {
-    margin: 0
+    margin: .12rem 0 0;
+    font-size: 1.16rem
 }
 
 .day-counts {
     display: flex;
-    gap: .5rem
+    flex-wrap: wrap;
+    gap: .45rem
 }
 
 .count {
-    padding: .2rem .7rem;
+    padding: .32rem .72rem;
     border-radius: 99px;
     font-size: .82rem;
-    font-weight: 600
+    font-weight: 700;
+    white-space: nowrap
 }
 
 .count.ok {
@@ -3115,7 +2692,10 @@ details.more {
 }
 
 .day-tip {
-    margin: .4rem 0 .6rem
+    margin: 0 0 .55rem;
+    padding: .25rem .7rem;
+    border-left: 3px solid #bfdbfe;
+    line-height: 1.55
 }
 
 .panel ul.rolls .roll {
@@ -3123,7 +2703,7 @@ details.more {
     align-items: center;
     justify-content: space-between;
     gap: .75rem;
-    padding: .65rem 0;
+    padding: .78rem .1rem;
     border-top: 1px solid var(--line);
     border-bottom: 0
 }
@@ -3137,6 +2717,15 @@ details.more {
     display: block
 }
 
+.roll-nm b {
+    font-size: .98rem;
+    line-height: 1.4
+}
+
+.roll-nm .sub {
+    margin-top: .08rem
+}
+
 .att-seg {
     display: flex;
     flex-shrink: 0;
@@ -3148,11 +2737,13 @@ details.more {
 .att-seg button {
     border: 0;
     background: var(--card);
-    min-height: 44px;
-    min-width: 96px;
+    min-height: 46px;
+    min-width: 104px;
     padding: 0 .9rem;
     cursor: pointer;
-    color: var(--mute)
+    color: var(--mute);
+    font-size: .92rem;
+    font-weight: 600
 }
 
 .att-seg button+button {
@@ -3196,40 +2787,6 @@ details.more {
 
 
 /* ===== Excel-style salary sheet ===== */
-.xl-sum {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: .8rem;
-    margin: 0 0 1rem
-}
-
-.xl-sum>div {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--r);
-    padding: .8rem 1rem;
-    box-shadow: var(--sh);
-    border-left: 4px solid var(--accent)
-}
-
-.xl-sum>div.ok {
-    border-left-color: var(--ok)
-}
-
-.xl-sum>div.wait {
-    border-left-color: var(--warn)
-}
-
-.xl-sum span {
-    display: block;
-    color: var(--mute);
-    font-size: .82rem
-}
-
-.xl-sum b {
-    font-size: 1.35rem
-}
-
 .xl-scroll {
     overflow: auto;
     max-height: 72vh;
@@ -3280,10 +2837,6 @@ table.xl {
 
 .xl tbody tr:hover {
     background: var(--accent-bg)
-}
-
-.xl tbody tr.is-paid {
-    background: var(--ok-bg)
 }
 
 .xl td.c {
@@ -3379,7 +2932,6 @@ table.xl {
     .view-switch,
     .chips,
     .hint,
-    .xl-sum,
     .noprint,
     #toast,
     .mobile-out {
@@ -3539,10 +3091,6 @@ table.xl {
     background: #e3f1e9
 }
 
-.xl-book .xl tbody tr.is-paid {
-    background: #e0f2e7
-}
-
 .xl-book .xl td:nth-child(n+9):nth-child(-n+11) {
     background: #fffbe6
 }
@@ -3575,12 +3123,22 @@ table.xl {
 
 .xl-book .xl tfoot td {
     background: #1d6f42;
-    color: #fff
+    color: #fff;
+    padding: .78rem .65rem;
+    border-top: 2px solid #d8e5dc;
+    font-size: .92rem;
+    font-variant-numeric: tabular-nums
+}
+
+.xl-book .xl tfoot td:first-child {
+    font-size: 1rem;
+    white-space: nowrap
 }
 
 .xl-book .xl tfoot td.net {
-    background: #8a5a06;
-    color: #fff
+    background: #f3c969;
+    color: #24402f;
+    font-size: 1rem
 }
 
 .xl-book .sec-tag {
@@ -3591,18 +3149,18 @@ table.xl {
 .xl-tabs {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: .7rem;
     background: #e6ede9;
     border-top: 1px solid #b6c4bc;
-    padding: .35rem .8rem
+    padding: .5rem .8rem
 }
 
 .xl-tabs .tab {
     background: #fff;
     border: 1px solid #b6c4bc;
-    border-top: 3px solid #1d6f42;
-    border-radius: 0 0 6px 6px;
-    padding: .15rem 1rem;
+    border-left: 3px solid #1d6f42;
+    border-radius: 8px;
+    padding: .3rem .8rem;
     font-weight: 600;
     color: #1d6f42
 }
@@ -3611,7 +3169,8 @@ table.xl {
     color: var(--mute);
     font-style: normal;
     font-size: .85rem;
-    flex: 1
+    flex: 1;
+    text-align: right
 }
 
 @media print {
@@ -3663,55 +3222,6 @@ table.xl {
 
 .xl-book .xl thead th {
     top: 0
-}
-
-/* leave balance table (separate part, not in the Excel sheet) */
-table.lv {
-    width: 100%;
-    border-collapse: collapse;
-    min-width: 820px
-}
-
-.lv th,
-.lv td {
-    padding: .6rem .8rem;
-    border-bottom: 1px solid var(--line);
-    text-align: center;
-    white-space: nowrap
-}
-
-.lv th {
-    background: #6a4c93;
-    color: #fff;
-    font-weight: 600
-}
-
-.lv th:nth-child(-n+4),
-.lv td:nth-child(-n+4) {
-    text-align: left
-}
-
-.lv tbody tr:nth-child(even) {
-    background: var(--soft)
-}
-
-.lv tbody tr:hover {
-    background: #f2edfa
-}
-
-.lv-b {
-    display: inline-block;
-    min-width: 2.2rem;
-    padding: .1rem .6rem;
-    border-radius: 99px;
-    background: #e5dbf5;
-    color: #4b2f7a
-}
-
-.lv tfoot td {
-    font-weight: 700;
-    background: #f2edfa;
-    border-bottom: 0
 }
 
 .att-card .np.lv-ok b {
