@@ -198,17 +198,27 @@ function xlRow(r, i, n) {
   return `<tr class="${r.paid ? 'is-paid' : ''}" data-i="${i}"><td class="c">${bnNum(n)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td><span class="sec-tag">${esc(r.section || '—')}</span></td>
   <td class="num">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c">${bnNum(pd)}</td><td class="num">${money(r.salary)}</td><td class="num">${money(r.base)}</td>
   <td>${inp(r, 'bonus', 'ভাতা')}</td><td>${inp(r, 'loan', 'লোন কর্তন')}</td><td>${inp(r, 'advance', 'অগ্রিম প্রদান')}</td>
-  <td class="num net">${money(r.net)}</td><td class="c leave"><b>${bnNum(r.carry)}</b></td><td class="sign"></td>
+  <td class="num net">${money(r.net)}</td><td class="sign"></td>
   <td class="act noprint">${act}<button class="small" onclick="window.slip(${i})">পত্র</button></td></tr>`;
 }
+function leaveTable() {
+  const list = payRows.filter(roleOk).sort((a, b) => idNo(a) - idNo(b));
+  if (!list.length) return '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
+  const S = k => list.reduce((a, r) => a + (+r[k] || 0), 0), prev = S('avail') - FREE * list.length, n = bnNum;
+  return `<div class="xl-sum"><div><span>মাস শেষে মোট জমা ছুটি</span><b>${n(S('carry'))} দিন</b></div><div><span>এ মাসে নেওয়া ছুটি</span><b>${n(S('used'))} দিন</b></div><div class="${S('unpaid') ? 'wait' : 'ok'}"><span>বিনা বেতনের দিন</span><b>${n(S('unpaid'))} দিন</b></div></div>
+  <div class="panel scroll"><table class="lv"><thead><tr><th>ক্রমিক</th><th>নাম</th><th>পদবী</th><th>সেকশন</th><th>আগের জমা</th><th>এ মাসের ছুটি</th><th>মোট পাওনা</th><th>নেওয়া</th><th>বিনা বেতন</th><th>বাকি জমা</th></tr></thead><tbody>
+  ${list.map((r, k) => `<tr><td>${n(k + 1)}</td><td><b>${esc(r.name)}</b></td><td>${esc(rLabel(r.role))}</td><td>${esc(r.section || '—')}</td><td>${n(r.avail - FREE)}</td><td>${n(FREE)}</td><td>${n(r.avail)}</td><td>${n(r.used)}</td><td class="${r.unpaid ? 'bad' : ''}">${n(r.unpaid)}</td><td><b class="lv-b">${n(r.carry)}</b></td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="4">সর্বমোট</td><td>${n(prev)}</td><td>${n(FREE * list.length)}</td><td>${n(S('avail'))}</td><td>${n(S('used'))}</td><td>${n(S('unpaid'))}</td><td>${n(S('carry'))}</td></tr></tfoot></table></div>`;
+}
+const idNo = r => parseInt(String(r.staffId).slice(4)) || 0; // EMP-০০১ ক্রমে = Excel-এর সারির ক্রম
 function xlTable() {
-  const vis = payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => (x[0].section || '').localeCompare(y[0].section || '', 'bn') || x[0].name.localeCompare(y[0].name, 'bn'));
+  const vis = payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => idNo(x[0]) - idNo(y[0]));
   if (!vis.length) return '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
   const S = k => vis.reduce((a, [r]) => a + (+r[k] || 0), 0), paid = vis.filter(([r]) => r.paid).reduce((a, [r]) => a + r.paid.amount, 0), net = S('net');
-  const sum = `<div class="xl-sum"><div><span>মোট প্রদেয় বেতন</span><b>৳ ${money(net)}</b></div><div class="ok"><span>পরিশোধিত</span><b>৳ ${money(paid)}</b></div><div class="${net - paid > 0 ? 'wait' : 'ok'}"><span>বাকি</span><b>৳ ${money(Math.max(0, net - paid))}</b></div><div><span>মোট জমা ছুটি</span><b>${bnNum(S('carry'))} দিন</b></div></div>`;
-  const head = ['ক্রমিক নং', 'নাম', 'পদবী', 'সেকশন / বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'জমা ছুটি', 'স্বাক্ষর'];
-  return `${sum}<div class="xl-scroll"><table class="xl"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}<th class="noprint">পরিশোধ</th></tr></thead><tbody>${vis.map(([r, i], k) => xlRow(r, i, k + 1)).join('')}</tbody>
-  <tfoot><tr><td colspan="6">সর্বমোট</td><td class="num">${money(S('salary'))}</td><td class="num">${money(S('base'))}</td><td class="num">${money(S('bonus'))}</td><td class="num">${money(S('loan'))}</td><td class="num">${money(S('advance'))}</td><td class="num net">${money(net)}</td><td class="c">${bnNum(S('carry'))}</td><td></td><td class="noprint"></td></tr></tfoot></table></div>`;
+  const sum = `<div class="xl-sum"><div><span>মোট প্রদেয় বেতন</span><b>৳ ${money(net)}</b></div><div class="ok"><span>পরিশোধিত</span><b>৳ ${money(paid)}</b></div><div class="${net - paid > 0 ? 'wait' : 'ok'}"><span>বাকি</span><b>৳ ${money(Math.max(0, net - paid))}</b></div></div>`;
+  const head = ['ক্রমিক নং', 'নাম', 'পদবী', 'সেকশন / বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'স্বাক্ষর'];
+  return `${sum}<div class="xl-book"><div class="xl-title"><b>ফুড প্লেস</b><span>প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২</span><h3>কর্মকর্তা ও কর্মচারিদের ${monthName($('#attMonth').value)} মাসের বেতন কাঠামোর বিস্তারিত বিবরণ</h3></div><div class="xl-scroll"><table class="xl"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}<th class="noprint">পরিশোধ</th></tr></thead><tbody>${vis.map(([r, i], k) => xlRow(r, i, k + 1)).join('')}</tbody>
+  <tfoot><tr><td colspan="6">সর্বমোট</td><td class="num">${money(S('salary'))}</td><td class="num">${money(S('base'))}</td><td class="num">${money(S('bonus'))}</td><td class="num">${money(S('loan'))}</td><td class="num">${money(S('advance'))}</td><td class="num net">${money(net)}</td><td></td><td class="noprint"></td></tr></tfoot></table></div><div class="xl-tabs"><span class="tab">বেতন শিট</span><em>${bnNum(vis.length)} জন কর্মী</em><button class="small noprint" data-copy="1">আগের মাসের ভাতা ও লোন আনুন</button></div></div>`;
 }
 const monthName = m => new Date(m + '-01T00:00').toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' });
 const payDate = m => { const [Y, M] = m.split('-').map(Number); return fmtD(new Date(Y, M, 10)); };
@@ -227,14 +237,14 @@ const loadAtt = safe(async () => {
 const renderAtt = () => {
   $('#roleChipsAtt').innerHTML = chipsHTML(payRows);
   $('#attGrid').innerHTML = payRows.map((r, i) => roleOk(r) ? card(r, i) : '').join('') || '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
-  $('#sheetView').innerHTML = xlTable();
+  $('#sheetView').innerHTML = xlTable(); $('#leaveView').innerHTML = leaveTable();
   paySum();
   applyView();
   if (isDayView()) renderDay();
 };
 const refreshCard = async el => {
   const i = +el.dataset.i, open = !!el.querySelector('details.more[open]'); payRows = (await api('/payroll?month=' + $('#attMonth').value)).filter(r => r.inMonth);
-  el.outerHTML = card(payRows[i], i, open); $('#sheetView').innerHTML = xlTable(); paySum();
+  el.outerHTML = card(payRows[i], i, open); $('#sheetView').innerHTML = xlTable(); $('#leaveView').innerHTML = leaveTable(); paySum();
 };
 // ---- daily attendance: one line per staff, one tap ----
 let attView = 'day', selDay = today, saving = false;
@@ -266,14 +276,15 @@ function renderDay() {
 }
 const HINT = {
   month: 'অনুপস্থিত দিনে চাপ দিন। প্রতি মাসে ২ দিন ছুটি বেতনসহ—না নিলে জমা হবে। বেতন পরের মাসের ১০ তারিখের মধ্যে দিন।',
-  sheet: 'ভাতা, লোন কর্তন ও অগ্রিমের ঘরে সংখ্যা লিখলেই নিজে থেকে সংরক্ষণ হবে। হাজিরা নিতে "দিনের হাজিরা" বা "মাসের হিসাব ও বেতন" ব্যবহার করুন।'
+  sheet: 'হলুদ ঘরে ভাতা, লোন কর্তন ও অগ্রিম লিখলেই সংরক্ষণ হবে। নতুন মাসে কর্মী নিজে থেকে চলে আসে। ভাতা ও লোন একই থাকলে নিচের বোতামে আনুন, অগ্রিম প্রতি মাসে নতুন।',
+  leave: 'প্রতি মাসে ২ দিন ছুটি বেতনসহ। না নিলে জমা হয়ে পরের মাসে যোগ হয়। জমার বেশি ছুটি নিলে প্রতি দিনের বেতন কাটা যায়।'
 };
 function applyView() {
-  $$('#viewSwitch button').forEach(b => b.classList.toggle('on', b.dataset.view === attView));
-  const day = attView === 'day', mon = attView === 'month', sh = attView === 'sheet';
-  $('#dayView').hidden = !day; $('#attGrid').hidden = !mon; $('#sheetView').hidden = !sh; $('.print-head').hidden = !sh;
-  $('#att .hint').hidden = day; $('#att .legend').hidden = !mon; if (!day) $('#att .hint').textContent = HINT[attView];
-  $('#payAll').hidden = day; $('#csvBtn').hidden = day; $('#printBtn').hidden = !sh;
+  const V = attView;
+  $$('#viewSwitch button').forEach(b => b.classList.toggle('on', b.dataset.view === V));
+  $('#dayView').hidden = V !== 'day'; $('#attGrid').hidden = V !== 'month'; $('#sheetView').hidden = V !== 'sheet'; $('#leaveView').hidden = V !== 'leave'; $('.print-head').hidden = V !== 'sheet';
+  $('#att .hint').hidden = V === 'day'; $('#att .legend').hidden = V !== 'month'; if (V !== 'day') $('#att .hint').textContent = HINT[V];
+  $('#payAll').hidden = V === 'day' || V === 'leave'; $('#csvBtn').hidden = V === 'day' || V === 'leave'; $('#printBtn').hidden = V !== 'sheet';
 }
 $('#viewSwitch').onclick = e => { const b = e.target.closest('button'); if (b) { attView = b.dataset.view; renderAtt(); } };
 // আগের তারিখ বদলাতে নিশ্চিতকরণ
@@ -326,6 +337,10 @@ $('#attGrid').onclick = safe(async e => {
   await refreshCard(el);
 });
 $('#sheetView').onclick = safe(async e => {
+  if (e.target.closest('[data-copy]')) {
+    const m = $('#attMonth').value, r = await api('/adjust/copy', 'POST', { from: shiftYm(m, -1), to: m });
+    toast(r.count ? `${bnNum(r.count)} জনের ভাতা ও লোন কর্তন আনা হয়েছে` : 'আনার মতো কিছু নেই'); return loadAtt();
+  }
   const b = e.target.closest('[data-pay],[data-unpay]'); if (!b) return;
   const r = payRows[+b.closest('tr').dataset.i], m = $('#attMonth').value;
   if (b.dataset.pay) {

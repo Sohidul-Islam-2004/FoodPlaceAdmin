@@ -174,6 +174,17 @@ app.put('/api/adjust', wrap(async (q, s) => {
   s.json(await Adjust.findOneAndUpdate({ staff, month }, Object.fromEntries(Object.entries({ bonus, loan, advance }).filter(([, v]) => v !== undefined).map(([k, v]) => [k, +v || 0])), { upsert: true, new: true }));
 }));
 
+app.post('/api/adjust/copy', wrap(async (q, s) => {   // আগের মাসের ভাতা ও লোন কর্তন নতুন মাসে আনে (অগ্রিম প্রতি মাসে নতুন, তাই আনা হয় না)
+  const { from, to } = q.body; if (!validYm(from) || !validYm(to)) throw new Error('মাস সঠিক নয়');
+  let n = 0;
+  for (const a of await Adjust.find({ month: from, $or: [{ bonus: { $gt: 0 } }, { loan: { $gt: 0 } }] })) {
+    const ex = await Adjust.findOne({ staff: a.staff, month: to });
+    if (ex && (ex.bonus || ex.loan)) continue;
+    await Adjust.findOneAndUpdate({ staff: a.staff, month: to }, { bonus: a.bonus, loan: a.loan }, { upsert: true }); n++;
+  }
+  s.json({ count: n });
+}));
+
 const sumPay = (rows, month, dueDate) => {
   const r = rows.filter(x => x.inMonth), paid = r.filter(x => x.paid), s = k => r.reduce((a, x) => a + (+x[k] || 0), 0);
   return {

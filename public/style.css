@@ -3395,3 +3395,268 @@ table.xl {
         margin: 10mm
     }
 }
+
+
+/* ===== Excel look: workbook frame, colour-coded column groups ===== */
+.xl-book {
+    background: #fff;
+    border: 1px solid #b6c4bc;
+    border-radius: 10px;
+    overflow: clip;
+    box-shadow: 0 8px 24px -12px rgba(15, 23, 42, .35)
+}
+
+.xl-title {
+    text-align: center;
+    padding: .9rem 1rem .7rem;
+    background: #f1f7f3;
+    border-bottom: 1px solid #b6c4bc
+}
+
+.xl-title b {
+    display: block;
+    font-size: 1.5rem;
+    color: #1d6f42
+}
+
+.xl-title span {
+    color: var(--mute);
+    font-size: .88rem
+}
+
+.xl-title h3 {
+    margin: .45rem 0 0;
+    font-size: 1rem;
+    font-weight: 600
+}
+
+.xl-book .xl-scroll {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    max-height: none;
+    overflow-x: auto
+}
+
+.xl-book table.xl {
+    font-size: .92rem
+}
+
+.xl-book .xl th,
+.xl-book .xl td {
+    border-color: #cfd8d3
+}
+
+.xl-book .xl thead th {
+    background: #1d6f42;
+    border-right-color: rgba(255, 255, 255, .25);
+    padding: .7rem .6rem;
+    line-height: 1.25;
+    white-space: normal;
+    min-width: 70px
+}
+
+.xl-book .xl thead th:nth-child(n+5):nth-child(-n+8) {
+    background: #1f5f8b
+}
+
+.xl-book .xl thead th:nth-child(9) {
+    background: #0f7b78
+}
+
+.xl-book .xl thead th:nth-child(10),
+.xl-book .xl thead th:nth-child(11) {
+    background: #a23b3b
+}
+
+.xl-book .xl thead th:nth-child(12) {
+    background: #8a5a06
+}
+
+.xl-book .xl thead th:nth-child(13),
+.xl-book .xl thead th:nth-child(14) {
+    background: #5d6b64
+}
+
+.xl-book .xl tbody tr:nth-child(even) {
+    background: #f4f9f6
+}
+
+.xl-book .xl tbody tr:hover {
+    background: #e3f1e9
+}
+
+.xl-book .xl tbody tr.is-paid {
+    background: #e0f2e7
+}
+
+.xl-book .xl td:nth-child(n+9):nth-child(-n+11) {
+    background: #fffbe6
+}
+
+.xl-book .xl td:nth-child(12) {
+    background: #fff1c7;
+    color: #6b4300;
+    font-size: 1rem
+}
+
+.xl-book .xl td.nm {
+    background: inherit;
+    color: #14452c
+}
+
+.xl-book .xl input.n {
+    background: #fff;
+    border: 1px solid #e3d79a
+}
+
+.xl-book .xl input.n:focus {
+    border-color: #1d6f42;
+    box-shadow: 0 0 0 3px rgba(29, 111, 66, .2)
+}
+
+.xl-book .xl td.leave b {
+    background: #e5dbf5;
+    color: #4b2f7a
+}
+
+.xl-book .xl tfoot td {
+    background: #1d6f42;
+    color: #fff
+}
+
+.xl-book .xl tfoot td.net {
+    background: #8a5a06;
+    color: #fff
+}
+
+.xl-book .sec-tag {
+    background: #e0efe6;
+    color: #1d6f42
+}
+
+.xl-tabs {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: #e6ede9;
+    border-top: 1px solid #b6c4bc;
+    padding: .35rem .8rem
+}
+
+.xl-tabs .tab {
+    background: #fff;
+    border: 1px solid #b6c4bc;
+    border-top: 3px solid #1d6f42;
+    border-radius: 0 0 6px 6px;
+    padding: .15rem 1rem;
+    font-weight: 600;
+    color: #1d6f42
+}
+
+.xl-tabs em {
+    color: var(--mute);
+    font-style: normal;
+    font-size: .85rem;
+    flex: 1
+}
+
+@media print {
+    .print-head {
+        display: none !important
+    }
+
+    .xl-book {
+        border: 0;
+        box-shadow: none;
+        border-radius: 0
+    }
+
+    .xl-title {
+        background: none;
+        border: 0
+    }
+
+    .xl-title b {
+        color: #000
+    }
+
+    .xl-tabs {
+        display: none !important
+    }
+}
+
+/* sheet fixes: footer is a normal last row, action cell stays a real table cell */
+.xl-book .xl tfoot td {
+    position: static;
+    z-index: auto
+}
+
+.xl-book .xl td.act {
+    display: table-cell;
+    white-space: nowrap
+}
+
+.xl-book .xl td.act .small,
+.xl-book .xl td.act .btn {
+    margin-right: .35rem
+}
+
+@media(min-width:1400px) {
+    .xl-book .xl-scroll {
+        overflow: visible
+    }
+}
+
+.xl-book .xl thead th {
+    top: 0
+}
+
+/* leave balance table (separate part, not in the Excel sheet) */
+table.lv {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 820px
+}
+
+.lv th,
+.lv td {
+    padding: .6rem .8rem;
+    border-bottom: 1px solid var(--line);
+    text-align: center;
+    white-space: nowrap
+}
+
+.lv th {
+    background: #6a4c93;
+    color: #fff;
+    font-weight: 600
+}
+
+.lv th:nth-child(-n+4),
+.lv td:nth-child(-n+4) {
+    text-align: left
+}
+
+.lv tbody tr:nth-child(even) {
+    background: var(--soft)
+}
+
+.lv tbody tr:hover {
+    background: #f2edfa
+}
+
+.lv-b {
+    display: inline-block;
+    min-width: 2.2rem;
+    padding: .1rem .6rem;
+    border-radius: 99px;
+    background: #e5dbf5;
+    color: #4b2f7a
+}
+
+.lv tfoot td {
+    font-weight: 700;
+    background: #f2edfa;
+    border-bottom: 0
+}
