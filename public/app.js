@@ -195,16 +195,17 @@ function attDays(r) {
 function xlRow(r, i, n) {
   const d = attDays(r);
   const inp = (k, l) => `<input class="n" data-k="${k}" type="number" min="0" value="${r[k]}" aria-label="${esc(r.name)} — ${l}">`;
-  return `<tr data-i="${i}"><td class="c">${bnNum(n)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td><span class="sec-tag">${esc(r.section || '—')}</span></td>
-  <td class="num">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att present">${bnNum(d.present)}</td><td class="c att off${r.used ? ' has' : ''}">${bnNum(r.used)}</td><td class="c att">${bnNum(d.paid)}</td><td class="num">${money(r.salary)}</td><td class="num">${money(r.base)}</td>
-  <td class="adj">${inp('bonus', 'ভাতা')}</td><td class="adj">${inp('loan', 'লোন কর্তন')}</td><td class="adj">${inp('advance', 'অগ্রিম প্রদান')}</td>
-  <td class="num net">${money(r.net)}</td><td class="sign"></td>
+  return `<tr data-i="${i}"><td class="c seq">${bnNum(n)}</td><td class="nm">${esc(r.name)}</td><td class="role">${esc(rLabel(r.role))}</td><td class="secn"><span class="sec-tag">${esc(r.section || '—')}</span></td>
+  <td class="num daily" data-l="দৈনিক বেতন">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att present" data-l="মোট উপস্থিতি">${bnNum(d.present)}</td><td class="c att off${r.used ? ' has' : ''}" data-l="মোট ছুটি">${bnNum(r.used)}</td><td class="c att paid" data-l="বেতনের দিন">${bnNum(d.paid)}</td><td class="num salary-c" data-l="বেতন">${money(r.salary)}</td><td class="num base-c" data-l="মোট বেতন">${money(r.base)}</td>
+  <td class="adj" data-l="ভাতা">${inp('bonus', 'ভাতা')}</td><td class="adj" data-l="লোন কর্তন">${inp('loan', 'লোন কর্তন')}</td><td class="adj" data-l="অগ্রিম">${inp('advance', 'অগ্রিম প্রদান')}</td>
+  <td class="num net" data-l="প্রদেয় বেতন">${money(r.net)}</td><td class="sign"></td>
   <td class="act noprint"><button class="small" onclick="window.slip(${i})">বেতনপত্র</button></td></tr>`;
 }
 const visRows = () => payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => idNo(x[0]) - idNo(y[0]));
 function xlFoot(vis) {
   const S = f => vis.reduce((a, [r]) => a + (+f(r) || 0), 0), K = k => money(S(r => r[k]));
-  return `<tr><td colspan="5">সর্বমোট</td><td class="c">${bnNum(S(r => attDays(r).present))}</td><td class="c">${bnNum(S(r => r.used))}</td><td class="c">${bnNum(S(r => attDays(r).paid))}</td><td class="num">${K('salary')}</td><td class="num">${K('base')}</td><td class="num">${K('bonus')}</td><td class="num">${K('loan')}</td><td class="num">${K('advance')}</td><td class="num net">${K('net')}</td><td></td><td class="noprint"></td></tr>`;
+  const cell = (c, l, v) => `<td class="${c}" data-l="${l}">${v}</td>`;
+  return `<tr><td colspan="5" class="ttl">সর্বমোট</td>${cell('c present', 'মোট উপস্থিতি', bnNum(S(r => attDays(r).present)))}${cell('c off', 'মোট ছুটি', bnNum(S(r => r.used)))}${cell('c paid', 'বেতনের দিন', bnNum(S(r => attDays(r).paid)))}${cell('num salary-c', 'বেতন', K('salary'))}${cell('num base-c', 'মোট বেতন', K('base'))}${cell('num bonus-c', 'ভাতা', K('bonus'))}${cell('num loan-c', 'লোন কর্তন', K('loan'))}${cell('num adv-c', 'অগ্রিম', K('advance'))}${cell('num net', 'প্রদেয় বেতন', K('net'))}<td class="sign"></td><td class="noprint act"></td></tr>`;
 }
 function xlTable() {
   const vis = visRows();

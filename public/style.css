@@ -3453,3 +3453,317 @@ table.xl {
         display: table-row-group
     }
 }
+
+/* ===== v10: ফোনের জন্য ===== */
+aside nav .sm {
+    display: none
+}
+
+@media screen and (max-width:800px) {
+    aside nav .lg {
+        display: none
+    }
+
+    aside nav .sm {
+        display: block;
+        white-space: nowrap
+    }
+
+    aside {
+        height: calc(64px + env(safe-area-inset-bottom));
+        padding: 5px 4px calc(5px + env(safe-area-inset-bottom))
+    }
+
+    aside nav {
+        height: 100%
+    }
+
+    aside nav button {
+        min-width: 0;
+        min-height: 0;
+        padding: .2rem 0;
+        font-size: .74rem;
+        line-height: 1.3
+    }
+
+    #app {
+        display: block
+    }
+
+    main {
+        min-width: 0;
+        padding: 1rem .75rem 1.5rem
+    }
+
+    h2 {
+        font-size: 1.4rem
+    }
+
+    /* ছোট লেখার ঘরে চাপলে ফোন যেন নিজে জুম না করে */
+    input,
+    select,
+    textarea {
+        font-size: 16px !important
+    }
+
+    .chips .chip {
+        min-height: 40px;
+        flex: none
+    }
+
+    .hint {
+        font-size: .8rem
+    }
+
+    .attendance-tools .btn:not(#mPrev):not(#mNext) {
+        min-height: 46px;
+        padding: .4rem .6rem;
+        line-height: 1.3
+    }
+
+    .attendance-tools #copyBtn {
+        grid-column: 1/-1;
+        order: 3
+    }
+
+    /* দিনের হাজিরা: নাম আর বোতাম এক লাইনে */
+    .day-panel {
+        padding: .7rem
+    }
+
+    .panel ul.rolls .roll {
+        flex-wrap: nowrap;
+        gap: .5rem;
+        padding: .6rem 0
+    }
+
+    .roll-nm {
+        flex: 1
+    }
+
+    .att-seg {
+        width: auto
+    }
+
+    .att-seg button {
+        flex: none;
+        min-width: 70px;
+        min-height: 44px;
+        padding: 0 .4rem;
+        font-size: .85rem
+    }
+
+    /* বেতন শিট: প্রতি কর্মী একটি কার্ড, পাশে স্ক্রল করতে হয় না */
+    .xl-book {
+        background: none;
+        border: 0;
+        box-shadow: none;
+        overflow: visible
+    }
+
+    .xl-book .xl-title {
+        border: 1px solid #b6c4bc;
+        border-radius: 12px;
+        margin-bottom: .75rem
+    }
+
+    .xl-book .xl-title h3 {
+        font-size: .9rem
+    }
+
+    .xl-book .xl-scroll {
+        overflow: visible;
+        background: none
+    }
+
+    .xl-book table.xl,
+    .xl-book .xl tbody,
+    .xl-book .xl tfoot {
+        display: block;
+        min-width: 0;
+        width: 100%
+    }
+
+    .xl-book .xl thead {
+        display: none
+    }
+
+    .xl-book .xl tr,
+    .xl-book .xl tbody tr:nth-child(even),
+    .xl-book .xl tbody tr:hover {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        background: #fff;
+        border: 1px solid #cfd8d3;
+        border-radius: 14px;
+        overflow: hidden;
+        margin-bottom: .75rem
+    }
+
+    .xl-book .xl tbody td,
+    .xl-book .xl tfoot td {
+        display: block;
+        grid-column: span 2;
+        min-width: 0;
+        padding: .45rem .6rem;
+        border: 0;
+        text-align: left;
+        white-space: normal
+    }
+
+    .xl-book .xl td[data-l]::before {
+        content: attr(data-l);
+        display: block;
+        font-size: .72rem;
+        font-weight: 500;
+        color: var(--mute);
+        line-height: 1.4
+    }
+
+    .xl-book .xl td.seq,
+    .xl-book .xl td.sign {
+        display: none
+    }
+
+    .xl-book .xl td.nm {
+        grid-column: 1/-1;
+        position: static;
+        font-size: 1.05rem;
+        padding: .65rem .7rem 0
+    }
+
+    .xl-book .xl td.role {
+        grid-column: span 3;
+        color: var(--mute);
+        font-size: .85rem;
+        padding-top: .2rem
+    }
+
+    .xl-book .xl td.secn {
+        grid-column: span 3;
+        text-align: right;
+        padding-top: .2rem
+    }
+
+    .xl-book .xl td.present,
+    .xl-book .xl td.off,
+    .xl-book .xl td.paid {
+        background: #f6f2fd;
+        text-align: center;
+        font-size: 1.1rem;
+        font-weight: 700
+    }
+
+    .xl-book .xl td.adj {
+        background: #fffbe6
+    }
+
+    .xl-book .xl td.adj input.n {
+        width: 100%;
+        min-height: 42px
+    }
+
+    .xl-book .xl tbody td.net,
+    .xl-book .xl tfoot td.net {
+        grid-column: 1/-1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #fff1c7;
+        color: #6b4300;
+        font-size: 1.3rem;
+        font-weight: 700;
+        padding: .6rem .7rem
+    }
+
+    .xl-book .xl td.net::before {
+        font-size: .9rem !important
+    }
+
+    .xl-book .xl tbody td.act {
+        display: block;
+        grid-column: 1/-1;
+        padding: .5rem .6rem
+    }
+
+    .xl-book .xl td.act button {
+        width: 100%;
+        min-height: 42px;
+        margin: 0
+    }
+
+    .xl-book .xl tfoot td.ttl {
+        grid-column: 1/-1;
+        background: #1d6f42;
+        color: #fff;
+        font-size: 1.05rem
+    }
+
+    .xl-book .xl tfoot td {
+        background: #fff;
+        color: var(--ink);
+        font-size: 1rem
+    }
+
+    .xl-book .xl tfoot td.present,
+    .xl-book .xl tfoot td.off,
+    .xl-book .xl tfoot td.paid {
+        background: #f6f2fd
+    }
+
+    .xl-book .xl tfoot td.net {
+        background: #f3c969;
+        color: #24402f
+    }
+
+    .xl-book .xl tfoot td.act {
+        display: none
+    }
+
+    .xl-tabs {
+        display: none
+    }
+}
+
+@media screen and (max-width:359px) {
+    .panel ul.rolls .roll {
+        flex-wrap: wrap
+    }
+
+    .att-seg {
+        width: 100%
+    }
+
+    .att-seg button {
+        flex: 1
+    }
+
+    aside nav button {
+        font-size: .66rem
+    }
+
+    .stat3 .stat {
+        padding: .6rem .5rem
+    }
+}
+
+@media screen and (max-width:380px) {
+    .att-cards {
+        grid-template-columns: minmax(0, 1fr)
+    }
+
+    .att-card {
+        min-width: 0;
+        padding: .8rem .6rem
+    }
+
+    .att-card .cal {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 4px
+    }
+
+    .att-card .cal .day {
+        min-width: 0;
+        padding: 0
+    }
+}
