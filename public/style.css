@@ -4167,37 +4167,6 @@ body {
     }
 }
 
-.import-preview {
-    overflow: auto;
-    max-height: 18rem;
-    border: 1px solid var(--line);
-    border-radius: 10px
-}
-
-.import-preview table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: .82rem
-}
-
-.import-preview th,
-.import-preview td {
-    padding: .5rem .65rem;
-    border-bottom: 1px solid var(--line);
-    text-align: left;
-    white-space: nowrap
-}
-
-.import-preview th {
-    position: sticky;
-    top: 0;
-    background: var(--soft)
-}
-
-.import-preview .import-error {
-    color: #b42318
-}
-
 @media (min-width: 1560px) {
     .xl-book .xl-scroll {
         max-height: 72vh;
@@ -4208,5 +4177,101 @@ body {
         position: sticky;
         bottom: 0;
         z-index: 2
+    }
+}
+
+/* ===== v13: ফোনে পরিষ্কার সারসংক্ষেপ; ফোনে প্রিন্ট বোতাম নেই ===== */
+.absent-line {
+    align-items: flex-start
+}
+
+.absent-line .dot {
+    margin-top: .55rem;
+    flex: none
+}
+
+.absent-line>span {
+    padding-top: .2rem;
+    white-space: nowrap
+}
+
+.abs-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem
+}
+
+.abs-chip {
+    padding: .15rem .65rem;
+    background: #fee2e2;
+    color: #991b1b;
+    border-radius: 99px;
+    font-size: .85rem;
+    font-weight: 500
+}
+
+@media screen and (max-width: 800px) {
+
+    #printBtn,
+    .xl-book .xl td.act,
+    .xl-book .xl tbody td.act {
+        display: none !important
+    }
+
+    #dash>.head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: .5rem;
+        margin-bottom: 1rem
+    }
+
+    .dsec {
+        margin-bottom: 1.2rem
+    }
+
+    .stat3 {
+        gap: .5rem
+    }
+
+    .stat3 .stat {
+        padding: .7rem .65rem;
+        min-width: 0
+    }
+
+    .stat3 .stat b {
+        font-size: 1.7rem
+    }
+
+    .stat3 .stat span {
+        font-size: .78rem
+    }
+
+    .mpick {
+        display: flex
+    }
+
+    .mpick b {
+        flex: 1;
+        min-width: 0
+    }
+
+    .pay-top {
+        padding: .7rem
+    }
+
+    .pay-hero {
+        padding: 1.1rem 1rem
+    }
+
+    .pay-hero b {
+        font-size: clamp(1.9rem, 9vw, 2.4rem)
+    }
+
+    .pay-lines {
+        padding: .3rem 1rem
+    }
+
+    .pay-lines dd {
+        font-size: 1rem
     }
 }

@@ -24,16 +24,24 @@ const rKey = r => {
   return ROLE_LABELS[value] || value || '-';
 };
 const rLabel = r => { const value = (r || '').trim(); return value ? ROLE_LABELS[value.toLowerCase()] || value : 'পদ উল্লেখ নেই'; };
-const isOfficeWideRole = role => {
-  const key = rKey(role);
-  return ['ব্যবস্থাপক', 'ম্যানেজার', 'জেনারেল ম্যানেজার', 'জিএম', 'ডেপুটি ম্যানেজার', 'উপব্যবস্থাপক', 'একাউন্ট', 'অ্যাকাউন্ট', 'হিসাবরক্ষক', 'account', 'accounts', 'accountant', 'accounting', 'deputy manager', 'gm', 'general manager'].includes(key);
+// পদের ক্রম: জিএম > ডেপুটি ম্যানেজার > অ্যাকাউন্ট > বাকি সবাই (সব তালিকায় সবসময় আগে)
+const roleRank = role => {
+  const k = String(role || '').normalize('NFC').replace(/[\u200c\u200d\s._()\-]/g, '').toLowerCase();
+  if (!k) return 3;
+  if (k.includes('deputy') || k.includes('ডেপুটি') || k.includes('উপব্যবস্থাপক') || ['dm', 'dgm', 'ডিএম', 'ডিম্যানেজার'].includes(k)) return 1;
+  if (['gm', 'জিএম', 'জেম্যানেজার'].includes(k) || k.includes('generalmanager') || k.includes('জেনারেলম্যানেজার') || k.includes('মহাব্যবস্থাপক')) return 0;
+  if (k.includes('account') || k.includes('কাউন্ট') || k.includes('হিসাব')) return 2;
+  return 3;
 };
+const isOfficeWideRole = role => roleRank(role) < 3 || ['ব্যবস্থাপক', 'ম্যানেজার', 'manager'].includes(rKey(role));
+const byRank = (x, y) => roleRank(x.role) - roleRank(y.role);
+// নির্দিষ্ট এক বিভাগে আটকানো কর্মী ছাড়া সবাই (জিএম/ডেপুটি/অ্যাকাউন্ট, হেড অফিস, দুই বিভাগের কর্মী) সব তালিকায় দেখা যাবে
 const catOk = r => {
   const sections = sectionList(r.section);
-  return catSel === 'all' || isOfficeWideRole(r.role) || (sections.length === 1 && sections[0] === catSel);
+  return catSel === 'all' || isOfficeWideRole(r.role) || sections.length !== 1 || sections[0] === catSel;
 };
 const roleOk = r => catOk(r) && (roleSel === 'all' || rKey(r.role) === roleSel);
-const PRESET = ['রাঁধুনি', 'পরিচ্ছন্নতাকর্মী', 'পরিবেশনকর্মী', 'ক্যাশিয়ার', 'ব্যবস্থাপক', 'সহকারী', 'বাসন পরিষ্কারক'];
+const PRESET = ['জেনারেল ম্যানেজার', 'ডেপুটি ম্যানেজার', 'অ্যাকাউন্ট', 'রাঁধুনি', 'পরিচ্ছন্নতাকর্মী', 'পরিবেশনকর্মী', 'ক্যাশিয়ার', 'ব্যবস্থাপক', 'সহকারী', 'বাসন পরিষ্কারক'];
 const roleChoice = $('#roleChoice'), customRole = $('#customRole'), customRoleWrap = $('#customRoleWrap');
 const syncCustomRole = () => {
   const custom = roleChoice.value === '__custom__';
@@ -53,11 +61,11 @@ const fillRoles = items => {
 };
 function chipsHTML(items) {
   items = items.filter(catOk);
-  const m = new Map(); items.forEach(x => { const k = rKey(x.role), e = m.get(k) || { label: rLabel(x.role), n: 0 }; e.n++; m.set(k, e); });
+  const m = new Map(); items.forEach(x => { const k = rKey(x.role), e = m.get(k) || { label: rLabel(x.role), role: x.role, n: 0 }; e.n++; m.set(k, e); });
   if (roleSel !== 'all' && !m.has(roleSel)) roleSel = 'all';
   if (m.size < 2) return '';
   const c = (k, l, n) => `<button type="button" class="chip ${roleSel === k ? 'on' : ''}" data-role="${esc(k)}">${esc(l)}<small>${bnNum(n)}</small></button>`;
-  return c('all', 'সব', items.length) + [...m].sort((a, b) => a[1].label.localeCompare(b[1].label, 'bn')).map(([k, e]) => c(k, e.label, e.n)).join('');
+  return c('all', 'সব', items.length) + [...m].sort((a, b) => roleRank(a[1].role) - roleRank(b[1].role) || a[1].label.localeCompare(b[1].label, 'bn')).map(([k, e]) => c(k, e.label, e.n)).join('');
 }
 
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2400); };
@@ -66,17 +74,6 @@ async function api(url, method = 'GET', body) {
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && !url.startsWith('/auth/login')) { logout(); throw new Error('আপনার সেশনের মেয়াদ শেষ হয়েছে। আবার প্রবেশ করুন।'); }
   if (!r.ok) throw new Error(d.error || 'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।');
-  return d;
-}
-async function apiFile(url, file) {
-  const r = await fetch('/api' + url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/octet-stream', Authorization: 'Bearer ' + (localStorage.token || '') },
-    body: file
-  });
-  const d = await r.json().catch(() => ({}));
-  if (r.status === 401) { logout(); throw new Error('আপনার সেশনের মেয়াদ শেষ হয়েছে। আবার প্রবেশ করুন।'); }
-  if (!r.ok) throw new Error(d.error || 'Excel ফাইলটি পড়া যায়নি।');
   return d;
 }
 const safe = f => async (...a) => { try { await f(...a); } catch (e) { toast(e.message); } };
@@ -134,7 +131,7 @@ function renderDash() {
       <div class="stat s-green"><span>উপস্থিত</span><b>${bnNum(present)}</b></div>
       <div class="stat s-red"><span>অনুপস্থিত</span><b>${bnNum(d.off.length)}</b></div>
     </div>
-    ${d.off.length ? `<p class="absent-line"><i class="dot bad"></i>অনুপস্থিত: ${d.off.map(s => esc(s.name)).join(', ')}</p>` : ''}
+    ${d.off.length ? `<div class="absent-line"><i class="dot bad"></i><span>অনুপস্থিত:</span><div class="abs-names">${[...d.off].sort(byRank).map(s => `<span class="abs-chip">${esc(s.name)}</span>`).join('')}</div></div>` : ''}
   </section>
   <section class="dsec"><h3 class="dsec-t">বেতন</h3>
     <div class="pay-card">
@@ -160,7 +157,7 @@ const loadStaff = safe(async () => { staff = await api('/staff?status=active'); 
 const fmtD = d => new Date(d).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' });
 function renderStaff() {
   $('#roleChipsStaff').innerHTML = chipsHTML(staff);
-  const q = $('#q').value.toLowerCase(), list = staff.filter(s => roleOk(s) && `${s.name} ${rLabel(s.role)}`.toLowerCase().includes(q));
+  const q = $('#q').value.toLowerCase(), list = staff.filter(s => roleOk(s) && `${s.name} ${rLabel(s.role)}`.toLowerCase().includes(q)).sort((x, y) => byRank(x, y) || String(x.name).localeCompare(String(y.name), 'bn'));
   const stCard = s => `<article class="st-card" data-id="${s._id}" tabindex="0" role="button" aria-label="বিস্তারিত দেখুন: ${esc(s.name)}">
     <header><div class="nm"><h3>${esc(s.name)}</h3><div class="sub">${s.age ? bnNum(s.age) + ' বছর · ' : ''}${esc(rLabel(s.role))} · ${esc(sectionText(s.section))}</div></div><span class="chev">›</span></header>
     <div class="meta"><div><span>বেতন</span><b>৳ ${money(s.salary)}</b></div><div><span>দৈনিক কাজ</span><b>${s.dutyHour ? bnNum(s.dutyHour) + ' ঘণ্টা' : '-'}</b></div><div><span>যোগদান</span><b>${fmtD(s.joinDate)}</b></div></div></article>`;
@@ -174,13 +171,13 @@ function renderStaff() {
   };
   const g = new Map(); list.forEach(s => {
     const sections = sectionList(s.section);
-    const k = bySec ? (sections.length === 0 ? HEAD_OFFICE : sections.length > 1 ? ALL_DEPARTMENTS : sections[0]) : rKey(s.role);
+    const k = bySec ? (roleRank(s.role) < 3 || sections.length > 1 ? ALL_DEPARTMENTS : sections.length === 0 ? HEAD_OFFICE : sections[0]) : rKey(s.role);
     if (!g.has(k)) g.set(k, { label: bySec ? k : rLabel(s.role), items: [] });
     g.get(k).items.push(s);
   });
   if (bySec && g.has(ALL_DEPARTMENTS)) g.get(ALL_DEPARTMENTS).items.sort((a, b) => roleOrder(a.role) - roleOrder(b.role) || a.name.localeCompare(b.name, 'bn'));
   $('#staffGrid').innerHTML = !list.length ? `<div class="panel empty" style="padding:2rem;text-align:center">${staff.length ? 'কোনো কর্মী মেলেনি।' : 'এখনো কোনো কর্মী যোগ করা হয়নি। প্রথম কর্মী যোগ করুন।'}</div>`
-    : g.size > 1 && (bySec || roleSel === 'all') ? [...g.values()].sort((a, b) => bySec ? ord(a.label) - ord(b.label) : a.label.localeCompare(b.label, 'bn')).map(x => `<section class="grp"><h4 class="grp-h">${esc(x.label)}<span>${bnNum(x.items.length)}</span></h4><div class="staff-cards">${x.items.map(stCard).join('')}</div></section>`).join('')
+    : g.size > 1 && (bySec || roleSel === 'all') ? [...g.values()].sort((a, b) => bySec ? ord(a.label) - ord(b.label) : roleRank(a.items[0].role) - roleRank(b.items[0].role) || a.label.localeCompare(b.label, 'bn')).map(x => `<section class="grp"><h4 class="grp-h">${esc(x.label)}<span>${bnNum(x.items.length)}</span></h4><div class="staff-cards">${x.items.map(stCard).join('')}</div></section>`).join('')
       : `<div class="staff-cards">${list.map(stCard).join('')}</div>`;
 }
 const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -237,44 +234,6 @@ $('#form').onsubmit = safe(async e => {
   d.salary = d.salary === '' ? 0 : +d.salary; d.openLeave = d.openLeave === '' ? 0 : +d.openLeave; if (!d.trackFrom) delete d.trackFrom;
   await api(editId ? '/staff/' + editId : '/staff', editId ? 'PUT' : 'POST', d); $('#dlg').close(); toast('কর্মীর তথ্য সংরক্ষণ করা হয়েছে'); loadStaff();
 });
-let importRows = [], importCompleted = false;
-const renderImportRows = rows => {
-  if (!rows.length) return '<p>দেখানোর মতো row নেই।</p>';
-  const visible = rows.slice(0, 12);
-  return `<table><thead><tr><th>Excel row</th><th>নাম</th><th>পদ</th><th>বিভাগ</th><th>বেতন</th><th>অবস্থা</th></tr></thead><tbody>${visible.map(row => `<tr><td>${bnNum(row.rowNumber)}</td><td>${esc(row.record?.name || '')}</td><td>${esc(row.record?.role || '')}</td><td>${esc(sectionText(row.record?.section))}</td><td>${row.record?.salary === undefined ? '—' : money(row.record.salary)}</td><td class="${row.error ? 'import-error' : ''}">${esc(row.error || 'যোগ হবে')}</td></tr>`).join('')}</tbody></table>${rows.length > visible.length ? `<p>${bnNum(rows.length - visible.length)}টি row আরও আছে।</p>` : ''}`;
-};
-$('#importBtn').onclick = () => $('#importFile').click();
-$('#importFile').onchange = safe(async e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  try {
-    if (!/\.(xlsx|xls)$/i.test(file.name)) throw new Error('শুধু .xlsx বা .xls ফাইল বাছুন');
-    const result = await apiFile('/staff/import/preview', file);
-    importRows = result.rows;
-    importCompleted = false;
-    $('#importSummary').textContent = `মোট ${bnNum(result.rows.length)}টি row · যোগ হবে ${bnNum(result.validCount)} জন · বাদ যাবে ${bnNum(result.rows.length - result.validCount)} জন`;
-    $('#importPreview').innerHTML = renderImportRows(importRows);
-    $('#importConfirm').textContent = 'বৈধ কর্মীদের যোগ করুন';
-    $('#importConfirm').disabled = !result.validCount;
-    $('#importDlg').showModal();
-  } finally {
-    e.target.value = '';
-  }
-});
-$('#importConfirm').onclick = safe(async () => {
-  if (importCompleted) { $('#importDlg').close(); return; }
-  const result = await api('/staff/import', 'POST', { rows: importRows.filter(row => !row.error) });
-  importCompleted = true;
-  $('#importSummary').textContent = `${bnNum(result.imported)} জন যোগ হয়েছে · ${bnNum(result.skipped.length)} জন আগে থেকেই থাকায় বাদ · ${bnNum(result.failed.length)} জনের তথ্য সঠিক না হওয়ায় যোগ হয়নি`;
-  const results = [
-    ...result.skipped.map(row => ({ rowNumber: row.rowNumber, record: { name: row.name }, error: row.reason })),
-    ...result.failed.map(row => ({ rowNumber: row.rowNumber, record: { name: row.name }, error: row.reason }))
-  ];
-  $('#importPreview').innerHTML = results.length ? renderImportRows(results) : '<p>সব কর্মীর তথ্য সফলভাবে যোগ হয়েছে।</p>';
-  $('#importConfirm').textContent = 'সম্পন্ন';
-  $('#importConfirm').disabled = false;
-  if (result.imported) loadStaff();
-});
 window.setStatus = safe(async (id, status) => {
   const s = staff.find(x => x._id === id);
   if (status === 'archived' && !confirm(`সক্রিয় কর্মী তালিকা থেকে ${s.name}-কে সরাবেন? পরে আবার ফিরিয়ে আনতে পারবেন।`)) return;
@@ -319,7 +278,7 @@ function xlRow(r, i, n) {
   <td class="num net" data-l="প্রদেয় বেতন">${money(r.net)}</td><td class="sign print-only"></td>
   <td class="act noprint"><button class="small" onclick="window.slip(${i})">বেতনপত্র</button></td></tr>`;
 }
-const visRows = () => payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => idNo(x[0]) - idNo(y[0]));
+const visRows = () => payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => byRank(x[0], y[0]) || idNo(x[0]) - idNo(y[0]));
 function xlFoot(vis) {
   const S = f => vis.reduce((a, [r]) => a + (+f(r) || 0), 0), K = k => money(S(r => r[k]));
   const cell = (c, l, v) => `<td class="${c}" data-l="${l}">${v}</td>`;
@@ -336,7 +295,7 @@ function xlTable() {
   <div class="xl-tabs">${['all', ...CATS].map(c => `<button type="button" class="tab${catSel === c ? ' on' : ''}" data-cat="${c}">${c === 'all' ? 'সব কর্মী' : c}</button>`).join('')}<em>${bnNum(vis.length)} জন কর্মী</em></div></div>`;
 }
 const EMPTY = '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
-const calList = () => payRows.map((r, i) => roleOk(r) ? calCard(r, i) : '').join('') || EMPTY;
+const calList = () => visRows().map(([r, i]) => calCard(r, i)).join('') || EMPTY;
 const idNo = r => parseInt(String(r.staffId).slice(4)) || 0; // EMP-০০১ ক্রমে = Excel-এর সারির ক্রম
 const monthName = m => new Date(m + '-01T00:00').toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' });
 const loadAtt = safe(async () => {
@@ -363,7 +322,7 @@ let attView = 'day', saving = false;
 const isDayView = () => attView === 'day';
 function renderDay() {
   const date = today;
-  const list = payRows.filter(roleOk);
+  const list = visRows().map(([r]) => r);
   let present = 0, absent = 0;
   const rows = list.map(r => {
     const pre = date < String(r.joinDate || '').slice(0, 10), off = offSet.has(r.id + date);

@@ -38,7 +38,6 @@
     <section id="staff" hidden>
       <div class="head"><div class="title-block"><h2>কর্মী</h2><p class="page-caption">কর্মীদের তথ্য যোগ করুন, দেখুন ও হালনাগাদ করুন।</p></div><div class="tools">
         <input id="q" placeholder="নাম বা পদ দিয়ে খুঁজুন" aria-label="কর্মী খুঁজুন">
-        <button class="btn ghost" id="importBtn" type="button">Excel থেকে যোগ করুন</button><input id="importFile" type="file" accept=".xlsx,.xls" hidden>
         <button class="btn" id="addBtn">কর্মী যোগ করুন</button></div></div>
       <div id="roleChipsStaff" class="chips"></div>
       <div id="staffGrid"></div>
@@ -84,11 +83,6 @@
     </div>
     <div class="actions"><button type="button" class="btn ghost" data-close>বাতিল</button><button class="btn">সংরক্ষণ করুন</button></div>
   </form>
-</dialog>
-<dialog id="importDlg">
-  <header class="dlg-head"><h3>Excel থেকে কর্মী যোগ</h3><button type="button" class="x" data-close aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-  <div class="dlg-body"><p class="field-hint">প্রথম শিটে নাম, পদ ও মাসিক বেতনের কলাম থাকতে হবে। বিভাগ, বয়স, যোগদানের তারিখ, ফোন ও অন্যান্য কর্মী তথ্য থাকলে সেগুলোও নেওয়া হবে। আগে থেকে থাকা নাম আবার যোগ হবে না।</p><p id="importSummary"></p><div id="importPreview" class="import-preview"></div></div>
-  <div class="actions"><button type="button" class="btn ghost" data-close>বন্ধ করুন</button><button type="button" class="btn" id="importConfirm" disabled>বৈধ কর্মীদের যোগ করুন</button></div>
 </dialog>
 <dialog id="viewDlg"><div id="viewBody"></div></dialog>
 <dialog id="pwDlg">
