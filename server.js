@@ -164,7 +164,7 @@ app.get('/api/portal/me', staffOnly(async (q, s, st) => {
   const pay = row.inMonth ? { salary: row.salary, daily: row.daily, leaveCut, adjust: row.base - row.salary + leaveCut, pre: row.pre, base: row.base, bonus: row.bonus, loan: row.loan, advance: row.advance, net: row.net } : null;
   s.json({
     pay,
-    profile: { name: st.name, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },
+    profile: { name: st.name, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, age: st.age || '', ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },
     today, month, start, days: row.days, inMonth: row.inMonth, used: row.used, carry: row.carry, unpaid: row.unpaid,
     offs: recs.map(r => ({ date: r.date, approx: r.note === 'excel' }))
   });
@@ -178,6 +178,11 @@ app.put('/api/portal/profile', staffOnly(async (q, s, st) => {
     if (phone && !/^[0-9০-৯+\-\s]{0,20}$/.test(v)) throw new Error('ফোন নম্বর সঠিক নয়');
     if (v.length > 300) throw new Error('ঠিকানা অনেক বড় হয়ে গেছে');
     set[k] = v;
+  }
+  if (q.body.age !== undefined) {
+    const v = enDigits(q.body.age), age = v === '' ? null : Number(v);
+    if (age !== null && !(Number.isInteger(age) && age >= 14 && age <= 90)) throw new Error('বয়স ১৪ থেকে ৯০ এর মধ্যে লিখুন');
+    set.age = age;
   }
   await Staff.findByIdAndUpdate(st._id, { $set: set });
   s.json({ ok: true });

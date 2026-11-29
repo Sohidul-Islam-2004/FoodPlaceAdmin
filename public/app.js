@@ -582,11 +582,15 @@ function portalOut() {
   $('#portal').hidden = true; $('#app').hidden = true; $('#login').hidden = false; authTab('staff');
 }
 $('#poOut').onclick = portalOut;
+function renderPoHero() {
+  const p = poProfile;
+  $('#poInfo').innerHTML = `<div class="po-hero"><h2>${esc(p.name)}</h2><p>${esc(rLabel(p.role))} · ${esc(sectionText(p.section))}</p><span>আইডি ${shortId(p)}</span>${p.age ? `<span>বয়স ${bnNum(p.age)} বছর</span>` : ''}<button type="button" data-po-edit>আমার তথ্য বদলান</button></div>`;
+}
 async function openPortal() {
   const d = await portalApi('/me'), p = d.profile;
   $('#login').hidden = true; $('#app').hidden = true; $('#portal').hidden = false;
-  $('#poInfo').innerHTML = `<div class="po-hero"><h2>${esc(p.name)}</h2><p>${esc(rLabel(p.role))} · ${esc(sectionText(p.section))}</p><span>আইডি ${shortId(p)}</span><button type="button" data-po-edit>আমার তথ্য বদলান</button></div>`;
   poProfile = p;
+  renderPoHero();
   renderPortalMonth(d);
 }
 function renderPortalMonth(d) {
@@ -634,7 +638,7 @@ $('#poInfo').onclick = e => {
 $('#poCancel').onclick = () => $('#poDlg').close();
 $('#poForm').onsubmit = safe(async e => {
   e.preventDefault(); const data = Object.fromEntries(new FormData(e.target));
-  await portalApi('/profile', 'PUT', data); Object.assign(poProfile, data); $('#poDlg').close(); toast('আপনার তথ্য সংরক্ষণ হয়েছে');
+  await portalApi('/profile', 'PUT', data); Object.assign(poProfile, data, { age: Number(data.age.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d))) || '' }); renderPoHero(); $('#poDlg').close(); toast('আপনার তথ্য সংরক্ষণ হয়েছে');
 });
 
 // ম্যানেজারের বের হওয়ার বোতাম: ভুলে চাপ পড়লে যেন বের না হয়ে যায়
