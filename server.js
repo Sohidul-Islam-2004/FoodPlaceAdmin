@@ -8,8 +8,9 @@ const bcrypt = require('bcryptjs');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 
-const { Admin, Staff, Attendance, Adjust } = require('./schema');
+const { Admin, Staff, Attendance, Adjust, StaffLogin } = require('./schema');
 
 const app = express();
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
@@ -92,6 +93,97 @@ app.post('/api/auth/login', wrap(async (q, s) => {
   s.json({ token: jwt.sign({ id: a._id }, SECRET, { expiresIn: '30d' }), username: a.username });
 }));
 
+// ---------- কর্মী পোর্টাল (আইডি + PIN) ----------
+const STAFF_SECRET = crypto.createHmac('sha256', SECRET).update('staff-portal').digest('hex'); // ম্যানেজারের টোকেন থেকে আলাদা
+const PIN_KEY = crypto.createHash('sha256').update('staff-pin:' + SECRET).digest();
+const MAX_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
+const sealPin = pin => { // ডাটাবেসে PIN এনক্রিপ্ট হয়ে থাকে, শুধু ম্যানেজার দেখতে পান
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', PIN_KEY, iv);
+  const data = Buffer.concat([c.update(pin, 'utf8'), c.final()]);
+  return [iv, c.getAuthTag(), data].map(b => b.toString('base64')).join('.');
+};
+const openPin = sealed => {
+  try {
+    const [iv, tag, data] = String(sealed).split('.').map(x => Buffer.from(x, 'base64'));
+    const d = crypto.createDecipheriv('aes-256-gcm', PIN_KEY, iv); d.setAuthTag(tag);
+    return Buffer.concat([d.update(data), d.final()]).toString('utf8');
+  } catch { return null; } // JWT_SECRET বদলালে পুরনো PIN আর পড়া যায় না
+};
+const newPin = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+const setPin = (staff, pin = newPin()) => StaffLogin.findOneAndUpdate({ staff },
+  { $set: { pin: sealPin(pin), fails: 0, lockUntil: null }, $inc: { ver: 1 } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+const enDigits = v => String(v ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\s+/g, '');
+const normStaffId = v => { // "12", "012", "emp-012", "১২" সবই EMP-012
+  const m = enDigits(v).toUpperCase().match(/^(?:EMP-?)?(\d{1,6})$/);
+  return m ? 'EMP-' + String(+m[1]).padStart(3, '0') : null;
+};
+
+app.post('/api/portal/login', rateLimit({
+  windowMs: 15 * 60 * 1000, max: 50, skipSuccessfulRequests: true,
+  message: { error: 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' }
+}), wrap(async (q, s) => {
+  const id = normStaffId(q.body.staffId), pin = enDigits(q.body.pin);
+  const wrong = () => s.status(401).json({ error: 'আইডি অথবা PIN ভুল' });
+  const locked = () => s.status(429).json({ error: 'কয়েকবার ভুল PIN দেওয়া হয়েছে। ১৫ মিনিট পর চেষ্টা করুন অথবা ম্যানেজারকে বলুন।' });
+  const st = id && await Staff.findOne({ staffId: id, status: 'active' });
+  let rec = st && await StaffLogin.findOne({ staff: st._id });
+  if (!rec || !rec.enabled) return wrong();
+  if (rec.lockUntil && rec.lockUntil > Date.now()) return locked();
+  rec = await StaffLogin.findOneAndUpdate({ _id: rec._id }, { $inc: { fails: 1 } }, { new: true }); // যাচাইয়ের আগেই গোনা হয়
+  const real = openPin(rec.pin), hash = v => crypto.createHash('sha256').update(v).digest();
+  const ok = rec.fails <= MAX_FAILS && real !== null && crypto.timingSafeEqual(hash(real), hash(pin));
+  if (!ok) {
+    if (rec.fails < MAX_FAILS) return wrong();
+    await StaffLogin.findOneAndUpdate({ _id: rec._id }, { $set: { fails: 0, lockUntil: new Date(Date.now() + LOCK_MS) } });
+    return locked();
+  }
+  await StaffLogin.findOneAndUpdate({ _id: rec._id }, { $set: { fails: 0, lockUntil: null } });
+  s.json({ token: jwt.sign({ sid: String(st._id), v: rec.ver }, STAFF_SECRET, { expiresIn: '30d' }) });
+}));
+
+// কর্মীর পরিচয় শুধু টোকেন থেকে নেওয়া হয়; ক্লায়েন্টের পাঠানো কোনো আইডি ব্যবহার হয় না
+const staffOnly = f => wrap(async (q, s) => {
+  let t;
+  try { t = jwt.verify((q.headers.authorization || '').replace('Bearer ', ''), STAFF_SECRET); } catch { }
+  const rec = t && await StaffLogin.findOne({ staff: t.sid }), st = rec && await Staff.findById(t.sid);
+  if (!st || st.status !== 'active' || !rec.enabled || rec.ver !== t.v) return s.status(401).json({ error: 'আবার প্রবেশ করুন' });
+  return f(q, s, st);
+});
+const SELF_FIELDS = ['phonePersonal', 'phoneFamily', 'presentAddress', 'permanentAddress']; // কর্মী শুধু এগুলো বদলাতে পারবে
+
+app.get('/api/portal/me', staffOnly(async (q, s, st) => {
+  const today = bdNow().toISOString().slice(0, 10), cur = today.slice(0, 7);
+  const join = new Date(st.joinDate).toISOString().slice(0, 10);
+  const start = st.trackFrom && st.trackFrom > join.slice(0, 7) ? st.trackFrom : join.slice(0, 7);
+  let month = validYm(q.query.month) && q.query.month < cur ? q.query.month : cur;
+  if (month < start && start <= cur) month = start;
+  const row = (await calculatePayroll(month)).find(r => String(r.id) === String(st._id));
+  const recs = await Attendance.find({ staff: st._id, date: new RegExp('^' + month) });
+  // বেতনের হিসাব বেতন শিটের হিসাব থেকেই আসে; শুধু এই কর্মীর নিজেরটা পাঠানো হয়
+  const leaveCut = row.days === 30 && !row.pre ? row.salary - row.base : Math.round(row.daily * row.unpaid);
+  const pay = row.inMonth ? { salary: row.salary, daily: row.daily, leaveCut, adjust: row.base - row.salary + leaveCut, pre: row.pre, base: row.base, bonus: row.bonus, loan: row.loan, advance: row.advance, net: row.net } : null;
+  s.json({
+    pay,
+    profile: { name: st.name, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },
+    today, month, start, days: row.days, inMonth: row.inMonth, used: row.used, carry: row.carry, unpaid: row.unpaid,
+    offs: recs.map(r => ({ date: r.date, approx: r.note === 'excel' }))
+  });
+}));
+
+app.put('/api/portal/profile', staffOnly(async (q, s, st) => {
+  const set = {};
+  for (const k of SELF_FIELDS) {
+    if (typeof q.body[k] !== 'string') continue;
+    const v = q.body[k].trim(), phone = k.startsWith('phone');
+    if (phone && !/^[0-9০-৯+\-\s]{0,20}$/.test(v)) throw new Error('ফোন নম্বর সঠিক নয়');
+    if (v.length > 300) throw new Error('ঠিকানা অনেক বড় হয়ে গেছে');
+    set[k] = v;
+  }
+  await Staff.findByIdAndUpdate(st._id, { $set: set });
+  s.json({ ok: true });
+}));
+app.use('/api/portal', (q, s) => s.status(404).json({ error: 'পাওয়া যায়নি' }));
+
 // Auth Middleware for all routes below
 app.use('/api', (q, s, n) => {
   try { q.admin = jwt.verify((q.headers.authorization || '').replace('Bearer ', ''), SECRET); n(); }
@@ -111,7 +203,11 @@ app.post('/api/staff', wrap(async (q, s) => {
     q.body.trackFrom = jm > cm ? jm : cm;
   }
   for (let i = 0; i < 5; i++) {
-    try { return s.json(await Staff.create(q.body)); }
+    try {
+      const created = await Staff.create(q.body);
+      await setPin(created._id).catch(e => console.error('PIN তৈরি হয়নি:', e.message)); // নতুন কর্মীর PIN নিজে থেকে তৈরি
+      return s.json(created);
+    }
     catch (e) {
       if (e.code === 11000 && /staffId/.test(e.message)) { delete q.body.staffId; continue; }
       throw e;
@@ -137,9 +233,36 @@ app.delete('/api/staff/:id', wrap(async (q, s) => {
     await Staff.findByIdAndDelete(q.params.id);
     await Attendance.deleteMany({ staff: q.params.id });
     await Adjust.deleteMany({ staff: q.params.id });
+    await StaffLogin.deleteMany({ staff: q.params.id });
   } else {
     await Staff.findByIdAndUpdate(q.params.id, { status: 'archived' });
   }
+  s.json({ ok: true });
+}));
+
+// ---------- কর্মীদের লগইন (শুধু ম্যানেজার) ----------
+app.get('/api/logins', wrap(async (q, s) => {
+  const [staff, logins] = await Promise.all([Staff.find({ status: 'active' }).sort('staffId'), StaffLogin.find({})]);
+  const map = new Map(logins.map(l => [String(l.staff), l]));
+  s.set('Cache-Control', 'no-store');
+  s.json(staff.map(st => {
+    const l = map.get(String(st._id));
+    return { id: st._id, staffId: st.staffId, name: st.name, role: st.role, section: sectionValues(st.section), pin: l ? openPin(l.pin) : null, enabled: l ? l.enabled : false, locked: !!(l && l.lockUntil && l.lockUntil > Date.now()) };
+  }));
+}));
+app.post('/api/logins/generate', wrap(async (q, s) => { // যাদের PIN নেই শুধু তাদের তৈরি হয়; আগের PIN বদলায় না
+  const [staff, logins] = await Promise.all([Staff.find({ status: 'active' }), StaffLogin.find({})]);
+  const have = new Set(logins.filter(l => openPin(l.pin)).map(l => String(l.staff)));
+  const missing = staff.filter(st => !have.has(String(st._id)));
+  for (const st of missing) await setPin(st._id);
+  s.json({ count: missing.length });
+}));
+app.put('/api/logins/:id', wrap(async (q, s) => {
+  const st = await Staff.findById(q.params.id);
+  if (!st) throw new Error('কর্মী পাওয়া যায়নি');
+  const { regenerate, enabled } = q.body; // PIN সবসময় নিজে থেকে তৈরি হয়, হাতে বসানো যায় না
+  if (regenerate) await setPin(st._id);
+  else if (typeof enabled === 'boolean') await StaffLogin.findOneAndUpdate({ staff: st._id }, { $set: { enabled, fails: 0, lockUntil: null }, $inc: { ver: 1 } });
   s.json({ ok: true });
 }));
 

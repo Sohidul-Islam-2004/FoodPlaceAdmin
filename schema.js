@@ -57,4 +57,14 @@ const adjSchema = new Schema({
 adjSchema.index({ staff: 1, month: 1 }, { unique: true });
 const Adjust = mongoose.model('Adjust', adjSchema);
 
-module.exports = { Admin, Staff, Attendance, Adjust };
+// কর্মীর পোর্টাল লগইন (আলাদা রাখা, যাতে কর্মীর তথ্যের সাথে PIN কখনো বাইরে না যায়)
+const StaffLogin = mongoose.model('StaffLogin', new Schema({
+  staff: { type: Schema.Types.ObjectId, ref: 'Staff', required: true, unique: true },
+  pin: String,                                  // এনক্রিপ্ট করা PIN
+  ver: { type: Number, default: 0 },            // PIN বদলালে বা বন্ধ করলে পুরনো লগইন বাতিল হয়
+  enabled: { type: Boolean, default: true },
+  fails: { type: Number, default: 0 },          // পরপর ভুল চেষ্টা
+  lockUntil: Date
+}));
+
+module.exports = { Admin, Staff, Attendance, Adjust, StaffLogin };

@@ -20,8 +20,15 @@
     <div class="auth-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20"></path><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 13.4a5.3 5.3 0 0 1 3.5 5V20"></path></svg></div>
     <p class="auth-eyebrow">ফুড প্লেস</p>
     <h1>কর্মী হিসাব</h1>
-    <p class="auth-sub">হাজিরা ও বেতনের হিসাব দেখতে প্রবেশ করুন</p>
-    <form id="loginForm">
+    <p class="auth-sub">হাজিরা ও ছুটির হিসাব দেখতে প্রবেশ করুন</p>
+    <div class="auth-tabs" role="group" aria-label="কে প্রবেশ করছেন"><button type="button" data-who="staff">কর্মী</button><button type="button" data-who="admin">ম্যানেজার</button></div>
+    <form id="staffForm">
+      <label class="lf">আইডি নম্বর<input id="sid" class="num-in" inputmode="numeric" maxlength="7" placeholder="যেমন: 008" autocomplete="username" required></label>
+      <label class="lf">PIN<span class="pw-wrap"><input id="spin" class="num-in" type="password" inputmode="numeric" maxlength="6" placeholder="৬ অঙ্কের PIN" autocomplete="current-password" required><button type="button" id="spinToggle" class="pw-toggle" aria-label="PIN দেখান বা লুকান">দেখান</button></span></label>
+      <button class="btn login-btn">প্রবেশ করুন</button>
+      <small id="staffErr" class="auth-err" role="alert"></small>
+    </form>
+    <form id="loginForm" hidden>
       <label class="lf">ব্যবহারকারীর নাম<input id="user" placeholder="ব্যবহারকারীর নাম লিখুন" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       <label class="lf">পাসওয়ার্ড<span class="pw-wrap"><input id="pass" type="password" placeholder="পাসওয়ার্ড লিখুন" autocomplete="current-password" required><button type="button" id="pwToggle" class="pw-toggle" aria-label="পাসওয়ার্ড দেখান বা লুকান">দেখান</button></span></label>
       <button class="btn login-btn">প্রবেশ করুন</button>
@@ -32,6 +39,25 @@
   </div>
 </section>
 
+<div id="portal" hidden>
+  <header class="po-top"><span><small>ফুড প্লেস</small><b>আমার হাজিরা ও বেতন</b></span><button type="button" class="btn ghost" id="poOut">বের হন</button></header>
+  <main class="po-main">
+    <div id="poInfo"></div>
+    <div id="poAtt"></div>
+  </main>
+</div>
+
+<dialog id="poDlg">
+  <form id="poForm">
+    <h3>আমার তথ্য বদলান</h3>
+    <label>নিজের ফোন নম্বর<input name="phonePersonal" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
+    <label>পরিবারের ফোন নম্বর<input name="phoneFamily" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
+    <label>বর্তমান ঠিকানা<textarea name="presentAddress" rows="2" maxlength="300"></textarea></label>
+    <label>স্থায়ী ঠিকানা<textarea name="permanentAddress" rows="2" maxlength="300"></textarea></label>
+    <div class="po-acts"><button type="button" class="btn ghost" id="poCancel">বাতিল</button><button class="btn">সংরক্ষণ করুন</button></div>
+  </form>
+</dialog>
+
 <div id="app" hidden>
   <aside>
     <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20"></path><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 13.4a5.3 5.3 0 0 1 3.5 5V20"></path></svg></span><span class="brand-name"><b>কর্মী হিসাব</b><small>হাজিরা ও বেতন</small></span></div>
@@ -41,10 +67,12 @@
       <button data-tab="att" data-view="day"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"></path></svg><span class="lg">দিনের হাজিরা</span><span class="sm">হাজিরা</span></button>
       <button data-tab="att" data-view="cal"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17h2"></path></svg><span class="lg">মাসের ক্যালেন্ডার</span><span class="sm">ক্যালেন্ডার</span></button>
       <button data-tab="att" data-view="sheet"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"></rect><path d="M3 10h18M16 15h2"></path></svg><span class="lg">বেতন শিট (Excel)</span><span class="sm">বেতন</span></button>
+      <button data-tab="logins"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l8-8M16 7l3 3M14 9l2 2"></path></svg><span class="lg">কর্মী লগইন</span><span class="sm">লগইন</span></button>
     </nav>
-    <div class="side-foot"><div class="me"><span class="me-av" id="meAv" aria-hidden="true"></span><span class="me-txt"><b id="meName"></b><small>পরিচালক</small></span></div></div>
+    <div class="side-foot"><div class="me"><span class="me-av" id="meAv" aria-hidden="true"></span><span class="me-txt"><b id="meName"></b><small>পরিচালক</small></span></div><button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button></div>
   </aside>
   <main>
+    <div class="m-top"><b>কর্মী হিসাব</b><button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button></div>
     <div id="catBar" class="cats" role="group" aria-label="রেস্টুরেন্ট বিভাগ"></div>
     <section id="dash"></section>
     <section id="staff" hidden>
@@ -62,6 +90,19 @@
       <div class="legend" aria-label="হাজিরার চিহ্ন"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot off"></i>অনুপস্থিত</span><span><i class="legend-dot fut"></i>সামনের দিন</span><span><i class="legend-dot pre"></i>যোগদানের আগে</span><span><i class="legend-dot today"></i>আজ</span></div>
       <div id="attGrid" class="att-cards"></div>
       <div id="sheetView" class="xl-wrap" hidden></div>
+    </section>
+    <section id="logins" hidden>
+      <div class="head"><div class="title-block"><h2>কর্মী লগইন</h2><p class="page-caption">প্রতিটি কর্মীর আইডি ও PIN। কর্মী এটি দিয়ে শুধু নিজের হাজিরা, ছুটি ও বেতন দেখতে পারবে।</p></div></div>
+      <div class="pl-bar">
+        <input id="plQ" placeholder="নাম, আইডি বা পদ দিয়ে খুঁজুন" aria-label="কর্মী খুঁজুন">
+        <button type="button" class="btn" id="plGen" hidden></button>
+        <button type="button" class="btn ghost" id="plShow">PIN দেখান</button>
+        <button type="button" class="btn ghost" id="plSlips">স্লিপ প্রিন্ট</button>
+        <button type="button" class="btn ghost" id="plPrint">তালিকা প্রিন্ট</button>
+        <button type="button" class="btn ghost" id="plCopy">গ্রুপের জন্য নাম ও আইডি কপি</button>
+      </div>
+      <p class="hint">গ্রুপে শুধু নাম ও আইডি দিন। PIN প্রত্যেককে আলাদা করে দিন (স্লিপ কেটে বা ব্যক্তিগত মেসেজে)।</p>
+      <div id="plList" class="pl-list"></div>
     </section>
   </main>
 </div>

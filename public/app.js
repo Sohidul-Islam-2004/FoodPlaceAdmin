@@ -6,7 +6,7 @@ const pad = n => String(n).padStart(2, '0');
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = localDate(new Date());
 const OWNER_NAME = 'মিজানুর রহমান ফুলমিয়া'; // সাইডবার ও সারসংক্ষেপে যে নাম দেখাবে
-let staff = [], editId = null, payRows = [];
+let staff = [], editId = null, payRows = [], plRows = [], plVisible = false, poProfile = {};
 
 // ---- role categories (shared by Staff + Attendance) ----
 let roleSel = 'all';
@@ -80,8 +80,8 @@ async function api(url, method = 'GET', body) {
 const safe = f => async (...a) => { try { await f(...a); } catch (e) { toast(e.message); } };
 
 // ---- auth ----
-function logout() { localStorage.removeItem('token'); $('#app').hidden = true; $('#login').hidden = false; }
-function boot() { $('#login').hidden = true; $('#app').hidden = false; show('dash'); }
+function logout() { localStorage.removeItem('token'); plRows = []; $('#plList').innerHTML = ''; $('#app').hidden = true; $('#login').hidden = false; authTab('admin'); }
+function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('dash'); }
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
   const btn = e.target.querySelector('.login-btn');
@@ -98,8 +98,8 @@ $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 function show(tab) {
   curTab = tab; renderCats();
   $$('aside nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab && (!b.dataset.view || b.dataset.view === attView)));
-  ['dash', 'staff', 'att'].forEach(id => $('#' + id).hidden = id !== tab);
-  ({ dash: loadDash, staff: loadStaff, att: loadAtt })[tab]();
+  ['dash', 'staff', 'att', 'logins'].forEach(id => $('#' + id).hidden = id !== tab);
+  ({ dash: loadDash, staff: loadStaff, att: loadAtt, logins: loadLogins })[tab]();
 }
 $$('aside nav button').forEach(b => b.onclick = () => {
   if (b.dataset.view) {
@@ -495,6 +495,153 @@ ${line('অগ্রিম', '-' + money(r.advance))}
   w.document.close();
 };
 
+// ---------- ম্যানেজার: কর্মীদের আইডি ও PIN ----------
+const shortId = r => String(idNo(r)).padStart(3, '0'); // EMP-008 → 008
+const loadLogins = safe(async () => { plRows = await api('/logins'); renderLogins(); });
+const plList = () => {
+  const q = $('#plQ').value.trim().toLowerCase();
+  return plRows.filter(r => catOk(r) && `${r.name} ${shortId(r)} ${rLabel(r.role)}`.toLowerCase().includes(q)).sort((x, y) => byRank(x, y) || idNo(x) - idNo(y));
+};
+function renderLogins() {
+  const list = plList(), missing = plRows.filter(r => !r.pin).length;
+  $('#plGen').hidden = !missing; $('#plGen').textContent = missing === plRows.length ? 'সবার লগইন তৈরি করুন' : `বাকি ${bnNum(missing)} জনের লগইন তৈরি করুন`;
+  $('#plShow').textContent = plVisible ? 'PIN লুকান' : 'PIN দেখান';
+  $('#plList').innerHTML = list.map(r => `<article class="pl-row${r.pin && !r.enabled ? ' off' : ''}" data-id="${r.id}">
+    <div class="pl-who"><b>${esc(r.name)}</b><span>${esc(rLabel(r.role))} · ${esc(sectionText(r.section))}</span></div>
+    <div class="pl-code"><span>আইডি</span><b>${shortId(r)}</b></div>
+    <div class="pl-code"><span>PIN</span><b>${r.pin ? (plVisible ? r.pin : '••••••') : '—'}</b></div>
+    <div class="pl-state">${!r.pin ? '<i>তৈরি হয়নি</i>' : !r.enabled ? '<i class="no">বন্ধ</i>' : r.locked ? '<i class="wait">সাময়িক আটকানো</i>' : '<i class="yes">চালু</i>'}</div>
+    <div class="pl-acts">${r.pin ? `<button type="button" class="small" data-act="new">নতুন PIN</button><button type="button" class="small${r.enabled ? ' del' : ''}" data-act="toggle">${r.enabled ? 'বন্ধ করুন' : 'চালু করুন'}</button>` : '<button type="button" class="small" data-act="new">PIN তৈরি করুন</button>'}</div></article>`).join('')
+    || '<div class="panel empty" style="padding:2rem">কোনো কর্মী পাওয়া যায়নি।</div>';
+}
+const savePin = async (id, body, message) => { await api('/logins/' + id, 'PUT', body); toast(message); await loadLogins(); };
+$('#plList').onclick = safe(async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const r = plRows.find(x => x.id === b.closest('.pl-row').dataset.id); if (!r) return;
+  if (b.dataset.act === 'toggle') return savePin(r.id, { enabled: !r.enabled }, r.enabled ? 'লগইন বন্ধ করা হয়েছে' : 'লগইন চালু করা হয়েছে');
+  if (r.pin && !await askConfirm('নতুন PIN বানাবেন?', `${r.name}-এর আগের PIN আর কাজ করবে না।`, 'নতুন PIN বানান')) return;
+  await savePin(r.id, { regenerate: true }, 'নতুন PIN তৈরি হয়েছে');
+});
+$('#plQ').oninput = renderLogins;
+$('#plShow').onclick = () => { plVisible = !plVisible; renderLogins(); };
+$('#plGen').onclick = safe(async () => { const r = await api('/logins/generate', 'POST'); toast(`${bnNum(r.count)} জনের লগইন তৈরি হয়েছে`); await loadLogins(); });
+$('#plCopy').onclick = safe(async () => {
+  const text = plList().map(r => `${shortId(r)} — ${r.name}`).join('\n'); // এখানে PIN কখনো থাকে না
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) throw new Error('কপি করা যায়নি'); }
+  toast('নাম ও আইডি কপি হয়েছে (PIN ছাড়া)');
+});
+function printLogins(slips) {
+  const list = plList().filter(r => r.pin && r.enabled);
+  if (!list.length) return toast('প্রিন্ট করার মতো লগইন নেই');
+  const w = window.open('', '_blank'); if (!w) return toast('প্রিন্ট করতে পপ-আপ চালু করুন');
+  const url = esc(location.origin);
+  const body = slips
+    ? `<div class="grid">${list.map(r => `<div class="slip"><small>ফুড প্লেস · হাজিরা দেখার লগইন</small><b>${esc(r.name)}</b><p>আইডি: <strong>${shortId(r)}</strong></p><p>PIN: <strong>${r.pin}</strong></p><small>${url}<br>PIN কাউকে বলবেন না</small></div>`).join('')}</div>`
+    : `<h1>ফুড প্লেস — কর্মী লগইন (গোপনীয়)</h1><table><thead><tr><th>আইডি</th><th>নাম</th><th>পদবী</th><th>PIN</th></tr></thead><tbody>${list.map(r => `<tr><td>${shortId(r)}</td><td>${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td><strong>${r.pin}</strong></td></tr>`).join('')}</tbody></table>`;
+  w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>কর্মী লগইন</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>@page{size:A4;margin:10mm}body{margin:0;font:13px/1.45 'Noto Sans Bengali','Nirmala UI',sans-serif;color:#000}
+.grid{display:grid;grid-template-columns:repeat(3,1fr)}.slip{border:1px dashed #555;padding:4mm;break-inside:avoid}.slip b{display:block;font-size:15px}.slip p{margin:1px 0}.slip strong{font:700 17px monospace}.slip small{font-size:10px;color:#333}
+h1{font-size:18px;text-align:center}table{width:100%;border-collapse:collapse}th,td{border:1px solid #444;padding:4px 8px;text-align:left}tr{break-inside:avoid}td strong{font:700 15px monospace}</style></head>
+<body>${body}<script>onload = () => document.fonts.ready.then(() => print())<\/script></body></html>`);
+  w.document.close();
+}
+$('#plSlips').onclick = () => printLogins(true); $('#plPrint').onclick = () => printLogins(false);
+
+// ---------- লগইন পাতা: কর্মী / ম্যানেজার ----------
+function authTab(who) {
+  $$('.auth-tabs button').forEach(b => b.classList.toggle('on', b.dataset.who === who));
+  $('#staffForm').hidden = who !== 'staff'; $('#loginForm').hidden = who !== 'admin';
+  localStorage.who = who;
+  if (who === 'staff' && localStorage.sid) { $('#sid').value = localStorage.sid; $('#spin').focus(); }
+}
+$$('.auth-tabs button').forEach(b => b.onclick = () => authTab(b.dataset.who));
+$('#spinToggle').onclick = () => { const p = $('#spin'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; $('#spinToggle').textContent = on ? 'লুকান' : 'দেখান'; };
+$('#staffForm').onsubmit = async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('.login-btn');
+  btn.disabled = true; btn.textContent = 'অপেক্ষা করুন…'; $('#staffErr').textContent = '';
+  try {
+    localStorage.ptoken = (await portalApi('/login', 'POST', { staffId: $('#sid').value, pin: $('#spin').value })).token;
+    localStorage.removeItem('token'); localStorage.sid = $('#sid').value; $('#spin').value = ''; await openPortal();
+  } catch (err) { $('#staffErr').textContent = err.message; }
+  finally { btn.disabled = false; btn.textContent = 'প্রবেশ করুন'; }
+};
+
+// ---------- কর্মীর পোর্টাল ----------
+async function portalApi(url, method = 'GET', body) {
+  const r = await fetch('/api/portal' + url, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.ptoken || '') }, body: body && JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && url !== '/login') { portalOut(); $('#staffErr').textContent = 'আবার প্রবেশ করুন'; }
+  if (!r.ok) throw new Error(d.error || 'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।');
+  return d;
+}
+function portalOut() {
+  localStorage.removeItem('ptoken'); $('#poInfo').innerHTML = $('#poAtt').innerHTML = ''; $('#poForm').reset(); $('#poDlg').close(); poProfile = {};
+  $('#portal').hidden = true; $('#app').hidden = true; $('#login').hidden = false; authTab('staff');
+}
+$('#poOut').onclick = portalOut;
+async function openPortal() {
+  const d = await portalApi('/me'), p = d.profile;
+  $('#login').hidden = true; $('#app').hidden = true; $('#portal').hidden = false;
+  $('#poInfo').innerHTML = `<div class="po-hero"><h2>${esc(p.name)}</h2><p>${esc(rLabel(p.role))} · ${esc(sectionText(p.section))}</p><span>আইডি ${shortId(p)}</span><button type="button" data-po-edit>আমার তথ্য বদলান</button></div>`;
+  poProfile = p;
+  renderPortalMonth(d);
+}
+function renderPortalMonth(d) {
+  const [Y, M] = d.month.split('-').map(Number), first = new Date(Y, M - 1, 1).getDay(), cur = d.today.slice(0, 7);
+  const offs = new Map(d.offs.map(o => [o.date, o]));
+  const days = Array.from({ length: d.days }, (_, k) => {
+    const date = `${d.month}-${pad(k + 1)}`, o = offs.get(date);
+    const st = date < d.profile.joinDate ? 'pre' : date > d.today ? 'fut' : o ? 'off' : 'ok';
+    const tip = { pre: 'হিসাবের বাইরে', fut: 'সামনের দিন', off: 'ছুটি / অনুপস্থিত', ok: 'উপস্থিত' }[st];
+    return `<span class="day ${st === 'pre' ? 'fut' : st}${date === d.today ? ' today' : ''}" aria-label="${bnNum(k + 1)} তারিখ, ${tip}">${bnNum(k + 1)}</span>`;
+  }).join('');
+  const stat = (label, value, cls) => `<div class="${cls}"><span>${label}</span><b>${bnNum(value)}<small> দিন</small></b></div>`;
+  // বেতনের হিসাব
+  const y = d.pay, tk = v => '৳ ' + money(v), row = (l, v, c = '') => `<div class="${c}"><dt>${l}</dt><dd>${v}</dd></div>`;
+  const payHtml = !y ? '' : `<div class="po-card po-pay">
+    <h3>আমার বেতন — ${monthName(d.month)}</h3>
+    <p class="po-cut ${d.unpaid ? 'has' : ''}">${d.unpaid ? `অতিরিক্ত ছুটি <b>${bnNum(d.unpaid)} দিন</b> — বেতন থেকে কাটা যাবে <b>${tk(y.leaveCut)}</b>` : 'অতিরিক্ত ছুটি নেই, ছুটির জন্য কোনো বেতন কাটা যাবে না।'}</p>
+    <dl>
+      ${row('মাসিক বেতন', tk(y.salary))}
+      ${row('দৈনিক বেতন', '৳ ' + bnNum(y.daily, { maximumFractionDigits: 2 }))}
+      ${y.adjust ? row(y.pre ? 'কাজের দিন অনুযায়ী সমন্বয়' : `${bnNum(d.days)} দিনের মাসের সমন্বয়`, (y.adjust > 0 ? '+ ' : '− ') + tk(Math.abs(y.adjust)), y.adjust > 0 ? 'plus' : 'minus') : ''}
+      ${row(`অতিরিক্ত ছুটির কর্তন (${bnNum(d.unpaid)} দিন)`, '− ' + tk(y.leaveCut), y.leaveCut ? 'minus' : '')}
+      ${row('ভাতা', '+ ' + tk(y.bonus), y.bonus ? 'plus' : '')}
+      ${row('লোন কর্তন', '− ' + tk(y.loan), y.loan ? 'minus' : '')}
+      ${row('অগ্রিম', '− ' + tk(y.advance), y.advance ? 'minus' : '')}
+    </dl>
+    <div class="po-net"><span>হাতে পাবেন</span><b>${y.net < 0 ? '− ' : ''}${tk(Math.abs(y.net))}</b></div>
+    ${d.month === cur ? '<p class="po-note">মাস এখনো শেষ হয়নি, তাই হিসাব বদলাতে পারে।</p>' : ''}
+  </div>`;
+  $('#poAtt').innerHTML = `<div class="po-card">
+    <div class="mpick po-month"><button type="button" class="mn" data-m="${shiftYm(d.month, -1)}" ${d.month <= d.start ? 'disabled' : ''} aria-label="আগের মাস">‹</button><b>${monthName(d.month)}</b><button type="button" class="mn" data-m="${shiftYm(d.month, 1)}" ${d.month >= cur ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
+    ${d.inMonth ? `<div class="po-stats">${stat('এ মাসে ছুটি', d.used, d.used ? 'bad' : '')}${stat('জমা ছুটি', d.carry, 'good')}${stat('অতিরিক্ত ছুটি', d.unpaid, d.unpaid ? 'warn' : '')}</div>
+    <div class="cal">${W.map((w, k) => `<i class="dow ${k === 5 ? 'wk' : ''}">${w}</i>`).join('')}${'<span></span>'.repeat(first)}${days}</div>
+    <div class="legend"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot off"></i>ছুটি</span><span><i class="legend-dot fut"></i>সামনের দিন</span></div>
+    ${d.offs.some(o => o.approx) ? '<p class="po-note">পুরনো হিসাব থেকে তোলা কিছু ছুটির তারিখ আনুমানিক। দিনের সংখ্যা মিলিয়ে দেখুন।</p>' : ''}
+    <p class="po-note">প্রতি মাসে ২ দিন ছুটি বেতনসহ। না নিলে জমা থাকে। কোনো ভুল থাকলে ম্যানেজারকে বলুন।</p>` : '<p class="po-note">এই মাসের হিসাব এখনো শুরু হয়নি।</p>'}
+  </div>${payHtml}`;
+}
+$('#poAtt').onclick = safe(async e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) renderPortalMonth(await portalApi('/me?month=' + b.dataset.m)); });
+$('#poInfo').onclick = e => {
+  if (!e.target.closest('[data-po-edit]')) return;
+  [...$('#poForm').elements].forEach(el => { if (el.name) el.value = poProfile[el.name] || ''; });
+  $('#poDlg').showModal();
+};
+$('#poCancel').onclick = () => $('#poDlg').close();
+$('#poForm').onsubmit = safe(async e => {
+  e.preventDefault(); const data = Object.fromEntries(new FormData(e.target));
+  await portalApi('/profile', 'PUT', data); Object.assign(poProfile, data); $('#poDlg').close(); toast('আপনার তথ্য সংরক্ষণ হয়েছে');
+});
+
+// ম্যানেজারের বের হওয়ার বোতাম: ভুলে চাপ পড়লে যেন বের না হয়ে যায়
+$$('[data-logout]').forEach(b => b.onclick = async () => {
+  if (await askConfirm('বের হবেন?', 'আবার ঢুকতে ব্যবহারকারীর নাম ও পাসওয়ার্ড লাগবে।', 'বের হন')) logout();
+});
+
 // Expose functions for inline onclick
 window.$ = $;
 window.loadDash = loadDash;
@@ -518,4 +665,6 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 syncInstallUi();
 
 // ---- start app ----
-localStorage.token ? boot() : ($('#login').hidden = false);
+if (localStorage.token) boot();
+else if (localStorage.ptoken) openPortal().catch(e => { $('#login').hidden = false; authTab('staff'); $('#staffErr').textContent = e.message; });
+else { $('#login').hidden = false; authTab(localStorage.who === 'admin' ? 'admin' : 'staff'); }

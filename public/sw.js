@@ -1,6 +1,6 @@
 // কর্মী হিসাব — সার্ভিস ওয়ার্কার: অ্যাপের কাঠামো (HTML/CSS/JS) ক্যাশ করে, ডেটা (/api) কখনো ক্যাশ করে না।
 // ফাইল বদলালে নিচের সংখ্যা বাড়িয়ে দিন (v1 → v2), তাহলে সবার ফোনে নতুন ফাইল আসবে।
-const CACHE = 'karmi-hisab-v1';
+const CACHE = 'karmi-hisab-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
