@@ -21,7 +21,8 @@ const staffSchema = new Schema({
   joinDate: { type: Date, default: Date.now },
   trackFrom: String, // 'YYYY-MM' — এই মাস থেকে সিস্টেমে হিসাব শুরু
   openLeave: { type: Number, default: 0, min: 0 }, // হিসাব শুরুর আগে থেকে জমা ছুটি
-  status: { type: String, enum: ['active', 'archived'], default: 'active' }
+  status: { type: String, enum: ['active', 'archived'], default: 'active' },
+  hasPhoto: { type: Boolean, default: false } // ছবি আছে কি না (ছবি নিজে StaffPhoto-তে থাকে)
 }, { timestamps: true });
 
 staffSchema.pre('validate', async function () {
@@ -67,4 +68,12 @@ const StaffLogin = mongoose.model('StaffLogin', new Schema({
   lockUntil: Date
 }));
 
-module.exports = { Admin, Staff, Attendance, Adjust, StaffLogin };
+// কর্মীর ছবি আলাদা collection-এ, যাতে কর্মীর তালিকা ভারী না হয়
+const StaffPhoto = mongoose.model('StaffPhoto', new Schema({
+  staff: { type: Schema.Types.ObjectId, ref: 'Staff', required: true, unique: true },
+  thumb: Buffer,                      // ছোট ৯৬×৯৬ (~৩-৫ KB): কার্ড ও তালিকার জন্য
+  full: Buffer,                       // ৪০০×৪০০ (~৪০-৬০ KB): প্রোফাইল খুললে
+  ver: { type: Number, default: 0 }   // ছবি বদলালে বাড়ে
+}, { timestamps: true }));
+
+module.exports = { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto };

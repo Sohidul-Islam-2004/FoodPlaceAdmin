@@ -10,7 +10,7 @@ const rateLimit = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 
-const { Admin, Staff, Attendance, Adjust, StaffLogin } = require('./schema');
+const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto } = require('./schema');
 
 const app = express();
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
@@ -151,6 +151,30 @@ const staffOnly = f => wrap(async (q, s) => {
 });
 const SELF_FIELDS = ['phonePersonal', 'phoneFamily', 'presentAddress', 'permanentAddress']; // কর্মী শুধু এগুলো বদলাতে পারবে
 
+// ---------- কর্মীর ছবি ----------
+// ব্রাউজার ছবি ছোট করে JPEG বানিয়ে পাঠায় (full ৪০০×৪০০ + thumb ৯৬×৯৬); সার্ভার শুধু যাচাই করে সংরক্ষণ করে
+const MAX_FULL = 150 * 1024, MAX_THUMB = 20 * 1024;
+const isJpeg = b => b.length > 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF;
+const photoLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: { error: 'অনেকবার ছবি পাঠানো হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।' } });
+async function savePhoto(staffId, body) {
+  const dec = v => typeof v === 'string' ? Buffer.from(v, 'base64') : Buffer.alloc(0);
+  const full = dec(body.full), thumb = dec(body.thumb);
+  if (!isJpeg(full) || !isJpeg(thumb)) throw new Error('ছবিটি সঠিক নয়');
+  if (full.length > MAX_FULL || thumb.length > MAX_THUMB) throw new Error('ছবি অনেক বড়, ছোট ছবি দিন');
+  const p = await StaffPhoto.findOneAndUpdate({ staff: staffId }, { $set: { full, thumb }, $inc: { ver: 1 } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+  await Staff.findByIdAndUpdate(staffId, { hasPhoto: true });
+  return p.ver;
+}
+const sendJpeg = (s, buf) => { s.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-cache' }); s.send(buf); }; // ETag দিয়ে বদলায়নি হলে ৩০৪
+
+// কর্মী: শুধু নিজের ছবি দেখা ও বদলানো (মোছা নয়); পরিচয় টোকেন থেকে, ক্লায়েন্টের আইডি থেকে নয়
+app.get('/api/portal/photo', staffOnly(async (q, s, st) => {
+  const p = await StaffPhoto.findOne({ staff: st._id }).select(q.query.size === 'thumb' ? 'thumb' : 'full');
+  if (!p) return s.status(404).json({ error: 'ছবি নেই' });
+  sendJpeg(s, q.query.size === 'thumb' ? p.thumb : p.full);
+}));
+app.put('/api/portal/photo', photoLimit, staffOnly(async (q, s, st) => s.json({ ok: true, ver: await savePhoto(st._id, q.body) })));
+
 app.get('/api/portal/me', staffOnly(async (q, s, st) => {
   const today = bdNow().toISOString().slice(0, 10), cur = today.slice(0, 7);
   const join = new Date(st.joinDate).toISOString().slice(0, 10);
@@ -164,7 +188,7 @@ app.get('/api/portal/me', staffOnly(async (q, s, st) => {
   const pay = row.inMonth ? { salary: row.salary, daily: row.daily, leaveCut, adjust: row.base - row.salary + leaveCut, pre: row.pre, base: row.base, bonus: row.bonus, loan: row.loan, advance: row.advance, net: row.net } : null;
   s.json({
     pay,
-    profile: { name: st.name, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, age: st.age || '', ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },
+    profile: { name: st.name, hasPhoto: !!st.hasPhoto, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, age: st.age || '', ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },
     today, month, start, days: row.days, inMonth: row.inMonth, used: row.used, carry: row.carry, unpaid: row.unpaid,
     offs: recs.map(r => ({ date: r.date, approx: r.note === 'excel' }))
   });
@@ -198,7 +222,7 @@ app.use('/api', (q, s, n) => {
 app.get('/api/staff', wrap(async (q, s) => s.json(await Staff.find(q.query.status ? { status: q.query.status } : {}).sort('name'))));
 
 app.post('/api/staff', wrap(async (q, s) => {
-  delete q.body.staffId; delete q.body.status; // ক্লায়েন্ট থেকে কর্মী নম্বর/অবস্থা বসানো যাবে না
+  delete q.body.staffId; delete q.body.status; delete q.body.hasPhoto; // ক্লায়েন্ট থেকে কর্মী নম্বর/অবস্থা বসানো যাবে না
   if (!q.body.joinDate) q.body.joinDate = bdNow().toISOString().slice(0, 10); // বাংলাদেশ সময়ে আজকের তারিখ
   if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
   q.body.section = normalizeSections(q.body.section);
@@ -222,7 +246,7 @@ app.post('/api/staff', wrap(async (q, s) => {
 }));
 
 app.put('/api/staff/:id', wrap(async (q, s) => {
-  delete q.body.staffId;
+  delete q.body.staffId; delete q.body.hasPhoto;
   if (q.body.role !== undefined && !String(q.body.role).trim()) throw new Error('পদবী লিখুন');
   if (q.body.section !== undefined) {
     if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
@@ -239,9 +263,31 @@ app.delete('/api/staff/:id', wrap(async (q, s) => {
     await Attendance.deleteMany({ staff: q.params.id });
     await Adjust.deleteMany({ staff: q.params.id });
     await StaffLogin.deleteMany({ staff: q.params.id });
+    await StaffPhoto.deleteMany({ staff: q.params.id });
   } else {
     await Staff.findByIdAndUpdate(q.params.id, { status: 'archived' });
   }
+  s.json({ ok: true });
+}));
+
+// ---------- কর্মীর ছবি (ম্যানেজার: যে কারও ছবি দিতে, বদলাতে ও সরাতে পারবেন) ----------
+app.get('/api/photos/thumbs', wrap(async (q, s) => { // সবার ছোট ছবি এক অনুরোধে; ETag থাকায় বদলায়নি হলে ডেটা আবার যায় না
+  const rows = await StaffPhoto.find({}).select('staff thumb ver');
+  s.set('Cache-Control', 'private, no-cache');
+  s.json(Object.fromEntries(rows.map(p => [String(p.staff), { v: p.ver, d: p.thumb.toString('base64') }])));
+}));
+app.get('/api/staff/:id/photo', wrap(async (q, s) => {
+  const p = await StaffPhoto.findOne({ staff: q.params.id }).select('full');
+  if (!p) return s.status(404).json({ error: 'ছবি নেই' });
+  sendJpeg(s, p.full);
+}));
+app.put('/api/staff/:id/photo', photoLimit, wrap(async (q, s) => {
+  if (!await Staff.exists({ _id: q.params.id })) throw new Error('কর্মী পাওয়া যায়নি');
+  s.json({ ok: true, ver: await savePhoto(q.params.id, q.body) });
+}));
+app.delete('/api/staff/:id/photo', wrap(async (q, s) => {
+  await StaffPhoto.deleteOne({ staff: q.params.id });
+  await Staff.findByIdAndUpdate(q.params.id, { hasPhoto: false });
   s.json({ ok: true });
 }));
 

@@ -7,6 +7,7 @@ const localDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getD
 const today = localDate(new Date());
 const OWNER_NAME = 'মিজানুর রহমান ফুলমিয়া'; // সাইডবার ও সারসংক্ষেপে যে নাম দেখাবে
 let staff = [], editId = null, payRows = [], plRows = [], plVisible = false, poProfile = {};
+let photos = {}, poPhotoUrl = null, photoTarget = null, viewId = null, fullUrl = null; // photos: কর্মীর আইডি → ছোট ছবির data URL
 
 // ---- role categories (shared by Staff + Attendance) ----
 let roleSel = 'all';
@@ -79,8 +80,68 @@ async function api(url, method = 'GET', body) {
 }
 const safe = f => async (...a) => { try { await f(...a); } catch (e) { toast(e.message); } };
 
+// ---- কর্মীর ছবি ----
+// ছবি না থাকলে নামের প্রথম অক্ষরের গোল; থাকলে ছবি
+const avHtml = (src, name, cls = '') => `<div class="av ${cls}" aria-hidden="true">${src ? `<img src="${src}" alt="" decoding="async">` : esc([...String(name || '').trim()][0] || '?')}</div>`;
+const av = (id, name, cls) => avHtml(photos[id], name, cls);
+async function loadPhotos() { // সবার ছোট ছবি এক অনুরোধে; ব্যর্থ হলে শুধু নামের অক্ষর দেখাবে
+  try { const m = await api('/photos/thumbs'); photos = Object.fromEntries(Object.entries(m).map(([id, x]) => [id, 'data:image/jpeg;base64,' + x.d])); } catch { }
+}
+async function fetchBlob(path, tokenKey) { // <img src> টোকেন পাঠাতে পারে না, তাই fetch করে blob URL বানানো হয়
+  const r = await fetch(path, { cache: 'no-cache', headers: { Authorization: 'Bearer ' + (localStorage[tokenKey] || '') } });
+  if (!r.ok) throw new Error('ছবি আনা যায়নি');
+  return URL.createObjectURL(await r.blob());
+}
+const revokeFull = () => { if (fullUrl) { URL.revokeObjectURL(fullUrl); fullUrl = null; } };
+$('#viewDlg').addEventListener('close', () => { viewId = null; revokeFull(); });
+const blobB64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(new Error('ছবিটি পড়া যায়নি')); r.readAsDataURL(b); });
+async function shrinkPhoto(file) { // মাঝখান থেকে বর্গ কেটে ৪০০×৪০০ ও ৯৬×৯৬ JPEG বানায়
+  if (!String(file.type).startsWith('image/')) throw new Error('শুধু ছবি বাছুন');
+  let img;
+  try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { img = await new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => no(new Error('ছবিটি পড়া যায়নি')); i.src = u; }); }
+  const w = img.width, h = img.height, side = Math.min(w, h), sx = (w - side) / 2, sy = (h - side) / 2;
+  const make = async (size, q, max) => {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, size, size);
+    x.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+    let blob = null;
+    for (; q > 0.35; q -= 0.1) { blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (blob && blob.size <= max) break; }
+    if (!blob || blob.size > max) throw new Error('ছবি প্রসেস করা যায়নি, অন্য ছবি দিন');
+    return blobB64(blob);
+  };
+  const out = { full: await make(400, 0.8, 140 * 1024), thumb: await make(96, 0.75, 18 * 1024) };
+  if (img.close) img.close();
+  return out;
+}
+function pickPhoto(target) { photoTarget = target; $('#photoIn').click(); }
+async function loadPoPhoto() {
+  if (poPhotoUrl) { URL.revokeObjectURL(poPhotoUrl); poPhotoUrl = null; }
+  if (!poProfile.hasPhoto) return;
+  try { poPhotoUrl = await fetchBlob('/api/portal/photo', 'ptoken'); } catch { }
+}
+const afterPhotoChange = async id => {
+  await loadPhotos();
+  if ($('#viewDlg').open) openView(id);
+  if (curTab === 'staff') renderStaff(); else if (curTab === 'att') renderAtt();
+};
+$('#photoIn').onchange = safe(async e => {
+  const f = e.target.files[0], t = photoTarget; e.target.value = '';
+  if (!f || !t) return;
+  toast('ছবি তৈরি হচ্ছে…');
+  const body = await shrinkPhoto(f);
+  if (t.portal) { await portalApi('/photo', 'PUT', body); poProfile.hasPhoto = true; await loadPoPhoto(); renderPoHero(); }
+  else { await api(`/staff/${t.id}/photo`, 'PUT', body); await afterPhotoChange(t.id); }
+  toast('ছবি সংরক্ষণ হয়েছে');
+});
+const removePhoto = safe(async id => {
+  const s = staff.find(x => x._id === id);
+  if (!await askConfirm('ছবি সরাবেন?', `${s ? s.name : 'কর্মী'}-এর ছবি মুছে যাবে।`, 'ছবি সরান')) return;
+  await api(`/staff/${id}/photo`, 'DELETE'); await afterPhotoChange(id); toast('ছবি সরানো হয়েছে');
+});
+
 // ---- auth ----
-function logout() { localStorage.removeItem('token'); plRows = []; $('#plList').innerHTML = ''; $('#app').hidden = true; $('#login').hidden = false; authTab('admin'); }
+function logout() { localStorage.removeItem('token'); photos = {}; revokeFull(); plRows = []; $('#plList').innerHTML = ''; $('#app').hidden = true; $('#login').hidden = false; authTab('admin'); }
 function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('dash'); }
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
@@ -156,13 +217,13 @@ function renderDash() {
 }
 
 // ---- staff ----
-const loadStaff = safe(async () => { staff = await api('/staff?status=active'); fillRoles(staff); renderStaff(); });
+const loadStaff = safe(async () => { [staff] = await Promise.all([api('/staff?status=active'), loadPhotos()]); fillRoles(staff); renderStaff(); });
 const fmtD = d => new Date(d).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' });
 function renderStaff() {
   $('#roleChipsStaff').innerHTML = chipsHTML(staff);
   const q = $('#q').value.toLowerCase(), list = staff.filter(s => roleOk(s) && `${s.name} ${rLabel(s.role)}`.toLowerCase().includes(q)).sort((x, y) => byRank(x, y) || String(x.name).localeCompare(String(y.name), 'bn'));
   const stCard = s => `<article class="st-card" data-id="${s._id}" tabindex="0" role="button" aria-label="বিস্তারিত দেখুন: ${esc(s.name)}">
-    <header><div class="nm"><h3>${esc(s.name)}</h3><div class="sub">${s.age ? bnNum(s.age) + ' বছর · ' : ''}${esc(rLabel(s.role))} · ${esc(sectionText(s.section))}</div></div><span class="chev">›</span></header>
+    <header>${av(s._id, s.name)}<div class="nm"><h3>${esc(s.name)}</h3><div class="sub">${s.age ? bnNum(s.age) + ' বছর · ' : ''}${esc(rLabel(s.role))} · ${esc(sectionText(s.section))}</div></div><span class="chev">›</span></header>
     <div class="meta"><div><span>বেতন</span><b>৳ ${money(s.salary)}</b></div><div><span>দৈনিক কাজ</span><b>${s.dutyHour ? bnNum(s.dutyHour) + ' ঘণ্টা' : '-'}</b></div><div><span>যোগদান</span><b>${fmtD(s.joinDate)}</b></div></div></article>`;
   const bySec = catSel === 'all', ord = label => label === ALL_DEPARTMENTS ? 0 : CATS.includes(label) ? CATS.indexOf(label) + 1 : label === HEAD_OFFICE ? 3 : 4;
   const roleOrder = role => {
@@ -188,7 +249,7 @@ const ICON_TEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 
 const openView = id => {
   const s = staff.find(x => x._id === id); if (!s) return;
   const call = (l, p) => `<div class="pf-row"><div class="t"><span>${l}</span><b>${p ? esc(p) : 'দেওয়া নেই'}</b></div>${p ? `<a class="callbtn2" href="tel:${esc(p)}" aria-label="কল করুন">${ICON_TEL}</a>` : ''}</div>`;
-  $('#viewBody').innerHTML = `<div class="pf-head"><button type="button" class="x abs" data-vclose aria-label="বন্ধ করুন">${ICON_X}</button><h3>${esc(s.name)}</h3><div class="pf-tags"><span class="tag">${esc(rLabel(s.role))}</span><span class="tag soft">${esc(sectionText(s.section))}</span>${s.age ? `<span class="tag soft">${bnNum(s.age)} বছর</span>` : ''}</div></div>
+  $('#viewBody').innerHTML = `<div class="pf-head"><button type="button" class="x abs" data-vclose aria-label="বন্ধ করুন">${ICON_X}</button><div class="pf-photo">${av(s._id, s.name, 'xl')}<div class="pf-photo-acts"><button type="button" class="small" data-photo="${s._id}">${photos[s._id] ? 'ছবি বদলান' : 'ছবি দিন'}</button>${photos[s._id] ? `<button type="button" class="small del" data-photo-rm="${s._id}">ছবি সরান</button>` : ''}</div></div><h3>${esc(s.name)}</h3><div class="pf-tags"><span class="tag">${esc(rLabel(s.role))}</span><span class="tag soft">${esc(sectionText(s.section))}</span>${s.age ? `<span class="tag soft">${bnNum(s.age)} বছর</span>` : ''}</div></div>
   <div class="pf-body">
     <div class="pf-pay"><span>মাসিক বেতন</span><b>৳ ${money(s.salary)}</b></div>
     <div class="pf-two"><div class="pf-box"><span>যোগদান</span><b>${fmtD(s.joinDate)}</b></div><div class="pf-box"><span>দৈনিক কাজ</span><b>${s.dutyHour ? bnNum(s.dutyHour) + ' ঘণ্টা' : 'দেওয়া নেই'}</b></div></div>
@@ -196,13 +257,22 @@ const openView = id => {
     <section><h4>ঠিকানা</h4><div class="addr"><span>বর্তমান</span><p>${esc(s.presentAddress || 'দেওয়া নেই')}</p></div><div class="addr"><span>স্থায়ী</span><p>${esc(s.permanentAddress || 'দেওয়া নেই')}</p></div></section>
   </div>
   <div class="pf-foot"><button type="button" class="btn ghost danger" data-rm="${s._id}">কর্মী সরান</button><button type="button" class="btn" data-edit="${s._id}">তথ্য বদলান</button></div>`;
-  $('#viewDlg').showModal();
+  if (!$('#viewDlg').open) $('#viewDlg').showModal();
+  viewId = id;
+  if (photos[id]) fetchBlob(`/api/staff/${id}/photo`, 'token').then(u => { // প্রোফাইলে বড় ছবি
+    const im = viewId === id && $('#viewBody .av.xl img');
+    if (!im) return URL.revokeObjectURL(u);
+    revokeFull(); fullUrl = u; im.src = u;
+  }).catch(() => { });
 };
 $('#staffGrid').onclick = e => { const c = e.target.closest('.st-card'); if (c) openView(c.dataset.id); };
 $('#staffGrid').onkeydown = e => { if (e.key === 'Enter' && e.target.matches('.st-card')) openView(e.target.dataset.id); };
 $('#viewDlg').onclick = e => {
   const t = e.target, d = $('#viewDlg');
   if (t === d || t.closest('[data-vclose]')) return d.close();
+  const ph = t.closest('[data-photo]'), pr = t.closest('[data-photo-rm]');
+  if (ph) return pickPhoto({ id: ph.dataset.photo });
+  if (pr) return removePhoto(pr.dataset.photoRm);
   const ed = t.closest('[data-edit]'), rm = t.closest('[data-rm]');
   if (ed) { d.close(); window.openForm(ed.dataset.edit); }
   if (rm) { d.close(); window.setStatus(rm.dataset.rm, 'archived'); }
@@ -304,7 +374,7 @@ const monthName = m => new Date(m + '-01T00:00').toLocaleDateString('bn-BD', { m
 const loadAtt = safe(async () => {
   const m = $('#attMonth').value; if (!m) return;
   $('#mNext').disabled = m >= today.slice(0, 7);
-  const [rows, recs] = await Promise.all([api('/payroll?month=' + m), api('/attendance?month=' + m)]);
+  const [rows, recs] = await Promise.all([api('/payroll?month=' + m), api('/attendance?month=' + m), loadPhotos()]);
   payRows = rows.filter(r => r.inMonth); offSet = new Set(recs.map(r => r.staff + r.date));
   fillRoles(payRows); renderAtt();
 });
@@ -331,7 +401,7 @@ function renderDay() {
     const pre = date < String(r.joinDate || '').slice(0, 10), off = offSet.has(r.id + date);
     if (!pre) off ? absent++ : present++;
     const btn = (isOff, label) => `<button type="button" class="${off === isOff ? (isOff ? 'on off' : 'on ok') : ''}" data-s="${r.id}" data-off="${isOff ? 1 : 0}" aria-pressed="${off === isOff}" aria-label="${esc(r.name)} — ${label}">${label}</button>`;
-    return `<li class="roll"><div class="roll-nm"><b>${esc(r.name)}</b><span class="sub">${esc(rLabel(r.role))}${secOf(r)}</span></div>${pre ? '<span class="sub">যোগদানের আগে</span>' : `<div class="att-seg">${btn(false, 'উপস্থিত')}${btn(true, 'অনুপস্থিত')}</div>`}</li>`;
+    return `<li class="roll"><div class="roll-who">${av(r.id, r.name, 'sm')}<div class="roll-nm"><b>${esc(r.name)}</b><span class="sub">${esc(rLabel(r.role))}${secOf(r)}</span></div></div>${pre ? '<span class="sub">যোগদানের আগে</span>' : `<div class="att-seg">${btn(false, 'উপস্থিত')}${btn(true, 'অনুপস্থিত')}</div>`}</li>`;
   }).join('');
   const title = new Date(date + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   $('#dayView').innerHTML = !list.length ? '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>'
@@ -578,13 +648,13 @@ async function portalApi(url, method = 'GET', body) {
   return d;
 }
 function portalOut() {
-  localStorage.removeItem('ptoken'); $('#poInfo').innerHTML = $('#poAtt').innerHTML = ''; $('#poForm').reset(); $('#poDlg').close(); poProfile = {};
+  localStorage.removeItem('ptoken'); $('#poInfo').innerHTML = $('#poAtt').innerHTML = ''; $('#poForm').reset(); $('#poDlg').close(); poProfile = {}; if (poPhotoUrl) { URL.revokeObjectURL(poPhotoUrl); poPhotoUrl = null; }
   $('#portal').hidden = true; $('#app').hidden = true; $('#login').hidden = false; authTab('staff');
 }
 $('#poOut').onclick = portalOut;
 function renderPoHero() {
   const p = poProfile;
-  $('#poInfo').innerHTML = `<div class="po-hero"><h2>${esc(p.name)}</h2><p>${esc(rLabel(p.role))} · ${esc(sectionText(p.section))}</p><span>আইডি ${shortId(p)}</span>${p.age ? `<span>বয়স ${bnNum(p.age)} বছর</span>` : ''}<button type="button" data-po-edit>আমার তথ্য বদলান</button></div>`;
+  $('#poInfo').innerHTML = `<div class="po-hero"><div class="po-hero-top">${avHtml(poPhotoUrl, p.name, 'xl')}<div><h2>${esc(p.name)}</h2><p>${esc(rLabel(p.role))} · ${esc(sectionText(p.section))}</p></div></div><span>আইডি ${shortId(p)}</span>${p.age ? `<span>বয়স ${bnNum(p.age)} বছর</span>` : ''}<button type="button" class="alt" data-po-photo>${poPhotoUrl ? 'ছবি বদলান' : 'ছবি তুলুন / বাছুন'}</button><button type="button" data-po-edit>আমার তথ্য বদলান</button></div>`;
 }
 async function openPortal() {
   const d = await portalApi('/me'), p = d.profile;
@@ -592,6 +662,7 @@ async function openPortal() {
   poProfile = p;
   renderPoHero();
   renderPortalMonth(d);
+  loadPoPhoto().then(renderPoHero);
 }
 function renderPortalMonth(d) {
   const [Y, M] = d.month.split('-').map(Number), first = new Date(Y, M - 1, 1).getDay(), cur = d.today.slice(0, 7);
@@ -631,6 +702,7 @@ function renderPortalMonth(d) {
 }
 $('#poAtt').onclick = safe(async e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) renderPortalMonth(await portalApi('/me?month=' + b.dataset.m)); });
 $('#poInfo').onclick = e => {
+  if (e.target.closest('[data-po-photo]')) return pickPhoto({ portal: true });
   if (!e.target.closest('[data-po-edit]')) return;
   [...$('#poForm').elements].forEach(el => { if (el.name) el.value = poProfile[el.name] || ''; });
   $('#poDlg').showModal();
