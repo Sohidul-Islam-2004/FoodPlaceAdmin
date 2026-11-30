@@ -70,7 +70,12 @@ function syncCustomSelect(sel) {
 }
 function setupCustomSelect(sel) {
   if (!sel) return;
-  if (sel._cselect) return syncCustomSelect(sel);
+  if (sel._cselect) {
+    sel.classList.add('cselect-native');
+    sel.tabIndex = -1;
+    sel.setAttribute('aria-hidden', 'true');
+    return syncCustomSelect(sel);
+  }
   sel.classList.add('cselect-native');
   sel.tabIndex = -1;
   sel.setAttribute('aria-hidden', 'true');
@@ -89,11 +94,17 @@ function setupCustomSelect(sel) {
     btn.setAttribute('aria-expanded', 'true');
     menu.classList.remove('up');
     menu.hidden = false;
-    const rect = btn.getBoundingClientRect(), bound = (wrap.closest('.dlg-body, dialog') || document.documentElement).getBoundingClientRect();
+    const rect = btn.getBoundingClientRect(), wrapRect = wrap.getBoundingClientRect();
+    const bound = (wrap.closest('.dlg-body, dialog') || document.documentElement).getBoundingClientRect();
     const spaceBelow = Math.min(window.innerHeight, bound.bottom) - rect.bottom - 12;
     const spaceAbove = rect.top - Math.max(0, bound.top) - 12;
     const goUp = spaceBelow < 180 && spaceAbove > spaceBelow;
     menu.classList.toggle('up', goUp);
+    const menuWidth = Math.min(Math.max(rect.width, 240), window.innerWidth - 24);
+    const menuLeft = Math.max(12, Math.min(rect.left, window.innerWidth - menuWidth - 12));
+    menu.style.width = menuWidth + 'px';
+    menu.style.left = (menuLeft - wrapRect.left) + 'px';
+    menu.style.right = 'auto';
     menu.style.maxHeight = Math.max(140, Math.min(270, goUp ? spaceAbove : spaceBelow)) + 'px';
     const active = menu.querySelector('.cselect-opt.on');
     if (active) active.scrollIntoView({ block: 'nearest' });
@@ -401,6 +412,7 @@ $('#roleChipsAtt').onchange = e => { roleSel = e.target.value; renderAtt(); };
 $('#q').oninput = renderStaff; $('#addBtn').onclick = () => openForm();
 window.openForm = id => {
   editId = id || null; const f = $('#form'); f.reset();
+  setupCustomSelect(roleChoice);
   $('#dlgTitle').textContent = id ? 'কর্মীর তথ্য বদলান' : 'কর্মী যোগ করুন';
   const s = staff.find(x => x._id === id) || {};
   [...f.elements].forEach(el => {
