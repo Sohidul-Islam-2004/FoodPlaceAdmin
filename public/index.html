@@ -74,36 +74,39 @@
       <button data-tab="staff"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20"></path><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 13.4a5.3 5.3 0 0 1 3.5 5V20"></path></svg><span>কর্মী</span></button>
       <button data-tab="att" data-view="day"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"></path></svg><span class="lg">দিনের হাজিরা</span><span class="sm">হাজিরা</span></button>
       <button data-tab="att" data-view="cal"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17h2"></path></svg><span class="lg">মাসের ক্যালেন্ডার</span><span class="sm">ক্যালেন্ডার</span></button>
-      <button data-tab="att" data-view="sheet"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"></rect><path d="M3 10h18M16 15h2"></path></svg><span class="lg">বেতন শিট (Excel)</span><span class="sm">বেতন</span></button>
+      <button data-tab="att" data-view="sheet"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"></rect><path d="M3 10h18M16 15h2"></path></svg><span class="lg">বেতন শিট</span><span class="sm">বেতন</span></button>
       <button data-tab="logins"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l8-8M16 7l3 3M14 9l2 2"></path></svg><span class="lg">কর্মী লগইন</span><span class="sm">লগইন</span></button>
     </nav>
     <div class="side-foot"><div class="me"><span class="me-av" id="meAv" aria-hidden="true"></span><span class="me-txt"><b id="meName"></b><small>পরিচালক</small></span></div><button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button></div>
   </aside>
   <main>
     <div class="m-top"><span class="m-brand"><img class="m-brand-mark" src="/logo.jpg" alt=""><span class="m-brand-text"><b>ফুড প্লেস</b><small>কর্মী হিসাব</small></span></span><button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button></div>
-    <div id="catBar" class="cats" role="group" aria-label="রেস্টুরেন্ট বিভাগ"></div>
+    <div id="pageToolbar">
+      <div id="catBar" class="cats" role="group" aria-label="রেস্টুরেন্ট বিভাগ"></div>
+      <div id="dashToolbar" hidden><span class="date-chip" id="dashDate"></span></div>
+      <div id="staffToolbar" hidden><span class="count-pill" id="staffCount"></span><input id="q" type="search" placeholder="নাম বা পদ খুঁজুন" aria-label="কর্মী খুঁজুন"><div id="roleChipsStaff" class="rolepick"></div><button class="btn" id="addBtn">+ কর্মী যোগ</button></div>
+      <div id="loginsToolbar" class="pl-bar" hidden>
+        <input id="plQ" placeholder="নাম, আইডি বা পদ দিয়ে খুঁজুন" aria-label="কর্মী খুঁজুন">
+        <button type="button" class="btn" id="plGen" hidden></button>
+        <button type="button" class="btn ghost" id="plShow">PIN দেখান</button>
+        <button type="button" class="btn ghost" id="plSlips">স্লিপ প্রিন্ট</button>
+      </div>
+      <div id="attToolbar" hidden>
+        <div class="head"><h2 id="attTitle">দিনের হাজিরা</h2><button class="btn" id="printBtn">প্রিন্ট করুন</button></div>
+        <div class="filters"><div class="monthnav mpick"><button type="button" class="mn" id="mPrev" aria-label="আগের মাস">‹</button><select id="attMonth" aria-label="মাস বাছুন"></select><button type="button" class="mn" id="mNext" aria-label="পরের মাস">›</button></div><div id="roleChipsAtt" class="rolepick"></div></div>
+      </div>
+    </div>
     <section id="dash"></section>
     <section id="staff" hidden>
-      <div class="head"><h2>কর্মী <span class="count-pill" id="staffCount"></span></h2><button class="btn" id="addBtn">+ কর্মী যোগ</button></div>
-      <div class="filters"><input id="q" type="search" placeholder="নাম বা পদ খুঁজুন" aria-label="কর্মী খুঁজুন"><div id="roleChipsStaff" class="rolepick"></div></div>
       <div id="staffGrid"></div>
     </section>
     <section id="att" hidden>
-      <div class="head"><h2 id="attTitle">দিনের হাজিরা</h2><button class="btn" id="printBtn">প্রিন্ট করুন</button></div>
-      <div class="filters"><div class="monthnav mpick"><button type="button" class="mn" id="mPrev" aria-label="আগের মাস">‹</button><select id="attMonth" aria-label="মাস বাছুন"></select><button type="button" class="mn" id="mNext" aria-label="পরের মাস">›</button></div><div id="roleChipsAtt" class="rolepick"></div></div>
       <div id="dayView"></div>
       <div class="legend" aria-label="হাজিরার চিহ্ন"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot off"></i>অনুপস্থিত</span><span><i class="legend-dot fut"></i>সামনের দিন</span><span><i class="legend-dot pre"></i>যোগদানের আগে</span><span><i class="legend-dot today"></i>আজ</span></div>
       <div id="attGrid" class="att-cards"></div>
       <div id="sheetView" class="xl-wrap" hidden></div>
     </section>
     <section id="logins" hidden>
-      <div class="head"></div>
-      <div class="pl-bar">
-        <input id="plQ" placeholder="নাম, আইডি বা পদ দিয়ে খুঁজুন" aria-label="কর্মী খুঁজুন">
-        <button type="button" class="btn" id="plGen" hidden></button>
-        <button type="button" class="btn ghost" id="plShow">PIN দেখান</button>
-        <button type="button" class="btn ghost" id="plSlips">স্লিপ প্রিন্ট</button>
-      </div>
       <div id="plList" class="pl-list"></div>
     </section>
   </main>

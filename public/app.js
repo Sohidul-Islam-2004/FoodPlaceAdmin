@@ -224,6 +224,9 @@ $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 // ---- tabs ----
 function show(tab) {
   curTab = tab; renderCats();
+  ['dash', 'staff', 'att', 'logins'].forEach(t => $('#' + t + 'Toolbar').hidden = t !== tab); // সব পাতায় একই রকম উপরের বার
+  $('#pageToolbar').classList.add('sheet-layout');
+  $('#app main').classList.toggle('sheet-active', tab === 'att' && attView === 'sheet');
   $$('aside nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab && (!b.dataset.view || b.dataset.view === attView)));
   ['dash', 'staff', 'att', 'logins'].forEach(id => $('#' + id).hidden = id !== tab);
   ({ dash: loadDash, staff: loadStaff, att: loadAtt, logins: loadLogins })[tab]();
@@ -290,8 +293,8 @@ function renderDash() {
       </div>` : '<p class="empty-sal">এই মাসের কোনো হিসাব নেই।</p>'}
     </div>
   </section>`;
-  $('#dash').innerHTML = `<div class="head dash-head"><div class="title-block"><h2>${hi}, <span class="who">${esc(OWNER_NAME)}</span></h2></div><div class="dash-meta"><span class="date-chip">${date}</span><span class="dash-dept">${esc(department)}</span></div>${installBtnHtml()}</div>
-  <section class="dash-mobile-hero"><h2>${hi}, ${esc(OWNER_NAME)}</h2><p>${date}</p><span class="dash-dept">${esc(department)}</span></section>
+  $('#dashDate').textContent = date;
+  $('#dash').innerHTML = `  <section class="dash-mobile-hero"><h2>${hi}, ${esc(OWNER_NAME)}</h2><p>${date}</p><span class="dash-dept">${esc(department)}</span></section>
   <div class="dashboard-grid">
     <div class="dash-left">
       <section class="dsec dash-attendance"><h3 class="dsec-t">আজকের হাজিরা</h3>
@@ -464,23 +467,23 @@ function xlRow(r, i, n) {
   const inp = (k, l) => `<input class="n" data-k="${k}" type="number" min="0" value="${r[k]}" aria-label="${esc(r.name)} — ${l}">`;
   const sections = sectionList(r.section), shortSection = sections.length === 0 ? HEAD_OFFICE : sections.length > 1 ? ALL_DEPARTMENTS : sections[0].replace(' রেস্টুরেন্ট', '');
   return `<tr data-i="${i}"><td class="c seq">${bnNum(n)}</td><td class="nm">${esc(r.name)}</td><td class="role">${esc(rLabel(r.role))}</td><td class="secn"><span class="sec-tag" title="${esc(sectionText(sections))}">${esc(shortSection)}</span></td>
-  <td class="num daily" data-l="দৈনিক বেতন">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att present grp-start" data-l="মোট উপস্থিতি">${bnNum(d.present)}</td><td class="c att off${r.used ? ' has' : ''}" data-l="মোট ছুটি">${bnNum(r.used)}</td><td class="c att paid" data-l="বেতনের দিন">${bnNum(d.paid)}</td><td class="num salary-c grp-start" data-l="বেতন">${money(r.salary)}</td><td class="num base-c" data-l="মোট বেতন">${money(r.base)}</td>
-  <td class="adj bonus-c grp-start" data-l="ভাতা">${inp('bonus', 'ভাতা')}</td><td class="adj loan-c" data-l="লোন কর্তন">${inp('loan', 'লোন কর্তন')}</td><td class="adj adv-c" data-l="অগ্রিম">${inp('advance', 'অগ্রিম প্রদান')}</td>
-  <td class="num net grp-start" data-l="প্রদেয় বেতন">${money(r.net)}</td><td class="sign print-only"></td>
-  <td class="act noprint grp-start"><button class="small" onclick="window.slip(${i})"><svg class="receipt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-2.5-1.6-3.5 1.6-3.5-1.6L6 20.5v-17z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg><span>বেতনপত্র</span></button></td></tr>`;
+  <td class="num daily" data-l="দৈনিক বেতন">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att present" data-l="মোট উপস্থিতি">${bnNum(d.present)}</td><td class="c att off${r.used ? ' has' : ''}" data-l="মোট ছুটি">${bnNum(r.used)}</td><td class="c att paid" data-l="বেতনের দিন">${bnNum(d.paid)}</td><td class="num salary-c" data-l="বেতন">${money(r.salary)}</td><td class="num base-c" data-l="মোট বেতন">${money(r.base)}</td>
+  <td class="adj" data-l="ভাতা">${inp('bonus', 'ভাতা')}</td><td class="adj" data-l="লোন কর্তন">${inp('loan', 'লোন কর্তন')}</td><td class="adj" data-l="অগ্রিম">${inp('advance', 'অগ্রিম প্রদান')}</td>
+  <td class="num net" data-l="প্রদেয় বেতন">${money(r.net)}</td><td class="sign print-only"></td>
+  <td class="act noprint"><button class="small" onclick="window.slip(${i})"><svg class="receipt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-2.5-1.6-3.5 1.6-3.5-1.6L6 20.5v-17z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg><span>বেতনপত্র</span></button></td></tr>`;
 }
 const visRows = () => payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => byRank(x[0], y[0]) || idNo(x[0]) - idNo(y[0]));
 function xlFoot(vis) {
   const S = f => vis.reduce((a, [r]) => a + (+f(r) || 0), 0), K = k => money(S(r => r[k]));
   const cell = (c, l, v) => `<td class="${c}" data-l="${l}">${v}</td>`;
-  return `<tr><td colspan="4" class="ttl">সর্বমোট</td>${cell('num daily', 'দৈনিক বেতন', bnNum(S(r => r.daily), { maximumFractionDigits: 2 }))}<td colspan="3" class="att days-total-empty grp-start"></td>${cell('num salary-c grp-start', 'বেতন', K('salary'))}${cell('num base-c', 'মোট বেতন', K('base'))}${cell('num bonus-c grp-start', 'ভাতা', K('bonus'))}${cell('num loan-c', 'লোন কর্তন', K('loan'))}${cell('num adv-c', 'অগ্রিম', K('advance'))}${cell('num net grp-start', 'প্রদেয় বেতন', K('net'))}<td class="sign print-only"></td><td class="noprint act grp-start"></td></tr>`;
+  return `<tr><td colspan="4" class="ttl">সর্বমোট</td>${cell('num daily', 'দৈনিক বেতন', bnNum(S(r => r.daily), { maximumFractionDigits: 2 }))}<td colspan="3" class="days-total-empty"></td>${cell('num salary-c', 'বেতন', K('salary'))}${cell('num base-c', 'মোট বেতন', K('base'))}${cell('num bonus-c', 'ভাতা', K('bonus'))}${cell('num loan-c', 'লোন কর্তন', K('loan'))}${cell('num adv-c', 'অগ্রিম', K('advance'))}${cell('num net', 'প্রদেয় বেতন', K('net'))}<td class="sign print-only"></td><td class="noprint act"></td></tr>`;
 }
 function xlTable() {
   const vis = visRows();
   if (!vis.length) return '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
   const th = (t, c = '', extra = 'rowspan="2"') => `<th class="${c}" ${extra}>${t}</th>`;
   return `<div class="xl-book"><div class="xl-title"><h3>কর্মকর্তা ও কর্মচারিদের ${monthName($('#attMonth').value)} মাসের বেতন কাঠামোর বিস্তারিত বিবরণ</h3></div>
-  <div class="xl-scroll"><table class="xl"><thead><tr>${th('ক্রমিক নং')}${th('নাম')}${th('পদবী')}${th('সেকশন / বিভাগ')}${th('দৈনিক বেতন', 'g-pay')}${th('হাজিরা', 'g-att grp-start', 'colspan="3"')}${th('বেতন', 'g-pay grp-start')}${th('মোট বেতন', 'g-pay')}${th('ভাতা', 'g-add grp-start')}${th('লোন কর্তন', 'g-cut')}${th('অগ্রিম প্রদান', 'g-cut')}${th('প্রদেয় বেতন', 'g-net grp-start')}${th('স্বাক্ষর', 'g-misc print-only')}${th('বেতনপত্র', 'g-misc noprint grp-start')}</tr>
+  <div class="xl-scroll"><table class="xl"><thead><tr>${th('ক্রমিক নং')}${th('নাম')}${th('পদবী')}${th('সেকশন / বিভাগ')}${th('দৈনিক বেতন', 'g-pay')}${th('হাজিরা', 'g-att', 'colspan="3"')}${th('বেতন', 'g-pay')}${th('মোট বেতন', 'g-pay')}${th('ভাতা', 'g-add')}${th('লোন কর্তন', 'g-cut')}${th('অগ্রিম প্রদান', 'g-cut')}${th('প্রদেয় বেতন', 'g-net')}${th('স্বাক্ষর', 'g-misc print-only')}${th('বেতনপত্র', 'g-misc noprint')}</tr>
   <tr>${['মোট উপস্থিতি', 'মোট ছুটি', 'বেতনের দিন'].map(h => th(h, 'g-att', '')).join('')}</tr></thead><tbody>${vis.map(([r, i], k) => xlRow(r, i, k + 1)).join('')}</tbody>
   <tfoot>${xlFoot(vis)}</tfoot></table></div>
   </div>`;
@@ -535,8 +538,11 @@ function applyView() {
   const V = attView;
   $$('aside nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'att' && b.dataset.view === V));
   $('#attTitle').textContent = TITLES[V];
+  $('#attTitle').hidden = true; // পাতার শিরোনাম লাগে না
+  $('#pageToolbar').classList.add('sheet-layout');
+  $('#app main').classList.toggle('sheet-active', curTab === 'att' && V === 'sheet');
   $('#dayView').hidden = V !== 'day'; $('#attGrid').hidden = V !== 'cal'; $('#sheetView').hidden = V !== 'sheet';
-  $('#att .monthnav').hidden = V === 'day'; $('#att .legend').hidden = V !== 'cal';
+  $('#attToolbar .monthnav').hidden = V === 'day'; $('#att .legend').hidden = V !== 'cal';
   // print button: desktop-এ শুধু sheet view-এ, mobile-এ সবসময় sheet-এ দেখাবে (CSS override আছে)
   $('#printBtn').hidden = V !== 'sheet';
 }
