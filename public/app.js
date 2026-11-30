@@ -491,19 +491,47 @@ function xlTable() {
 const EMPTY = '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
 const calList = () => visRows().map(([r, i]) => calCard(r, i)).join('') || EMPTY;
 const idNo = r => parseInt(String(r.staffId).slice(4)) || 0; // EMP-০০১ ক্রমে = Excel-এর সারির ক্রম
+let attLoadId = 0, attLoadedMonth = '';
+function attViewTarget() {
+  return attView === 'day' ? $('#dayView') : attView === 'cal' ? $('#attGrid') : $('#sheetView');
+}
+function renderAttLoading() {
+  attViewTarget().innerHTML = '<div class="panel empty att-loading" role="status">হাজিরার তথ্য লোড হচ্ছে…</div>';
+  applyView();
+}
+function renderAttError(error) {
+  attViewTarget().innerHTML = `<div class="panel empty" role="alert">হাজিরার তথ্য লোড করা যায়নি। ${esc(error.message)}</div>`;
+  applyView();
+}
 const loadAtt = safe(async () => {
   const m = $('#attMonth').value; if (!m) return;
+  const requestId = ++attLoadId;
   $('#mNext').disabled = m >= today.slice(0, 7); $('#mPrev').disabled = $('#attMonth').selectedIndex === $('#attMonth').options.length - 1;
-  const [rows, recs] = await Promise.all([api('/payroll?month=' + m), api('/attendance?month=' + m), loadPhotos()]);
-  payRows = rows.filter(r => r.inMonth);
-  offSet = new Set(recs.filter(r => r.status !== 'present').map(r => r.staff + r.date));
-  presentSet = new Set(recs.filter(r => r.status === 'present').map(r => r.staff + r.date));
-  fillRoles(payRows); renderAtt();
+  if (attLoadedMonth === m) renderAtt();
+  else renderAttLoading();
+  const photosTask = attView === 'cal' ? loadPhotos() : null;
+  try {
+    const [rows, recs] = await Promise.all([api('/payroll?month=' + m), api('/attendance?month=' + m)]);
+    if (requestId !== attLoadId || m !== $('#attMonth').value || curTab !== 'att') return;
+    payRows = rows.filter(r => r.inMonth);
+    offSet = new Set(recs.filter(r => r.status !== 'present').map(r => r.staff + r.date));
+    presentSet = new Set(recs.filter(r => r.status === 'present').map(r => r.staff + r.date));
+    attLoadedMonth = m;
+    fillRoles(payRows); renderAtt();
+    if (photosTask) photosTask.then(() => {
+      if (requestId === attLoadId && curTab === 'att' && attView === 'cal' && m === $('#attMonth').value) renderAtt();
+    });
+  } catch (error) {
+    if (requestId !== attLoadId || m !== $('#attMonth').value || curTab !== 'att') return;
+    if (attLoadedMonth !== m) renderAttError(error);
+    throw error;
+  }
 });
 const renderAtt = () => {
   $('#roleChipsAtt').innerHTML = chipsHTML(payRows);
   setupCustomSelect($('#roleChipsAtt select'));
-  $('#attGrid').innerHTML = calList(); $('#sheetView').innerHTML = xlTable();
+  if (attView === 'cal') $('#attGrid').innerHTML = calList();
+  if (attView === 'sheet') $('#sheetView').innerHTML = xlTable();
   applyView();
   if (isDayView()) renderDay();
 };
@@ -511,7 +539,7 @@ const refreshCard = async el => {
   const i = +el.dataset.i;
   payRows = (await api('/payroll?month=' + $('#attMonth').value)).filter(r => r.inMonth);
   el.outerHTML = calCard(payRows[i], i);
-  $('#sheetView').innerHTML = xlTable();
+  if (attView === 'sheet') $('#sheetView').innerHTML = xlTable();
 };
 // ---- daily attendance: one line per staff, one tap ----
 let attView = 'day', saving = false;
@@ -557,13 +585,22 @@ $('#dayView').onclick = safe(async e => {
   const { s, status } = b.dataset; if (!s || !status || saving) return;
   const d = today, k = s + d;
   if ((status === 'off' ? offSet : presentSet).has(k)) return;
+  const wasPresent = presentSet.has(k), wasOff = offSet.has(k);
+  presentSet.delete(k); offSet.delete(k);
+  (status === 'off' ? offSet : presentSet).add(k);
+  renderDay();
   saving = true; // দুইবার চাপ পড়লে হাজিরা যেন উল্টে না যায়
   try {
     await api('/attendance', 'PUT', { staff: s, date: d, status });
+    attLoadedMonth = '';
+    if (curTab === 'att' && !isDayView()) loadAtt();
+  } catch (error) {
     presentSet.delete(k); offSet.delete(k);
-    (status === 'off' ? offSet : presentSet).add(k);
-    payRows = (await api('/payroll?month=' + $('#attMonth').value)).filter(x => x.inMonth);
-    renderAtt();
+    if (wasPresent) presentSet.add(k);
+    if (wasOff) offSet.add(k);
+    if (curTab === 'att' && isDayView()) renderDay();
+    else if (curTab === 'att') loadAtt();
+    throw error;
   } finally { saving = false; }
 });
 

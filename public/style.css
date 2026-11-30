@@ -2671,6 +2671,29 @@ main {
     min-width: 0;
 }
 
+.att-loading {
+    display: flex;
+    min-height: 120px;
+    align-items: center;
+    justify-content: center;
+    gap: .65rem;
+}
+
+.att-loading::before {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    border: 2px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: att-spin .75s linear infinite;
+    content: "";
+}
+
+@keyframes att-spin {
+    to { transform: rotate(360deg); }
+}
+
 .xl-book {
     width: 100%;
     min-width: 0;
@@ -5152,8 +5175,8 @@ dialog form {
 }
 
 @media (min-width: 801px) {
-    main.sheet-active {
-        padding-top: 1.8rem;
+    #app main.sheet-active {
+        padding-top: 2.4rem;
     }
 
     #attToolbar .filters {
@@ -5162,12 +5185,12 @@ dialog form {
     }
 
     main.sheet-active .xl-book table.xl {
-        font-size: 1.02rem;
+        font-size: 1.06rem;
     }
 
     main.sheet-active .xl-book .xl th,
     main.sheet-active .xl-book .xl td {
-        padding: .68rem .7rem;
+        padding: .72rem .7rem;
     }
 
     #pageToolbar.sheet-layout {
