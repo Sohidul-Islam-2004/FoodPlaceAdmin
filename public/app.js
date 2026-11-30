@@ -45,6 +45,70 @@ const catOk = r => {
 const roleOk = r => catOk(r) && (roleSel === 'all' || rKey(r.role) === roleSel);
 const PRESET = ['জেনারেল ম্যানেজার', 'ডেপুটি ম্যানেজার', 'অ্যাকাউন্ট', 'রাঁধুনি', 'পরিচ্ছন্নতাকর্মী', 'পরিবেশনকর্মী', 'ক্যাশিয়ার', 'ব্যবস্থাপক', 'সহকারী', 'বাসন পরিষ্কারক'];
 const roleChoice = $('#roleChoice'), customRole = $('#customRole'), customRoleWrap = $('#customRoleWrap');
+const CHEV_SVG = '<svg class="cselect-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const closeAllSelects = except => {
+  $$('.cselect.open').forEach(w => {
+    if (w === except) return;
+    w.classList.remove('open');
+    w.querySelector('.cselect-btn').setAttribute('aria-expanded', 'false');
+    w.querySelector('.cselect-menu').hidden = true;
+  });
+};
+document.addEventListener('click', e => { if (!e.target.closest('.cselect')) closeAllSelects(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('.cselect.open')) { e.preventDefault(); e.stopPropagation(); closeAllSelects(); }
+}, true);
+function syncCustomSelect(sel) {
+  const wrap = sel && sel._cselect;
+  if (!wrap) return;
+  const opts = [...sel.options], cur = sel.options[sel.selectedIndex] || opts[0];
+  const btn = wrap.querySelector('.cselect-btn'), menu = wrap.querySelector('.cselect-menu');
+  btn.querySelector('span').textContent = cur ? cur.textContent : '';
+  btn.classList.toggle('placeholder', !sel.value);
+  btn.classList.toggle('active', !!sel.value && sel.value !== 'all');
+  menu.innerHTML = opts.map(o => `<button type="button" class="cselect-opt${o.value === sel.value ? ' on' : ''}" role="option" aria-selected="${o.value === sel.value}" data-val="${esc(o.value)}">${esc(o.textContent)}</button>`).join('');
+}
+function setupCustomSelect(sel) {
+  if (!sel) return;
+  if (sel._cselect) return syncCustomSelect(sel);
+  sel.classList.add('cselect-native');
+  sel.tabIndex = -1;
+  sel.setAttribute('aria-hidden', 'true');
+  const wrap = document.createElement('div');
+  wrap.className = 'cselect';
+  wrap.innerHTML = `<button type="button" class="cselect-btn" aria-haspopup="listbox" aria-expanded="false"><span></span>${CHEV_SVG}</button><div class="cselect-menu" role="listbox" hidden></div>`;
+  sel.after(wrap);
+  sel._cselect = wrap;
+  const btn = wrap.querySelector('.cselect-btn'), menu = wrap.querySelector('.cselect-menu');
+  btn.onclick = e => {
+    e.stopPropagation();
+    const opening = !wrap.classList.contains('open');
+    closeAllSelects(wrap);
+    if (!opening) return closeAllSelects();
+    wrap.classList.add('open');
+    btn.setAttribute('aria-expanded', 'true');
+    menu.classList.remove('up');
+    menu.hidden = false;
+    const rect = btn.getBoundingClientRect(), bound = (wrap.closest('.dlg-body, dialog') || document.documentElement).getBoundingClientRect();
+    const spaceBelow = Math.min(window.innerHeight, bound.bottom) - rect.bottom - 12;
+    const spaceAbove = rect.top - Math.max(0, bound.top) - 12;
+    const goUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+    menu.classList.toggle('up', goUp);
+    menu.style.maxHeight = Math.max(140, Math.min(270, goUp ? spaceAbove : spaceBelow)) + 'px';
+    const active = menu.querySelector('.cselect-opt.on');
+    if (active) active.scrollIntoView({ block: 'nearest' });
+  };
+  menu.onclick = e => {
+    const opt = e.target.closest('.cselect-opt');
+    if (!opt) return;
+    sel.value = opt.dataset.val;
+    syncCustomSelect(sel);
+    closeAllSelects();
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  syncCustomSelect(sel);
+}
+setupCustomSelect(roleChoice);
 const syncCustomRole = () => {
   const custom = roleChoice.value === '__custom__';
   customRoleWrap.hidden = !custom; customRole.disabled = !custom; customRole.required = custom;
@@ -52,6 +116,7 @@ const syncCustomRole = () => {
 roleChoice.onchange = () => {
   if (roleChoice.value !== '__custom__') customRole.value = '';
   syncCustomRole();
+  syncCustomSelect(roleChoice);
 };
 const fillRoles = items => {
   const roles = new Map(PRESET.map(role => [rKey(role), role]));
@@ -60,6 +125,7 @@ const fillRoles = items => {
     if (role && !roles.has(rKey(role))) roles.set(rKey(role), role);
   });
   roleChoice.innerHTML = `<option value="">পদ বাছুন</option>${[...roles.values()].map(role => `<option value="${esc(role)}">${esc(rLabel(role))}</option>`).join('')}<option value="__custom__">অন্যান্য পদ লিখুন</option>`;
+  syncCustomSelect(roleChoice);
 };
 function chipsHTML(items) { // পদ বাছাইয়ের ড্রপডাউন
   items = items.filter(catOk);
@@ -230,6 +296,7 @@ const loadStaff = safe(async () => { [staff] = await Promise.all([api('/staff?st
 const fmtD = d => new Date(d).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' });
 function renderStaff() {
   $('#roleChipsStaff').innerHTML = chipsHTML(staff);
+  setupCustomSelect($('#roleChipsStaff select'));
   $('#staffCount').textContent = bnNum(staff.filter(catOk).length);
   const q = $('#q').value.toLowerCase(), list = staff.filter(s => roleOk(s) && `${s.name} ${rLabel(s.role)}`.toLowerCase().includes(q)).sort((x, y) => byRank(x, y) || String(x.name).localeCompare(String(y.name), 'bn'));
   const stCard = s => `<article class="st-card" data-id="${s._id}" tabindex="0" role="button" aria-label="বিস্তারিত দেখুন: ${esc(s.name)}">
@@ -302,6 +369,8 @@ window.openForm = id => {
   roleChoice.value = s.role ? knownRole ? s.role : '__custom__' : '';
   if (!knownRole && s.role) customRole.value = s.role;
   syncCustomRole();
+  syncCustomSelect(roleChoice);
+  closeAllSelects();
   if (!id) {
     f.elements.trackFrom.value = today.slice(0, 7);
     if (catSel !== 'all') [...f.querySelectorAll('input[name="section"]')].forEach(el => { el.checked = el.value === catSel; });
@@ -389,6 +458,7 @@ const loadAtt = safe(async () => {
 });
 const renderAtt = () => {
   $('#roleChipsAtt').innerHTML = chipsHTML(payRows);
+  setupCustomSelect($('#roleChipsAtt select'));
   $('#attGrid').innerHTML = calList(); $('#sheetView').innerHTML = xlTable();
   applyView();
   if (isDayView()) renderDay();
@@ -423,6 +493,7 @@ function applyView() {
   $('#attTitle').textContent = TITLES[V];
   $('#dayView').hidden = V !== 'day'; $('#attGrid').hidden = V !== 'cal'; $('#sheetView').hidden = V !== 'sheet';
   $('#att .monthnav').hidden = V === 'day'; $('#att .legend').hidden = V !== 'cal';
+  // print button: desktop-এ শুধু sheet view-এ, mobile-এ সবসময় sheet-এ দেখাবে (CSS override আছে)
   $('#printBtn').hidden = V !== 'sheet';
 }
 // আগের তারিখ বদলাতে নিশ্চিতকরণ
@@ -597,12 +668,6 @@ $('#plList').onclick = safe(async e => {
 $('#plQ').oninput = renderLogins;
 $('#plShow').onclick = () => { plVisible = !plVisible; renderLogins(); };
 $('#plGen').onclick = safe(async () => { const r = await api('/logins/generate', 'POST'); toast(`${bnNum(r.count)} জনের লগইন তৈরি হয়েছে`); await loadLogins(); });
-$('#plCopy').onclick = safe(async () => {
-  const text = plList().map(r => `${shortId(r)} — ${r.name}`).join('\n'); // এখানে PIN কখনো থাকে না
-  try { await navigator.clipboard.writeText(text); }
-  catch { const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (!ok) throw new Error('কপি করা যায়নি'); }
-  toast('নাম ও আইডি কপি হয়েছে (PIN ছাড়া)');
-});
 function printLogins(slips) {
   const list = plList().filter(r => r.pin && r.enabled);
   if (!list.length) return toast('প্রিন্ট করার মতো লগইন নেই');
@@ -619,7 +684,7 @@ h1{font-size:18px;text-align:center}table{width:100%;border-collapse:collapse}th
 <body>${body}<script>onload = () => document.fonts.ready.then(() => print())<\/script></body></html>`);
   w.document.close();
 }
-$('#plSlips').onclick = () => printLogins(true); $('#plPrint').onclick = () => printLogins(false);
+$('#plSlips').onclick = () => printLogins(true);
 
 // ---------- লগইন পাতা: কর্মী / ম্যানেজার ----------
 function authTab(who) {
@@ -656,7 +721,20 @@ function portalOut() {
 $('#poOut').onclick = portalOut;
 function renderPoHero() {
   const p = poProfile;
-  $('#poInfo').innerHTML = `<div class="po-hero"><div class="po-hero-top">${avHtml(poPhotoUrl, p.name, 'xl')}<div><h2>${esc(p.name)}</h2><p>${esc(rLabel(p.role))} · ${esc(sectionText(p.section))}</p></div></div><span>আইডি ${shortId(p)}</span>${p.age ? `<span>বয়স ${bnNum(p.age)} বছর</span>` : ''}<button type="button" class="alt" data-po-photo>${poPhotoUrl ? 'ছবি বদলান' : 'ছবি তুলুন / বাছুন'}</button><button type="button" data-po-edit>আমার তথ্য বদলান</button></div>`;
+  const val = v => v ? esc(v) : '<span class="po-empty">দেওয়া নেই</span>';
+  $('#poInfo').innerHTML = `<div class="po-hero">
+    <div class="po-hero-top">${avHtml(poPhotoUrl, p.name, 'xl')}<div><h2>${esc(p.name)}</h2><p>${esc(rLabel(p.role))} · ${esc(sectionText(p.section))}</p><div class="po-badges"><span>আইডি ${shortId(p)}</span>${p.age ? `<span>বয়স ${bnNum(p.age)} বছর</span>` : ''}</div></div></div>
+    <div class="po-hero-acts"><button type="button" class="alt" data-po-photo>${poPhotoUrl ? 'ছবি বদলান' : 'ছবি দিন'}</button><button type="button" data-po-edit>তথ্য বদলান</button></div>
+  </div>
+  <div class="po-card po-info-card">
+    <div class="po-info-head"><h3>আমার তথ্য</h3><button type="button" class="small" data-po-edit>বদলান</button></div>
+    <dl class="po-info-list">
+      <div><dt>নিজের ফোন</dt><dd>${val(p.phonePersonal)}</dd></div>
+      <div><dt>পরিবারের ফোন</dt><dd>${val(p.phoneFamily)}</dd></div>
+      <div><dt>বর্তমান ঠিকানা</dt><dd>${val(p.presentAddress)}</dd></div>
+      <div><dt>স্থায়ী ঠিকানা</dt><dd>${val(p.permanentAddress)}</dd></div>
+    </dl>
+  </div>`;
 }
 async function openPortal() {
   const d = await portalApi('/me'), p = d.profile;

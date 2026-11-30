@@ -48,13 +48,19 @@
 
 <dialog id="poDlg">
   <form id="poForm">
-    <h3>আমার তথ্য বদলান</h3>
-    <label>বয়স<input name="age" inputmode="numeric" maxlength="2" placeholder="যেমন: ২৫"></label>
-    <label>নিজের ফোন নম্বর<input name="phonePersonal" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
-    <label>পরিবারের ফোন নম্বর<input name="phoneFamily" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
-    <label>বর্তমান ঠিকানা<textarea name="presentAddress" rows="2" maxlength="300"></textarea></label>
-    <label>স্থায়ী ঠিকানা<textarea name="permanentAddress" rows="2" maxlength="300"></textarea></label>
-    <div class="po-acts"><button type="button" class="btn ghost" id="poCancel">বাতিল</button><button class="btn">সংরক্ষণ করুন</button></div>
+    <header class="dlg-head"><h3>আমার তথ্য বদলান</h3><button type="button" class="x" data-close aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="dlg-body">
+      <section class="sec"><h4>ব্যক্তিগত ও যোগাযোগ</h4><div class="fields">
+        <label class="wide">বয়স<input name="age" inputmode="numeric" maxlength="2" placeholder="যেমন: ২৫"></label>
+        <label>নিজের ফোন নম্বর<input name="phonePersonal" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
+        <label>পরিবারের ফোন নম্বর<input name="phoneFamily" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
+      </div></section>
+      <section class="sec"><h4>ঠিকানা</h4><div class="fields">
+        <label class="wide">বর্তমান ঠিকানা<textarea name="presentAddress" rows="2" maxlength="300" placeholder="যেমন: বাসা/রোড, এলাকা, শহর"></textarea></label>
+        <label class="wide">স্থায়ী ঠিকানা<textarea name="permanentAddress" rows="2" maxlength="300" placeholder="যেমন: গ্রাম, ডাকঘর, থানা, জেলা"></textarea></label>
+      </div></section>
+    </div>
+    <div class="actions po-acts"><button type="button" class="btn ghost" id="poCancel">বাতিল</button><button class="btn">সংরক্ষণ করুন</button></div>
   </form>
 </dialog>
 
@@ -95,8 +101,6 @@
         <button type="button" class="btn" id="plGen" hidden></button>
         <button type="button" class="btn ghost" id="plShow">PIN দেখান</button>
         <button type="button" class="btn ghost" id="plSlips">স্লিপ প্রিন্ট</button>
-        <button type="button" class="btn ghost" id="plPrint">তালিকা প্রিন্ট</button>
-        <button type="button" class="btn ghost" id="plCopy">নাম ও আইডি কপি</button>
       </div>
       <p class="hint">PIN গ্রুপে দেবেন না, প্রত্যেককে আলাদা দিন।</p>
       <div id="plList" class="pl-list"></div>
