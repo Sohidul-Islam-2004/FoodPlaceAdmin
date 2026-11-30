@@ -263,16 +263,17 @@ const loadDash = async () => {
 function renderDash() {
   const d = dashD, p = dashP, hr = new Date().getHours(), hi = hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ বিকেল' : 'শুভ সন্ধ্যা';
   const present = d.total - d.off.length;
-  $('#dash').innerHTML = `<div class="head"><div class="title-block"><h2>${hi}, <span class="who">${esc(OWNER_NAME)}</span></h2>${catSel === 'all' ? '' : `<p class="page-caption">${catSel}</p>`}</div><span class="date-chip">${new Date().toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}</span>${installBtnHtml()}</div>
-  <section class="dsec"><h3 class="dsec-t">আজকের হাজিরা</h3>
-    <div class="stat3">
-      <div class="stat s-blue"><span>মোট কর্মী</span><b>${bnNum(d.total)}</b></div>
-      <div class="stat s-green"><span>উপস্থিত</span><b>${bnNum(present)}</b></div>
-      <div class="stat s-red"><span>অনুপস্থিত</span><b>${bnNum(d.off.length)}</b></div>
-    </div>
-    ${d.off.length ? `<div class="absent-line"><i class="dot bad"></i><span>অনুপস্থিত:</span><div class="abs-names">${[...d.off].sort(byRank).map(s => `<span class="abs-chip">${esc(s.name)}</span>`).join('')}</div></div>` : ''}
-  </section>
-  <section class="dsec"><h3 class="dsec-t">বেতন</h3>
+  const date = new Date().toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+  const department = catSel === 'all' ? 'সব বিভাগ' : catSel;
+  const actions = [
+    ['attendance', 'দিনের হাজিরা', '<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"></path></svg>'],
+    ['staff', 'কর্মী তালিকা', '<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20M16 4.8a3.5 3.5 0 0 1 0 6.4M18 13.4a5.3 5.3 0 0 1 3.5 5V20"></path></svg>'],
+    ['salary', 'বেতন শিট', '<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"></rect><path d="M3 10h18M16 15h2"></path></svg>']
+  ].map(([action, label, icon]) => `<button type="button" class="btn ghost" data-dash-action="${action}">${icon}<span>${label}</span></button>`).join('');
+  const absent = d.off.length
+    ? `<div class="absent-line"><i class="dot bad"></i><span>অনুপস্থিত:</span><div class="abs-names">${[...d.off].sort(byRank).map(s => `<span class="abs-chip">${esc(s.name)}</span>`).join('')}</div></div>`
+    : `<div class="absent-line ${d.total ? 'all-present' : 'no-staff'}"><i class="dot"></i><span>${d.total ? 'সব কর্মী উপস্থিত' : 'এখনো কোনো কর্মী যোগ করা হয়নি'}</span></div>`;
+  const salary = `<section class="dsec dash-salary"><h3 class="dsec-t">বেতন</h3>
     <div class="pay-card">
       <div class="pay-top">
         <div class="mpick"><button class="mn" onclick="dashGo('${shiftYm(p.month, -1)}')" ${p.count ? '' : 'disabled'} aria-label="আগের মাস">‹</button><select aria-label="মাস বাছুন" onchange="dashGo(this.value)">${monthOptions(p.month)}</select><button class="mn" onclick="dashGo('${shiftYm(p.month, 1)}')" ${p.month >= today.slice(0, 7) ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
@@ -283,25 +284,58 @@ function renderDash() {
         <dl class="pay-lines">
           <div><dt>মোট বেতন</dt><dd>৳ ${money(p.base)}</dd></div>
           <div><dt>ভাতা</dt><dd class="plus">+ ৳ ${money(p.bonus)}</dd></div>
-          <div><dt>লোন বাবদ কর্তন</dt><dd class="minus">− ৳ ${money(p.loan)}</dd></div>
+          <div><dt>লোন কর্তন</dt><dd class="minus">− ৳ ${money(p.loan)}</dd></div>
           <div><dt>অগ্রিম প্রদান</dt><dd class="minus">− ৳ ${money(p.advance)}</dd></div>
         </dl>
       </div>` : '<p class="empty-sal">এই মাসের কোনো হিসাব নেই।</p>'}
     </div>
   </section>`;
+  $('#dash').innerHTML = `<div class="head dash-head"><div class="title-block"><h2>${hi}, <span class="who">${esc(OWNER_NAME)}</span></h2></div><div class="dash-meta"><span class="date-chip">${date}</span><span class="dash-dept">${esc(department)}</span></div>${installBtnHtml()}</div>
+  <section class="dash-mobile-hero"><h2>${hi}, ${esc(OWNER_NAME)}</h2><p>${date}</p><span class="dash-dept">${esc(department)}</span></section>
+  <div class="dashboard-grid">
+    <div class="dash-left">
+      <section class="dsec dash-attendance"><h3 class="dsec-t">আজকের হাজিরা</h3>
+        <div class="stat3">
+          <div class="stat s-blue"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20M16 4.8a3.5 3.5 0 0 1 0 6.4"></path></svg></span><div class="stat-copy"><span>মোট কর্মী</span><b>${bnNum(d.total)}</b></div></div>
+          <div class="stat s-green"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><div class="stat-copy"><span>উপস্থিত</span><b>${bnNum(present)}</b></div></div>
+          <div class="stat s-red"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2L12 3zM12 9v5m0 3h.01"></path></svg></span><div class="stat-copy"><span>অনুপস্থিত</span><b>${bnNum(d.off.length)}</b></div></div>
+        </div>
+        ${absent}
+      </section>
+      <section class="dashboard-actions"><div class="action-heading"><h3>দ্রুত কাজ</h3></div><div class="qa">${actions}</div></section>
+    </div>
+    ${salary}
+  </div>
+  <section class="dash-mobile-actions"><h3>দ্রুত কাজ</h3><div class="qa">${actions}</div>${installBtnHtml()}</section>`;
 }
+$('#dash').addEventListener('click', e => {
+  const button = e.target.closest('[data-dash-action]');
+  if (!button) return;
+  if (button.dataset.dashAction === 'attendance') gotoAttendance();
+  else if (button.dataset.dashAction === 'staff') show('staff');
+  else if (button.dataset.dashAction === 'salary') gotoSalarySheet(dashP.month);
+});
 
 // ---- staff ----
 const loadStaff = safe(async () => { [staff] = await Promise.all([api('/staff?status=active'), loadPhotos()]); fillRoles(staff); renderStaff(); });
-const fmtD = d => new Date(d).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtD = d => {
+  if (d == null || !String(d).trim()) return '';
+  const date = new Date(d);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' });
+};
 function renderStaff() {
   $('#roleChipsStaff').innerHTML = chipsHTML(staff);
   setupCustomSelect($('#roleChipsStaff select'));
   $('#staffCount').textContent = bnNum(staff.filter(catOk).length);
   const q = $('#q').value.toLowerCase(), list = staff.filter(s => roleOk(s) && `${s.name} ${rLabel(s.role)}`.toLowerCase().includes(q)).sort((x, y) => byRank(x, y) || String(x.name).localeCompare(String(y.name), 'bn'));
-  const stCard = s => `<article class="st-card" data-id="${s._id}" tabindex="0" role="button" aria-label="বিস্তারিত দেখুন: ${esc(s.name)}">
-    <header>${av(s._id, s.name)}<div class="nm"><h3>${esc(s.name)}</h3><div class="sub">${s.age ? bnNum(s.age) + ' বছর · ' : ''}${esc(rLabel(s.role))} · ${esc(sectionText(s.section))}</div></div><span class="chev">›</span></header>
-    <div class="meta"><div><span>বেতন</span><b>৳ ${money(s.salary)}</b></div><div><span>দৈনিক কাজ</span><b>${s.dutyHour ? bnNum(s.dutyHour) + ' ঘণ্টা' : '-'}</b></div><div><span>যোগদান</span><b>${fmtD(s.joinDate)}</b></div></div></article>`;
+  const stCard = s => {
+    const salary = s.salary == null || String(s.salary).trim() === '' ? '-' : `৳ ${money(s.salary)}`;
+    const role = s.role && String(s.role).trim() ? rLabel(s.role) : '-';
+    const sections = sectionList(s.section), department = sections.length ? sectionText(sections) : '-';
+    return `<article class="st-card" data-id="${s._id}" tabindex="0" role="button" aria-label="বিস্তারিত দেখুন: ${esc(s.name)}">
+    <header>${av(s._id, s.name)}<div class="nm"><h3>${esc(s.name)}</h3><span class="st-role">${esc(role)}</span><span class="st-dept">${esc(department)}</span></div><span class="chev">›</span></header>
+    <div class="st-salary"><span>মাসিক বেতন</span><b>${salary}</b></div></article>`;
+  };
   const bySec = catSel === 'all', ord = label => label === ALL_DEPARTMENTS ? 0 : CATS.includes(label) ? CATS.indexOf(label) + 1 : label === HEAD_OFFICE ? 3 : 4;
   const roleOrder = role => {
     const key = rKey(role);
@@ -325,13 +359,18 @@ const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M
 const ICON_TEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>';
 const openView = id => {
   const s = staff.find(x => x._id === id); if (!s) return;
-  const call = (l, p) => `<div class="pf-row"><div class="t"><span>${l}</span><b>${p ? esc(p) : 'দেওয়া নেই'}</b></div>${p ? `<a class="callbtn2" href="tel:${esc(p)}" aria-label="কল করুন">${ICON_TEL}</a>` : ''}</div>`;
-  $('#viewBody').innerHTML = `<div class="pf-head"><button type="button" class="x abs" data-vclose aria-label="বন্ধ করুন">${ICON_X}</button><div class="pf-photo">${av(s._id, s.name, 'xl')}<div class="pf-photo-acts"><button type="button" class="small" data-photo="${s._id}">${photos[s._id] ? 'ছবি বদলান' : 'ছবি দিন'}</button>${photos[s._id] ? `<button type="button" class="small del" data-photo-rm="${s._id}">ছবি সরান</button>` : ''}</div></div><h3>${esc(s.name)}</h3><div class="pf-tags"><span class="tag">${esc(rLabel(s.role))}</span><span class="tag soft">${esc(sectionText(s.section))}</span>${s.age ? `<span class="tag soft">${bnNum(s.age)} বছর</span>` : ''}</div></div>
+  const showValue = (v, format = value => value) => v == null || String(v).trim() === '' ? '<span class="pf-empty">-</span>' : esc(format(v));
+  const call = (l, p) => {
+    const phone = p == null ? '' : String(p).trim();
+    return `<div class="pf-row"><div class="t"><span>${l}</span><b>${showValue(phone)}</b></div>${phone ? `<a class="callbtn2" href="tel:${esc(phone)}" aria-label="কল করুন">${ICON_TEL}</a>` : ''}</div>`;
+  };
+  const sections = sectionList(s.section);
+  $('#viewBody').innerHTML = `<div class="pf-head"><button type="button" class="x abs" data-vclose aria-label="বন্ধ করুন">${ICON_X}</button><div class="pf-photo">${av(s._id, s.name, 'xl')}<div class="pf-photo-acts"><button type="button" class="small" data-photo="${s._id}">${photos[s._id] ? 'ছবি বদলান' : 'ছবি দিন'}</button>${photos[s._id] ? `<button type="button" class="small del" data-photo-rm="${s._id}">ছবি সরান</button>` : ''}</div></div><h3>${showValue(s.name)}</h3><div class="pf-tags"><span class="tag">${showValue(s.role, rLabel)}</span><span class="tag soft">${showValue(sections.length ? sectionText(sections) : '')}</span>${s.age ? `<span class="tag soft">${bnNum(s.age)} বছর</span>` : ''}</div></div>
   <div class="pf-body">
-    <div class="pf-pay"><span>মাসিক বেতন</span><b>৳ ${money(s.salary)}</b></div>
-    <div class="pf-two"><div class="pf-box"><span>যোগদান</span><b>${fmtD(s.joinDate)}</b></div><div class="pf-box"><span>দৈনিক কাজ</span><b>${s.dutyHour ? bnNum(s.dutyHour) + ' ঘণ্টা' : 'দেওয়া নেই'}</b></div></div>
+    <div class="pf-pay"><span>মাসিক বেতন</span><b>${showValue(s.salary, value => `৳ ${money(value)}`)}</b></div>
+    <div class="pf-two"><div class="pf-box"><span>যোগদান</span><b>${showValue(fmtD(s.joinDate))}</b></div><div class="pf-box"><span>দৈনিক কাজ</span><b>${showValue(s.dutyHour, value => `${bnNum(value)} ঘণ্টা`)}</b></div></div>
     <section><h4>যোগাযোগ</h4>${call('নিজের ফোন', s.phonePersonal)}${call('পরিবারের ফোন', s.phoneFamily)}</section>
-    <section><h4>ঠিকানা</h4><div class="addr"><span>বর্তমান</span><p>${esc(s.presentAddress || 'দেওয়া নেই')}</p></div><div class="addr"><span>স্থায়ী</span><p>${esc(s.permanentAddress || 'দেওয়া নেই')}</p></div></section>
+    <section><h4>ঠিকানা</h4><div class="addr"><span>বর্তমান</span><p>${showValue(s.presentAddress)}</p></div><div class="addr"><span>স্থায়ী</span><p>${showValue(s.permanentAddress)}</p></div></section>
   </div>
   <div class="pf-foot"><button type="button" class="btn ghost danger" data-rm="${s._id}">কর্মী সরান</button><button type="button" class="btn" data-edit="${s._id}">তথ্য বদলান</button></div>`;
   if (!$('#viewDlg').open) $('#viewDlg').showModal();
@@ -425,26 +464,26 @@ function xlRow(r, i, n) {
   const inp = (k, l) => `<input class="n" data-k="${k}" type="number" min="0" value="${r[k]}" aria-label="${esc(r.name)} — ${l}">`;
   const sections = sectionList(r.section), shortSection = sections.length === 0 ? HEAD_OFFICE : sections.length > 1 ? ALL_DEPARTMENTS : sections[0].replace(' রেস্টুরেন্ট', '');
   return `<tr data-i="${i}"><td class="c seq">${bnNum(n)}</td><td class="nm">${esc(r.name)}</td><td class="role">${esc(rLabel(r.role))}</td><td class="secn"><span class="sec-tag" title="${esc(sectionText(sections))}">${esc(shortSection)}</span></td>
-  <td class="num daily" data-l="দৈনিক বেতন">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att present" data-l="মোট উপস্থিতি">${bnNum(d.present)}</td><td class="c att off${r.used ? ' has' : ''}" data-l="মোট ছুটি">${bnNum(r.used)}</td><td class="c att paid" data-l="বেতনের দিন">${bnNum(d.paid)}</td><td class="num salary-c" data-l="বেতন">${money(r.salary)}</td><td class="num base-c" data-l="মোট বেতন">${money(r.base)}</td>
-  <td class="adj" data-l="ভাতা">${inp('bonus', 'ভাতা')}</td><td class="adj" data-l="লোন কর্তন">${inp('loan', 'লোন কর্তন')}</td><td class="adj" data-l="অগ্রিম">${inp('advance', 'অগ্রিম প্রদান')}</td>
-  <td class="num net" data-l="প্রদেয় বেতন">${money(r.net)}</td><td class="sign print-only"></td>
-  <td class="act noprint"><button class="small" onclick="window.slip(${i})">বেতনপত্র</button></td></tr>`;
+  <td class="num daily" data-l="দৈনিক বেতন">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att present grp-start" data-l="মোট উপস্থিতি">${bnNum(d.present)}</td><td class="c att off${r.used ? ' has' : ''}" data-l="মোট ছুটি">${bnNum(r.used)}</td><td class="c att paid" data-l="বেতনের দিন">${bnNum(d.paid)}</td><td class="num salary-c grp-start" data-l="বেতন">${money(r.salary)}</td><td class="num base-c" data-l="মোট বেতন">${money(r.base)}</td>
+  <td class="adj bonus-c grp-start" data-l="ভাতা">${inp('bonus', 'ভাতা')}</td><td class="adj loan-c" data-l="লোন কর্তন">${inp('loan', 'লোন কর্তন')}</td><td class="adj adv-c" data-l="অগ্রিম">${inp('advance', 'অগ্রিম প্রদান')}</td>
+  <td class="num net grp-start" data-l="প্রদেয় বেতন">${money(r.net)}</td><td class="sign print-only"></td>
+  <td class="act noprint grp-start"><button class="small" onclick="window.slip(${i})"><svg class="receipt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-2.5-1.6-3.5 1.6-3.5-1.6L6 20.5v-17z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg><span>বেতনপত্র</span></button></td></tr>`;
 }
 const visRows = () => payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => byRank(x[0], y[0]) || idNo(x[0]) - idNo(y[0]));
 function xlFoot(vis) {
   const S = f => vis.reduce((a, [r]) => a + (+f(r) || 0), 0), K = k => money(S(r => r[k]));
   const cell = (c, l, v) => `<td class="${c}" data-l="${l}">${v}</td>`;
-  return `<tr><td colspan="4" class="ttl">সর্বমোট</td>${cell('num daily', 'দৈনিক বেতন', bnNum(S(r => r.daily), { maximumFractionDigits: 2 }))}<td colspan="3" class="days-total-empty"></td>${cell('num salary-c', 'বেতন', K('salary'))}${cell('num base-c', 'মোট বেতন', K('base'))}${cell('num bonus-c', 'ভাতা', K('bonus'))}${cell('num loan-c', 'লোন কর্তন', K('loan'))}${cell('num adv-c', 'অগ্রিম', K('advance'))}${cell('num net', 'প্রদেয় বেতন', K('net'))}<td class="sign print-only"></td><td class="noprint act"></td></tr>`;
+  return `<tr><td colspan="4" class="ttl">সর্বমোট</td>${cell('num daily', 'দৈনিক বেতন', bnNum(S(r => r.daily), { maximumFractionDigits: 2 }))}<td colspan="3" class="att days-total-empty grp-start"></td>${cell('num salary-c grp-start', 'বেতন', K('salary'))}${cell('num base-c', 'মোট বেতন', K('base'))}${cell('num bonus-c grp-start', 'ভাতা', K('bonus'))}${cell('num loan-c', 'লোন কর্তন', K('loan'))}${cell('num adv-c', 'অগ্রিম', K('advance'))}${cell('num net grp-start', 'প্রদেয় বেতন', K('net'))}<td class="sign print-only"></td><td class="noprint act grp-start"></td></tr>`;
 }
 function xlTable() {
   const vis = visRows();
   if (!vis.length) return '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
   const th = (t, c = '', extra = 'rowspan="2"') => `<th class="${c}" ${extra}>${t}</th>`;
-  return `<div class="xl-book"><div class="xl-title"><b>ফুড প্লেস</b><span>প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২</span><h3>কর্মকর্তা ও কর্মচারিদের ${monthName($('#attMonth').value)} মাসের বেতন কাঠামোর বিস্তারিত বিবরণ</h3>${catSel === 'all' ? '' : `<span class="xl-cat">${esc(catSel)}</span>`}</div>
-  <div class="xl-scroll"><table class="xl"><thead><tr>${th('ক্রমিক নং')}${th('নাম')}${th('পদবী')}${th('সেকশন / বিভাগ')}${th('দৈনিক বেতন', 'g-pay')}${th('হাজিরা', 'g-att', 'colspan="3"')}${th('বেতন', 'g-pay')}${th('মোট বেতন', 'g-pay')}${th('ভাতা', 'g-add')}${th('লোন কর্তন', 'g-cut')}${th('অগ্রিম প্রদান', 'g-cut')}${th('প্রদেয় বেতন', 'g-net')}${th('স্বাক্ষর', 'g-misc print-only')}${th('বেতনপত্র', 'g-misc noprint')}</tr>
+  return `<div class="xl-book"><div class="xl-title"><h3>কর্মকর্তা ও কর্মচারিদের ${monthName($('#attMonth').value)} মাসের বেতন কাঠামোর বিস্তারিত বিবরণ</h3></div>
+  <div class="xl-scroll"><table class="xl"><thead><tr>${th('ক্রমিক নং')}${th('নাম')}${th('পদবী')}${th('সেকশন / বিভাগ')}${th('দৈনিক বেতন', 'g-pay')}${th('হাজিরা', 'g-att grp-start', 'colspan="3"')}${th('বেতন', 'g-pay grp-start')}${th('মোট বেতন', 'g-pay')}${th('ভাতা', 'g-add grp-start')}${th('লোন কর্তন', 'g-cut')}${th('অগ্রিম প্রদান', 'g-cut')}${th('প্রদেয় বেতন', 'g-net grp-start')}${th('স্বাক্ষর', 'g-misc print-only')}${th('বেতনপত্র', 'g-misc noprint grp-start')}</tr>
   <tr>${['মোট উপস্থিতি', 'মোট ছুটি', 'বেতনের দিন'].map(h => th(h, 'g-att', '')).join('')}</tr></thead><tbody>${vis.map(([r, i], k) => xlRow(r, i, k + 1)).join('')}</tbody>
   <tfoot>${xlFoot(vis)}</tfoot></table></div>
-  <div class="xl-tabs">${['all', ...CATS].map(c => `<button type="button" class="tab${catSel === c ? ' on' : ''}" data-cat="${c}">${c === 'all' ? 'সব কর্মী' : c}</button>`).join('')}<em>${bnNum(vis.length)} জন কর্মী</em></div></div>`;
+  </div>`;
 }
 const EMPTY = '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
 const calList = () => visRows().map(([r, i]) => calCard(r, i)).join('') || EMPTY;
@@ -541,7 +580,6 @@ const gridClick = safe(async e => {
 });
 $('#attGrid').onclick = gridClick;
 // শুধু বদলানো সারি ও সর্বমোট হালনাগাদ হয়, যাতে স্ক্রল ও কার্সর জায়গায় থাকে
-$('#sheetView').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat); };
 $('#sheetView').onchange = safe(async e => {
   if (!e.target.matches('input.n')) return;
   const tr = e.target.closest('tr'), v = k => tr.querySelector(`[data-k="${k}"]`).value;
@@ -567,7 +605,7 @@ function printSheet() {
   const head = ['ক্রমিক', 'নাম', 'পদবী', 'সেকশন / বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'মোট ছুটি', 'বেতনের দিন', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'স্বাক্ষর'];
   const body = vis.map(([r], k) => {
     const d = attDays(r);
-    return `<tr><td class="c">${bnNum(k + 1)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td>${esc(sectionText(r.section))}</td><td class="n">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c">${bnNum(d.present)}</td><td class="c">${z(r.used)}</td><td class="c">${bnNum(d.paid)}</td><td class="n">${money(r.salary)}</td><td class="n">${money(r.base)}</td><td class="n">${z(r.bonus)}</td><td class="n">${z(r.loan)}</td><td class="n">${z(r.advance)}</td><td class="n net">${money(r.net)}</td><td class="sg"></td></tr>`;
+    return `<tr><td class="c">${bnNum(k + 1)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td>${esc(sectionText(r.section))}</td><td class="n">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att group-start">${bnNum(d.present)}</td><td class="c att">${z(r.used)}</td><td class="c att">${bnNum(d.paid)}</td><td class="n salary-c group-start">${money(r.salary)}</td><td class="n salary-c">${money(r.base)}</td><td class="n adj group-start">${z(r.bonus)}</td><td class="n adj">${z(r.loan)}</td><td class="n adj">${z(r.advance)}</td><td class="n net group-start">${money(r.net)}</td><td class="sg"></td></tr>`;
   }).join('');
   const sum = (l, v) => `<tr><td>${l}</td><td class="n">${v}</td></tr>`;
   w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>বেতন শিট - ${month}</title>
@@ -577,15 +615,21 @@ function printSheet() {
   *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{margin:0;color:#000;font:11.5px/1.4 'Noto Sans Bengali','Nirmala UI',sans-serif}
   header{text-align:center;margin-bottom:8px}
-  h1{margin:0;font-size:22px;line-height:1.3}
-  header p{margin:0;font-size:11px}
-  h2{display:inline-block;margin:5px 0 0;padding:2px 14px;border:1px solid #000;border-radius:4px;font-size:12.5px}
+  h1{margin:0;font-size:19px;font-weight:700;line-height:1.4}
   table{border-collapse:collapse}
   .main{width:calc(100% - 2px);margin:0 1px}
   .main th,.main td{border:1px solid #444;padding:3px 4px;vertical-align:middle}
   .main th{background:#e8eee9;font-size:11px;line-height:1.3}
   .main td{height:26px}
   .main tbody tr:nth-child(even){background:#f6f7f6}
+  .main .group-start{border-left:2px solid #cbd5e1}
+  .main tbody td.att,.main tfoot td.att{background:#e6f7ee}
+  .main tbody td.salary-c,.main tfoot td.salary-c{background:#e6f3fb}
+  .main tbody td.adj,.main tfoot td.adj{background:#fff1df}
+  .main tbody td.net{background:#e1e9ff;color:#1d4ed8}
+  .main tfoot td{background:#f8fafc;color:#0f172a;font-weight:700}
+  .main tfoot td.ttl{background:#0f172a;color:#fff}
+  .main tfoot td.net{background:#e1e9ff;color:#1d4ed8}
   tr{break-inside:avoid}
   tfoot{display:table-row-group}
   tfoot td{background:#e8eee9;font-weight:700}
@@ -601,9 +645,9 @@ function printSheet() {
   .signs{display:flex;justify-content:space-between;gap:12mm;margin-top:18mm}
   .signs span{flex:1;border-top:1px solid #000;padding-top:3px;text-align:center;font-weight:600}
 </style></head><body>
-<header><h1>ফুড প্লেস</h1><p>প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২</p><h2>কর্মকর্তা ও কর্মচারিদের ${month} মাসের বেতন শিট${catSel === 'all' ? '' : ' — ' + esc(catSel)}</h2></header>
+<header><h1>কর্মকর্তা ও কর্মচারিদের ${month} মাসের বেতন কাঠামোর বিস্তারিত বিবরণ${catSel === 'all' ? '' : ' — ' + esc(catSel)}</h1></header>
 <table class="main"><thead><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${body}</tbody>
-<tfoot><tr><td colspan="4">সর্বমোট (${bnNum(vis.length)} জন)</td><td class="n">${bnNum(S(r => r.daily), { maximumFractionDigits: 2 })}</td><td colspan="3"></td><td class="n">${money(K('salary'))}</td><td class="n">${money(K('base'))}</td><td class="n">${money(K('bonus'))}</td><td class="n">${money(K('loan'))}</td><td class="n">${money(K('advance'))}</td><td class="n net">${money(K('net'))}</td><td></td></tr></tfoot></table>
+<tfoot><tr><td colspan="4" class="ttl">সর্বমোট (${bnNum(vis.length)} জন)</td><td class="n">${bnNum(S(r => r.daily), { maximumFractionDigits: 2 })}</td><td colspan="3" class="att group-start"></td><td class="n salary-c group-start">${money(K('salary'))}</td><td class="n salary-c">${money(K('base'))}</td><td class="n adj group-start">${money(K('bonus'))}</td><td class="n adj">${money(K('loan'))}</td><td class="n adj">${money(K('advance'))}</td><td class="n net group-start">${money(K('net'))}</td><td></td></tr></tfoot></table>
 <div class="end"><table class="sum">${sum('মোট কর্মী', bnNum(vis.length) + ' জন')}${sum('মোট বেতন', money(K('base')))}${sum('ভাতা (+)', money(K('bonus')))}${sum('লোন কর্তন (−)', money(K('loan')))}${sum('অগ্রিম প্রদান (−)', money(K('advance')))}${sum('প্রদেয় বেতন', '৳ ' + money(K('net')))}</table>
 <div class="signs">${['চেয়ারম্যান', 'ব্যবস্থাপনা পরিচালক', 'জে.ম্যানেজার', 'ডি.ম্যানেজার', 'হিসাব বিভাগ'].map(t => `<span>${t}</span>`).join('')}</div></div>
 <script>onload = () => document.fonts.ready.then(() => print())<\/script>
@@ -729,9 +773,10 @@ function portalOut() {
 $('#poOut').onclick = portalOut;
 function renderPoHero() {
   const p = poProfile;
-  const val = v => v ? esc(v) : '<span class="po-empty">দেওয়া নেই</span>';
+  const val = v => v == null || String(v).trim() === '' ? '<span class="po-empty">-</span>' : esc(v);
+  const sections = sectionList(p.section);
   $('#poInfo').innerHTML = `<div class="po-hero">
-    <div class="po-hero-top">${avHtml(poPhotoUrl, p.name, 'xl')}<div><h2>${esc(p.name)}</h2><p>${esc(rLabel(p.role))} · ${esc(sectionText(p.section))}</p><div class="po-badges"><span>আইডি ${shortId(p)}</span>${p.age ? `<span>বয়স ${bnNum(p.age)} বছর</span>` : ''}</div></div></div>
+    <div class="po-hero-top">${avHtml(poPhotoUrl, p.name, 'xl')}<div><h2>${val(p.name)}</h2><p>${val(p.role && String(p.role).trim() ? rLabel(p.role) : '')} · ${val(sections.length ? sectionText(sections) : '')}</p><div class="po-badges"><span>আইডি ${shortId(p)}</span>${p.age ? `<span>বয়স ${bnNum(p.age)} বছর</span>` : ''}</div></div></div>
     <div class="po-hero-acts"><button type="button" class="alt" data-po-photo>${poPhotoUrl ? 'ছবি বদলান' : 'ছবি দিন'}</button><button type="button" data-po-edit>তথ্য বদলান</button></div>
   </div>
   <div class="po-card po-info-card">

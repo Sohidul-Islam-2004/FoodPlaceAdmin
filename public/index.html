@@ -9,15 +9,17 @@
 <meta name="apple-mobile-web-app-title" content="কর্মী হিসাব">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="/logo.jpg" type="image/jpeg">
+<link rel="apple-touch-icon" href="/logo.jpg">
 <title>কর্মী হিসাব ও ব্যবস্থাপনা</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <section id="login" class="auth" hidden>
   <div class="auth-card">
-    <div class="auth-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20"></path><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 13.4a5.3 5.3 0 0 1 3.5 5V20"></path></svg></div>
+    <div class="auth-mark"><img src="/logo.jpg" alt="ফুড প্লেস লোগো"></div>
     <p class="auth-eyebrow">ফুড প্লেস</p>
     <h1>কর্মী হিসাব</h1>
     <div class="auth-tabs" role="group" aria-label="কে প্রবেশ করছেন"><button type="button" data-who="staff">কর্মী</button><button type="button" data-who="admin">ম্যানেজার</button></div>
@@ -66,7 +68,7 @@
 
 <div id="app" hidden>
   <aside>
-    <div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20"></path><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 13.4a5.3 5.3 0 0 1 3.5 5V20"></path></svg></span><span class="brand-name"><b>কর্মী হিসাব</b><small>হাজিরা ও বেতন</small></span></div>
+    <div class="brand"><span class="brand-mark"><img src="/logo.jpg" alt="ফুড প্লেস"></span><span class="brand-name"><b>কর্মী হিসাব</b><small>হাজিরা ও বেতন</small></span></div>
     <nav>
       <button data-tab="dash" class="on"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg><span class="lg">সারসংক্ষেপ</span><span class="sm">সারাংশ</span></button>
       <button data-tab="staff"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20"></path><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 13.4a5.3 5.3 0 0 1 3.5 5V20"></path></svg><span>কর্মী</span></button>
@@ -78,7 +80,7 @@
     <div class="side-foot"><div class="me"><span class="me-av" id="meAv" aria-hidden="true"></span><span class="me-txt"><b id="meName"></b><small>পরিচালক</small></span></div><button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button></div>
   </aside>
   <main>
-    <div class="m-top"><span class="m-brand"><b>ফুড প্লেস</b><small>কর্মী হিসাব</small></span><button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button></div>
+    <div class="m-top"><span class="m-brand"><img class="m-brand-mark" src="/logo.jpg" alt=""><span class="m-brand-text"><b>ফুড প্লেস</b><small>কর্মী হিসাব</small></span></span><button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button></div>
     <div id="catBar" class="cats" role="group" aria-label="রেস্টুরেন্ট বিভাগ"></div>
     <section id="dash"></section>
     <section id="staff" hidden>
