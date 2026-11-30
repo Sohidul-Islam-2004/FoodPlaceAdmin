@@ -61,13 +61,13 @@ const fillRoles = items => {
   });
   roleChoice.innerHTML = `<option value="">পদ বাছুন</option>${[...roles.values()].map(role => `<option value="${esc(role)}">${esc(rLabel(role))}</option>`).join('')}<option value="__custom__">অন্যান্য পদ লিখুন</option>`;
 };
-function chipsHTML(items) {
+function chipsHTML(items) { // পদ বাছাইয়ের ড্রপডাউন
   items = items.filter(catOk);
   const m = new Map(); items.forEach(x => { const k = rKey(x.role), e = m.get(k) || { label: rLabel(x.role), role: x.role, n: 0 }; e.n++; m.set(k, e); });
   if (roleSel !== 'all' && !m.has(roleSel)) roleSel = 'all';
   if (m.size < 2) return '';
-  const c = (k, l, n) => `<button type="button" class="chip ${roleSel === k ? 'on' : ''}" data-role="${esc(k)}">${esc(l)}<small>${bnNum(n)}</small></button>`;
-  return c('all', 'সব', items.length) + [...m].sort((a, b) => roleRank(a[1].role) - roleRank(b[1].role) || a[1].label.localeCompare(b[1].label, 'bn')).map(([k, e]) => c(k, e.label, e.n)).join('');
+  const o = (k, l, n) => `<option value="${esc(k)}" ${roleSel === k ? 'selected' : ''}>${esc(l)} (${bnNum(n)})</option>`;
+  return `<select aria-label="পদ বাছুন">${o('all', 'সব পদ', items.length)}${[...m].sort((a, b) => roleRank(a[1].role) - roleRank(b[1].role) || a[1].label.localeCompare(b[1].label, 'bn')).map(([k, e]) => o(k, e.label, e.n)).join('')}</select>`;
 }
 
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2400); };
@@ -171,15 +171,24 @@ $$('aside nav button').forEach(b => b.onclick = () => {
 });
 
 // ---- বিভাগ (বাংলা / চাইনিজ রেস্টুরেন্ট) ----
-function renderCats() { $('#catBar').innerHTML = ['all', ...CATS].map(c => `<button type="button" class="${catSel === c ? 'on' : ''}" data-cat="${c}">${c === 'all' ? 'সব বিভাগ' : c}</button>`).join(''); }
+function renderCats() { $('#catBar').innerHTML = ['all', ...CATS].map(c => `<button type="button" class="${catSel === c ? 'on' : ''}" data-cat="${c}">${c === 'all' ? 'সব বিভাগ' : c.replace(' রেস্টুরেন্ট', '')}</button>`).join(''); }
 function setCat(c) { catSel = c; c === 'all' ? localStorage.removeItem('cat') : localStorage.cat = c; roleSel = 'all'; show(curTab); }
 $('#catBar').onclick = e => { const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat); };
+
+// ---- মাস বাছাই (সব পেজে একই রকম) ----
+const shiftYm = (m, n) => { const [Y, M] = m.split('-').map(Number), d = new Date(Y, M - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const monthName = m => new Date(m + '-01T00:00').toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' });
+const monthOptions = (sel, min) => { // নতুন মাস আগে; min না দিলে গত ৩ বছর
+  let from = min || shiftYm(today.slice(0, 7), -35); if (sel < from) from = sel;
+  let html = '';
+  for (let m = today.slice(0, 7); m >= from; m = shiftYm(m, -1)) html += `<option value="${m}" ${m === sel ? 'selected' : ''}>${monthName(m)}</option>`;
+  return html;
+};
 
 // ---- dashboard ----
 function gotoSalarySheet(m) { $('#attMonth').value = m; attView = 'sheet'; show('att'); }
 function gotoAttendance() { $('#attMonth').value = today.slice(0, 7); attView = 'day'; show('att'); }
 let dashD = null, dashP = null;
-const shiftYm = (m, n) => { const [Y, M] = m.split('-').map(Number), d = new Date(Y, M - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 async function dashGo(m) { try { dashP = await api('/summary?month=' + m + (catQ() ? '&' + catQ() : '')); renderDash(); } catch (e) { toast(e.message); } }
 const loadDash = async () => {
   try { dashD = await api('/dashboard' + (catQ() ? '?' + catQ() : '')); dashP = dashD.pay.prev.count ? dashD.pay.prev : dashD.pay.cur; renderDash(); }
@@ -188,7 +197,7 @@ const loadDash = async () => {
 function renderDash() {
   const d = dashD, p = dashP, hr = new Date().getHours(), hi = hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ বিকেল' : 'শুভ সন্ধ্যা';
   const present = d.total - d.off.length;
-  $('#dash').innerHTML = `<div class="head"><div class="title-block"><h2>${hi}, <span class="who">${esc(OWNER_NAME)}</span></h2><p class="page-caption">আজকের হাজিরা ও বেতনের সারসংক্ষেপ${catSel === 'all' ? '' : ' · ' + catSel}</p></div><span class="date-chip">${new Date().toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}</span>${installBtnHtml()}</div>
+  $('#dash').innerHTML = `<div class="head"><div class="title-block"><h2>${hi}, <span class="who">${esc(OWNER_NAME)}</span></h2>${catSel === 'all' ? '' : `<p class="page-caption">${catSel}</p>`}</div><span class="date-chip">${new Date().toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}</span>${installBtnHtml()}</div>
   <section class="dsec"><h3 class="dsec-t">আজকের হাজিরা</h3>
     <div class="stat3">
       <div class="stat s-blue"><span>মোট কর্মী</span><b>${bnNum(d.total)}</b></div>
@@ -200,7 +209,7 @@ function renderDash() {
   <section class="dsec"><h3 class="dsec-t">বেতন</h3>
     <div class="pay-card">
       <div class="pay-top">
-        <div class="mpick"><button class="mn" onclick="dashGo('${shiftYm(p.month, -1)}')" ${p.count ? '' : 'disabled'} aria-label="আগের মাস">‹</button><b>${monthName(p.month)}</b><button class="mn" onclick="dashGo('${shiftYm(p.month, 1)}')" ${p.month >= today.slice(0, 7) ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
+        <div class="mpick"><button class="mn" onclick="dashGo('${shiftYm(p.month, -1)}')" ${p.count ? '' : 'disabled'} aria-label="আগের মাস">‹</button><select aria-label="মাস বাছুন" onchange="dashGo(this.value)">${monthOptions(p.month)}</select><button class="mn" onclick="dashGo('${shiftYm(p.month, 1)}')" ${p.month >= today.slice(0, 7) ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
         ${p.count ? `<button class="btn" onclick="gotoSalarySheet('${p.month}')">বেতন শিট দেখুন</button>` : ''}
       </div>
       ${p.count ? `<div class="pay-body">
@@ -221,6 +230,7 @@ const loadStaff = safe(async () => { [staff] = await Promise.all([api('/staff?st
 const fmtD = d => new Date(d).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' });
 function renderStaff() {
   $('#roleChipsStaff').innerHTML = chipsHTML(staff);
+  $('#staffCount').textContent = bnNum(staff.filter(catOk).length);
   const q = $('#q').value.toLowerCase(), list = staff.filter(s => roleOk(s) && `${s.name} ${rLabel(s.role)}`.toLowerCase().includes(q)).sort((x, y) => byRank(x, y) || String(x.name).localeCompare(String(y.name), 'bn'));
   const stCard = s => `<article class="st-card" data-id="${s._id}" tabindex="0" role="button" aria-label="বিস্তারিত দেখুন: ${esc(s.name)}">
     <header>${av(s._id, s.name)}<div class="nm"><h3>${esc(s.name)}</h3><div class="sub">${s.age ? bnNum(s.age) + ' বছর · ' : ''}${esc(rLabel(s.role))} · ${esc(sectionText(s.section))}</div></div><span class="chev">›</span></header>
@@ -277,8 +287,8 @@ $('#viewDlg').onclick = e => {
   if (ed) { d.close(); window.openForm(ed.dataset.edit); }
   if (rm) { d.close(); window.setStatus(rm.dataset.rm, 'archived'); }
 };
-$('#roleChipsStaff').onclick = e => { const b = e.target.closest('.chip'); if (b) { roleSel = b.dataset.role; renderStaff(); } };
-$('#roleChipsAtt').onclick = e => { const b = e.target.closest('.chip'); if (b) { roleSel = b.dataset.role; renderAtt(); } };
+$('#roleChipsStaff').onchange = e => { roleSel = e.target.value; renderStaff(); };
+$('#roleChipsAtt').onchange = e => { roleSel = e.target.value; renderAtt(); };
 $('#q').oninput = renderStaff; $('#addBtn').onclick = () => openForm();
 window.openForm = id => {
   editId = id || null; const f = $('#form'); f.reset();
@@ -314,8 +324,8 @@ window.setStatus = safe(async (id, status) => {
 });
 
 // ---- attendance, leave and salary sheet ----
-$('#attMonth').value = today.slice(0, 7); $('#attMonth').onchange = () => loadAtt();
-const shiftMonth = n => { const [Y, M] = $('#attMonth').value.split('-').map(Number), d = new Date(Y, M - 1 + n, 1); $('#attMonth').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; loadAtt(); };
+$('#attMonth').innerHTML = monthOptions(today.slice(0, 7)); $('#attMonth').onchange = () => loadAtt();
+const shiftMonth = n => { const [Y, M] = $('#attMonth').value.split('-').map(Number), d = new Date(Y, M - 1 + n, 1), next = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; if (![...$('#attMonth').options].some(o => o.value === next)) return; $('#attMonth').value = next; loadAtt(); };
 $('#mPrev').onclick = () => shiftMonth(-1); $('#mNext').onclick = () => shiftMonth(1);
 const W = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
 let offSet = new Set();
@@ -370,10 +380,9 @@ function xlTable() {
 const EMPTY = '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
 const calList = () => visRows().map(([r, i]) => calCard(r, i)).join('') || EMPTY;
 const idNo = r => parseInt(String(r.staffId).slice(4)) || 0; // EMP-০০১ ক্রমে = Excel-এর সারির ক্রম
-const monthName = m => new Date(m + '-01T00:00').toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' });
 const loadAtt = safe(async () => {
   const m = $('#attMonth').value; if (!m) return;
-  $('#mNext').disabled = m >= today.slice(0, 7);
+  $('#mNext').disabled = m >= today.slice(0, 7); $('#mPrev').disabled = $('#attMonth').selectedIndex === $('#attMonth').options.length - 1;
   const [rows, recs] = await Promise.all([api('/payroll?month=' + m), api('/attendance?month=' + m), loadPhotos()]);
   payRows = rows.filter(r => r.inMonth); offSet = new Set(recs.map(r => r.staff + r.date));
   fillRoles(payRows); renderAtt();
@@ -405,22 +414,15 @@ function renderDay() {
   }).join('');
   const title = new Date(date + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   $('#dayView').innerHTML = !list.length ? '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>'
-    : `<div class="panel day-panel"><div class="day-head"><div class="day-title"><span>আজকের হাজিরা</span><h3>${title}</h3></div><div class="day-counts"><span class="count ok">উপস্থিত ${bnNum(present)}</span><span class="count off">অনুপস্থিত ${bnNum(absent)}</span></div></div><p class="sub day-tip">সবাই উপস্থিত ধরা আছে। শুধু যারা আসেনি, তাদের অনুপস্থিত চিহ্নিত করুন।</p><ul class="rolls">${rows}</ul></div>`;
+    : `<div class="panel day-panel"><div class="day-head"><div class="day-title"><h3>${title}</h3></div><div class="day-counts"><span class="count ok">উপস্থিত ${bnNum(present)}</span><span class="count off">অনুপস্থিত ${bnNum(absent)}</span></div></div><ul class="rolls">${rows}</ul></div>`;
 }
-const HINT = {
-  cal: 'যে দিনে আসেনি সেই দিনে চাপ দিন। প্রতি মাসে ২ দিন ছুটি আছে—না নিলে জমা হয়ে পরের মাসে যোগ হয়।',
-  sheet: 'হলুদ ঘরে ভাতা, লোন কর্তন ও অগ্রিম লিখলেই নিজে থেকে সংরক্ষণ হয়। বেতনের দিন = যত দিনের বেতন ধরা হয়েছে।'
-};
-const TITLES = {
-  day: ['দিনের হাজিরা', 'শুধু আজকের হাজিরা নিন।'], cal: ['মাসের ক্যালেন্ডার', 'কার কোন দিন অনুপস্থিত আর কত দিন ছুটি বাকি।'],
-  sheet: ['বেতন শিট (Excel)', 'সব কর্মীর মাসের বেতন Excel-এর মতো এক শিটে।']
-};
+const TITLES = { day: 'দিনের হাজিরা', cal: 'মাসের ক্যালেন্ডার', sheet: 'বেতন শিট' };
 function applyView() {
   const V = attView;
   $$('aside nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'att' && b.dataset.view === V));
-  $('#attTitle').textContent = TITLES[V][0]; $('#attCap').textContent = TITLES[V][1];
+  $('#attTitle').textContent = TITLES[V];
   $('#dayView').hidden = V !== 'day'; $('#attGrid').hidden = V !== 'cal'; $('#sheetView').hidden = V !== 'sheet';
-  $('#att .monthnav').hidden = V === 'day'; $('#att .hint').hidden = V === 'day'; $('#att .legend').hidden = V !== 'cal'; if (HINT[V]) $('#att .hint').textContent = HINT[V];
+  $('#att .monthnav').hidden = V === 'day'; $('#att .legend').hidden = V !== 'cal';
   $('#printBtn').hidden = V !== 'sheet';
 }
 // আগের তারিখ বদলাতে নিশ্চিতকরণ
@@ -692,14 +694,15 @@ function renderPortalMonth(d) {
     ${d.month === cur ? '<p class="po-note">মাস এখনো শেষ হয়নি, তাই হিসাব বদলাতে পারে।</p>' : ''}
   </div>`;
   $('#poAtt').innerHTML = `<div class="po-card">
-    <div class="mpick po-month"><button type="button" class="mn" data-m="${shiftYm(d.month, -1)}" ${d.month <= d.start ? 'disabled' : ''} aria-label="আগের মাস">‹</button><b>${monthName(d.month)}</b><button type="button" class="mn" data-m="${shiftYm(d.month, 1)}" ${d.month >= cur ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
+    <div class="mpick po-month"><button type="button" class="mn" data-m="${shiftYm(d.month, -1)}" ${d.month <= d.start ? 'disabled' : ''} aria-label="আগের মাস">‹</button><select aria-label="মাস বাছুন">${monthOptions(d.month, d.start < cur ? d.start : cur)}</select><button type="button" class="mn" data-m="${shiftYm(d.month, 1)}" ${d.month >= cur ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
     ${d.inMonth ? `<div class="po-stats">${stat('এ মাসে ছুটি', d.used, d.used ? 'bad' : '')}${stat('জমা ছুটি', d.carry, 'good')}${stat('অতিরিক্ত ছুটি', d.unpaid, d.unpaid ? 'warn' : '')}</div>
     <div class="cal">${W.map((w, k) => `<i class="dow ${k === 5 ? 'wk' : ''}">${w}</i>`).join('')}${'<span></span>'.repeat(first)}${days}</div>
     <div class="legend"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot off"></i>ছুটি</span><span><i class="legend-dot fut"></i>সামনের দিন</span></div>
     ${d.offs.some(o => o.approx) ? '<p class="po-note">পুরনো হিসাব থেকে তোলা কিছু ছুটির তারিখ আনুমানিক। দিনের সংখ্যা মিলিয়ে দেখুন।</p>' : ''}
-    <p class="po-note">প্রতি মাসে ২ দিন ছুটি বেতনসহ। না নিলে জমা থাকে। কোনো ভুল থাকলে ম্যানেজারকে বলুন।</p>` : '<p class="po-note">এই মাসের হিসাব এখনো শুরু হয়নি।</p>'}
+    <p class="po-note">মাসে ২ দিন ছুটি বেতনসহ।</p>` : '<p class="po-note">এই মাসের হিসাব এখনো শুরু হয়নি।</p>'}
   </div>${payHtml}`;
 }
+$('#poAtt').onchange = safe(async e => { if (e.target.matches('.po-month select')) renderPortalMonth(await portalApi('/me?month=' + e.target.value)); });
 $('#poAtt').onclick = safe(async e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) renderPortalMonth(await portalApi('/me?month=' + b.dataset.m)); });
 $('#poInfo').onclick = e => {
   if (e.target.closest('[data-po-photo]')) return pickPhoto({ portal: true });

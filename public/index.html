@@ -20,7 +20,6 @@
     <div class="auth-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20"></path><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 13.4a5.3 5.3 0 0 1 3.5 5V20"></path></svg></div>
     <p class="auth-eyebrow">ফুড প্লেস</p>
     <h1>কর্মী হিসাব</h1>
-    <p class="auth-sub">হাজিরা ও ছুটির হিসাব দেখতে প্রবেশ করুন</p>
     <div class="auth-tabs" role="group" aria-label="কে প্রবেশ করছেন"><button type="button" data-who="staff">কর্মী</button><button type="button" data-who="admin">ম্যানেজার</button></div>
     <form id="staffForm">
       <label class="lf">আইডি নম্বর<input id="sid" class="num-in" inputmode="numeric" maxlength="7" placeholder="যেমন: 008" autocomplete="username" required></label>
@@ -73,36 +72,33 @@
     <div class="side-foot"><div class="me"><span class="me-av" id="meAv" aria-hidden="true"></span><span class="me-txt"><b id="meName"></b><small>পরিচালক</small></span></div><button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button></div>
   </aside>
   <main>
-    <div class="m-top"><b>কর্মী হিসাব</b><button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button></div>
+    <div class="m-top"><span class="m-brand"><b>ফুড প্লেস</b><small>কর্মী হিসাব</small></span><button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button></div>
     <div id="catBar" class="cats" role="group" aria-label="রেস্টুরেন্ট বিভাগ"></div>
     <section id="dash"></section>
     <section id="staff" hidden>
-      <div class="head"><div class="title-block"><h2>কর্মী</h2><p class="page-caption">কর্মীদের তথ্য যোগ করুন, দেখুন ও হালনাগাদ করুন।</p></div><div class="tools">
-        <input id="q" placeholder="নাম বা পদ দিয়ে খুঁজুন" aria-label="কর্মী খুঁজুন">
-        <button class="btn" id="addBtn">কর্মী যোগ করুন</button></div></div>
-      <div id="roleChipsStaff" class="chips"></div>
+      <div class="head"><h2>কর্মী <span class="count-pill" id="staffCount"></span></h2><button class="btn" id="addBtn">+ কর্মী যোগ</button></div>
+      <div class="filters"><input id="q" type="search" placeholder="নাম বা পদ খুঁজুন" aria-label="কর্মী খুঁজুন"><div id="roleChipsStaff" class="rolepick"></div></div>
       <div id="staffGrid"></div>
     </section>
     <section id="att" hidden>
-      <div class="head"><div class="title-block"><h2 id="attTitle">দিনের হাজিরা</h2><p class="page-caption" id="attCap"></p></div><div class="tools attendance-tools"><div class="monthnav"><button class="btn ghost" id="mPrev" aria-label="আগের মাস">‹</button><input type="month" id="attMonth" aria-label="মাস বাছুন"><button class="btn ghost" id="mNext" aria-label="পরের মাস">›</button></div><button class="btn" id="printBtn">প্রিন্ট করুন</button></div></div>
-      <div id="roleChipsAtt" class="chips"></div>
+      <div class="head"><h2 id="attTitle">দিনের হাজিরা</h2><button class="btn" id="printBtn">প্রিন্ট করুন</button></div>
+      <div class="filters"><div class="monthnav mpick"><button type="button" class="mn" id="mPrev" aria-label="আগের মাস">‹</button><select id="attMonth" aria-label="মাস বাছুন"></select><button type="button" class="mn" id="mNext" aria-label="পরের মাস">›</button></div><div id="roleChipsAtt" class="rolepick"></div></div>
       <div id="dayView"></div>
-      <p class="hint">অনুপস্থিত দিনে চাপ দিন। প্রতি মাসে ২ দিন ছুটি বেতনসহ—না নিলে জমা হবে। বেতন পরের মাসের ১০ তারিখের মধ্যে দিন।</p>
       <div class="legend" aria-label="হাজিরার চিহ্ন"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot off"></i>অনুপস্থিত</span><span><i class="legend-dot fut"></i>সামনের দিন</span><span><i class="legend-dot pre"></i>যোগদানের আগে</span><span><i class="legend-dot today"></i>আজ</span></div>
       <div id="attGrid" class="att-cards"></div>
       <div id="sheetView" class="xl-wrap" hidden></div>
     </section>
     <section id="logins" hidden>
-      <div class="head"><div class="title-block"><h2>কর্মী লগইন</h2><p class="page-caption">প্রতিটি কর্মীর আইডি ও PIN। কর্মী এটি দিয়ে শুধু নিজের হাজিরা, ছুটি ও বেতন দেখতে পারবে।</p></div></div>
+      <div class="head"><h2>কর্মী লগইন</h2></div>
       <div class="pl-bar">
         <input id="plQ" placeholder="নাম, আইডি বা পদ দিয়ে খুঁজুন" aria-label="কর্মী খুঁজুন">
         <button type="button" class="btn" id="plGen" hidden></button>
         <button type="button" class="btn ghost" id="plShow">PIN দেখান</button>
         <button type="button" class="btn ghost" id="plSlips">স্লিপ প্রিন্ট</button>
         <button type="button" class="btn ghost" id="plPrint">তালিকা প্রিন্ট</button>
-        <button type="button" class="btn ghost" id="plCopy">গ্রুপের জন্য নাম ও আইডি কপি</button>
+        <button type="button" class="btn ghost" id="plCopy">নাম ও আইডি কপি</button>
       </div>
-      <p class="hint">গ্রুপে শুধু নাম ও আইডি দিন। PIN প্রত্যেককে আলাদা করে দিন (স্লিপ কেটে বা ব্যক্তিগত মেসেজে)।</p>
+      <p class="hint">PIN গ্রুপে দেবেন না, প্রত্যেককে আলাদা দিন।</p>
       <div id="plList" class="pl-list"></div>
     </section>
   </main>
@@ -114,7 +110,7 @@
     <div class="dlg-body">
       <section class="sec"><h4>ব্যক্তিগত তথ্য</h4><div class="fields">
         <label class="wide">পুরো নাম<input name="name" placeholder="যেমন: রহিম উদ্দিন" required></label>
-        <fieldset class="department-picker wide"><legend>রেস্টুরেন্ট বিভাগ</legend><div class="department-options"><label class="department-option"><input name="section" type="checkbox" value="বাংলা রেস্টুরেন্ট"><span>বাংলা রেস্টুরেন্ট</span></label><label class="department-option"><input name="section" type="checkbox" value="চাইনিজ রেস্টুরেন্ট"><span>চাইনিজ রেস্টুরেন্ট</span></label></div><small class="field-hint">এক বা দুইটি বিভাগ বাছুন। কোনোটিই না বাছলে হেড অফিস ধরা হবে।</small></fieldset>
+        <fieldset class="department-picker wide"><legend>রেস্টুরেন্ট বিভাগ</legend><div class="department-options"><label class="department-option"><input name="section" type="checkbox" value="বাংলা রেস্টুরেন্ট"><span>বাংলা রেস্টুরেন্ট</span></label><label class="department-option"><input name="section" type="checkbox" value="চাইনিজ রেস্টুরেন্ট"><span>চাইনিজ রেস্টুরেন্ট</span></label></div><small class="field-hint">কিছু না বাছলে হেড অফিস।</small></fieldset>
         <label>পদ<select id="roleChoice" required><option value="">পদ বাছুন</option></select></label><label id="customRoleWrap" hidden>নতুন পদের নাম<input id="customRole" name="role" placeholder="পদের নাম লিখুন" disabled></label>
         <label>বয়স<input name="age" type="number" inputmode="numeric" min="14" max="90"></label>
       </div></section>
@@ -126,7 +122,7 @@
       <section class="sec"><h4>ছুটির হিসাব</h4><div class="fields">
         <label>সিস্টেমে হিসাব শুরুর মাস<input name="trackFrom" type="month"></label>
         <label>শুরুর আগে অবশিষ্ট জমা ছুটি (দিন)<input name="openLeave" type="number" inputmode="numeric" min="0" step="1" placeholder="০"></label>
-        <p class="field-hint">প্রতিটি কর্মীর জন্য আলাদা করে দিন। যেমন, ডিসেম্বর ২০২৬ থেকে শুরু করলে ৩০ নভেম্বর পর্যন্ত অবশিষ্ট জমা ছুটি লিখুন। ৪ দিন অবশিষ্ট থাকলে ডিসেম্বরে ২ দিন যোগ হয়ে মোট ৬ দিন হবে। আগে নেওয়া ছুটি বাদ দিয়ে অবশিষ্ট দিন লিখবেন—আগে নেওয়া দিনের সংখ্যা নয়।</p>
+        <p class="field-hint">জমা ছুটি = আগে নেওয়া ছুটি বাদে যত দিন বাকি আছে।</p>
       </div></section>
       <section class="sec"><h4>যোগাযোগের তথ্য</h4><div class="fields">
         <label>নিজের ফোন নম্বর<input name="phonePersonal" type="tel" placeholder="01XXXXXXXXX"></label>
