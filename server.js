@@ -58,7 +58,7 @@ const bySec = (rows, sec) => sec ? rows.filter(r => hasSection(r, sec)) : rows;
 async function calculatePayroll(ym) {
   const [Y, M] = ym.split('-').map(Number), days = new Date(Y, M, 0).getDate();
   const staff = await Staff.find({ status: 'active' }).sort('staffId');
-  const offs = await Attendance.find({ date: { $lte: ym + '-31' } });
+  const offs = await Attendance.find({ date: { $lte: ym + '-31' }, status: { $ne: 'present' } });
   const adj = await Adjust.find({ month: ym });
   const count = {};
   offs.forEach(o => { const c = count[o.staff] ||= {}, k = o.date.slice(0, 7); c[k] = (c[k] || 0) + 1; });
@@ -323,15 +323,17 @@ app.get('/api/attendance', wrap(async (q, s) => {
 }));
 
 app.put('/api/attendance', wrap(async (q, s) => {
-  const { staff, date } = q.body, st = await Staff.findById(staff);
+  const { staff, date, status } = q.body, st = await Staff.findById(staff);
   if (!st) throw new Error('কর্মী পাওয়া যায়নি');
   const todayStr = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10); // Bangladesh time (UTC+6)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) throw new Error('তারিখ সঠিক নয়');
   if (date > todayStr) throw new Error('ভবিষ্যতের তারিখে ছুটি দেওয়া যাবে না');
   if (date < st.joinDate.toISOString().slice(0, 10)) throw new Error('যোগদানের আগের তারিখে ছুটি দেওয়া যাবে না');
+  if (status !== undefined && !['present', 'off'].includes(status)) throw new Error('হাজিরার অবস্থা সঠিক নয়');
   const ex = await Attendance.findOneAndDelete({ staff, date });
-  if (!ex) await Attendance.create({ staff, date });
-  s.json({ off: !ex });
+  if (status) await Attendance.create({ staff, date, status });
+  else if (!ex) await Attendance.create({ staff, date, status: 'off' });
+  s.json({ off: status ? status === 'off' : !ex, status: status || (ex ? 'off' : 'off') });
 }));
 
 const bdNow = () => new Date(Date.now() + 6 * 3600e3); // Bangladesh time (UTC+6)
@@ -371,7 +373,7 @@ app.get('/api/dashboard', wrap(async (q, s) => {
   const prev = ymOf(Y, M - 1);
   const sec = pickSec(q.query.section);
   const staff = (await Staff.find({ status: 'active' })).filter(x => !sec || hasSection(x, sec));
-  const offToday = await Attendance.find({ date: today }).populate('staff', 'name role status section');
+  const offToday = await Attendance.find({ date: today, status: { $ne: 'present' } }).populate('staff', 'name role status section');
   const [prevRows, curRows] = await Promise.all([calculatePayroll(prev), calculatePayroll(ym)]);
   s.json({
     total: staff.length,

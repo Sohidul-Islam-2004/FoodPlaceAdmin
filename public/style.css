@@ -1989,6 +1989,11 @@ main {
     color: #fff;
 }
 
+.day.none {
+    background: var(--soft);
+    color: var(--mute);
+}
+
 .day.fut {
     background: #eef2f7;
     color: #8491a3;

@@ -397,15 +397,15 @@ $('#attMonth').innerHTML = monthOptions(today.slice(0, 7)); $('#attMonth').oncha
 const shiftMonth = n => { const [Y, M] = $('#attMonth').value.split('-').map(Number), d = new Date(Y, M - 1 + n, 1), next = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; if (![...$('#attMonth').options].some(o => o.value === next)) return; $('#attMonth').value = next; loadAtt(); };
 $('#mPrev').onclick = () => shiftMonth(-1); $('#mNext').onclick = () => shiftMonth(1);
 const W = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
-let offSet = new Set();
+let offSet = new Set(), presentSet = new Set();
 const secOf = r => ' · ' + esc(sectionText(r.section));
 // ক্যালেন্ডার: শুধু হাজিরা ও ছুটি (কোনো বেতন নেই)
 function calCard(r, i) {
   const m = $('#attMonth').value, [Y, M] = m.split('-').map(Number), first = new Date(Y, M - 1, 1).getDay(), join = String(r.joinDate || '').slice(0, 10), left = r.carry;
   const days = Array.from({ length: r.days }, (_, k) => {
-    const date = `${m}-${pad(k + 1)}`, o = offSet.has(r.id + date);
-    const st = date < join ? 'pre' : date > today ? 'fut' : o ? 'off' : 'ok', lock = st === 'pre' || st === 'fut';
-    const tip = { pre: 'যোগদানের আগে', fut: 'সামনের দিন', off: 'অনুপস্থিত', ok: 'উপস্থিত' }[st];
+    const date = `${m}-${pad(k + 1)}`, o = offSet.has(r.id + date), p = presentSet.has(r.id + date);
+    const st = date < join ? 'pre' : date > today ? 'fut' : o ? 'off' : p ? 'ok' : 'none', lock = st === 'pre' || st === 'fut';
+    const tip = { pre: 'যোগদানের আগে', fut: 'সামনের দিন', off: 'অনুপস্থিত', ok: 'উপস্থিত', none: 'নির্বাচন করা হয়নি' }[st];
     return `<button class="day ${st} ${date === today ? 'today' : ''}" data-s="${r.id}" data-d="${date}" ${lock ? 'disabled' : ''} title="${tip}" aria-label="${esc(r.name)} — ${date}, ${tip}">${bnNum(k + 1)}</button>`;
   }).join('');
   return `<article class="att-card" data-i="${i}">
@@ -453,7 +453,9 @@ const loadAtt = safe(async () => {
   const m = $('#attMonth').value; if (!m) return;
   $('#mNext').disabled = m >= today.slice(0, 7); $('#mPrev').disabled = $('#attMonth').selectedIndex === $('#attMonth').options.length - 1;
   const [rows, recs] = await Promise.all([api('/payroll?month=' + m), api('/attendance?month=' + m), loadPhotos()]);
-  payRows = rows.filter(r => r.inMonth); offSet = new Set(recs.map(r => r.staff + r.date));
+  payRows = rows.filter(r => r.inMonth);
+  offSet = new Set(recs.filter(r => r.status !== 'present').map(r => r.staff + r.date));
+  presentSet = new Set(recs.filter(r => r.status === 'present').map(r => r.staff + r.date));
   fillRoles(payRows); renderAtt();
 });
 const renderAtt = () => {
@@ -477,10 +479,13 @@ function renderDay() {
   const list = visRows().map(([r]) => r);
   let present = 0, absent = 0;
   const rows = list.map(r => {
-    const pre = date < String(r.joinDate || '').slice(0, 10), off = offSet.has(r.id + date);
-    if (!pre) off ? absent++ : present++;
-    const btn = (isOff, label) => `<button type="button" class="${off === isOff ? (isOff ? 'on off' : 'on ok') : ''}" data-s="${r.id}" data-off="${isOff ? 1 : 0}" aria-pressed="${off === isOff}" aria-label="${esc(r.name)} — ${label}">${label}</button>`;
-    return `<li class="roll"><div class="roll-who">${av(r.id, r.name, 'sm')}<div class="roll-nm"><b>${esc(r.name)}</b><span class="sub">${esc(rLabel(r.role))}${secOf(r)}</span></div></div>${pre ? '<span class="sub">যোগদানের আগে</span>' : `<div class="att-seg">${btn(false, 'উপস্থিত')}${btn(true, 'অনুপস্থিত')}</div>`}</li>`;
+    const pre = date < String(r.joinDate || '').slice(0, 10), off = offSet.has(r.id + date), presentNow = presentSet.has(r.id + date);
+    if (!pre) off ? absent++ : presentNow ? present++ : null;
+    const btn = (status, label) => {
+      const selected = status === 'off' ? off : presentNow;
+      return `<button type="button" class="${selected ? (status === 'off' ? 'on off' : 'on ok') : ''}" data-s="${r.id}" data-status="${status}" aria-pressed="${selected}" aria-label="${esc(r.name)} — ${label}">${label}</button>`;
+    };
+    return `<li class="roll"><div class="roll-who"><div class="roll-nm"><b>${esc(r.name)}</b><span class="sub">${esc(rLabel(r.role))}${secOf(r)}</span></div></div>${pre ? '<span class="sub">যোগদানের আগে</span>' : `<div class="att-seg">${btn('present', 'উপস্থিত')}${btn('off', 'অনুপস্থিত')}</div>`}</li>`;
   }).join('');
   const title = new Date(date + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   $('#dayView').innerHTML = !list.length ? '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>'
@@ -504,13 +509,14 @@ async function confirmPast(r, d, absent) {
 }
 $('#dayView').onclick = safe(async e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
-  const { s, off } = b.dataset; if (!s || saving) return;
-  const d = today, absent = offSet.has(s + d);
-  if ((off === '1') === absent) return; // আগে থেকেই এই অবস্থায় আছে
+  const { s, status } = b.dataset; if (!s || !status || saving) return;
+  const d = today, k = s + d;
+  if ((status === 'off' ? offSet : presentSet).has(k)) return;
   saving = true; // দুইবার চাপ পড়লে হাজিরা যেন উল্টে না যায়
   try {
-    const res = await api('/attendance', 'PUT', { staff: s, date: d });
-    res.off ? offSet.add(s + d) : offSet.delete(s + d);
+    await api('/attendance', 'PUT', { staff: s, date: d, status });
+    presentSet.delete(k); offSet.delete(k);
+    (status === 'off' ? offSet : presentSet).add(k);
     payRows = (await api('/payroll?month=' + $('#attMonth').value)).filter(x => x.inMonth);
     renderAtt();
   } finally { saving = false; }
@@ -526,9 +532,11 @@ const askConfirm = (title, text, yes) => new Promise(res => {
 const gridClick = safe(async e => {
   const c = e.target.closest('.day'); if (!c || c.disabled) return;
   const { s, d } = c.dataset, el = c.closest('.att-card'), r = payRows[+el.dataset.i];
-  if (!await confirmPast(r, d, c.classList.contains('off'))) return;
-  const res = await api('/attendance', 'PUT', { staff: s, date: d }), k = s + d;
-  res.off ? offSet.add(k) : offSet.delete(k);
+  const k = s + d, status = c.classList.contains('off') || c.classList.contains('ok') ? (c.classList.contains('off') ? 'present' : 'off') : 'present';
+  if (!await confirmPast(r, d, status === 'off')) return;
+  await api('/attendance', 'PUT', { staff: s, date: d, status });
+  presentSet.delete(k); offSet.delete(k);
+  (status === 'off' ? offSet : presentSet).add(k);
   await refreshCard(el);
 });
 $('#attGrid').onclick = gridClick;

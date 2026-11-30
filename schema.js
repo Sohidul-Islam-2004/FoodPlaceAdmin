@@ -42,7 +42,7 @@ const Staff = mongoose.model('Staff', staffSchema);
 const attSchema = new Schema({
   staff: { type: Schema.Types.ObjectId, ref: 'Staff', required: true },
   date: { type: String, required: true },
-  status: { type: String, enum: ['off'], default: 'off' },
+  status: { type: String, enum: ['present', 'off'], default: 'off' },
   note: String // 'excel' = Excel থেকে ইমপোর্ট করা (তারিখ আনুমানিক)
 });
 attSchema.index({ staff: 1, date: 1 }, { unique: true });
