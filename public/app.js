@@ -683,11 +683,18 @@ function printSheet() {
   // কলামের চওড়া (মোট ১০০%): পাতায় ঠিক ধরে, তাই ব্রাউজার ছোট করে না
   const cols = [3, 12.5, 9, 7, 7, 4.5, 4, 4.5, 7.5, 7.5, 5.5, 5.5, 6.5, 7.8, 8.2];
   const head = ['ক্রমিক', 'নাম', 'পদবী', 'বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'মোট ছুটি', 'বেতনের দিন', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'স্বাক্ষর'];
-  const body = vis.map(([r], k) => {
-    const d = attDays(r);
-    return `<tr><td class="c">${bnNum(k + 1)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td class="c">${esc(shortSec(r))}</td><td class="n">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att group-start">${bnNum(d.present)}</td><td class="c att">${z(r.used)}</td><td class="c att">${bnNum(d.paid)}</td><td class="n salary-c group-start">${money(r.salary)}</td><td class="n salary-c">${money(r.base)}</td><td class="n adj group-start">${z(r.bonus)}</td><td class="n adj">${z(r.loan)}</td><td class="n adj">${z(r.advance)}</td><td class="n net group-start">${money(r.net)}</td><td class="sg"></td></tr>`;
-  }).join('');
   const hd = `<div class="top"><div class="org">${ORG}</div><div class="addr">${ADDR}</div><h1>${title}</h1></div>`;
+  const pageSize = 15, pages = [];
+  for (let start = 0; start < vis.length; start += pageSize) {
+    const pageRows = vis.slice(start, start + pageSize);
+    const body = pageRows.map(([r], i) => {
+      const d = attDays(r);
+      return `<tr><td class="c">${bnNum(start + i + 1)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td class="c">${esc(shortSec(r))}</td><td class="n">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att group-start">${bnNum(d.present)}</td><td class="c att">${z(r.used)}</td><td class="c att">${bnNum(d.paid)}</td><td class="n salary-c group-start">${money(r.salary)}</td><td class="n salary-c">${money(r.base)}</td><td class="n adj group-start">${z(r.bonus)}</td><td class="n adj">${z(r.loan)}</td><td class="n adj">${z(r.advance)}</td><td class="n net group-start">${money(r.net)}</td><td class="sg"></td></tr>`;
+    }).join('');
+    const isLastPage = start + pageRows.length === vis.length;
+    const footer = isLastPage ? `<tfoot><tr><td colspan="4" class="ttl">সর্বমোট (${bnNum(vis.length)} জন)</td><td class="n">${bnNum(S(r => r.daily), { maximumFractionDigits: 2 })}</td><td colspan="3" class="att group-start"></td><td class="n salary-c group-start">${money(K('salary'))}</td><td class="n salary-c">${money(K('base'))}</td><td class="n adj group-start">${money(K('bonus'))}</td><td class="n adj">${money(K('loan'))}</td><td class="n adj">${money(K('advance'))}</td><td class="n net group-start">${money(K('net'))}</td><td></td></tr></tfoot>` : '';
+    pages.push(`<section class="sheet${start ? ' page-break' : ''}${pageRows.length === pageSize ? ' full-sheet' : ''}">${start ? '' : hd}<table class="main"><colgroup>${cols.map(p => `<col style="width:${p}%">`).join('')}</colgroup><thead><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${body}</tbody>${footer}</table></section>`);
+  }
   // শেষ পাতা: কাগজের ফর্মের মতো মোট হিসাব
   const row = (l, v, u, cls = '') => `<tr class="${cls}"><td class="st">${l ? '*' : ''}</td><td class="lb">${l}</td><td class="am">${v}</td><td class="un">${u}</td></tr>`;
   const sum = row('মোট জনসংখ্যা', bnNum(vis.length), 'জন') + row('মোট বেতন', money(K('base')), 'টাকা') + row('ভাতা', money(K('bonus')), 'টাকা')
@@ -695,7 +702,7 @@ function printSheet() {
   w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>বেতন শিট - ${mName} ${yBn}</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  @page{size:A4 landscape;margin:8mm 7mm 11mm;@bottom-center{content:counter(page) " / " counter(pages);font:10px 'Noto Sans Bengali',sans-serif;color:#555}}
+  @page{size:A4 landscape;margin:6mm}
   *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html,body{margin:0}
   body{color:#000;font:12.5px/1.4 'Noto Sans Bengali','Nirmala UI',sans-serif}
@@ -718,7 +725,10 @@ function printSheet() {
   .main tfoot td.net{background:#e1e9ff;color:#1d4ed8}
   thead{display:table-header-group}tfoot{display:table-row-group}tr{break-inside:avoid}
   .c{text-align:center}.n{text-align:right}.nm{font-weight:600}.net{font-weight:700;font-size:13px}
-  .end{break-before:page;padding-top:4mm}
+  .full-sheet{height:198mm;display:flex;flex-direction:column;break-inside:avoid;page-break-inside:avoid}
+  .full-sheet .main{flex:1;min-height:0}
+  .page-break{break-before:page;page-break-before:always}
+  .end{break-before:page;page-break-before:always;break-inside:avoid;padding-top:4mm}
   .sum{width:74%;margin:9mm auto 0;border-collapse:collapse;font-size:21px}
   .sum td{border:2px solid #222;padding:9px 16px}
   .sum .st{width:9%;text-align:center}.sum .lb{width:33%;text-align:right}.sum .am{width:36%;text-align:right;font-weight:600}.sum .un{width:22%;text-align:center}
@@ -726,9 +736,7 @@ function printSheet() {
   .signs{display:flex;justify-content:space-between;gap:12mm;margin-top:26mm}
   .signs span{flex:1;border-top:1px solid #000;padding-top:3px;text-align:center;font-weight:600;font-size:13px}
 </style></head><body>
-${hd}
-<table class="main"><colgroup>${cols.map(p => `<col style="width:${p}%">`).join('')}</colgroup><thead><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${body}</tbody>
-<tfoot><tr><td colspan="4" class="ttl">সর্বমোট (${bnNum(vis.length)} জন)</td><td class="n">${bnNum(S(r => r.daily), { maximumFractionDigits: 2 })}</td><td colspan="3" class="att group-start"></td><td class="n salary-c group-start">${money(K('salary'))}</td><td class="n salary-c">${money(K('base'))}</td><td class="n adj group-start">${money(K('bonus'))}</td><td class="n adj">${money(K('loan'))}</td><td class="n adj">${money(K('advance'))}</td><td class="n net group-start">${money(K('net'))}</td><td></td></tr></tfoot></table>
+${pages.join('')}
 <section class="end">${hd}<table class="sum">${sum}</table>
 <div class="signs">${['চেয়ারম্যান', 'ব্যবস্থাপনা পরিচালক', 'জে.ম্যানেজার', 'ডি.ম্যানেজার', 'হিসাব বিভাগ'].map(t => `<span>${t}</span>`).join('')}</div></section>
 <script>onload = () => document.fonts.ready.then(() => print())<\/script>
