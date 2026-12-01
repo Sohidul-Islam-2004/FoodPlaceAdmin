@@ -196,7 +196,7 @@ app.get('/api/portal/me', staffOnly(async (q, s, st) => {
     pay,
     profile: { name: st.name, hasPhoto: !!st.hasPhoto, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, age: st.age || '', ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },
     today, month, start, days: row.days, inMonth: row.inMonth, used: row.used, carry: row.carry, unpaid: row.unpaid,
-    offs: recs.map(r => ({ date: r.date, approx: r.note === 'excel' }))
+    offs: recs.filter(r => r.status !== 'present').map(r => ({ date: r.date, approx: r.note === 'excel' }))
   });
 }));
 
