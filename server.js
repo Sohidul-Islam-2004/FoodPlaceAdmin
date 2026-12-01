@@ -10,15 +10,19 @@ const rateLimit = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 
+
+
 const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto } = require('./schema');
 
 const app = express();
+app.set('trust proxy', 1); // Render proxy-এর আসল ক্লায়েন্ট IP চেনার জন্য
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
 
 // Middleware
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static('public'));
+
 
 app.get('/health', (q, s) => s.status(200).json({ status: 'ok' }));
 
