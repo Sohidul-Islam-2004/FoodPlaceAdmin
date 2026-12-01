@@ -329,9 +329,13 @@ app.put('/api/attendance', wrap(async (q, s) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) throw new Error('তারিখ সঠিক নয়');
   if (date > todayStr) throw new Error('ভবিষ্যতের তারিখে ছুটি দেওয়া যাবে না');
   if (date < st.joinDate.toISOString().slice(0, 10)) throw new Error('যোগদানের আগের তারিখে ছুটি দেওয়া যাবে না');
-  if (status !== undefined && !['present', 'off'].includes(status)) throw new Error('হাজিরার অবস্থা সঠিক নয়');
+  if (status !== undefined && status !== null && !['present', 'off'].includes(status)) throw new Error('হাজিরার অবস্থা সঠিক নয়');
   const ex = await Attendance.findOneAndDelete({ staff, date });
   if (status) await Attendance.create({ staff, date, status });
+  else if (status === null) {
+    s.json({ off: false, status: null });
+    return;
+  }
   else if (!ex) await Attendance.create({ staff, date, status: 'off' });
   s.json({ off: status ? status === 'off' : !ex, status: status || (ex ? 'off' : 'off') });
 }));

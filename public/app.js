@@ -565,7 +565,7 @@ function renderDay() {
     if (!pre) off ? absent++ : presentNow ? present++ : null;
     const btn = (status, label) => {
       const selected = status === 'off' ? off : presentNow;
-      return `<button type="button" class="${selected ? (status === 'off' ? 'on off' : 'on ok') : ''}" data-s="${r.id}" data-status="${status}" aria-pressed="${selected}" aria-label="${esc(r.name)} — ${label}">${label}</button>`;
+      return `<button type="button" class="${selected ? (status === 'off' ? 'on off' : 'on ok') : ''}" data-s="${r.id}" data-status="${status}" aria-pressed="${selected}" aria-label="${esc(r.name)} — ${label}${selected ? ', আবার চাপলে চিহ্ন মুছবে' : ''}" title="${selected ? 'আবার চাপলে চিহ্ন মুছে যাবে' : ''}">${label}</button>`;
     };
     return `<li class="roll"><div class="roll-who"><div class="roll-nm"><b>${esc(r.name)}</b><span class="sub">${esc(rLabel(r.role))}${secOf(r)}</span></div></div>${pre ? '<span class="sub">যোগদানের আগে</span>' : `<div class="att-seg">${btn('present', 'উপস্থিত')}${btn('off', 'অনুপস্থিত')}</div>`}</li>`;
   }).join('');
@@ -596,14 +596,15 @@ $('#dayView').onclick = safe(async e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const { s, status } = b.dataset; if (!s || !status || saving) return;
   const d = today, k = s + d;
-  if ((status === 'off' ? offSet : presentSet).has(k)) return;
   const wasPresent = presentSet.has(k), wasOff = offSet.has(k);
+  const nextStatus = status === 'off' ? (wasOff ? null : 'off') : (wasPresent ? null : 'present');
+  if (!nextStatus && !wasPresent && !wasOff) return;
   presentSet.delete(k); offSet.delete(k);
-  (status === 'off' ? offSet : presentSet).add(k);
+  if (nextStatus) (nextStatus === 'off' ? offSet : presentSet).add(k);
   renderDay();
   saving = true; // দুইবার চাপ পড়লে হাজিরা যেন উল্টে না যায়
   try {
-    await api('/attendance', 'PUT', { staff: s, date: d, status });
+    await api('/attendance', 'PUT', { staff: s, date: d, status: nextStatus });
     attLoadedMonth = '';
     if (curTab === 'att' && !isDayView()) loadAtt();
   } catch (error) {
