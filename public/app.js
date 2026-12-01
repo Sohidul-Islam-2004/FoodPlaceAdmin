@@ -37,6 +37,23 @@ const roleRank = role => {
 };
 const isOfficeWideRole = role => roleRank(role) < 3 || ['ব্যবস্থাপক', 'ম্যানেজার', 'manager'].includes(rKey(role));
 const byRank = (x, y) => roleRank(x.role) - roleRank(y.role);
+// বেতন শিট ও প্রিন্টের ক্রম: জিএম > ডেপুটি > অ্যাকাউন্ট > ম্যানেজার > বাংলা ক্যাশিয়ার > চাইনিজ ক্যাশিয়ার > বাংলা ওয়েটার > চা-স্টান > পার্সেল বয়
+//   > বাংলা বাবুর্চি > গ্রিল > রুটি/পরটা > চাইনিজ বাবুর্চি > চাইনিজ ওয়েটার > বাকি সবাই। একই ধাপে কর্মী নম্বর (Excel-এর ক্রম) অনুযায়ী।
+const sheetRank = r => {
+  const base = roleRank(r.role); if (base < 3) return base;
+  const k = String(r.role || '').normalize('NFC').replace(/[\u200c\u200d\s._()\-]/g, '').toLowerCase();
+  const sec = sectionList(r.section), cn = (sec.includes('চাইনিজ রেস্টুরেন্ট') && !sec.includes('বাংলা রেস্টুরেন্ট')) || k.includes('চাইনিজ') || k.includes('chinese');
+  const has = (...w) => w.some(x => k.includes(x));
+  if (has('ম্যানেজ', 'ব্যবস্থাপক', 'manager')) return 3;
+  if (has('ক্যাশ', 'cashier')) return cn ? 5 : 4;
+  if (has('ওয়েটার', 'waiter')) return cn ? 13 : 6;
+  if (has('চাস্ট', 'চায়ের')) return 7;
+  if (has('পার্সেল', 'পার্সল', 'parcel')) return 8;
+  if (has('বাবুর্চি', 'রাঁধুনি', 'রাধুনি', 'cook', 'chef')) return cn ? 12 : 9;
+  if (has('গ্রিল', 'গ্রীল', 'grill', 'কাবাব')) return 10;
+  if (has('রুটি', 'পরটা', 'পরোটা', 'roti', 'porota', 'paratha')) return 11;
+  return 14;
+};
 // নির্দিষ্ট এক বিভাগে আটকানো কর্মী ছাড়া সবাই (জিএম/ডেপুটি/অ্যাকাউন্ট, হেড অফিস, দুই বিভাগের কর্মী) সব তালিকায় দেখা যাবে
 const catOk = r => {
   const sections = sectionList(r.section);
@@ -484,7 +501,7 @@ function xlRow(r, i, n) {
   <td class="num net" data-l="প্রদেয় বেতন">${money(r.net)}</td><td class="sign print-only"></td>
   <td class="act noprint"><button class="small" onclick="window.slip(${i})"><svg class="receipt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-2.5-1.6-3.5 1.6-3.5-1.6L6 20.5v-17z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg><span>বেতনপত্র</span></button></td></tr>`;
 }
-const visRows = () => payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => byRank(x[0], y[0]) || idNo(x[0]) - idNo(y[0]));
+const visRows = () => payRows.map((r, i) => [r, i]).filter(([r]) => roleOk(r)).sort((x, y) => sheetRank(x[0]) - sheetRank(y[0]) || idNo(x[0]) - idNo(y[0]));
 function xlFoot(vis) {
   const S = f => vis.reduce((a, [r]) => a + (+f(r) || 0), 0), K = k => money(S(r => r[k]));
   const cell = (c, l, v) => `<td class="${c}" data-l="${l}">${v}</td>`;
@@ -656,56 +673,64 @@ function printSheet() {
   if (!vis.length) return toast('প্রিন্ট করার মতো বেতনের তথ্য নেই');
   const w = window.open('', '_blank');
   if (!w) return toast('প্রিন্ট করতে পপ-আপ চালু করুন');
-  const month = monthName($('#attMonth').value), S = f => vis.reduce((t, [r]) => t + (+f(r) || 0), 0), K = k => S(r => r[k]);
+  // প্রতিষ্ঠানের নাম ও ঠিকানা (প্রয়োজনে এখানে বদলান)
+  const ORG = 'ফুড প্লেস রেস্তোঁরা চাইনিজ ও পার্টি সেন্টার', ADDR = 'প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২';
+  const [Y, M] = $('#attMonth').value.split('-').map(Number), mName = new Date(Y, M - 1, 1).toLocaleDateString('bn-BD', { month: 'long' }), yBn = String(Y).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  const title = `কর্মকর্তা ও কর্মচারিদের ${mName} মাসের (${yBn}ইং) বেতন কাঠামোর বিস্তারিত বিবরণ${catSel === 'all' ? '' : ' — ' + esc(catSel)}`;
+  const S = f => vis.reduce((t, [r]) => t + (+f(r) || 0), 0), K = k => S(r => r[k]);
   const z = v => v ? money(v) : '–';
-  const head = ['ক্রমিক', 'নাম', 'পদবী', 'সেকশন / বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'মোট ছুটি', 'বেতনের দিন', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'স্বাক্ষর'];
+  const shortSec = r => { const s = sectionList(r.section); return s.length === 0 ? HEAD_OFFICE : s.length > 1 ? ALL_DEPARTMENTS : s[0].replace(' রেস্টুরেন্ট', ''); };
+  // কলামের চওড়া (মোট ১০০%): পাতায় ঠিক ধরে, তাই ব্রাউজার ছোট করে না
+  const cols = [3, 12.5, 9, 7, 7, 4.5, 4, 4.5, 7.5, 7.5, 5.5, 5.5, 6.5, 7.8, 8.2];
+  const head = ['ক্রমিক', 'নাম', 'পদবী', 'বিভাগ', 'দৈনিক বেতন', 'মোট উপস্থিতি', 'মোট ছুটি', 'বেতনের দিন', 'বেতন', 'মোট বেতন', 'ভাতা', 'লোন কর্তন', 'অগ্রিম প্রদান', 'প্রদেয় বেতন', 'স্বাক্ষর'];
   const body = vis.map(([r], k) => {
     const d = attDays(r);
-    return `<tr><td class="c">${bnNum(k + 1)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td>${esc(sectionText(r.section))}</td><td class="n">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att group-start">${bnNum(d.present)}</td><td class="c att">${z(r.used)}</td><td class="c att">${bnNum(d.paid)}</td><td class="n salary-c group-start">${money(r.salary)}</td><td class="n salary-c">${money(r.base)}</td><td class="n adj group-start">${z(r.bonus)}</td><td class="n adj">${z(r.loan)}</td><td class="n adj">${z(r.advance)}</td><td class="n net group-start">${money(r.net)}</td><td class="sg"></td></tr>`;
+    return `<tr><td class="c">${bnNum(k + 1)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td class="c">${esc(shortSec(r))}</td><td class="n">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att group-start">${bnNum(d.present)}</td><td class="c att">${z(r.used)}</td><td class="c att">${bnNum(d.paid)}</td><td class="n salary-c group-start">${money(r.salary)}</td><td class="n salary-c">${money(r.base)}</td><td class="n adj group-start">${z(r.bonus)}</td><td class="n adj">${z(r.loan)}</td><td class="n adj">${z(r.advance)}</td><td class="n net group-start">${money(r.net)}</td><td class="sg"></td></tr>`;
   }).join('');
-  const sum = (l, v) => `<tr><td>${l}</td><td class="n">${v}</td></tr>`;
-  w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>বেতন শিট - ${month}</title>
+  const hd = `<div class="top"><div class="org">${ORG}</div><div class="addr">${ADDR}</div><h1>${title}</h1></div>`;
+  // শেষ পাতা: কাগজের ফর্মের মতো মোট হিসাব
+  const row = (l, v, u, cls = '') => `<tr class="${cls}"><td class="st">${l ? '*' : ''}</td><td class="lb">${l}</td><td class="am">${v}</td><td class="un">${u}</td></tr>`;
+  const sum = row('মোট জনসংখ্যা', bnNum(vis.length), 'জন') + row('মোট বেতন', money(K('base')), 'টাকা') + row('ভাতা', money(K('bonus')), 'টাকা')
+    + row('', money(K('base') + K('bonus')), '', 'sub') + row('লোন বাবদ কর্তন', money(K('loan')), 'টাকা') + row('মোট অগ্রীম', money(K('advance')), 'টাকা') + row('প্রদেয় বেতন', money(K('net')), 'টাকা', 'last');
+  w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>বেতন শিট - ${mName} ${yBn}</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  @page{size:A4 landscape;margin:9mm 8mm 11mm}
+  @page{size:A4 landscape;margin:8mm 7mm 11mm;@bottom-center{content:counter(page) " / " counter(pages);font:10px 'Noto Sans Bengali',sans-serif;color:#555}}
   *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body{margin:0;color:#000;font:11.5px/1.4 'Noto Sans Bengali','Nirmala UI',sans-serif}
-  header{text-align:center;margin-bottom:8px}
-  h1{margin:0;font-size:19px;font-weight:700;line-height:1.4}
-  table{border-collapse:collapse}
-  .main{width:calc(100% - 2px);margin:0 1px}
-  .main th,.main td{border:1px solid #444;padding:3px 4px;vertical-align:middle}
-  .main th{background:#e8eee9;font-size:11px;line-height:1.3}
-  .main td{height:26px}
+  html,body{margin:0}
+  body{color:#000;font:12.5px/1.4 'Noto Sans Bengali','Nirmala UI',sans-serif}
+  .top{text-align:center;margin:0 0 7px}
+  .org{font-size:21px;font-weight:700;line-height:1.35}
+  .addr{font-size:13px}
+  h1{margin:4px 0 0;font-size:15px;font-weight:700;line-height:1.4}
+  table.main{width:100%;border-collapse:collapse;table-layout:fixed}
+  .main th,.main td{border:1px solid #444;padding:2px 4px;vertical-align:middle;overflow-wrap:anywhere}
+  .main th{background:#e8eee9;font-size:11.5px;line-height:1.25;padding:4px 3px}
+  .main td{height:7.3mm}
   .main tbody tr:nth-child(even){background:#f6f7f6}
-  .main .group-start{border-left:2px solid #cbd5e1}
-  .main tbody td.att,.main tfoot td.att{background:#e6f7ee}
-  .main tbody td.salary-c,.main tfoot td.salary-c{background:#e6f3fb}
-  .main tbody td.adj,.main tfoot td.adj{background:#fff1df}
+  .main .group-start{border-left:2px solid #94a3b8}
+  .main tbody td.att{background:#e6f7ee}
+  .main tbody td.salary-c{background:#e6f3fb}
+  .main tbody td.adj{background:#fff1df}
   .main tbody td.net{background:#e1e9ff;color:#1d4ed8}
-  .main tfoot td{background:#f8fafc;color:#0f172a;font-weight:700}
+  .main tfoot td{background:#e8eee9;font-weight:700;font-size:12px}
   .main tfoot td.ttl{background:#0f172a;color:#fff}
   .main tfoot td.net{background:#e1e9ff;color:#1d4ed8}
-  tr{break-inside:avoid}
-  tfoot{display:table-row-group}
-  tfoot td{background:#e8eee9;font-weight:700}
-  .c{text-align:center}
-  .n{text-align:right;white-space:nowrap}
-  .nm{font-weight:600}
-  .net{font-weight:700;font-size:12px}
-  .sg{width:25mm}
-  .end{break-inside:avoid}
-  .sum{margin-top:10px;width:80mm;font-size:11px}
-  .sum td{border:1px solid #444;padding:3px 8px}
-  .sum tr:last-child{font-weight:700;background:#e8eee9}
-  .signs{display:flex;justify-content:space-between;gap:12mm;margin-top:18mm}
-  .signs span{flex:1;border-top:1px solid #000;padding-top:3px;text-align:center;font-weight:600}
+  thead{display:table-header-group}tfoot{display:table-row-group}tr{break-inside:avoid}
+  .c{text-align:center}.n{text-align:right}.nm{font-weight:600}.net{font-weight:700;font-size:13px}
+  .end{break-before:page;padding-top:4mm}
+  .sum{width:74%;margin:9mm auto 0;border-collapse:collapse;font-size:21px}
+  .sum td{border:2px solid #222;padding:9px 16px}
+  .sum .st{width:9%;text-align:center}.sum .lb{width:33%;text-align:right}.sum .am{width:36%;text-align:right;font-weight:600}.sum .un{width:22%;text-align:center}
+  .sum .sub td{font-weight:700}.sum .last td{font-weight:700;background:#e8eee9}
+  .signs{display:flex;justify-content:space-between;gap:12mm;margin-top:26mm}
+  .signs span{flex:1;border-top:1px solid #000;padding-top:3px;text-align:center;font-weight:600;font-size:13px}
 </style></head><body>
-<header><h1>কর্মকর্তা ও কর্মচারিদের ${month} মাসের বেতন কাঠামোর বিস্তারিত বিবরণ${catSel === 'all' ? '' : ' — ' + esc(catSel)}</h1></header>
-<table class="main"><thead><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${body}</tbody>
+${hd}
+<table class="main"><colgroup>${cols.map(p => `<col style="width:${p}%">`).join('')}</colgroup><thead><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${body}</tbody>
 <tfoot><tr><td colspan="4" class="ttl">সর্বমোট (${bnNum(vis.length)} জন)</td><td class="n">${bnNum(S(r => r.daily), { maximumFractionDigits: 2 })}</td><td colspan="3" class="att group-start"></td><td class="n salary-c group-start">${money(K('salary'))}</td><td class="n salary-c">${money(K('base'))}</td><td class="n adj group-start">${money(K('bonus'))}</td><td class="n adj">${money(K('loan'))}</td><td class="n adj">${money(K('advance'))}</td><td class="n net group-start">${money(K('net'))}</td><td></td></tr></tfoot></table>
-<div class="end"><table class="sum">${sum('মোট কর্মী', bnNum(vis.length) + ' জন')}${sum('মোট বেতন', money(K('base')))}${sum('ভাতা (+)', money(K('bonus')))}${sum('লোন কর্তন (−)', money(K('loan')))}${sum('অগ্রিম প্রদান (−)', money(K('advance')))}${sum('প্রদেয় বেতন', '৳ ' + money(K('net')))}</table>
-<div class="signs">${['চেয়ারম্যান', 'ব্যবস্থাপনা পরিচালক', 'জে.ম্যানেজার', 'ডি.ম্যানেজার', 'হিসাব বিভাগ'].map(t => `<span>${t}</span>`).join('')}</div></div>
+<section class="end">${hd}<table class="sum">${sum}</table>
+<div class="signs">${['চেয়ারম্যান', 'ব্যবস্থাপনা পরিচালক', 'জে.ম্যানেজার', 'ডি.ম্যানেজার', 'হিসাব বিভাগ'].map(t => `<span>${t}</span>`).join('')}</div></section>
 <script>onload = () => document.fonts.ready.then(() => print())<\/script>
 </body></html>`);
   w.document.close();
