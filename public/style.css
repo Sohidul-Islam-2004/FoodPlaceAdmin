@@ -6626,3 +6626,50 @@ dialog form {
         min-width: 120px;
     }
 }
+
+/* ===== বেতন শিট: সব ঘরের লেখা ও সংখ্যা মাঝখানে (কার্ড দেখানোর সময় আগের মতো) ===== */
+.xl-book:not(.xl-cards) .xl th,
+.xl-book:not(.xl-cards) .xl td,
+.xl-book:not(.xl-cards) .xl td.num,
+.xl-book:not(.xl-cards) .xl td.nm,
+.xl-book:not(.xl-cards) .xl td.role,
+.xl-book:not(.xl-cards) .xl td.secn,
+.xl-book:not(.xl-cards) .xl tfoot td,
+.xl-book:not(.xl-cards) .xl tfoot td.ttl {
+    text-align: center;
+    vertical-align: middle;
+}
+
+.xl-book:not(.xl-cards) .xl input.n {
+    text-align: center;
+}
+
+.xl-book:not(.xl-cards) .xl tbody td {
+    height: 46px;
+}
+
+.xl-book:not(.xl-cards) .xl td.nm {
+    line-height: 1.35;
+}
+
+.xl-book:not(.xl-cards) .xl tbody td.act {
+    display: table-cell;
+    border-bottom: 1px solid #cfd8d3;
+}
+
+.xl-book:not(.xl-cards) .xl td.act .small {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+}
+
+.xl-book:not(.xl-cards) .xl tbody tr:last-child td.act {
+    border-bottom: 0;
+}
+
+@media (max-height: 780px) {
+    .xl-book:not(.xl-cards) .xl tbody td {
+        height: 38px;
+    }
+}
