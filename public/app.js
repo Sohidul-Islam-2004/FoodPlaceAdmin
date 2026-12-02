@@ -594,14 +594,27 @@ const renderAtt = () => {
   if (attView === 'cal') { $('#attGrid').innerHTML = calList(); renderCalSum(); }
   if (attView === 'sheet') $('#sheetView').innerHTML = xlTable();
   applyView();
+  fitSheet();
   if (isDayView()) renderDay();
 };
+// বেতন শিট জানালায় আঁটে কি না মেপে নিজে থেকে ছোট রূপ বেছে নেয় (পূর্ণ → চাপা → আরও চাপা → কার্ড)
+let fitW = 0;
+function fitSheet() {
+  const book = $('#sheetView .xl-book'); if (!book || $('#sheetView').hidden) return;
+  const sc = book.querySelector('.xl-scroll');
+  for (const l of ['', 'xl-t1', 'xl-t1 xl-t2', 'xl-cards']) {
+    book.className = 'xl-book ' + l;
+    if (l === 'xl-cards' || sc.scrollWidth <= sc.clientWidth + 1) break;
+  }
+}
+new ResizeObserver(() => { const w = $('#sheetView').clientWidth; if (w && w !== fitW) { fitW = w; fitSheet(); } }).observe($('#sheetView'));
+if (document.fonts) document.fonts.ready.then(fitSheet);
 const refreshCard = async el => {
   const i = +el.dataset.i;
   payRows = (await api('/payroll?month=' + $('#attMonth').value)).filter(r => r.inMonth);
   el.outerHTML = calCard(payRows[i], i);
   renderCalSum();
-  if (attView === 'sheet') $('#sheetView').innerHTML = xlTable();
+  if (attView === 'sheet') { $('#sheetView').innerHTML = xlTable(); fitSheet(); }
 };
 // ---- daily attendance: one line per staff, one tap ----
 let attView = 'day', saving = false;

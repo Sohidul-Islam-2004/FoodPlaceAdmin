@@ -6103,625 +6103,366 @@ dialog form {
     line-height: 1.7;
 }
 
-/* ===== বেতন শিট: জানালার মাপ অনুযায়ী নিজে থেকে মানিয়ে নেয় (container query) ===== */
-.xl-wrap {
-    container: xlw / inline-size;
+/* ===== বেতন শিট: জানালার মাপ অনুযায়ী মানিয়ে নেয় (app.js fitSheet() ক্লাস বসায়) ===== */
+/* xl-t1 = একটু চাপা, xl-t2 = আরও চাপা, xl-cards = কর্মীর কার্ড */
+
+.xl-book.xl-t1 table.xl {
+    font-size: .84rem;
 }
 
-/* ১) একটু ছোট জানালা: ঘর ও লেখা ছোট, বেতনপত্র শুধু আইকন */
-@container xlw (max-width: 1340px) {
-    .xl-book table.xl {
-        font-size: .84rem;
-    }
-
-    .xl-book .xl th {
-        padding: .45rem .4rem;
-        white-space: normal;
-        line-height: 1.3;
-    }
-
-    .xl-book .xl tbody td {
-        padding: .45rem .4rem;
-    }
-
-    .xl-book .xl td.nm {
-        min-width: 120px;
-        white-space: normal;
-    }
-
-    .xl-book .xl td.role {
-        white-space: normal;
-    }
-
-    .xl-book .xl td.seq {
-        min-width: 0;
-    }
-
-    .xl-book .xl input.n {
-        width: 66px;
-        padding: .25rem .3rem;
-    }
-
-    .xl-book .xl td.act .small {
-        padding: .35rem;
-    }
-
-    .xl-book .xl td.act .small span {
-        display: none;
-    }
-
-    .xl-book .xl tfoot td {
-        padding: .6rem .4rem;
-        font-size: .86rem;
-    }
-
-    .xl-book .xl td.net,
-    .xl-book .xl tbody td.net {
-        font-size: .92rem;
-    }
-
-    .xl-book .sec-tag {
-        padding: .1rem .45rem;
-        font-size: .74rem;
-    }
+.xl-book.xl-t1 .xl th {
+    padding: .45rem .4rem;
+    white-space: normal;
+    line-height: 1.3;
 }
 
-/* ২) আরও ছোট: আরও চাপা, তবু সব কলাম এক পর্দায় */
-@container xlw (max-width: 1160px) {
-    .xl-book table.xl {
-        font-size: .78rem;
-    }
-
-    .xl-book .xl th {
-        padding: .4rem .25rem;
-    }
-
-    .xl-book .xl tbody td {
-        padding: .4rem .25rem;
-    }
-
-    .xl-book .xl td.nm {
-        min-width: 96px;
-    }
-
-    .xl-book .xl input.n {
-        width: 56px;
-        font-size: .78rem;
-    }
-
-    .xl-book .xl tfoot td {
-        padding: .5rem .25rem;
-        font-size: .8rem;
-    }
-
-    .xl-book .sec-tag {
-        padding: .05rem .35rem;
-        font-size: .68rem;
-    }
-
-    .xl-book .xl-title h3 {
-        font-size: 1.1rem;
-    }
+.xl-book.xl-t1 .xl tbody td {
+    padding: .45rem .4rem;
 }
 
-/* ৩) এর চেয়ে ছোট হলে প্রতিজন কর্মীর আলাদা কার্ড (মোবাইলের মতো) */
-@container xlw (max-width: 1090px) {
-    .xl-book {
-
-        overflow: visible;
-
-        border: 0;
-
-        background: transparent;
-
-        box-shadow: none;
-
-    }
-
-
-
-    .xl-book .xl-title {
-
-        margin-bottom: .7rem;
-
-        padding: .8rem .65rem;
-
-        border: 1px solid #d6e0da;
-
-        border-radius: 13px;
-
-    }
-
-
-
-    .xl-book .xl-title h3 {
-
-        font-size: 1.05rem;
-
-        line-height: 1.45;
-
-    }
-
-
-
-    .xl-book .xl-scroll {
-
-        max-height: none;
-
-        overflow: visible;
-
-    }
-
-
-
-    .xl-book table.xl,
-
-    .xl-book .xl tbody,
-
-    .xl-book .xl tfoot {
-
-        display: block;
-
-        width: 100%;
-
-        min-width: 0;
-
-    }
-
-
-
-    .xl-book .xl thead {
-
-        display: none;
-
-    }
-
-
-
-    .xl-book .xl tbody tr,
-
-    .xl-book .xl tbody tr:nth-child(even),
-
-    .xl-book .xl tbody tr:hover,
-
-    .xl-book .xl tfoot tr {
-
-        display: grid;
-
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-
-        gap: .45rem;
-
-        margin: 0 0 .75rem;
-
-        padding: .9rem;
-
-        overflow: hidden;
-
-        border: 1px solid #cfd8d3;
-
-        border-radius: 14px;
-
-        background: #fff;
-
-    }
-
-
-
-    .xl-book .xl tbody td,
-
-    .xl-book .xl tfoot td {
-
-        display: block;
-
-        min-width: 0;
-
-        grid-column: span 2;
-
-        padding: .45rem .6rem;
-
-        border: 0;
-
-        border-radius: 8px;
-
-        background: transparent;
-
-        color: var(--ink);
-
-        font-size: .92rem;
-
-        text-align: left;
-
-        white-space: normal;
-
-        overflow-wrap: anywhere;
-
-    }
-
-
-
-    .xl-book .xl tbody td.att {
-
-        background: #f6f2fd;
-
-    }
-
-
-
-    .xl-book .xl tbody td.adj {
-
-        background: none;
-
-    }
-
-
-
-    .xl-book .xl tbody td.net {
-
-        background: #fff1c7;
-
-        color: #6b4300;
-
-    }
-
-
-
-    .xl-book .xl td[data-l]::before {
-
-        display: block;
-
-        margin-bottom: .1rem;
-
-        color: var(--mute);
-
-        content: attr(data-l);
-
-        font-size: .74rem;
-
-        font-weight: 500;
-
-        line-height: 1.35;
-
-    }
-
-
-
-    .xl-book .xl td.seq,
-
-    .xl-book .xl td.sign,
-
-    .xl-book .xl tfoot td.sign {
-
-        display: none !important;
-
-    }
-
-
-
-    .xl-book .xl td.nm {
-
-        position: static;
-
-        grid-column: 1 / -1;
-
-        padding: .65rem .7rem 0;
-
-        background: transparent;
-
-        font-size: 1.1rem;
-
-    }
-
-
-
-    .xl-book .xl td.nm::before {
-
-        display: none;
-
-    }
-
-
-
-    .xl-book .xl td.role,
-
-    .xl-book .xl td.secn {
-
-        grid-column: span 3;
-
-        padding: .15rem 0 .7rem;
-
-        background: transparent;
-
-        font-size: .85rem;
-
-    }
-
-
-
-    .xl-book .xl td.role {
-
-        color: var(--mute);
-
-    }
-
-
-
-    .xl-book .xl td.secn {
-
-        text-align: right;
-
-    }
-
-
-
-    .xl-book .xl td.role::before,
-
-    .xl-book .xl td.secn::before {
-
-        display: none;
-
-    }
-
-
-
-    .xl-book .xl td.present,
-
-    .xl-book .xl td.off,
-
-    .xl-book .xl td.paid {
-
-        order: 1;
-
-        margin-bottom: .2rem;
-
-        padding: .5rem .2rem;
-
-        border-radius: 10px;
-
-        background: var(--soft);
-
-        font-size: 1.08rem;
-
-        font-weight: 700;
-
-        text-align: center;
-
-    }
-
-
-
-    .xl-book .xl td.present {
-
-        background: var(--ok-bg);
-
-        color: var(--ok);
-
-    }
-
-
-
-    .xl-book .xl td.off.has {
-
-        background: var(--bad-bg);
-
-        color: var(--bad);
-
-    }
-
-
-
-    .xl-book .xl td.daily,
-
-    .xl-book .xl td.salary-c,
-
-    .xl-book .xl td.base-c,
-
-    .xl-book .xl td.bonus-c,
-
-    .xl-book .xl td.loan-c,
-
-    .xl-book .xl td.adv-c {
-
-        display: flex;
-
-        grid-column: 1 / -1;
-
-        align-items: baseline;
-
-        justify-content: space-between;
-
-        padding: .42rem .1rem;
-
-        border-bottom: 1px dashed var(--line);
-
-        background: transparent;
-
-        font-weight: 600;
-
-        text-align: right;
-
-    }
-
-
-
-    .xl-book .xl td.daily::before,
-
-    .xl-book .xl td.salary-c::before,
-
-    .xl-book .xl td.base-c::before,
-
-    .xl-book .xl td.bonus-c::before,
-
-    .xl-book .xl td.loan-c::before,
-
-    .xl-book .xl td.adv-c::before {
-
-        margin: 0 .5rem 0 0;
-
-        font-size: .84rem;
-
-    }
-
-
-
-    .xl-book .xl td.adj {
-
-        order: 3;
-
-        padding: .65rem 0 0;
-
-        background: none;
-
-    }
-
-
-
-    .xl-book .xl td.adj input.n {
-
-        width: 100%;
-
-        min-height: 42px;
-
-        border-radius: 10px;
-
-        background: #fffbe6;
-
-        text-align: center;
-
-    }
-
-
-
-    .xl-book .xl tbody td.net,
-
-    .xl-book .xl tfoot td.net {
-
-        position: static;
-
-        right: auto;
-
-        display: flex;
-
-        grid-column: 1 / -1;
-
-        align-items: center;
-
-        justify-content: space-between;
-
-        margin-top: .7rem;
-
-        padding: .6rem .7rem;
-
-        border-radius: 12px;
-
-        background: #fff1c7;
-
-        color: #6b4300;
-
-        font-size: 1.3rem;
-
-        font-weight: 700;
-
-    }
-
-
-
-    .xl-book .xl td.net::before {
-
-        margin: 0;
-
-        color: inherit;
-
-        font-size: .88rem;
-
-    }
-
-
-
-    .xl-book .xl tbody td.act {
-
-        display: block;
-
-        grid-column: 1 / -1;
-
-        padding: .5rem .6rem;
-
-    }
-
-
-
-    .xl-book .xl td.act button {
-
-        width: 100%;
-
-        min-height: 42px;
-
-        margin: 0;
-
-    }
-
-
-
-    .xl-book .xl tfoot td.act {
-
-        display: none;
-
-    }
-
-
-
-    .xl-book .xl tfoot tr {
-
-        border-color: #c9d8cf;
-
-        background: #f4f8f5;
-
-    }
-
-
-
-    .xl-book .xl tfoot td.ttl {
-
-        grid-column: 1 / -1;
-
-        padding: .55rem .8rem;
-
-        background: #1d6f42;
-
-        color: #fff;
-
-        font-size: 1.05rem;
-
-    }
-
-
-
-    .xl-book .xl tfoot td {
-
-        background: #fff;
-
-        color: var(--ink);
-
-        font-size: 1rem;
-
-    }
-
-
-
-    .xl-book .xl tfoot td.net {
-
-        background: #f3c969;
-
-        color: #24402f;
-
-    }
-
-    .xl-book .xl-scroll {
-        max-height: none;
-        overflow: visible;
-    }
-
-    .xl-book .xl tfoot td {
-        position: static;
-    }
+.xl-book.xl-t1 .xl td.nm {
+    min-width: 120px;
+    white-space: normal;
+}
+
+.xl-book.xl-t1 .xl td.role {
+    white-space: normal;
+}
+
+.xl-book.xl-t1 .xl td.seq {
+    min-width: 0;
+}
+
+.xl-book.xl-t1 .xl input.n {
+    width: 66px;
+    padding: .25rem .3rem;
+}
+
+.xl-book.xl-t1 .xl td.act .small {
+    padding: .35rem;
+}
+
+.xl-book.xl-t1 .xl td.act .small span {
+    display: none;
+}
+
+.xl-book.xl-t1 .xl tfoot td {
+    padding: .6rem .4rem;
+    font-size: .86rem;
+}
+
+.xl-book.xl-t1 .xl td.net,
+.xl-book.xl-t1 .xl tbody td.net {
+    font-size: .92rem;
+}
+
+.xl-book.xl-t1 .sec-tag {
+    padding: .1rem .45rem;
+    font-size: .74rem;
+}
+
+
+.xl-book.xl-t2 table.xl {
+    font-size: .78rem;
+}
+
+.xl-book.xl-t2 .xl th {
+    padding: .4rem .25rem;
+}
+
+.xl-book.xl-t2 .xl tbody td {
+    padding: .4rem .25rem;
+}
+
+.xl-book.xl-t2 .xl td.nm {
+    min-width: 96px;
+}
+
+.xl-book.xl-t2 .xl input.n {
+    width: 56px;
+    font-size: .78rem;
+}
+
+.xl-book.xl-t2 .xl tfoot td {
+    padding: .5rem .25rem;
+    font-size: .8rem;
+}
+
+.xl-book.xl-t2 .sec-tag {
+    padding: .05rem .35rem;
+    font-size: .68rem;
+}
+
+.xl-book.xl-t2 .xl-title h3 {
+    font-size: 1.1rem;
+}
+
+
+.xl-book.xl-cards {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.xl-book.xl-cards .xl-title {
+    margin-bottom: .7rem;
+    padding: .8rem .65rem;
+    border: 1px solid #d6e0da;
+    border-radius: 13px;
+}
+
+.xl-book.xl-cards .xl-title h3 {
+    font-size: 1.05rem;
+    line-height: 1.45;
+}
+
+.xl-book.xl-cards .xl-scroll {
+    max-height: none;
+    overflow: visible;
+}
+
+.xl-book.xl-cards table.xl,
+.xl-book.xl-cards .xl tbody,
+.xl-book.xl-cards .xl tfoot {
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+
+.xl-book.xl-cards .xl thead {
+    display: none;
+}
+
+.xl-book.xl-cards .xl tbody tr,
+.xl-book.xl-cards .xl tbody tr:nth-child(even),
+.xl-book.xl-cards .xl tbody tr:hover,
+.xl-book.xl-cards .xl tfoot tr {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: .45rem;
+    margin: 0 0 .75rem;
+    padding: .9rem;
+    overflow: hidden;
+    border: 1px solid #cfd8d3;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.xl-book.xl-cards .xl tbody td,
+.xl-book.xl-cards .xl tfoot td {
+    display: block;
+    min-width: 0;
+    grid-column: span 2;
+    padding: .45rem .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink);
+    font-size: .92rem;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.xl-book.xl-cards .xl tbody td.att {
+    background: #f6f2fd;
+}
+
+.xl-book.xl-cards .xl tbody td.adj {
+    background: none;
+}
+
+.xl-book.xl-cards .xl tbody td.net {
+    background: #fff1c7;
+    color: #6b4300;
+}
+
+.xl-book.xl-cards .xl td[data-l]::before {
+    display: block;
+    margin-bottom: .1rem;
+    color: var(--mute);
+    content: attr(data-l);
+    font-size: .74rem;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.xl-book.xl-cards .xl td.seq,
+.xl-book.xl-cards .xl td.sign,
+.xl-book.xl-cards .xl tfoot td.sign {
+    display: none !important;
+}
+
+.xl-book.xl-cards .xl td.nm {
+    position: static;
+    grid-column: 1 / -1;
+    padding: .65rem .7rem 0;
+    background: transparent;
+    font-size: 1.1rem;
+}
+
+.xl-book.xl-cards .xl td.nm::before {
+    display: none;
+}
+
+.xl-book.xl-cards .xl td.role,
+.xl-book.xl-cards .xl td.secn {
+    grid-column: span 3;
+    padding: .15rem 0 .7rem;
+    background: transparent;
+    font-size: .85rem;
+}
+
+.xl-book.xl-cards .xl td.role {
+    color: var(--mute);
+}
+
+.xl-book.xl-cards .xl td.secn {
+    text-align: right;
+}
+
+.xl-book.xl-cards .xl td.role::before,
+.xl-book.xl-cards .xl td.secn::before {
+    display: none;
+}
+
+.xl-book.xl-cards .xl td.present,
+.xl-book.xl-cards .xl td.off,
+.xl-book.xl-cards .xl td.paid {
+    order: 1;
+    margin-bottom: .2rem;
+    padding: .5rem .2rem;
+    border-radius: 10px;
+    background: var(--soft);
+    font-size: 1.08rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.xl-book.xl-cards .xl td.present {
+    background: var(--ok-bg);
+    color: var(--ok);
+}
+
+.xl-book.xl-cards .xl td.off.has {
+    background: var(--bad-bg);
+    color: var(--bad);
+}
+
+.xl-book.xl-cards .xl td.daily,
+.xl-book.xl-cards .xl td.salary-c,
+.xl-book.xl-cards .xl td.base-c,
+.xl-book.xl-cards .xl td.bonus-c,
+.xl-book.xl-cards .xl td.loan-c,
+.xl-book.xl-cards .xl td.adv-c {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: .42rem .1rem;
+    border-bottom: 1px dashed var(--line);
+    background: transparent;
+    font-weight: 600;
+    text-align: right;
+}
+
+.xl-book.xl-cards .xl td.daily::before,
+.xl-book.xl-cards .xl td.salary-c::before,
+.xl-book.xl-cards .xl td.base-c::before,
+.xl-book.xl-cards .xl td.bonus-c::before,
+.xl-book.xl-cards .xl td.loan-c::before,
+.xl-book.xl-cards .xl td.adv-c::before {
+    margin: 0 .5rem 0 0;
+    font-size: .84rem;
+}
+
+.xl-book.xl-cards .xl td.adj {
+    order: 3;
+    padding: .65rem 0 0;
+    background: none;
+}
+
+.xl-book.xl-cards .xl td.adj input.n {
+    width: 100%;
+    min-height: 42px;
+    border-radius: 10px;
+    background: #fffbe6;
+    text-align: center;
+}
+
+.xl-book.xl-cards .xl tbody td.net,
+.xl-book.xl-cards .xl tfoot td.net {
+    position: static;
+    right: auto;
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: .7rem;
+    padding: .6rem .7rem;
+    border-radius: 12px;
+    background: #fff1c7;
+    color: #6b4300;
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.xl-book.xl-cards .xl td.net::before {
+    margin: 0;
+    color: inherit;
+    font-size: .88rem;
+}
+
+.xl-book.xl-cards .xl tbody td.act {
+    display: block;
+    grid-column: 1 / -1;
+    padding: .5rem .6rem;
+}
+
+.xl-book.xl-cards .xl td.act button {
+    width: 100%;
+    min-height: 42px;
+    margin: 0;
+}
+
+.xl-book.xl-cards .xl tfoot td.act {
+    display: none;
+}
+
+.xl-book.xl-cards .xl tfoot tr {
+    border-color: #c9d8cf;
+    background: #f4f8f5;
+}
+
+.xl-book.xl-cards .xl tfoot td.ttl {
+    grid-column: 1 / -1;
+    padding: .55rem .8rem;
+    background: #1d6f42;
+    color: #fff;
+    font-size: 1.05rem;
+}
+
+.xl-book.xl-cards .xl tfoot td {
+    background: #fff;
+    color: var(--ink);
+    font-size: 1rem;
+}
+
+.xl-book.xl-cards .xl tfoot td.net {
+    background: #f3c969;
+    color: #24402f;
+}
+
+.xl-book.xl-cards .xl-scroll {
+    max-height: none;
+    overflow: visible;
+}
+
+.xl-book.xl-cards .xl tfoot td {
+    position: static;
+}
+
+.cal-sum .panel {
+    max-width: 640px;
 }
