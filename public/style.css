@@ -6466,3 +6466,111 @@ dialog form {
 .cal-sum .panel {
     max-width: 640px;
 }
+
+/* ===== বেতন শিট (ডেস্কটপ): পর্দার উচ্চতায় ঠিক আঁটে — উপরের বার ও শিট এক পর্দায়, শিটের ভেতরে স্ক্রল ===== */
+@media (min-width: 801px) {
+    #app main.sheet-active.sheet-fit {
+        display: flex;
+        height: 100vh;
+        height: 100dvh;
+        flex-direction: column;
+        padding-top: .85rem;
+        padding-bottom: .85rem;
+        overflow: hidden;
+    }
+
+    main.sheet-active.sheet-fit #pageToolbar.sheet-layout {
+        flex: none;
+        gap: .5rem .7rem;
+        margin-bottom: .7rem;
+    }
+
+    main.sheet-active.sheet-fit #pageToolbar.sheet-layout #catBar {
+        height: 42px;
+        flex: 0 1 380px;
+        min-width: 0;
+    }
+
+    main.sheet-active.sheet-fit #pageToolbar.sheet-layout #catBar button {
+        min-height: 32px;
+    }
+
+    main.sheet-active.sheet-fit #pageToolbar.sheet-layout #attToolbar {
+        flex: 1 1 auto;
+        gap: .5rem;
+    }
+
+    main.sheet-active.sheet-fit #pageToolbar.sheet-layout .monthnav,
+    main.sheet-active.sheet-fit #pageToolbar.sheet-layout #roleChipsAtt,
+    main.sheet-active.sheet-fit #pageToolbar.sheet-layout #printBtn,
+    main.sheet-active.sheet-fit #pageToolbar.sheet-layout .rolepick .cselect,
+    main.sheet-active.sheet-fit #pageToolbar.sheet-layout .rolepick .cselect-btn {
+        height: 42px;
+        min-height: 42px;
+    }
+
+    main.sheet-active.sheet-fit #pageToolbar.sheet-layout .mpick>* {
+        height: 34px;
+        min-height: 34px;
+    }
+
+    main.sheet-active.sheet-fit #pageToolbar.sheet-layout .mpick .mn {
+        width: 34px;
+    }
+
+    main.sheet-active.sheet-fit #att {
+        display: flex;
+        min-height: 0;
+        flex: 1 1 auto;
+        flex-direction: column;
+    }
+
+    main.sheet-active.sheet-fit #sheetView {
+        display: flex;
+        min-height: 0;
+        flex: 1 1 auto;
+        flex-direction: column;
+    }
+
+    main.sheet-active.sheet-fit .xl-book {
+        display: flex;
+        min-height: 0;
+        flex: 1 1 auto;
+        flex-direction: column;
+    }
+
+    main.sheet-active.sheet-fit .xl-book .xl-title {
+        flex: none;
+        padding: .55rem 1rem;
+    }
+
+    main.sheet-active.sheet-fit .xl-book .xl-title h3 {
+        font-size: 1.05rem;
+        line-height: 1.4;
+    }
+
+    main.sheet-active.sheet-fit .xl-book .xl-scroll {
+        min-height: 0;
+        max-height: none;
+        flex: 1 1 0;
+        overflow: auto;
+    }
+
+    main.sheet-active.sheet-fit .xl-book .xl tfoot td {
+        position: sticky;
+        z-index: 3;
+        bottom: 0;
+    }
+}
+
+/* কম উচ্চতার পর্দা: সারির ফাঁক কমে */
+@media (min-width: 801px) and (max-height: 780px) {
+    main.sheet-active.sheet-fit .xl-book .xl tbody td {
+        padding-top: .3rem;
+        padding-bottom: .3rem;
+    }
+
+    main.sheet-active.sheet-fit .xl-book .xl td.act .small {
+        min-height: 28px;
+    }
+}

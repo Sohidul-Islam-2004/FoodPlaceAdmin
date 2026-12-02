@@ -601,11 +601,13 @@ const renderAtt = () => {
 let fitW = 0;
 function fitSheet() {
   const book = $('#sheetView .xl-book'); if (!book || $('#sheetView').hidden) return;
-  const sc = book.querySelector('.xl-scroll');
+  const sc = book.querySelector('.xl-scroll'), main = $('#app main'), desk = matchMedia('(min-width: 801px)').matches;
+  main.classList.toggle('sheet-fit', desk); // ডেস্কটপে শিট পর্দার উচ্চতায় আঁটে, ভেতরে স্ক্রল
   for (const l of ['', 'xl-t1', 'xl-t1 xl-t2', 'xl-cards']) {
     book.className = 'xl-book ' + l;
     if (l === 'xl-cards' || sc.scrollWidth <= sc.clientWidth + 1) break;
   }
+  if (book.classList.contains('xl-cards')) main.classList.remove('sheet-fit');
 }
 new ResizeObserver(() => { const w = $('#sheetView').clientWidth; if (w && w !== fitW) { fitW = w; fitSheet(); } }).observe($('#sheetView'));
 if (document.fonts) document.fonts.ready.then(fitSheet);
