@@ -1234,3 +1234,278 @@ new MutationObserver(() => {
 if (localStorage.ptoken) {
   setTimeout(() => { if (!$('#portal').hidden) { ensurePoNav(); setPoTab('att'); } }, 600);
 }
+
+// ============================================================
+// অফলাইন মোড ও অটো-সিঙ্ক (Offline Cache + Attendance Queue)
+// ============================================================
+const OFFLINE_CACHE_KEY = 'kh_offline_cache_v1';
+const OFFLINE_QUEUE_KEY = 'kh_offline_queue_v1';
+
+const getOfflineStore = () => {
+  try { return JSON.parse(localStorage.getItem(OFFLINE_CACHE_KEY) || '{}'); } catch { return {}; }
+};
+const setOfflineData = (key, data) => {
+  try {
+    const store = getOfflineStore();
+    store[key] = data;
+    localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(store));
+  } catch { }
+};
+const getOfflineData = key => getOfflineStore()[key];
+
+// অফলাইন ব্যানার তৈরি ও নিয়ন্ত্রণ
+function updateOnlineBanner() {
+  let bar = $('#offlineBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'offlineBar';
+    bar.className = 'offline-bar';
+    document.body.prepend(bar);
+  }
+  const qLen = getQueue().length;
+  if (!navigator.onLine) {
+    bar.textContent = `📡 ইন্টারনেট নেই — সংরক্ষিত তথ্য দেখাচ্ছে${qLen ? ` (${bnNum(qLen)}টি হাজিরা অপেক্ষমাণ)` : ''}`;
+    bar.hidden = false;
+  } else if (qLen > 0) {
+    bar.textContent = `🔄 ইন্টারনেট ফিরে এসেছে — ${bnNum(qLen)}টি হাজিরা সার্ভারে পাঠানো হচ্ছে...`;
+    bar.hidden = false;
+  } else {
+    bar.hidden = true;
+  }
+}
+
+// অফলাইন হাজিরা কিউ (Queue)
+const getQueue = () => {
+  try { return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]'); } catch { return []; }
+};
+const saveQueue = q => {
+  localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q));
+  updateOnlineBanner();
+};
+
+// ম্যানেজার API অফলাইন সাপোর্ট
+const origApi = api;
+api = async function (url, method = 'GET', body) {
+  const cacheKey = 'admin:' + url;
+  if (method === 'GET') {
+    try {
+      const data = await origApi(url, method, body);
+      setOfflineData(cacheKey, data);
+      return data;
+    } catch (err) {
+      if (!navigator.onLine || /Failed to fetch|NetworkError/i.test(err.message)) {
+        const cached = getOfflineData(cacheKey);
+        if (cached !== undefined) return cached;
+      }
+      throw err;
+    }
+  }
+  // অফলাইনে দিনের হাজিরা সেভ করার সুবিধা
+  if (url === '/attendance' && method === 'PUT' && !navigator.onLine) {
+    const q = getQueue().filter(x => !(x.staff === body.staff && x.date === body.date));
+    q.push(body);
+    saveQueue(q);
+    toast('অফলাইনে সংরক্ষিত হয়েছে — নেট এলে আপডেট হবে');
+    return { off: body.status === 'off', status: body.status };
+  }
+  if (!navigator.onLine) {
+    throw new Error('ইন্টারনেট সংযোগ নেই। এই কাজটি করতে নেট চালু করুন।');
+  }
+  return origApi(url, method, body);
+};
+
+// কর্মী পোর্টাল API অফলাইন সাপোর্ট
+const origPortalApi = portalApi;
+portalApi = async function (url, method = 'GET', body) {
+  const cacheKey = 'portal:' + (localStorage.sid || 'me') + ':' + url;
+  if (method === 'GET') {
+    try {
+      const data = await origPortalApi(url, method, body);
+      setOfflineData(cacheKey, data);
+      return data;
+    } catch (err) {
+      if (!navigator.onLine || /Failed to fetch|NetworkError/i.test(err.message)) {
+        const cached = getOfflineData(cacheKey);
+        if (cached !== undefined) return cached;
+      }
+      throw err;
+    }
+  }
+  if (!navigator.onLine) {
+    throw new Error('ইন্টারনেট সংযোগ নেই। তথ্য পরিবর্তন করতে নেট চালু করুন।');
+  }
+  return origPortalApi(url, method, body);
+};
+
+// নেট ফিরে এলে জমে থাকা হাজিরা অটোমেটিক সার্ভারে পাঠানো
+async function syncOfflineQueue() {
+  if (!navigator.onLine) return;
+  const q = getQueue();
+  if (!q.length) return updateOnlineBanner();
+  updateOnlineBanner();
+  const remaining = [];
+  for (const item of q) {
+    try {
+      await origApi('/attendance', 'PUT', item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+  saveQueue(remaining);
+  if (remaining.length === 0) {
+    toast('অফলাইনের সব হাজিরা সার্ভারে সিঙ্ক হয়েছে ✅');
+    if (curTab === 'att') loadAtt();
+    else if (curTab === 'dash') loadDash();
+  }
+}
+
+window.addEventListener('online', () => { updateOnlineBanner(); syncOfflineQueue(); });
+window.addEventListener('offline', updateOnlineBanner);
+updateOnlineBanner();
+if (navigator.onLine) setTimeout(syncOfflineQueue, 1500);
+
+// ============================================================
+// অ্যাপ ডাউনলোড পপ-আপ ও লগইন হাইলাইট ব্যানার (Android & iOS)
+// ============================================================
+function initInstallPromo() {
+  if (isStandalone()) return; // অ্যাপ হিসেবে ইনস্টল করা থাকলে দেখাবে না
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  // ১. লগইন কার্ডের ভেতরে হাইলাইট করা ডাউনলোড বক্স তৈরি
+  const authCard = $('.auth-card');
+  if (authCard && !$('#promoInstallBox')) {
+    const oldBtn = $('#installBtn'), oldHint = $('#iosHint');
+    if (oldBtn) oldBtn.style.display = 'none';
+    if (oldHint) oldHint.style.display = 'none';
+
+    const box = document.createElement('div');
+    box.id = 'promoInstallBox';
+    box.className = 'install-promo-box';
+    box.innerHTML = `
+      <div class="ip-left">
+        <span class="ip-icon">📲</span>
+        <div>
+          <b>ফোনে অ্যাপটি ডাউনলোড করুন</b>
+          <small>দ্রুত লগইন ও ইন্টারনেট ছাড়াও হিসাব দেখতে পারবেন</small>
+        </div>
+      </div>
+      <button type="button" class="ip-btn" id="promoInstallTrigger">ডাউনলোড</button>
+    `;
+    authCard.appendChild(box);
+
+    $('#promoInstallTrigger').onclick = () => {
+      if (installEvt) doInstall();
+      else showInstallPopup(true);
+    };
+  }
+
+  // ২. পপ-আপ ডায়ালগ তৈরি
+  if (!$('#installDlg')) {
+    const dlg = document.createElement('dialog');
+    dlg.id = 'installDlg';
+    dlg.className = 'install-modal';
+    dlg.innerHTML = `
+      <div class="im-body">
+        <button type="button" class="x abs" id="imClose" aria-label="বন্ধ করুন">✕</button>
+        <div class="im-badge">ফ্রি মোবাইল অ্যাপ</div>
+        <img src="/logo.jpg" alt="ফুড প্লেস" class="im-logo" onerror="this.style.display='none'">
+        <h3>ফুড প্লেস — কর্মী হিসাব</h3>
+        <p>বারবার ব্রাউজারে না ঢুকে সরাসরি ফোনের হোম স্ক্রিন থেকে এক ক্লিকে হাজিরা ও বেতন দেখুন।</p>
+        ${isIos ? `
+          <div class="im-ios-steps">
+            <b>iPhone-এ ইনস্টল করার নিয়ম:</b>
+            <span>১. নিচে Safari-র <b>Share (⬆️)</b> বাটনে চাপ দিন।</span>
+            <span>২. নিচে স্ক্রল করে <b>"Add to Home Screen"</b> বাছুন।</span>
+          </div>
+          <button type="button" class="btn im-main-btn" id="imDoneIos">বুঝেছি, ঠিক আছে</button>
+        ` : `
+          <button type="button" class="btn im-main-btn" id="imInstallNow">⬇️ এখনই ইনস্টল করুন</button>
+          <p class="im-manual-tip" id="imManualTip" hidden>ব্রাউজারের উপরে ডানপাশের <b>⋮ (থ্রি-ডট)</b> মেনুতে ক্লিক করে <b>"Install app"</b> বা <b>"Add to Home screen"</b> চাপুন।</p>
+        `}
+        <button type="button" class="im-later" id="imLater">পরে করব</button>
+      </div>
+    `;
+    document.body.appendChild(dlg);
+
+    const closeIm = () => {
+      sessionStorage.setItem('im_dismissed', '1');
+      dlg.close();
+    };
+    $('#imClose').onclick = closeIm;
+    $('#imLater').onclick = closeIm;
+    if ($('#imDoneIos')) $('#imDoneIos').onclick = closeIm;
+    if ($('#imInstallNow')) {
+      $('#imInstallNow').onclick = async () => {
+        if (installEvt) {
+          await doInstall();
+          dlg.close();
+        } else {
+          $('#imManualTip').hidden = false;
+        }
+      };
+    }
+  }
+}
+
+function showInstallPopup(force = false) {
+  if (isStandalone()) return;
+  if (!force && sessionStorage.getItem('im_dismissed')) return;
+  initInstallPromo();
+  const dlg = $('#installDlg');
+  if (dlg && !dlg.open) dlg.showModal();
+}
+
+// ব্রাউজার ইনস্টল ইভেন্ট পেলে সাথে সাথে পপ-আপ দেখাবে
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installEvt = e;
+  initInstallPromo();
+  setTimeout(() => showInstallPopup(false), 800);
+});
+
+// পেজ লোড হওয়ার ১.২ সেকেন্ড পর পপ-আপ ও লগইন ব্যানার চালু করবে
+window.addEventListener('load', () => {
+  initInstallPromo();
+  setTimeout(() => showInstallPopup(false), 1200);
+});
+// ============================================================
+// অ্যাপ অটো-আপডেট নোটিফিকেশন (New Version Banner)
+// ============================================================
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    reg.addEventListener('updatefound', () => {
+      const newWorker = reg.installing;
+      if (!newWorker) return;
+      newWorker.addEventListener('statechange', () => {
+        if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+          showUpdateBanner();
+        }
+      });
+    });
+  }).catch(() => { });
+
+  // নতুন সার্ভিস ওয়ার্কার চালু হলে অটো রিলোড
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!refreshing) {
+      refreshing = true;
+      window.location.reload();
+    }
+  });
+}
+
+function showUpdateBanner() {
+  if ($('#updateBanner')) return;
+  const bar = document.createElement('div');
+  bar.id = 'updateBanner';
+  bar.className = 'update-banner';
+  bar.innerHTML = `
+    <span>✨ অ্যাপের নতুন আপডেট এসেছে!</span>
+    <button type="button" id="doAppUpdate">আপডেট করুন</button>
+  `;
+  document.body.appendChild(bar);
+  $('#doAppUpdate').onclick = () => {
+    bar.innerHTML = '<span>⏳ আপডেট হচ্ছে, অপেক্ষা করুন...</span>';
+    window.location.reload();
+  };
+}

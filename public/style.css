@@ -7220,3 +7220,244 @@ dialog form {
     width: 16px;
     height: 16px;
 }
+
+/* ============================================================
+   অফলাইন স্ট্যাটাস বার
+   ============================================================ */
+.offline-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1200;
+    padding: .45rem .8rem;
+    background: #f59e0b;
+    color: #1e1b18;
+    font-size: .84rem;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+}
+
+/* ============================================================
+   অ্যাপ ডাউনলোড হাইলাইট ব্যানার ও পপ-আপ মোডাল
+   ============================================================ */
+.install-promo-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-top: 1.15rem;
+    padding: .85rem .95rem;
+    border: 1.5px solid #93c5fd;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    text-align: left;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, .12);
+    animation: promo-pulse 2.5s infinite;
+}
+
+@keyframes promo-pulse {
+
+    0%,
+    100% {
+        box-shadow: 0 6px 18px rgba(37, 99, 235, .12);
+    }
+
+    50% {
+        box-shadow: 0 8px 24px rgba(37, 99, 235, .26);
+    }
+}
+
+.ip-left {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    min-width: 0;
+}
+
+.ip-icon {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    place-items: center;
+    border-radius: 12px;
+    background: #fff;
+    font-size: 1.3rem;
+    box-shadow: 0 2px 8px rgba(15, 29, 53, .08);
+}
+
+.ip-left b {
+    display: block;
+    color: #1e3a8a;
+    font-size: .92rem;
+    line-height: 1.3;
+}
+
+.ip-left small {
+    display: block;
+    color: #3b5998;
+    font-size: .76rem;
+    line-height: 1.35;
+}
+
+.ip-btn {
+    flex: none;
+    min-height: 38px;
+    padding: .4rem .85rem;
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    font-size: .84rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(49, 95, 232, .25);
+}
+
+.ip-btn:active {
+    transform: scale(.96);
+}
+
+/* ইনস্টল পপ-আপ মোডাল */
+dialog.install-modal {
+    width: min(390px, calc(100vw - 2rem));
+    margin: auto;
+    border-radius: 24px;
+    padding: 0;
+    text-align: center;
+}
+
+.im-body {
+    position: relative;
+    padding: 1.6rem 1.35rem 1.2rem;
+}
+
+.im-badge {
+    display: inline-block;
+    margin-bottom: .75rem;
+    padding: .2rem .75rem;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    color: var(--ok);
+    font-size: .78rem;
+    font-weight: 700;
+}
+
+.im-logo {
+    display: block;
+    width: 68px;
+    height: 68px;
+    margin: 0 auto .75rem;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: #fff;
+    object-fit: contain;
+    box-shadow: 0 8px 20px rgba(15, 29, 53, .1);
+}
+
+.im-body h3 {
+    font-size: 1.3rem;
+    color: var(--ink);
+    margin-bottom: .35rem;
+}
+
+.im-body p {
+    color: var(--mute);
+    font-size: .9rem;
+    line-height: 1.5;
+    margin-bottom: 1.1rem;
+}
+
+.im-main-btn {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 13px;
+    font-size: 1rem;
+}
+
+.im-ios-steps {
+    display: grid;
+    gap: .35rem;
+    margin-bottom: 1rem;
+    padding: .75rem;
+    border-radius: 12px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    font-size: .84rem;
+    text-align: left;
+}
+
+.im-manual-tip {
+    margin: .75rem 0 0 !important;
+    padding: .6rem .75rem;
+    border-radius: 10px;
+    background: var(--warn-bg);
+    color: var(--warn) !important;
+    font-size: .82rem !important;
+}
+
+.im-later {
+    display: block;
+    width: 100%;
+    margin-top: .55rem;
+    padding: .5rem;
+    border: 0;
+    background: transparent;
+    color: var(--mute);
+    font-size: .88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* ============================================================
+   অ্যাপ আপডেট নোটিফিকেশন ব্যানার
+   ============================================================ */
+.update-banner {
+    position: fixed;
+    z-index: 1100;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(400px, calc(100vw - 1.5rem));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    border-radius: 14px;
+    background: #0f172a;
+    color: #fff;
+    font-size: .88rem;
+    font-weight: 600;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, .35);
+    animation: slide-up-upd .25s ease-out;
+}
+
+@keyframes slide-up-upd {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+.update-banner button {
+    flex: none;
+    padding: .42rem .85rem;
+    border: 0;
+    border-radius: 9px;
+    background: #10b981;
+    color: #fff;
+    font-size: .84rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.update-banner button:active {
+    transform: scale(.96);
+}
