@@ -6487,8 +6487,6 @@ dialog form {
 
     main.sheet-active.sheet-fit #pageToolbar.sheet-layout #catBar {
         height: 42px;
-        flex: 0 1 380px;
-        min-width: 0;
     }
 
     main.sheet-active.sheet-fit #pageToolbar.sheet-layout #catBar button {
@@ -6572,5 +6570,59 @@ dialog form {
 
     main.sheet-active.sheet-fit .xl-book .xl td.act .small {
         min-height: 28px;
+    }
+}
+
+/* ===== সব পাতার উপরের বার (ডেস্কটপ): জানালা ছোট হলে সংকুচিত হয়ে যতক্ষণ সম্ভব এক লাইনে থাকে ===== */
+@media (min-width: 801px) {
+    #pageToolbar.sheet-layout {
+        flex-wrap: wrap;
+        gap: .5rem .7rem;
+    }
+
+    #pageToolbar.sheet-layout #catBar {
+        flex: 0 1 340px;
+        min-width: 230px;
+        max-width: 520px;
+    }
+
+    #pageToolbar.sheet-layout #catBar button {
+        padding: .2rem .35rem;
+        font-size: .92rem;
+        white-space: nowrap;
+    }
+
+    #pageToolbar.sheet-layout #attToolbar,
+    #pageToolbar.sheet-layout #dashToolbar,
+    #pageToolbar.sheet-layout #staffToolbar,
+    #pageToolbar.sheet-layout #loginsToolbar {
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: .5rem;
+    }
+
+    #pageToolbar.sheet-layout .mpick select {
+        min-width: 130px;
+    }
+
+    #pageToolbar.sheet-layout .monthnav {
+        flex: none;
+    }
+
+    #pageToolbar.sheet-layout .rolepick {
+        flex: 0 1 210px;
+        min-width: 130px;
+    }
+
+    #pageToolbar.sheet-layout #printBtn {
+        flex: none;
+        padding-left: .9rem;
+        padding-right: .9rem;
+    }
+
+    #pageToolbar.sheet-layout #q,
+    #pageToolbar.sheet-layout #plQ {
+        flex: 0 1 240px;
+        min-width: 120px;
     }
 }
