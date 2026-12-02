@@ -1,4 +1,4 @@
-const CACHE = 'karmi-hisab-v4';
+const CACHE = 'karmi-hisab-v5';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'logo.jpg'];
 
 self.addEventListener('install', e => {
