@@ -519,6 +519,38 @@ function xlTable() {
 }
 const EMPTY = '<div class="panel empty" style="padding:2rem">এই মাসে কোনো কর্মীর হিসাব নেই।</div>';
 const calList = () => visRows().map(([r, i]) => calCard(r, i)).join('') || EMPTY;
+// তারিখ অনুযায়ী মোট উপস্থিত ও অনুপস্থিত (ক্যালেন্ডার ভিউ; ক্যাটাগরি/পদের ফিল্টার মেনে চলে)
+let calSumDate = '';
+function calSumHTML() {
+  const m = $('#attMonth').value, [Y, M] = m.split('-').map(Number), n = new Date(Y, M, 0).getDate(), first = new Date(Y, M - 1, 1).getDay();
+  const list = visRows().map(([r]) => r);
+  if (!list.length) return '';
+  if (!calSumDate.startsWith(m)) calSumDate = today.startsWith(m) ? today : '';
+  const stat = date => {
+    let p = 0, a = 0, u = 0; const names = [];
+    list.forEach(r => {
+      if (date < String(r.joinDate || '').slice(0, 10)) return;
+      const k = r.id + date;
+      if (offSet.has(k)) { a++; names.push(r.name); } else if (presentSet.has(k)) p++; else u++;
+    });
+    return { p, a, u, names };
+  };
+  const cells = Array.from({ length: n }, (_, k) => {
+    const date = `${m}-${pad(k + 1)}`, fut = date > today, s = fut ? null : stat(date);
+    return `<button type="button" class="sd ${fut ? 'fut' : ''} ${date === today ? 'today' : ''} ${date === calSumDate ? 'sel' : ''}" data-d="${date}" ${fut ? 'disabled' : ''} aria-label="${date}${s ? `, উপস্থিত ${s.p}, অনুপস্থিত ${s.a}` : ''}"><b>${bnNum(k + 1)}</b>${s ? `<span class="p">${bnNum(s.p)}</span><span class="a">${bnNum(s.a)}</span>` : '<span class="p">–</span><span class="a">–</span>'}</button>`;
+  }).join('');
+  let detail = '';
+  if (calSumDate) {
+    const s = stat(calSumDate), title = new Date(calSumDate + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long' });
+    detail = `<div class="sd-detail"><h4>${title}</h4><div class="sd-counts"><span class="count ok">উপস্থিত ${bnNum(s.p)}</span><span class="count off">অনুপস্থিত ${bnNum(s.a)}</span>${s.u ? `<span class="count none">চিহ্নহীন ${bnNum(s.u)}</span>` : ''}</div>${s.names.length ? `<p class="sd-names"><b>অনুপস্থিত:</b> ${s.names.map(esc).join(', ')}</p>` : '<p class="sd-names">এই দিনে কেউ অনুপস্থিত নেই।</p>'}</div>`;
+  }
+  return `<div class="panel"><div class="sd-head"><h3>তারিখ অনুযায়ী মোট হাজিরা</h3><small><i class="p">●</i> উপস্থিত &nbsp;<i class="a">●</i> অনুপস্থিত</small></div><div class="cal">${W.map((w, k) => `<i class="dow ${k === 5 ? 'wk' : ''}">${w}</i>`).join('')}${'<span></span>'.repeat(first)}${cells}</div>${detail}</div>`;
+}
+const renderCalSum = () => { $('#calSum').innerHTML = calSumHTML(); };
+$('#calSum').onclick = e => {
+  const b = e.target.closest('.sd'); if (!b || b.disabled) return;
+  calSumDate = calSumDate === b.dataset.d ? '' : b.dataset.d; renderCalSum();
+};
 const idNo = r => parseInt(String(r.staffId).slice(4)) || 0; // EMP-০০১ ক্রমে = Excel-এর সারির ক্রম
 let attLoadId = 0, attLoadedMonth = '';
 function attViewTarget() {
@@ -559,7 +591,7 @@ const loadAtt = safe(async () => {
 const renderAtt = () => {
   $('#roleChipsAtt').innerHTML = chipsHTML(payRows);
   setupCustomSelect($('#roleChipsAtt select'));
-  if (attView === 'cal') $('#attGrid').innerHTML = calList();
+  if (attView === 'cal') { $('#attGrid').innerHTML = calList(); renderCalSum(); }
   if (attView === 'sheet') $('#sheetView').innerHTML = xlTable();
   applyView();
   if (isDayView()) renderDay();
@@ -568,6 +600,7 @@ const refreshCard = async el => {
   const i = +el.dataset.i;
   payRows = (await api('/payroll?month=' + $('#attMonth').value)).filter(r => r.inMonth);
   el.outerHTML = calCard(payRows[i], i);
+  renderCalSum();
   if (attView === 'sheet') $('#sheetView').innerHTML = xlTable();
 };
 // ---- daily attendance: one line per staff, one tap ----
@@ -598,7 +631,7 @@ function applyView() {
   $('#attTitle').hidden = true; // পাতার শিরোনাম লাগে না
   $('#pageToolbar').classList.add('sheet-layout');
   $('#app main').classList.toggle('sheet-active', curTab === 'att' && V === 'sheet');
-  $('#dayView').hidden = V !== 'day'; $('#attGrid').hidden = V !== 'cal'; $('#sheetView').hidden = V !== 'sheet';
+  $('#dayView').hidden = V !== 'day'; $('#attGrid').hidden = V !== 'cal'; $('#calSum').hidden = V !== 'cal'; $('#sheetView').hidden = V !== 'sheet';
   $('#attToolbar .monthnav').hidden = V === 'day'; $('#att .legend').hidden = V !== 'cal';
   // print button: desktop-এ শুধু sheet view-এ, mobile-এ সবসময় sheet-এ দেখাবে (CSS override আছে)
   $('#printBtn').hidden = V !== 'sheet';

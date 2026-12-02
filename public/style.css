@@ -5965,3 +5965,27 @@ dialog form {
         margin-bottom: .85rem;
     }
 }
+
+/* ক্যালেন্ডারে তারিখ অনুযায়ী মোট উপস্থিত/অনুপস্থিত */
+.cal-sum { margin-bottom: 1rem; }
+.cal-sum .panel { padding: .9rem; }
+.sd-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .7rem; flex-wrap: wrap; }
+.sd-head h3 { margin: 0; font-size: 1rem; }
+.sd-head small { color: var(--mute); }
+.sd-head .p, .cal-sum .sd .p { color: var(--ok); font-style: normal; }
+.sd-head .a, .cal-sum .sd .a { color: var(--bad); font-style: normal; }
+.cal-sum .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; }
+.cal-sum .sd { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 3.6rem; padding: .25rem 0; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); font: inherit; font-size: .72rem; line-height: 1.25; cursor: pointer; color: var(--ink); }
+.cal-sum .sd b { font-size: .78rem; color: var(--mute); font-weight: 600; }
+.cal-sum .sd .p, .cal-sum .sd .a { font-weight: 700; }
+.cal-sum .sd.fut { opacity: .45; cursor: default; }
+.cal-sum .sd.today { border-color: var(--accent); box-shadow: 0 0 0 2px var(--ring); }
+.cal-sum .sd.sel { background: var(--accent-bg); border-color: var(--accent); }
+.sd-detail { margin-top: .8rem; padding-top: .8rem; border-top: 1px dashed var(--line); }
+.sd-detail h4 { margin: 0 0 .5rem; font-size: .95rem; }
+.sd-counts { display: flex; gap: .4rem; flex-wrap: wrap; }
+.sd-counts .count { padding: .25rem .6rem; border-radius: 8px; font-weight: 700; font-size: .85rem; }
+.sd-counts .count.ok { background: var(--ok-bg); color: var(--ok); }
+.sd-counts .count.off { background: var(--bad-bg); color: var(--bad); }
+.sd-counts .count.none { background: var(--soft); color: var(--mute); }
+.sd-names { margin: .6rem 0 0; font-size: .85rem; color: var(--ink); line-height: 1.7; }
