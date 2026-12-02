@@ -1016,3 +1016,221 @@ syncInstallUi();
 if (localStorage.token) boot();
 else if (localStorage.ptoken) openPortal().catch(e => { $('#login').hidden = false; authTab('staff'); $('#staffErr').textContent = e.message; });
 else { $('#login').hidden = false; authTab(localStorage.who === 'admin' ? 'admin' : 'staff'); }
+
+// ============================================================
+// কর্মী পোর্টাল মোবাইল আপগ্রেড v3 (গ্রিটিংস ব্যানার ও নো-স্ক্রল ফিট)
+// ============================================================
+let poTab = 'att';
+
+window.setPoTab = function (tab) {
+  poTab = tab;
+  const isMob = window.innerWidth < 860;
+  if ($('#poInfo')) $('#poInfo').hidden = isMob && tab !== 'profile';
+  if ($('#poAttCard')) $('#poAttCard').hidden = isMob && tab !== 'att';
+  if ($('#poPayCard')) $('#poPayCard').hidden = isMob && tab !== 'pay';
+
+  $$('.po-nav button').forEach(b => b.classList.toggle('on', b.dataset.potab === tab));
+};
+
+window.addEventListener('resize', () => {
+  if ($('#portal') && !$('#portal').hidden) setPoTab(poTab);
+});
+
+function ensurePoNav() {
+  if ($('.po-nav')) return;
+  const nav = document.createElement('nav');
+  nav.className = 'po-nav';
+  nav.innerHTML = `
+    <button type="button" data-potab="att" class="on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>
+      <span>হাজিরা</span>
+    </button>
+    <button type="button" data-potab="pay">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2"/></svg>
+      <span>আমার বেতন</span>
+    </button>
+    <button type="button" data-potab="profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20v-1a7 7 0 0 1 14 0v1"/></svg>
+      <span>প্রোফাইল</span>
+    </button>`;
+  nav.onclick = e => { const b = e.target.closest('button'); if (b) setPoTab(b.dataset.potab); };
+  $('#portal').appendChild(nav);
+}
+
+const origPortalOut = portalOut;
+portalOut = function () {
+  const nav = $('.po-nav'); if (nav) nav.remove();
+  origPortalOut();
+};
+
+// প্রোফাইল কার্ড: বড় ছবি ও কমপ্যাক্ট তথ্য
+// প্রোফাইল কার্ড: প্রিমিয়াম ডিজাইন ও ফ্লোটিং ক্যামেরা ব্যাজ
+renderPoHero = function () {
+  const p = poProfile;
+  const val = (v, ph = 'যুক্ত করা হয়নি') => v == null || String(v).trim() === '' ? `<span class="po-empty">${ph}</span>` : esc(v);
+  const sections = sectionList(p.section);
+
+  const fields = [p.hasPhoto, p.phonePersonal, p.phoneFamily, p.presentAddress, p.permanentAddress];
+  const filled = fields.filter(Boolean).length;
+  const pct = Math.round((filled / fields.length) * 100);
+
+  $('#poInfo').innerHTML = `<div class="po-hero modern-id v2">
+    <div class="po-cover">
+      <span class="po-id-pill">আইডি ${shortId(p)}</span>
+      ${p.age ? `<span class="po-age-pill">${bnNum(p.age)} বছর</span>` : ''}
+    </div>
+    <div class="po-hero-top">
+      <button type="button" class="po-av-wrap" data-po-photo aria-label="ছবি পরিবর্তন করুন">
+        ${avHtml(poPhotoUrl, p.name, 'xxl')}
+        <span class="po-cam-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </span>
+      </button>
+      <div class="po-hero-meta">
+        <h2>${esc(p.name || '-')}</h2>
+        <p class="po-role-line">${esc(p.role && String(p.role).trim() ? rLabel(p.role) : '-')} · ${esc(sections.length ? sectionText(sections) : '-')}</p>
+      </div>
+    </div>
+    <div class="po-hero-acts single">
+      <button type="button" class="po-edit-main" data-po-edit>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        <span>ব্যক্তিগত তথ্য বদলান</span>
+      </button>
+    </div>
+  </div>
+  
+  <div class="po-card po-info-card">
+    <div class="po-info-head">
+      <h3>যোগাযোগ ও ঠিকানা</h3>
+      <span class="po-pct-badge ${pct === 100 ? 'done' : ''}">${bnNum(pct)}% পূর্ণ</span>
+    </div>
+    <div class="po-info-grid" data-po-edit>
+      <div class="po-info-item">
+        <i class="po-ic">📱</i>
+        <div><span>নিজের ফোন</span><b>${val(p.phonePersonal)}</b></div>
+      </div>
+      <div class="po-info-item">
+        <i class="po-ic">☎️</i>
+        <div><span>পরিবারের ফোন</span><b>${val(p.phoneFamily)}</b></div>
+      </div>
+      <div class="po-info-item">
+        <i class="po-ic">📍</i>
+        <div><span>বর্তমান ঠিকানা</span><b>${val(p.presentAddress)}</b></div>
+      </div>
+      <div class="po-info-item">
+        <i class="po-ic">🏠</i>
+        <div><span>স্থায়ী ঠিকানা</span><b>${val(p.permanentAddress)}</b></div>
+      </div>
+    </div>
+  </div>`;
+};
+
+
+const origOpenPortal = openPortal;
+openPortal = async function () {
+  await origOpenPortal();
+  ensurePoNav();
+  setPoTab('att');
+};
+
+// গ্রিটিংস ব্যানার ডাটা
+function getGreetingBanner(name, used, unpaid, isCurMonth) {
+  const shortName = String(name || '').replace(/^(মোঃ|মো:|মোহাম্মদ|শ্রী)\s*/i, '').split(' ')[0] || 'বন্ধু';
+  const hr = new Date().getHours();
+  const timeGreet = hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ বিকেল' : 'শুভ সন্ধ্যা';
+
+  if (!isCurMonth) {
+    return {
+      cls: 'theme-indigo',
+      title: `${timeGreet}, ${esc(shortName)}!`,
+      msg: used === 0 ? 'দারুণ! এই মাসে আপনি কোনো ছুটি নেননি।' : 'এই মাসের হাজিরার বিস্তারিত নিচে দেওয়া হলো।'
+    };
+  }
+  if (unpaid > 0) {
+    return {
+      cls: 'theme-rose',
+      title: `হ্যালো ${esc(shortName)}! ⚠️`,
+      msg: `অতিরিক্ত ${bnNum(unpaid)} দিন ছুটি হয়ে গেছে—আর মিস দিয়েন না যেন!`
+    };
+  }
+  if (used === 0) {
+    return {
+      cls: 'theme-emerald',
+      title: `🌟 ${timeGreet}, ${esc(shortName)}!`,
+      msg: 'এই মাসে এখনো কোনো ছুটি নেননি, দারুণ চলছে!'
+    };
+  }
+  if (used === 1) {
+    return {
+      cls: 'theme-teal',
+      title: `😊 হ্যালো ${esc(shortName)}!`,
+      msg: '১ দিন ছুটি নিয়েছেন, আর ১টি ফ্রি ছুটি বাকি আছে।'
+    };
+  }
+  return {
+    cls: 'theme-amber',
+    title: `😉 হ্যালো ${esc(shortName)}!`,
+    msg: 'এই মাসের ২টি ফ্রি ছুটি শেষ—আর মিস দিয়েন না যেন!'
+  };
+}
+
+renderPortalMonth = function (d) {
+  const [Y, M] = d.month.split('-').map(Number), first = new Date(Y, M - 1, 1).getDay(), cur = d.today.slice(0, 7);
+  const offs = new Map(d.offs.map(o => [o.date, o]));
+  const days = Array.from({ length: d.days }, (_, k) => {
+    const date = `${d.month}-${pad(k + 1)}`, o = offs.get(date);
+    const st = date < d.profile.joinDate ? 'pre' : date > d.today ? 'fut' : o ? 'off' : 'ok';
+    const tip = { pre: 'হিসাবের বাইরে', fut: 'সামনের দিন', off: 'ছুটি / অনুপস্থিত', ok: 'উপস্থিত' }[st];
+    return `<span class="day ${st === 'pre' ? 'fut' : st}${date === d.today ? ' today' : ''}" aria-label="${bnNum(k + 1)} তারিখ, ${tip}">${bnNum(k + 1)}</span>`;
+  }).join('');
+
+  const stat = (label, value, cls) => `<div class="${cls}"><span>${label}</span><b>${bnNum(value)}<small> দিন</small></b></div>`;
+  const y = d.pay, tk = v => '৳ ' + money(v), row = (l, v, c = '') => `<div class="${c}"><dt>${l}</dt><dd>${v}</dd></div>`;
+  const isCur = d.month === cur;
+  const gb = d.inMonth ? getGreetingBanner(d.profile.name, d.used, d.unpaid, isCur) : null;
+
+  // প্রদেয় বেতন সরিয়ে রঙিন গ্রিটিংস ব্যানার
+  const greetBannerHtml = !gb ? '' : `<div class="po-greet-banner ${gb.cls}">
+    <b>${gb.title}</b>
+    <span>${gb.msg}</span>
+  </div>`;
+
+  const payHtml = !y ? '<div id="poPayCard" class="po-card po-full-card"><p class="po-note">এই মাসের বেতনের হিসাব এখনো তৈরি হয়নি।</p></div>' : `<div id="poPayCard" class="po-card po-pay po-full-card">
+    <h3>আমার বেতন — ${monthName(d.month)}</h3>
+    <p class="po-cut ${d.unpaid ? 'has' : ''}">${d.unpaid ? `অতিরিক্ত ছুটি <b>${bnNum(d.unpaid)} দিন</b> — বেতন থেকে কাটা যাবে <b>${tk(y.leaveCut)}</b>` : 'অতিরিক্ত ছুটি নেই, ছুটির জন্য কোনো বেতন কাটা যাবে না।'}</p>
+    <dl class="po-pay-dl">
+      ${row('মাসিক বেতন', tk(y.salary))}
+      ${row('দৈনিক বেতন', '৳ ' + bnNum(y.daily, { maximumFractionDigits: 2 }))}
+      ${y.adjust ? row(y.pre ? 'কাজের দিন অনুযায়ী সমন্বয়' : `${bnNum(d.days)} দিনের মাসের সমন্বয়`, (y.adjust > 0 ? '+ ' : '− ') + tk(Math.abs(y.adjust)), y.adjust > 0 ? 'plus' : 'minus') : ''}
+      ${row(`অতিরিক্ত ছুটির কর্তন (${bnNum(d.unpaid)} দিন)`, '− ' + tk(y.leaveCut), y.leaveCut ? 'minus' : '')}
+      ${row('ভাতা', '+ ' + tk(y.bonus), y.bonus ? 'plus' : '')}
+      ${row('লোন কর্তন', '− ' + tk(y.loan), y.loan ? 'minus' : '')}
+      ${row('অগ্রিম', '− ' + tk(y.advance), y.advance ? 'minus' : '')}
+    </dl>
+    <div class="po-pay-bottom">
+      <div class="po-net"><span>হাতে পাবেন</span><b>${y.net < 0 ? '− ' : ''}${tk(Math.abs(y.net))}</b></div>
+      ${isCur ? '<p class="po-note">মাস এখনো শেষ হয়নি, তাই হিসাব বদলাতে পারে।</p>' : ''}
+    </div>
+  </div>`;
+
+  $('#poAtt').innerHTML = `<div id="poAttCard" class="po-stack">
+    ${greetBannerHtml}
+    <div class="po-card po-cal-card">
+      <div class="mpick po-month"><button type="button" class="mn" data-m="${shiftYm(d.month, -1)}" ${d.month <= d.start ? 'disabled' : ''} aria-label="আগের মাস">‹</button><select aria-label="মাস বাছুন">${monthOptions(d.month, d.start < cur ? d.start : cur)}</select><button type="button" class="mn" data-m="${shiftYm(d.month, 1)}" ${d.month >= cur ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
+      ${d.inMonth ? `<div class="po-stats">${stat('এ মাসে ছুটি', d.used, d.used ? 'bad' : '')}${stat('জমা ছুটি', d.carry, 'good')}${stat('অতিরিক্ত ছুটি', d.unpaid, d.unpaid ? 'warn' : '')}</div>
+      <div class="cal">${W.map((w, k) => `<i class="dow ${k === 5 ? 'wk' : ''}">${w}</i>`).join('')}${'<span></span>'.repeat(first)}${days}</div>
+      <div class="legend"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot off"></i>ছুটি</span><span><i class="legend-dot fut"></i>সামনের দিন</span></div>
+      <p class="po-note">মাসে ২ দিন ছুটি বেতনসহ।</p>` : '<p class="po-note">এই মাসের হিসাব এখনো শুরু হয়নি।</p>'}
+    </div>
+  </div>${payHtml}`;
+
+  setPoTab(poTab);
+};
+
+new MutationObserver(() => {
+  if ($('#portal') && !$('#portal').hidden) ensurePoNav();
+}).observe($('#portal'), { attributes: true, attributeFilter: ['hidden'] });
+
+if (localStorage.ptoken) {
+  setTimeout(() => { if (!$('#portal').hidden) { ensurePoNav(); setPoTab('att'); } }, 600);
+}
