@@ -1469,10 +1469,14 @@ window.addEventListener('load', () => {
   setTimeout(() => showInstallPopup(false), 1200);
 });
 // ============================================================
-// অ্যাপ অটো-আপডেট নোটিফিকেশন (New Version Banner)
+// অ্যাপ অটো-আপডেট নোটিফিকেশন (স্থায়ী ব্যানার — ক্লিক না করা পর্যন্ত থাকবে)
 // ============================================================
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(reg => {
+    // যদি আগে থেকেই আপডেট অপেক্ষমাণ থাকে
+    if (reg.waiting && navigator.serviceWorker.controller) {
+      showUpdateBanner();
+    }
     reg.addEventListener('updatefound', () => {
       const newWorker = reg.installing;
       if (!newWorker) return;
@@ -1483,15 +1487,6 @@ if ('serviceWorker' in navigator) {
       });
     });
   }).catch(() => { });
-
-  // নতুন সার্ভিস ওয়ার্কার চালু হলে অটো রিলোড
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!refreshing) {
-      refreshing = true;
-      window.location.reload();
-    }
-  });
 }
 
 function showUpdateBanner() {
@@ -1506,6 +1501,6 @@ function showUpdateBanner() {
   document.body.appendChild(bar);
   $('#doAppUpdate').onclick = () => {
     bar.innerHTML = '<span>⏳ আপডেট হচ্ছে, অপেক্ষা করুন...</span>';
-    window.location.reload();
+    setTimeout(() => window.location.reload(), 300);
   };
 }
