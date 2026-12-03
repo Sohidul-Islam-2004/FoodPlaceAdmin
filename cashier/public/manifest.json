@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "ফুড প্লেস — ক্যাশিয়ার",
+  "short_name": "ক্যাশিয়ার",
+  "description": "ফুড প্লেস রেস্টুরেন্ট ও পার্টি সেন্টারের ক্যাশিয়ার অ্যাপ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#111d35",
+  "lang": "bn",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

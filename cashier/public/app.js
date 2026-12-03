@@ -25,6 +25,58 @@ try { const sv = localStorage.getItem('fpSec'); if (sv === 'bangla' || sv === 'c
 try { localStorage.removeItem('fpUse'); } catch (_) { /* ignore */ } // old best-sellers counter, no longer used
 const SECN = { bangla: 'বাংলা খাবার', chinese: 'চাইনিজ' };
 
+let installPrompt = null;
+const installButton = $('install-app');
+const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+
+function syncInstallButton() {
+  if (!installButton) return;
+  installButton.hidden = isInstalled();
+  if (!installButton.hidden) installButton.textContent = installPrompt ? 'অ্যাপ ইনস্টল করুন' : 'ইনস্টল করার নিয়ম';
+}
+
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  syncInstallButton();
+});
+
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  syncInstallButton();
+});
+
+installButton.addEventListener('click', async () => {
+  if (installPrompt) {
+    const prompt = installPrompt;
+    installPrompt = null;
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      if (choice.outcome === 'accepted') installButton.hidden = true;
+      else syncInstallButton();
+    } catch (error) {
+      console.error('Cashier app installation prompt failed:', error);
+      toast('অ্যাপ ইনস্টল চালু করা যায়নি।', 1);
+      syncInstallButton();
+    }
+    return;
+  }
+
+  $('install-help-text').textContent = isIos()
+    ? 'Safari-তে শেয়ার বোতাম (↑) চাপুন, তারপর “Add to Home Screen” নির্বাচন করুন।'
+    : 'ব্রাউজারের মেনু (⋮ বা শেয়ার) খুলে “অ্যাপ ইনস্টল করুন” অথবা “Add to Home Screen” নির্বাচন করুন।';
+  $('install-help').showModal();
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .catch(error => console.error('Cashier service worker registration failed:', error));
+  });
+}
+
 function toast(m, bad) { const t = $('toast'); t.textContent = m; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(tm); tm = setTimeout(() => t.className = '', 2600); }
 const G = f => async (...a) => { try { await f(...a); } catch (x) { toast(/E11000/.test(x.message) ? 'এই নামে আগেই আছে' : x.message, 1); } };
 
@@ -50,6 +102,7 @@ async function enterApp(user) {
   $('login-screen').hidden = true;
   $('app-header').hidden = false;
   $('app-main').hidden = false;
+  syncInstallButton();
   $('who').textContent = user.staffId ? `${user.name} · আইডি ${user.staffId}` : user.name + ' · ক্যাশিয়ার';
   $('who').title = [user.staffRole, ...(Array.isArray(user.section) ? user.section : [])].filter(Boolean).join(' · ');
   $('who-avatar').textContent = user.name.trim().charAt(0) || '•';

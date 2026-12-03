@@ -4,10 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#111d35">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>ফুড প্লেস রেস্টুরেন্ট ও পার্টি সেন্টার</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" href="logo.jpg" type="image/jpeg">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -41,6 +46,7 @@
     </nav>
     <div class="user-actions">
       <div class="user-summary"><span id="who-avatar" class="user-avatar" aria-hidden="true"></span><span id="who"></span></div>
+      <button class="sm" id="install-app" type="button" hidden>অ্যাপ ইনস্টল করুন</button>
       <button class="sm" onclick="logout()">লগআউট</button><span id="clock"></span>
     </div>
   </header>
@@ -263,6 +269,12 @@
       <span class="bn-label">মেনু</span>
     </a>
   </nav>
+
+  <dialog id="install-help">
+    <h3>ফুড প্লেস অ্যাপ ইনস্টল</h3>
+    <p id="install-help-text"></p>
+    <div class="acts end"><button type="button" onclick="document.getElementById('install-help').close()">বন্ধ করুন</button></div>
+  </dialog>
 
   <div id="toast"></div>
   <div id="inv"></div>

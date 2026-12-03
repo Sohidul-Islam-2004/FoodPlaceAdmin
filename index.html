@@ -53,6 +53,7 @@
   <script>
     let selectedRole = 'manager';
     const roleButtons = [...document.querySelectorAll('[data-role]')];
+    const roleTabs = document.querySelector('.auth-tabs.roles');
     const credentials = document.getElementById('credentials');
     const staffCredentials = document.getElementById('staffCredentials');
     const authSub = document.getElementById('authSub');
@@ -90,6 +91,70 @@
     }
 
     roleButtons.forEach(button => button.addEventListener('click', () => selectRole(button.dataset.role)));
+
+    async function resumeSavedLogin() {
+      const portalToken = localStorage.getItem('ptoken');
+      const managerToken = localStorage.getItem('token');
+      if (!portalToken && !managerToken) return;
+
+      authSub.textContent = 'আগের লগইন যাচাই করা হচ্ছে…';
+      roleTabs.hidden = true;
+      form.hidden = true;
+      let redirected = false;
+      const redirectTo = path => {
+        redirected = true;
+        window.location.replace(path);
+      };
+
+      try {
+        if (portalToken) {
+          const cashierResponse = await fetch('/cashier/api/auth/session', {
+            headers: { Authorization: `Bearer ${portalToken}` }
+          });
+          if (cashierResponse.ok) {
+            const cashierSession = await cashierResponse.json();
+            if (cashierSession.user) {
+              redirectTo('/cashier/');
+              return;
+            }
+          } else if (cashierResponse.status === 403) {
+            const staffResponse = await fetch('/manager/api/portal/session', {
+              headers: { Authorization: `Bearer ${portalToken}` }
+            });
+            if (staffResponse.ok) {
+              redirectTo('/staff/');
+              return;
+            }
+            if (staffResponse.status === 401) {
+              localStorage.removeItem('ptoken');
+              localStorage.removeItem('sid');
+            }
+          } else if (cashierResponse.status === 401) {
+            localStorage.removeItem('ptoken');
+            localStorage.removeItem('sid');
+          }
+        }
+
+        if (managerToken) {
+          const managerResponse = await fetch('/manager/api/auth/session', {
+            headers: { Authorization: `Bearer ${managerToken}` }
+          });
+          if (managerResponse.ok) {
+            redirectTo('/manager/');
+            return;
+          }
+          if (managerResponse.status === 401) localStorage.removeItem('token');
+        }
+      } catch {
+        authSub.textContent = 'আগের লগইন যাচাই করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
+      } finally {
+        if (!redirected) {
+          roleTabs.hidden = false;
+          form.hidden = false;
+          if (authSub.textContent === 'আগের লগইন যাচাই করা হচ্ছে…') selectRole(selectedRole);
+        }
+      }
+    }
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -164,6 +229,7 @@
     });
 
     selectRole(selectedRole);
+    resumeSavedLogin();
   </script>
 </body>
 </html>

@@ -172,6 +172,7 @@ const staffOnly = f => wrap(async (q, s) => {
   if (!st || st.status !== 'active' || !rec.enabled || rec.ver !== t.v) return s.status(401).json({ error: 'আবার প্রবেশ করুন' });
   return f(q, s, st);
 });
+app.get('/api/portal/session', staffOnly((q, s) => s.json({ authenticated: true })));
 const SELF_FIELDS = ['phonePersonal', 'phoneFamily', 'presentAddress', 'permanentAddress']; // কর্মী শুধু এগুলো বদলাতে পারবে
 
 // ---------- কর্মীর ছবি ----------
@@ -241,6 +242,8 @@ app.use('/api', (q, s, n) => {
   try { q.admin = jwt.verify((q.headers.authorization || '').replace('Bearer ', ''), SECRET); n(); }
   catch { s.status(401).json({ error: 'আবার প্রবেশ করুন' }); }
 });
+
+app.get('/api/auth/session', (q, s) => s.json({ authenticated: true }));
 
 app.get('/api/staff', wrap(async (q, s) => s.json(await Staff.find(q.query.status ? { status: q.query.status } : {}).sort('name'))));
 
