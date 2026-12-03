@@ -1,0 +1,400 @@
+const dns = require('dns');
+dns.setServers(['8.8.8.8', '1.1.1.1']);
+
+require('dotenv').config();
+const express = require('express');
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const path = require('path');
+
+const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto } = require('./schema');
+
+const app = express();
+app.set('trust proxy', 1); // Render proxy-এর আসল ক্লায়েন্ট IP চেনার জন্য
+const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+
+// Middleware
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(express.json({ limit: '2mb' }));
+app.use(express.static(path.join(__dirname, '..', 'staff', 'public')));
+
+
+app.get('/health', (q, s) => s.status(200).json({ status: 'ok' }));
+
+app.use('/api/auth/login', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { error: 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' }
+}));
+
+// Error wrapper
+const wrap = f => (q, s) => f(q, s).catch(e => s.status(400).json({ error: e.code === 11000 ? 'এটি আগে থেকেই আছে' : e.message }));
+
+// ---------- PAYROLL LOGIC ----------
+const FREE_OFF = 2; // প্রতি মাসে ২টি ফ্রি ছুটি
+const SECTIONS = ['বাংলা রেস্টুরেন্ট', 'চাইনিজ রেস্টুরেন্ট']; // দুটি বিভাগ
+const pickSec = v => SECTIONS.includes(v) ? v : null;
+const sectionValues = value => Array.isArray(value) ? value : value ? [value] : [];
+const validSections = value => sectionValues(value).every(section => SECTIONS.includes(section));
+const normalizeSections = value => [...new Set(sectionValues(value))];
+const hasSingleSection = (value, sec) => {
+  const sections = sectionValues(value);
+  return sections.length === 1 && sections[0] === sec;
+};
+const roleKey = role => String(role || '').normalize('NFC').replace(/[\u200c\u200d\s._()\-]/g, '').toLowerCase();
+const roleRank = role => { // জিএম > ডেপুটি ম্যানেজার > অ্যাকাউন্ট > বাকি সবাই
+  const k = roleKey(role);
+  if (!k) return 3;
+  if (k.includes('deputy') || k.includes('ডেপুটি') || k.includes('উপব্যবস্থাপক') || ['dm', 'dgm', 'ডিএম', 'ডিম্যানেজার'].includes(k)) return 1;
+  if (['gm', 'জিএম', 'জেম্যানেজার'].includes(k) || k.includes('generalmanager') || k.includes('জেনারেলম্যানেজার') || k.includes('মহাব্যবস্থাপক')) return 0;
+  if (k.includes('account') || k.includes('কাউন্ট') || k.includes('হিসাব')) return 2;
+  return 3;
+};
+const isOfficeWideRole = role => roleRank(role) < 3 || ['ব্যবস্থাপক', 'ম্যানেজার', 'manager'].includes(roleKey(role));
+const hasSection = (staff, sec) => { // নির্দিষ্ট এক বিভাগে আটকানো কর্মী ছাড়া সবাই সব তালিকায় থাকবে
+  const sections = sectionValues(staff.section);
+  return isOfficeWideRole(staff.role) || sections.length !== 1 || sections[0] === sec;
+};
+const bySec = (rows, sec) => sec ? rows.filter(r => hasSection(r, sec)) : rows;
+async function calculatePayroll(ym) {
+  const [Y, M] = ym.split('-').map(Number), days = new Date(Y, M, 0).getDate();
+  const staff = await Staff.find({ status: 'active' }).sort('staffId');
+  const offs = await Attendance.find({ date: { $lte: ym + '-31' }, status: { $ne: 'present' } });
+  const adj = await Adjust.find({ month: ym });
+  const count = {};
+  offs.forEach(o => { const c = count[o.staff] ||= {}, k = o.date.slice(0, 7); c[k] = (c[k] || 0) + 1; });
+
+  return staff.map(s => {
+    const j = new Date(s.joinDate), mine = count[s._id] || {};
+    const jm = j.getUTCFullYear() + '-' + String(j.getUTCMonth() + 1).padStart(2, '0');
+    const [sy, sm] = (s.trackFrom && s.trackFrom > jm ? s.trackFrom : jm).split('-').map(Number); // হিসাব শুরুর মাস
+    let y = sy, m = sm, carry = s.openLeave || 0, r = null; // আগে থেকে জমা ছুটি দিয়ে শুরু
+    while (y < Y || (y === Y && m <= M)) {
+      const avail = carry + FREE_OFF, used = mine[`${y}-${String(m).padStart(2, '0')}`] || 0;
+      r = { avail, used, unpaid: Math.max(0, used - avail), carry: Math.max(0, avail - used) };
+      carry = r.carry; if (++m > 12) { m = 1; y++; }
+    }
+    const a = adj.find(x => String(x.staff) === String(s._id)) || {}, daily = s.salary / 30; // দৈনিক বেতন সবসময় মাসিক বেতন ÷ ৩০
+    const inMonth = r !== null; // এই মাসে স্টাফ যোগ দিয়েছিল কি না
+    r = r || { avail: 0, used: 0, unpaid: 0, carry: 0 };
+    const pre = (j.getUTCFullYear() === Y && j.getUTCMonth() + 1 === M) ? j.getUTCDate() - 1 : 0; // যোগদানের আগের দিন
+    const base = r.avail ? Math.round(daily * Math.max(0, days - pre - r.unpaid)) : 0;
+    return {
+      id: s._id, staffId: s.staffId, name: s.name, role: s.role, section: sectionValues(s.section), salary: s.salary, joinDate: s.joinDate, inMonth, pre, days, daily, ...r,
+      deduction: r.avail ? Math.round(daily * days) - base : 0, base, bonus: a.bonus || 0, loan: a.loan || 0, advance: a.advance || 0,
+      net: base + (a.bonus || 0) - (a.loan || 0) - (a.advance || 0)
+    };
+  });
+}
+
+// ---------- ROUTES ----------
+app.post('/api/auth/login', wrap(async (q, s) => {
+  const a = await Admin.findOne({ username: q.body.username });
+  if (!a || !await bcrypt.compare(q.body.password || '', a.password)) return s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
+  s.json({ token: jwt.sign({ id: a._id }, SECRET, { expiresIn: '30d' }), username: a.username });
+}));
+
+// ---------- কর্মী পোর্টাল (আইডি + PIN) ----------
+const STAFF_SECRET = crypto.createHmac('sha256', SECRET).update('staff-portal').digest('hex'); // ম্যানেজারের টোকেন থেকে আলাদা
+const PIN_KEY = crypto.createHash('sha256').update('staff-pin:' + SECRET).digest();
+const MAX_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
+const sealPin = pin => { // ডাটাবেসে PIN এনক্রিপ্ট হয়ে থাকে, শুধু ম্যানেজার দেখতে পান
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', PIN_KEY, iv);
+  const data = Buffer.concat([c.update(pin, 'utf8'), c.final()]);
+  return [iv, c.getAuthTag(), data].map(b => b.toString('base64')).join('.');
+};
+const openPin = sealed => {
+  try {
+    const [iv, tag, data] = String(sealed).split('.').map(x => Buffer.from(x, 'base64'));
+    const d = crypto.createDecipheriv('aes-256-gcm', PIN_KEY, iv); d.setAuthTag(tag);
+    return Buffer.concat([d.update(data), d.final()]).toString('utf8');
+  } catch { return null; } // JWT_SECRET বদলালে পুরনো PIN আর পড়া যায় না
+};
+const newPin = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+const setPin = (staff, pin = newPin()) => StaffLogin.findOneAndUpdate({ staff },
+  { $set: { pin: sealPin(pin), fails: 0, lockUntil: null }, $inc: { ver: 1 } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+const enDigits = v => String(v ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\s+/g, '');
+const normStaffId = v => { // "12", "012", "emp-012", "১২" সবই EMP-012
+  const m = enDigits(v).toUpperCase().match(/^(?:EMP-?)?(\d{1,6})$/);
+  return m ? 'EMP-' + String(+m[1]).padStart(3, '0') : null;
+};
+
+app.post('/api/portal/login', rateLimit({
+  windowMs: 15 * 60 * 1000, max: 50, skipSuccessfulRequests: true,
+  message: { error: 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' }
+}), wrap(async (q, s) => {
+  const id = normStaffId(q.body.staffId), pin = enDigits(q.body.pin);
+  const wrong = () => s.status(401).json({ error: 'আইডি অথবা PIN ভুল' });
+  const locked = () => s.status(429).json({ error: 'কয়েকবার ভুল PIN দেওয়া হয়েছে। ১৫ মিনিট পর চেষ্টা করুন অথবা ম্যানেজারকে বলুন।' });
+  const st = id && await Staff.findOne({ staffId: id, status: 'active' });
+  let rec = st && await StaffLogin.findOne({ staff: st._id });
+  if (!rec || !rec.enabled) return wrong();
+  if (rec.lockUntil && rec.lockUntil > Date.now()) return locked();
+  rec = await StaffLogin.findOneAndUpdate({ _id: rec._id }, { $inc: { fails: 1 } }, { new: true }); // যাচাইয়ের আগেই গোনা হয়
+  const real = openPin(rec.pin), hash = v => crypto.createHash('sha256').update(v).digest();
+  const ok = rec.fails <= MAX_FAILS && real !== null && crypto.timingSafeEqual(hash(real), hash(pin));
+  if (!ok) {
+    if (rec.fails < MAX_FAILS) return wrong();
+    await StaffLogin.findOneAndUpdate({ _id: rec._id }, { $set: { fails: 0, lockUntil: new Date(Date.now() + LOCK_MS) } });
+    return locked();
+  }
+  await StaffLogin.findOneAndUpdate({ _id: rec._id }, { $set: { fails: 0, lockUntil: null } });
+  s.json({ token: jwt.sign({ sid: String(st._id), v: rec.ver }, STAFF_SECRET, { expiresIn: '30d' }) });
+}));
+
+// কর্মীর পরিচয় শুধু টোকেন থেকে নেওয়া হয়; ক্লায়েন্টের পাঠানো কোনো আইডি ব্যবহার হয় না
+const staffOnly = f => wrap(async (q, s) => {
+  let t;
+  try { t = jwt.verify((q.headers.authorization || '').replace('Bearer ', ''), STAFF_SECRET); } catch { }
+  const rec = t && await StaffLogin.findOne({ staff: t.sid }), st = rec && await Staff.findById(t.sid);
+  if (!st || st.status !== 'active' || !rec.enabled || rec.ver !== t.v) return s.status(401).json({ error: 'আবার প্রবেশ করুন' });
+  return f(q, s, st);
+});
+const SELF_FIELDS = ['phonePersonal', 'phoneFamily', 'presentAddress', 'permanentAddress']; // কর্মী শুধু এগুলো বদলাতে পারবে
+
+// ---------- কর্মীর ছবি ----------
+// ব্রাউজার ছবি ছোট করে JPEG বানিয়ে পাঠায় (full ৪০০×৪০০ + thumb ৯৬×৯৬); সার্ভার শুধু যাচাই করে সংরক্ষণ করে
+const MAX_FULL = 150 * 1024, MAX_THUMB = 20 * 1024;
+const isJpeg = b => b.length > 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF;
+const photoLimit = rateLimit({ windowMs: 60 * 60 * 1000, max: 30, message: { error: 'অনেকবার ছবি পাঠানো হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।' } });
+async function savePhoto(staffId, body) {
+  const dec = v => typeof v === 'string' ? Buffer.from(v, 'base64') : Buffer.alloc(0);
+  const full = dec(body.full), thumb = dec(body.thumb);
+  if (!isJpeg(full) || !isJpeg(thumb)) throw new Error('ছবিটি সঠিক নয়');
+  if (full.length > MAX_FULL || thumb.length > MAX_THUMB) throw new Error('ছবি অনেক বড়, ছোট ছবি দিন');
+  const p = await StaffPhoto.findOneAndUpdate({ staff: staffId }, { $set: { full, thumb }, $inc: { ver: 1 } }, { upsert: true, new: true, setDefaultsOnInsert: true });
+  await Staff.findByIdAndUpdate(staffId, { hasPhoto: true });
+  return p.ver;
+}
+const sendJpeg = (s, buf) => { s.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-cache' }); s.send(buf); }; // ETag দিয়ে বদলায়নি হলে ৩০৪
+
+// কর্মী: শুধু নিজের ছবি দেখা ও বদলানো (মোছা নয়); পরিচয় টোকেন থেকে, ক্লায়েন্টের আইডি থেকে নয়
+app.get('/api/portal/photo', staffOnly(async (q, s, st) => {
+  const p = await StaffPhoto.findOne({ staff: st._id }).select(q.query.size === 'thumb' ? 'thumb' : 'full');
+  if (!p) return s.status(404).json({ error: 'ছবি নেই' });
+  sendJpeg(s, q.query.size === 'thumb' ? p.thumb : p.full);
+}));
+app.put('/api/portal/photo', photoLimit, staffOnly(async (q, s, st) => s.json({ ok: true, ver: await savePhoto(st._id, q.body) })));
+
+app.get('/api/portal/me', staffOnly(async (q, s, st) => {
+  const today = bdNow().toISOString().slice(0, 10), cur = today.slice(0, 7);
+  const join = new Date(st.joinDate).toISOString().slice(0, 10);
+  const start = st.trackFrom && st.trackFrom > join.slice(0, 7) ? st.trackFrom : join.slice(0, 7);
+  let month = validYm(q.query.month) && q.query.month < cur ? q.query.month : cur;
+  if (month < start && start <= cur) month = start;
+  const row = (await calculatePayroll(month)).find(r => String(r.id) === String(st._id));
+  const recs = await Attendance.find({ staff: st._id, date: new RegExp('^' + month) });
+  // বেতনের হিসাব বেতন শিটের হিসাব থেকেই আসে; শুধু এই কর্মীর নিজেরটা পাঠানো হয়
+  const leaveCut = row.days === 30 && !row.pre ? row.salary - row.base : Math.round(row.daily * row.unpaid);
+  const pay = row.inMonth ? { salary: row.salary, daily: row.daily, leaveCut, adjust: row.base - row.salary + leaveCut, pre: row.pre, base: row.base, bonus: row.bonus, loan: row.loan, advance: row.advance, net: row.net } : null;
+  s.json({
+    pay,
+    profile: { name: st.name, hasPhoto: !!st.hasPhoto, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, age: st.age || '', ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },
+    today, month, start, days: row.days, inMonth: row.inMonth, used: row.used, carry: row.carry, unpaid: row.unpaid,
+    offs: recs.filter(r => r.status !== 'present').map(r => ({ date: r.date, approx: r.note === 'excel' }))
+  });
+}));
+
+app.put('/api/portal/profile', staffOnly(async (q, s, st) => {
+  const set = {};
+  for (const k of SELF_FIELDS) {
+    if (typeof q.body[k] !== 'string') continue;
+    const v = q.body[k].trim(), phone = k.startsWith('phone');
+    if (phone && !/^[0-9০-৯+\-\s]{0,20}$/.test(v)) throw new Error('ফোন নম্বর সঠিক নয়');
+    if (v.length > 300) throw new Error('ঠিকানা অনেক বড় হয়ে গেছে');
+    set[k] = v;
+  }
+  if (q.body.age !== undefined) {
+    const v = enDigits(q.body.age), age = v === '' ? null : Number(v);
+    if (age !== null && !(Number.isInteger(age) && age >= 14 && age <= 90)) throw new Error('বয়স ১৪ থেকে ৯০ এর মধ্যে লিখুন');
+    set.age = age;
+  }
+  await Staff.findByIdAndUpdate(st._id, { $set: set });
+  s.json({ ok: true });
+}));
+app.use('/api/portal', (q, s) => s.status(404).json({ error: 'পাওয়া যায়নি' }));
+
+// Auth Middleware for all routes below
+app.use('/api', (q, s, n) => {
+  try { q.admin = jwt.verify((q.headers.authorization || '').replace('Bearer ', ''), SECRET); n(); }
+  catch { s.status(401).json({ error: 'আবার প্রবেশ করুন' }); }
+});
+
+app.get('/api/staff', wrap(async (q, s) => s.json(await Staff.find(q.query.status ? { status: q.query.status } : {}).sort('name'))));
+
+app.post('/api/staff', wrap(async (q, s) => {
+  delete q.body.staffId; delete q.body.status; delete q.body.hasPhoto; // ক্লায়েন্ট থেকে কর্মী নম্বর/অবস্থা বসানো যাবে না
+  if (!q.body.joinDate) q.body.joinDate = bdNow().toISOString().slice(0, 10); // বাংলাদেশ সময়ে আজকের তারিখ
+  if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
+  q.body.section = normalizeSections(q.body.section);
+  if (!String(q.body.role || '').trim()) throw new Error('পদবী লিখুন'); // নাম, পদবী ও বেতন বাধ্যতামূলক, বাকি সব ঐচ্ছিক
+  if (!q.body.trackFrom) { // আগে যোগ দেওয়া কর্মীর হিসাব চলতি মাস থেকে শুরু
+    const jm = new Date(q.body.joinDate || Date.now()).toISOString().slice(0, 7), cm = bdNow().toISOString().slice(0, 7);
+    q.body.trackFrom = jm > cm ? jm : cm;
+  }
+  for (let i = 0; i < 5; i++) {
+    try {
+      const created = await Staff.create(q.body);
+      await setPin(created._id).catch(e => console.error('PIN তৈরি হয়নি:', e.message)); // নতুন কর্মীর PIN নিজে থেকে তৈরি
+      return s.json(created);
+    }
+    catch (e) {
+      if (e.code === 11000 && /staffId/.test(e.message)) { delete q.body.staffId; continue; }
+      throw e;
+    }
+  }
+  throw new Error('কর্মী নম্বর তৈরি করা যায়নি');
+}));
+
+app.put('/api/staff/:id', wrap(async (q, s) => {
+  delete q.body.staffId; delete q.body.hasPhoto;
+  if (q.body.role !== undefined && !String(q.body.role).trim()) throw new Error('পদবী লিখুন');
+  if (q.body.section !== undefined) {
+    if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
+    q.body.section = normalizeSections(q.body.section);
+  }
+  const updated = await Staff.findByIdAndUpdate(q.params.id, q.body, { new: true, runValidators: true });
+  if (!updated) throw new Error('কর্মী পাওয়া যায়নি');
+  s.json(updated);
+}));
+
+app.delete('/api/staff/:id', wrap(async (q, s) => {
+  if (q.query.hard) {
+    await Staff.findByIdAndDelete(q.params.id);
+    await Attendance.deleteMany({ staff: q.params.id });
+    await Adjust.deleteMany({ staff: q.params.id });
+    await StaffLogin.deleteMany({ staff: q.params.id });
+    await StaffPhoto.deleteMany({ staff: q.params.id });
+  } else {
+    await Staff.findByIdAndUpdate(q.params.id, { status: 'archived' });
+  }
+  s.json({ ok: true });
+}));
+
+// ---------- কর্মীর ছবি (ম্যানেজার: যে কারও ছবি দিতে, বদলাতে ও সরাতে পারবেন) ----------
+app.get('/api/photos/thumbs', wrap(async (q, s) => { // সবার ছোট ছবি এক অনুরোধে; ETag থাকায় বদলায়নি হলে ডেটা আবার যায় না
+  const rows = await StaffPhoto.find({}).select('staff thumb ver');
+  s.set('Cache-Control', 'private, no-cache');
+  s.json(Object.fromEntries(rows.map(p => [String(p.staff), { v: p.ver, d: p.thumb.toString('base64') }])));
+}));
+app.get('/api/staff/:id/photo', wrap(async (q, s) => {
+  const p = await StaffPhoto.findOne({ staff: q.params.id }).select('full');
+  if (!p) return s.status(404).json({ error: 'ছবি নেই' });
+  sendJpeg(s, p.full);
+}));
+app.put('/api/staff/:id/photo', photoLimit, wrap(async (q, s) => {
+  if (!await Staff.exists({ _id: q.params.id })) throw new Error('কর্মী পাওয়া যায়নি');
+  s.json({ ok: true, ver: await savePhoto(q.params.id, q.body) });
+}));
+app.delete('/api/staff/:id/photo', wrap(async (q, s) => {
+  await StaffPhoto.deleteOne({ staff: q.params.id });
+  await Staff.findByIdAndUpdate(q.params.id, { hasPhoto: false });
+  s.json({ ok: true });
+}));
+
+// ---------- কর্মীদের লগইন (শুধু ম্যানেজার) ----------
+app.get('/api/logins', wrap(async (q, s) => {
+  const [staff, logins] = await Promise.all([Staff.find({ status: 'active' }).sort('staffId'), StaffLogin.find({})]);
+  const map = new Map(logins.map(l => [String(l.staff), l]));
+  s.set('Cache-Control', 'no-store');
+  s.json(staff.map(st => {
+    const l = map.get(String(st._id));
+    return { id: st._id, staffId: st.staffId, name: st.name, role: st.role, section: sectionValues(st.section), pin: l ? openPin(l.pin) : null, enabled: l ? l.enabled : false, locked: !!(l && l.lockUntil && l.lockUntil > Date.now()) };
+  }));
+}));
+app.post('/api/logins/generate', wrap(async (q, s) => { // যাদের PIN নেই শুধু তাদের তৈরি হয়; আগের PIN বদলায় না
+  const [staff, logins] = await Promise.all([Staff.find({ status: 'active' }), StaffLogin.find({})]);
+  const have = new Set(logins.filter(l => openPin(l.pin)).map(l => String(l.staff)));
+  const missing = staff.filter(st => !have.has(String(st._id)));
+  for (const st of missing) await setPin(st._id);
+  s.json({ count: missing.length });
+}));
+app.put('/api/logins/:id', wrap(async (q, s) => {
+  const st = await Staff.findById(q.params.id);
+  if (!st) throw new Error('কর্মী পাওয়া যায়নি');
+  const { regenerate, enabled } = q.body; // PIN সবসময় নিজে থেকে তৈরি হয়, হাতে বসানো যায় না
+  if (regenerate) await setPin(st._id);
+  else if (typeof enabled === 'boolean') await StaffLogin.findOneAndUpdate({ staff: st._id }, { $set: { enabled, fails: 0, lockUntil: null }, $inc: { ver: 1 } });
+  s.json({ ok: true });
+}));
+
+app.get('/api/attendance', wrap(async (q, s) => {
+  const m = (q.query.month || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // Regex escape
+  s.json(await Attendance.find({ date: new RegExp('^' + m) }));
+}));
+
+app.put('/api/attendance', wrap(async (q, s) => {
+  const { staff, date, status } = q.body, st = await Staff.findById(staff);
+  if (!st) throw new Error('কর্মী পাওয়া যায়নি');
+  const todayStr = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10); // Bangladesh time (UTC+6)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) throw new Error('তারিখ সঠিক নয়');
+  if (date > todayStr) throw new Error('ভবিষ্যতের তারিখে ছুটি দেওয়া যাবে না');
+  if (date < st.joinDate.toISOString().slice(0, 10)) throw new Error('যোগদানের আগের তারিখে ছুটি দেওয়া যাবে না');
+  if (status !== undefined && status !== null && !['present', 'off'].includes(status)) throw new Error('হাজিরার অবস্থা সঠিক নয়');
+  const ex = await Attendance.findOneAndDelete({ staff, date });
+  if (status) await Attendance.create({ staff, date, status });
+  else if (status === null) {
+    s.json({ off: false, status: null });
+    return;
+  }
+  else if (!ex) await Attendance.create({ staff, date, status: 'off' });
+  s.json({ off: status ? status === 'off' : !ex, status: status || (ex ? 'off' : 'off') });
+}));
+
+const bdNow = () => new Date(Date.now() + 6 * 3600e3); // Bangladesh time (UTC+6)
+const validYm = m => /^\d{4}-\d{2}$/.test(m || '');
+app.get('/api/payroll', wrap(async (q, s) => {
+  if (!validYm(q.query.month)) throw new Error('মাস সঠিক নয়');
+  s.json(await calculatePayroll(q.query.month));
+}));
+
+app.put('/api/adjust', wrap(async (q, s) => {
+  const { staff, month, bonus, loan, advance } = q.body;
+  if (!validYm(month)) throw new Error('মাস সঠিক নয়');
+  if ([bonus, loan, advance].some(v => +v < 0)) throw new Error('টাকার পরিমাণ ঋণাত্মক হতে পারবে না');
+  s.json(await Adjust.findOneAndUpdate({ staff, month }, Object.fromEntries(Object.entries({ bonus, loan, advance }).filter(([, v]) => v !== undefined).map(([k, v]) => [k, +v || 0])), { upsert: true, new: true }));
+}));
+
+app.post('/api/adjust/copy', wrap(async (q, s) => {   // আগের মাসের ভাতা ও লোন কর্তন নতুন মাসে আনে (অগ্রিম প্রতি মাসে নতুন, তাই আনা হয় না)
+  const { from, to } = q.body; if (!validYm(from) || !validYm(to)) throw new Error('মাস সঠিক নয়');
+  let n = 0;
+  for (const a of await Adjust.find({ month: from, $or: [{ bonus: { $gt: 0 } }, { loan: { $gt: 0 } }] })) {
+    const ex = await Adjust.findOne({ staff: a.staff, month: to });
+    if (ex && (ex.bonus || ex.loan)) continue;
+    await Adjust.findOneAndUpdate({ staff: a.staff, month: to }, { bonus: a.bonus, loan: a.loan }, { upsert: true }); n++;
+  }
+  s.json({ count: n });
+}));
+
+const sumPay = (rows, month) => {
+  const r = rows.filter(x => x.inMonth), s = k => r.reduce((a, x) => a + (+x[k] || 0), 0);
+  return {
+    month, count: r.length, gross: s('base') + s('deduction'), base: s('base'), deduction: s('deduction'), bonus: s('bonus'), loan: s('loan'), advance: s('advance'), net: s('net')
+  };
+};
+app.get('/api/dashboard', wrap(async (q, s) => {
+  const now = bdNow(), today = now.toISOString().slice(0, 10), ym = today.slice(0, 7), Y = now.getUTCFullYear(), M = now.getUTCMonth();
+  const ymOf = (y, m) => new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+  const prev = ymOf(Y, M - 1);
+  const sec = pickSec(q.query.section);
+  const staff = (await Staff.find({ status: 'active' })).filter(x => !sec || hasSection(x, sec));
+  const offToday = await Attendance.find({ date: today, status: { $ne: 'present' } }).populate('staff', 'name role status section');
+  const [prevRows, curRows] = await Promise.all([calculatePayroll(prev), calculatePayroll(ym)]);
+  s.json({
+    total: staff.length,
+    off: offToday.filter(o => o.staff?.status === 'active' && (!sec || hasSection(o.staff, sec))).map(o => o.staff),
+    // আগের মাস ও চলতি মাসের বেতনের সারসংক্ষেপ
+    pay: { prev: sumPay(bySec(prevRows, sec), prev), cur: sumPay(bySec(curRows, sec), ym) }
+  });
+}));
+
+app.get('/api/summary', wrap(async (q, s) => { // যেকোনো মাসের বেতনের সারসংক্ষেপ
+  const m = q.query.month; if (!validYm(m)) throw new Error('মাস সঠিক নয়');
+  s.json(sumPay(bySec(await calculatePayroll(m), pickSec(q.query.section)), m));
+}));
+
+module.exports = app;

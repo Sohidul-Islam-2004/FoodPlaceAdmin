@@ -1,4 +1,4 @@
-const CACHE = 'karmi-hisab-v6';
+const CACHE = 'karmi-hisab-v7';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'logo.jpg'];
 
 self.addEventListener('install', e => {
@@ -13,7 +13,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api')) return;
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/manager/api')) return;
 
   e.respondWith(
     fetch(req)

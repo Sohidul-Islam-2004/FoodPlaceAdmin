@@ -1,6 +1,7 @@
 {
-  "name": "staff-pro",
-  "version": "2.0.0",
+  "name": "food-place",
+  "version": "1.0.0",
+  "description": "Food Place role-wise project (cashier, staff, accountant)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -8,12 +9,12 @@
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "dotenv": "^16.6.1",
-    "express": "^4.22.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
     "express-rate-limit": "^7.4.0",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.5.0",
-    "xlsx": "^0.18.5"
+    "mongoose": "^8.8.0",
+    "nodemon": "^3.1.14"
   }
 }

@@ -1,0 +1,24 @@
+# Food Place
+
+Food Place and ManuSection run under one Node.js server with one shared role-login page.
+
+## Roles
+
+- **Manager** — Food Place admin, staff records, attendance, and payroll: `/manager/`
+- **Staff** — Food Place employee portal: `/staff/`
+- **Cashier** — ManuSection menu and billing: `/cashier/`
+
+Open `http://localhost:3000/`, choose a role, sign in once, and the app redirects to that role's folder.
+
+The Food Place employee portal assets live in `staff/public/` and are shared with the Manager app. `manager/` contains the Food Place API and database models; `cashier/` contains the ManuSection app.
+
+## Start
+
+1. Make sure MongoDB is reachable. All three roles now use the `FoodPlace` database.
+2. In PowerShell, open `C:\Users\Sohidul\Desktop\Together`.
+3. Run `npm install` once, then `npm start`.
+4. Open `http://localhost:3000/`.
+
+The shared login configuration is in `.env`; keep it private.
+
+The original `Menu` database was copied into `FoodPlace` and left intact as a backup.

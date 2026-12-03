@@ -166,7 +166,7 @@ function chipsHTML(items) { // পদ বাছাইয়ের ড্রপ�
 
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2400); };
 async function api(url, method = 'GET', body) {
-  const r = await fetch('/api' + url, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.token || '') }, body: body && JSON.stringify(body) });
+  const r = await fetch('/manager/api' + url, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.token || '') }, body: body && JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && !url.startsWith('/auth/login')) { logout(); throw new Error('আপনার সেশনের মেয়াদ শেষ হয়েছে। আবার প্রবেশ করুন।'); }
   if (!r.ok) throw new Error(d.error || 'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।');
@@ -212,7 +212,7 @@ function pickPhoto(target) { photoTarget = target; $('#photoIn').click(); }
 async function loadPoPhoto() {
   if (poPhotoUrl) { URL.revokeObjectURL(poPhotoUrl); poPhotoUrl = null; }
   if (!poProfile.hasPhoto) return;
-  try { poPhotoUrl = await fetchBlob('/api/portal/photo', 'ptoken'); } catch { }
+  try { poPhotoUrl = await fetchBlob('/manager/api/portal/photo', 'ptoken'); } catch { }
 }
 const afterPhotoChange = async id => {
   await loadPhotos();
@@ -235,7 +235,7 @@ const removePhoto = safe(async id => {
 });
 
 // ---- auth ----
-function logout() { localStorage.removeItem('token'); photos = {}; revokeFull(); plRows = []; $('#plList').innerHTML = ''; $('#app').hidden = true; $('#login').hidden = false; authTab('admin'); }
+function logout() { localStorage.removeItem('token'); localStorage.removeItem('ptoken'); location.replace('/'); }
 function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('dash'); }
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
@@ -406,7 +406,7 @@ const openView = id => {
   <div class="pf-foot"><button type="button" class="btn ghost danger" data-rm="${s._id}">কর্মী সরান</button><button type="button" class="btn" data-edit="${s._id}">তথ্য বদলান</button></div>`;
   if (!$('#viewDlg').open) $('#viewDlg').showModal();
   viewId = id;
-  if (photos[id]) fetchBlob(`/api/staff/${id}/photo`, 'token').then(u => { // প্রোফাইলে বড় ছবি
+  if (photos[id]) fetchBlob(`/manager/api/staff/${id}/photo`, 'token').then(u => { // প্রোফাইলে বড় ছবি
     const im = viewId === id && $('#viewBody .av.xl img');
     if (!im) return URL.revokeObjectURL(u);
     revokeFull(); fullUrl = u; im.src = u;
@@ -901,7 +901,7 @@ $('#staffForm').onsubmit = async e => {
 
 // ---------- কর্মীর পোর্টাল ----------
 async function portalApi(url, method = 'GET', body) {
-  const r = await fetch('/api/portal' + url, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.ptoken || '') }, body: body && JSON.stringify(body) });
+  const r = await fetch('/manager/api/portal' + url, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.ptoken || '') }, body: body && JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && url !== '/login') { portalOut(); $('#staffErr').textContent = 'আবার প্রবেশ করুন'; }
   if (!r.ok) throw new Error(d.error || 'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।');
@@ -909,7 +909,7 @@ async function portalApi(url, method = 'GET', body) {
 }
 function portalOut() {
   localStorage.removeItem('ptoken'); $('#poInfo').innerHTML = $('#poAtt').innerHTML = ''; $('#poForm').reset(); $('#poDlg').close(); poProfile = {}; if (poPhotoUrl) { URL.revokeObjectURL(poPhotoUrl); poPhotoUrl = null; }
-  $('#portal').hidden = true; $('#app').hidden = true; $('#login').hidden = false; authTab('staff');
+  location.replace('/');
 }
 $('#poOut').onclick = portalOut;
 function renderPoHero() {
@@ -1037,9 +1037,15 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 syncInstallUi();
 
 // ---- start app ----
-if (localStorage.token) boot();
-else if (localStorage.ptoken) openPortal().catch(e => { $('#login').hidden = false; authTab('staff'); $('#staffErr').textContent = e.message; });
-else { $('#login').hidden = false; authTab(localStorage.who === 'admin' ? 'admin' : 'staff'); }
+if (location.pathname.startsWith('/staff')) {
+  localStorage.removeItem('token');
+  if (localStorage.ptoken) openPortal().catch(() => { localStorage.removeItem('ptoken'); location.replace('/'); });
+  else location.replace('/');
+} else {
+  localStorage.removeItem('ptoken');
+  if (localStorage.token) boot();
+  else location.replace('/');
+}
 
 // ============================================================
 // কর্মী পোর্টাল মোবাইল আপগ্রেড v3 (গ্রিটিংস ব্যানার ও নো-স্ক্রল ফিট)
@@ -1435,7 +1441,7 @@ function initInstallPromo() {
       <div class="im-body">
         <button type="button" class="x abs" id="imClose" aria-label="বন্ধ করুন">✕</button>
         <div class="im-badge">ফ্রি মোবাইল অ্যাপ</div>
-        <img src="/logo.jpg" alt="ফুড প্লেস" class="im-logo" onerror="this.style.display='none'">
+        <img src="logo.jpg" alt="ফুড প্লেস" class="im-logo" onerror="this.style.display='none'">
         <h3>ফুড প্লেস — কর্মী হিসাব</h3>
         <p>বারবার ব্রাউজারে না ঢুকে সরাসরি ফোনের হোম স্ক্রিন থেকে এক ক্লিকে হাজিরা ও বেতন দেখুন।</p>
         ${isIos ? `
