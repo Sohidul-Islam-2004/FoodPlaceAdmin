@@ -4,7 +4,9 @@ require('dns').setServers(['8.8.8.8', '1.1.1.1']);
 const express = require('express'),
   mongoose = require('mongoose'),
   path = require('path'),
-  crypto = require('crypto');
+  crypto = require('crypto'),
+  jwt = require('jsonwebtoken');
+const { Staff, StaffLogin } = require('../manager/schema');
 const { Schema } = mongoose;
 const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace');
 const model = (name, schema) => menuDb.models[name] || menuDb.model(name, schema);
@@ -74,83 +76,72 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 const ah = fn => (req, res) => fn(req, res).catch(e => res.status(500).json({ error: e.message }));
 
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
-const SESSION_TTL_SECONDS = 8 * 60 * 60;
-if (!process.env.SESSION_SECRET) console.warn('SESSION_SECRET is not set; sessions will expire when the server restarts.');
+const STAFF_SECRET = crypto.createHmac('sha256', process.env.JWT_SECRET || 'dev-secret-change-me')
+  .update('staff-portal').digest('hex');
 
-function safeEqualText(a, b) {
-  const left = Buffer.from(a), right = Buffer.from(b);
-  return left.length === right.length && crypto.timingSafeEqual(left, right);
+const isCashierRole = role => {
+  const key = String(role || '').normalize('NFC').replace(/[\u200c\u200d\s._()\-]/g, '').toLowerCase();
+  return key.includes('cashier') || key.includes('ক্যাশ');
+};
+
+async function readStaffSession(req) {
+  const authorization = String(req.headers.authorization || '');
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) return { user: null };
+
+  let token;
+  try { token = jwt.verify(match[1], STAFF_SECRET); } catch (_) { return { user: null }; }
+  if (!token.sid) return { user: null };
+
+  const [staff, login] = await Promise.all([
+    Staff.findOne({ _id: token.sid, status: 'active' }).select('staffId name role section'),
+    StaffLogin.findOne({ staff: token.sid }).select('ver enabled')
+  ]);
+  if (!staff || !login || !login.enabled || login.ver !== token.v) return { user: null };
+  if (!isCashierRole(staff.role)) return { user: null, forbidden: true };
+
+  return {
+    user: {
+      id: String(staff._id),
+      name: staff.name,
+      role: 'cashier',
+      staffId: staff.staffId,
+      staffRole: staff.role,
+      section: staff.section
+    }
+  };
 }
 
-function readSession(req) {
-  const cookie = String(req.headers.cookie || '').split(';').map(x => x.trim())
-    .find(x => x.startsWith('foodplace_session='));
-  if (!cookie) return null;
-  const [payload, signature] = cookie.slice('foodplace_session='.length).split('.');
-  if (!payload || !signature) return null;
-  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest();
-  let actual;
-  try { actual = Buffer.from(signature, 'base64url'); } catch (_) { return null; }
-  if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return null;
-  try {
-    const user = JSON.parse(Buffer.from(payload, 'base64url').toString());
-    if (!user.id || !user.name || user.role !== 'cashier' || user.exp < Date.now()) return null;
-    return user;
-  } catch (_) { return null; }
-}
-
-function makeSession(user) {
-  const payload = Buffer.from(JSON.stringify({ ...user, exp: Date.now() + SESSION_TTL_SECONDS * 1000 })).toString('base64url');
-  const signature = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
-  return `${payload}.${signature}`;
-}
-
-const loginFailures = new Map();
 function authMiddleware(req, res, next) {
-  if (req.path === '/auth/login' || req.path === '/auth/logout') return next();
-  req.user = readSession(req);
-  if (req.path === '/auth/session') return next();
-  if (!req.user) return res.status(401).json({ error: 'লগইন সেশন শেষ হয়েছে। আবার লগইন করুন।' });
+  if (req.path === '/auth/logout') return next();
 
-  next();
+  if (!req.headers.authorization) {
+    req.user = null;
+    if (req.path === '/auth/session') return next();
+    return res.status(401).json({ error: 'সেশন শেষ হয়েছে। আবার প্রবেশ করুন।' });
+  }
+
+  readStaffSession(req).then(result => {
+    if (result.forbidden) return res.status(403).json({ error: 'শুধু ক্যাশিয়ার পদে থাকা কর্মীরা এই প্যানেলে প্রবেশ করতে পারবেন।' });
+    if (!result.user) return res.status(401).json({ error: 'সেশন শেষ হয়েছে। আবার প্রবেশ করুন।' });
+    req.user = result.user;
+    next();
+  }).catch(error => {
+    console.error('ক্যাশিয়ার পরিচয় যাচাই করা যায়নি:', error);
+    res.status(500).json({ error: 'ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।' });
+  });
 }
 
 app.use('/api', authMiddleware);
 
 app.get('/api/auth/session', (req, res) => res.json({
-  user: req.user ? { name: req.user.name, role: req.user.role } : null
-}));
-
-app.post('/api/auth/login', ah(async (req, res) => {
-  const ip = req.ip || 'unknown';
-  const attempts = loginFailures.get(ip) || { count: 0, until: 0 };
-  if (attempts.until > Date.now()) return res.status(429).json({ error: 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।' });
-
-  const username = String(req.body.username || '').trim();
-  const password = String(req.body.password || '');
-  if (!username || !password) return res.status(400).json({ error: 'লগইন তথ্য দিন' });
-  if (username.length > 100 || password.length > 256)
-    return res.status(400).json({ error: 'লগইন তথ্যের দৈর্ঘ্য সঠিক নয়' });
-
-  let user = null;
-  const cashierUsername = String(process.env.CASHIER_USERNAME || '').trim();
-  const cashierPassword = String(process.env.CASHIER_PASSWORD || '');
-  if (cashierUsername && username.toLowerCase() === cashierUsername.toLowerCase() &&
-    safeEqualText(password, cashierPassword))
-    user = { id: 'cashier', name: cashierUsername, role: 'cashier' };
-  if (!user) {
-    attempts.count += 1;
-    if (attempts.count >= 8) { attempts.count = 0; attempts.until = Date.now() + 10 * 60 * 1000; }
-    loginFailures.set(ip, attempts);
-    return res.status(401).json({ error: 'লগইন নাম অথবা পাসওয়ার্ড সঠিক নয়' });
-  }
-
-  loginFailures.delete(ip);
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  const cookie = `foodplace_session=${makeSession(user)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_SECONDS}${secure}`;
-  res.setHeader('Set-Cookie', cookie);
-  res.json({ user: { name: user.name, role: user.role } });
+  user: req.user ? {
+    name: req.user.name,
+    role: req.user.role,
+    staffId: req.user.staffId,
+    staffRole: req.user.staffRole,
+    section: req.user.section
+  } : null
 }));
 
 app.post('/api/auth/logout', (req, res) => {

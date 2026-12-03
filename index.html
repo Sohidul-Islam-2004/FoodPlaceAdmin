@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#1e3a8a" />
-  <title>Food Place — Login</title>
+  <title>Food Place — প্রবেশ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/manager/style.css">
@@ -17,35 +17,35 @@
 <body>
   <section class="auth">
     <main class="auth-card">
-      <div class="auth-mark"><img src="/manager/logo.jpg" alt="Food Place logo"></div>
+      <div class="auth-mark"><img src="/manager/logo.jpg" alt="ফুড প্লেসের লোগো"></div>
       <p class="auth-eyebrow">Food Place</p>
       <h1>প্রবেশ করুন</h1>
-      <p class="auth-sub">আপনার role বেছে login করুন</p>
+      <p class="auth-sub" id="authSub">আপনার পরিচয় বেছে নিয়ে প্রবেশ করুন</p>
 
-      <div class="auth-tabs roles" role="group" aria-label="Role নির্বাচন">
-        <button type="button" class="on" data-role="manager" aria-pressed="true">Manager</button>
-        <button type="button" data-role="staff" aria-pressed="false">Staff</button>
-        <button type="button" data-role="cashier" aria-pressed="false">Cashier</button>
+      <div class="auth-tabs roles" role="group" aria-label="প্রবেশের ধরন নির্বাচন">
+        <button type="button" class="on" data-role="manager" aria-pressed="true">ব্যবস্থাপক</button>
+        <button type="button" data-role="staff" aria-pressed="false">কর্মী</button>
+        <button type="button" data-role="cashier" aria-pressed="false">ক্যাশিয়ার</button>
       </div>
 
       <form id="loginForm">
         <div id="credentials">
           <label class="lf" for="username">ব্যবহারকারীর নাম
-            <input id="username" name="username" autocomplete="username" required />
+            <input id="username" name="username" placeholder="ব্যবহারকারীর নাম লিখুন" autocomplete="username" required />
           </label>
           <label class="lf" for="password">পাসওয়ার্ড
-            <input id="password" name="password" type="password" autocomplete="current-password" required />
+            <input id="password" name="password" type="password" placeholder="পাসওয়ার্ড লিখুন" autocomplete="current-password" required />
           </label>
         </div>
         <div id="staffCredentials" hidden>
           <label class="lf" for="staffId">কর্মী আইডি
-            <input id="staffId" name="staffId" inputmode="numeric" autocomplete="username" />
+            <input id="staffId" name="staffId" inputmode="numeric" placeholder="কর্মী আইডি লিখুন" autocomplete="username" />
           </label>
-          <label class="lf" for="pin">PIN
-            <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" />
+          <label class="lf" for="pin">পিন
+            <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="৬ অঙ্কের পিন লিখুন" autocomplete="current-password" />
           </label>
         </div>
-        <button class="btn login-btn" id="submitButton" type="submit">Manager Login</button>
+        <button class="btn login-btn" id="submitButton" type="submit">ব্যবস্থাপক হিসেবে প্রবেশ</button>
         <small class="auth-err" id="error" role="alert"></small>
       </form>
     </main>
@@ -55,6 +55,7 @@
     const roleButtons = [...document.querySelectorAll('[data-role]')];
     const credentials = document.getElementById('credentials');
     const staffCredentials = document.getElementById('staffCredentials');
+    const authSub = document.getElementById('authSub');
     const username = document.getElementById('username');
     const password = document.getElementById('password');
     const staffId = document.getElementById('staffId');
@@ -70,17 +71,22 @@
         button.classList.toggle('on', selected);
         button.setAttribute('aria-pressed', String(selected));
       });
-      const isStaff = role === 'staff';
-      credentials.hidden = isStaff;
-      staffCredentials.hidden = !isStaff;
-      username.required = password.required = !isStaff;
-      staffId.required = pin.required = isStaff;
+      const usesStaffLogin = role === 'staff' || role === 'cashier';
+      credentials.hidden = usesStaffLogin;
+      staffCredentials.hidden = !usesStaffLogin;
+      username.required = password.required = !usesStaffLogin;
+      staffId.required = pin.required = usesStaffLogin;
       error.textContent = '';
+      authSub.textContent = role === 'manager'
+        ? 'ব্যবস্থাপকের ব্যবহারকারীর নাম ও পাসওয়ার্ড দিন'
+        : role === 'staff'
+          ? 'কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন'
+          : 'ক্যাশিয়ার কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন';
       submitButton.textContent = submitText(role);
     }
 
     function submitText(role) {
-      return role === 'manager' ? 'Manager Login' : role === 'staff' ? 'Staff Login' : 'Cashier Login';
+      return role === 'manager' ? 'ব্যবস্থাপক হিসেবে প্রবেশ' : role === 'staff' ? 'কর্মী হিসেবে প্রবেশ' : 'ক্যাশিয়ার হিসেবে প্রবেশ';
     }
 
     roleButtons.forEach(button => button.addEventListener('click', () => selectRole(button.dataset.role)));
@@ -93,17 +99,14 @@
       submitButton.textContent = 'অপেক্ষা করুন…';
       roleButtons.forEach(button => { button.disabled = true; });
 
+      const usesStaffLogin = role === 'staff' || role === 'cashier';
       let endpoint;
       let body;
       let redirect;
-      if (role === 'staff') {
+      if (usesStaffLogin) {
         endpoint = '/manager/api/portal/login';
         body = { staffId: staffId.value.trim(), pin: pin.value };
-        redirect = '/staff/';
-      } else if (role === 'cashier') {
-        endpoint = '/cashier/api/auth/login';
-        body = { username: username.value.trim(), password: password.value };
-        redirect = '/cashier/';
+        redirect = role === 'staff' ? '/staff/' : '/cashier/';
       } else {
         endpoint = '/manager/api/auth/login';
         body = { username: username.value.trim(), password: password.value };
@@ -111,20 +114,33 @@
       }
 
       try {
-        if (role !== 'cashier') {
-          const logoutResponse = await fetch('/cashier/api/auth/logout', { method: 'POST' });
-          if (!logoutResponse.ok) throw new Error('আগের Cashier session বন্ধ করা যায়নি। আবার চেষ্টা করুন।');
-        }
+        const logoutResponse = await fetch('/cashier/api/auth/logout', { method: 'POST' });
+        if (!logoutResponse.ok) throw new Error('আগের ক্যাশিয়ার সেশন বন্ধ করা যায়নি। আবার চেষ্টা করুন।');
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
         });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Login করা যায়নি');
+        if (!response.ok) throw new Error(data.error || 'প্রবেশ করা যায়নি। আবার চেষ্টা করুন।');
+
+        if (role === 'cashier') {
+          const identityResponse = await fetch('/cashier/api/auth/session', {
+            headers: { Authorization: `Bearer ${data.token}` }
+          });
+          const identity = await identityResponse.json();
+          if (!identityResponse.ok) throw new Error(identity.error || 'এই কর্মী ক্যাশিয়ার হিসেবে প্রবেশ করতে পারবেন না।');
+          if (!identity.user) throw new Error('ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।');
+          localStorage.removeItem('token');
+          localStorage.setItem('ptoken', data.token);
+          localStorage.setItem('sid', staffId.value.trim());
+          window.location.assign(redirect);
+          return;
+        }
 
         if (role === 'manager') {
           localStorage.removeItem('ptoken');
+          localStorage.removeItem('sid');
           localStorage.setItem('token', data.token);
         } else if (role === 'staff') {
           localStorage.removeItem('token');
@@ -133,10 +149,13 @@
         } else {
           localStorage.removeItem('token');
           localStorage.removeItem('ptoken');
+          localStorage.removeItem('sid');
         }
         window.location.assign(redirect);
       } catch (loginError) {
-        error.textContent = loginError.message || 'Login করা যায়নি। আবার চেষ্টা করুন।';
+        error.textContent = loginError instanceof TypeError
+          ? 'সার্ভারের সঙ্গে সংযোগ করা যায়নি। পরে আবার চেষ্টা করুন।'
+          : loginError.message || 'প্রবেশ করা যায়নি। আবার চেষ্টা করুন।';
       } finally {
         submitButton.disabled = false;
         roleButtons.forEach(button => { button.disabled = false; });

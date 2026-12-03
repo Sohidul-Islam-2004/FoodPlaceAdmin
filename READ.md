@@ -6,7 +6,7 @@ Food Place and ManuSection run under one Node.js server with one shared role-log
 
 - **Manager** — Food Place admin, staff records, attendance, and payroll: `/manager/`
 - **Staff** — Food Place employee portal: `/staff/`
-- **Cashier** — ManuSection menu and billing: `/cashier/`
+- **Cashier** — ManuSection menu and billing: `/cashier/`; sign in with an active staff ID and PIN, and the staff member's job title must be cashier.
 
 Open `http://localhost:3000/`, choose a role, sign in once, and the app redirects to that role's folder.
 
@@ -19,6 +19,6 @@ The Food Place employee portal assets live in `staff/public/` and are shared wit
 3. Run `npm install` once, then `npm start`.
 4. Open `http://localhost:3000/`.
 
-The shared login configuration is in `.env`; keep it private. Manager login uses the current `ADMIN_USER` and `ADMIN_PASS` values. Restart the server after changing `.env` so the new values are loaded.
+The login configuration is in `.env`; keep it private. Manager login uses the current `ADMIN_USER` and `ADMIN_PASS` values. Cashiers use their staff ID and PIN. Restart the server after changing `.env` so the new values are loaded.
 
 The original `Menu` database was copied into `FoodPlace` and left intact as a backup.

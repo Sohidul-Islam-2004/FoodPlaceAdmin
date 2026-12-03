@@ -1,4 +1,16 @@
-const api = (u, m = 'GET', b) => fetch('/cashier/api' + u, { method: m, headers: { 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined }).then(async r => { const d = await r.json(); if (!r.ok) { if (r.status === 401 && u !== '/auth/login') showLogin('আপনার সেশন শেষ হয়েছে। আবার লগইন করুন।'); throw new Error(d.error || 'সমস্যা হয়েছে'); } return d; });
+const api = (u, m = 'GET', b) => {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = localStorage.getItem('ptoken');
+  if (token) headers.Authorization = 'Bearer ' + token;
+  return fetch('/cashier/api' + u, { method: m, headers, body: b ? JSON.stringify(b) : undefined }).then(async r => {
+    const d = await r.json();
+    if (!r.ok) {
+      if (r.status === 401 || r.status === 403) showLogin('আপনার সেশন শেষ হয়েছে। আবার প্রবেশ করুন।');
+      throw new Error(d.error || 'সমস্যা হয়েছে');
+    }
+    return d;
+  });
+};
 const $ = id => document.getElementById(id);
 const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const T = n => '৳' + (Math.round(n * 100) / 100).toLocaleString('en-US'), dt = d => new Date(d).toLocaleString('en-GB');
@@ -38,7 +50,8 @@ async function enterApp(user) {
   $('login-screen').hidden = true;
   $('app-header').hidden = false;
   $('app-main').hidden = false;
-  $('who').textContent = user.name + ' · ক্যাশিয়ার';
+  $('who').textContent = user.staffId ? `${user.name} · আইডি ${user.staffId}` : user.name + ' · ক্যাশিয়ার';
+  $('who').title = [user.staffRole, ...(Array.isArray(user.section) ? user.section : [])].filter(Boolean).join(' · ');
   $('who-avatar').textContent = user.name.trim().charAt(0) || '•';
   restoreDrafts();
   init();
@@ -46,8 +59,8 @@ async function enterApp(user) {
   go('bill', false);
 }
 
-function togglePw(show = $('login-password').type === 'password') {
-  $('login-password').type = show ? 'text' : 'password';
+function togglePw(show = $('login-pin').type === 'password') {
+  $('login-pin').type = show ? 'text' : 'password';
   $('pw-toggle').textContent = show ? 'লুকান' : 'দেখান';
 }
 
@@ -57,12 +70,24 @@ async function login(ev) {
   $('login-error').textContent = '';
   button.disabled = true;
   try {
-    const result = await api('/auth/login', 'POST', {
-      username: $('login-name').value.trim(),
-      password: $('login-password').value
+    const staffId = $('login-id').value.trim();
+    const response = await fetch('/manager/api/portal/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ staffId, pin: $('login-pin').value })
     });
-    $('login-password').value = '';
-    await enterApp(result.user);
+    const auth = await response.json();
+    if (!response.ok) throw new Error(auth.error || 'প্রবেশ করা যায়নি।');
+    const identityResponse = await fetch('/cashier/api/auth/session', {
+      headers: { Authorization: 'Bearer ' + auth.token }
+    });
+    const identity = await identityResponse.json();
+    if (!identityResponse.ok) throw new Error(identity.error || 'এই কর্মী ক্যাশিয়ার হিসেবে প্রবেশ করতে পারবেন না।');
+    if (!identity.user) throw new Error('ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।');
+    localStorage.setItem('ptoken', auth.token);
+    localStorage.setItem('sid', staffId);
+    $('login-pin').value = '';
+    await enterApp(identity.user);
   } catch (x) {
     $('login-error').textContent = x.message;
   } finally { button.disabled = false; }
@@ -72,6 +97,8 @@ async function login(ev) {
 async function logout() {
   try { await api('/auth/logout', 'POST', {}); }
   catch (x) { toast(x.message, 1); }
+  localStorage.removeItem('ptoken');
+  localStorage.removeItem('sid');
   showLogin('আপনি নিরাপদে লগআউট করেছেন।');
 }
 
