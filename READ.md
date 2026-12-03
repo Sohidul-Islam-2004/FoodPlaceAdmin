@@ -12,7 +12,7 @@ Open `http://localhost:3000/`, choose a role, sign in once, and the app redirect
 
 After signing in, Manager, Staff, and Cashier each show an app-install option when the app is not already open in standalone mode. If the browser cannot show an install prompt, the button opens the browser-specific installation instructions.
 
-The Food Place employee portal assets live in `staff/public/` and are shared with the Manager app. `manager/` contains the Food Place API and database models; `cashier/` contains the ManuSection app.
+Manager, Staff, and Cashier each have an independent frontend in `manager/public/`, `staff/public/`, and `cashier/public/`. The Manager frontend and API are self-contained in `manager/`, making the role's code safe to copy and update separately.
 
 ## Start
 

@@ -24,7 +24,7 @@ const safeEqualText = (a, b) => {
 // Middleware
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '2mb' }));
-app.use(express.static(path.join(__dirname, '..', 'staff', 'public')));
+app.use(express.static(path.join(__dirname, 'public')));
 
 
 app.get('/health', (q, s) => s.status(200).json({ status: 'ok' }));
