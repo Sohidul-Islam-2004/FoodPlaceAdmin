@@ -5974,7 +5974,10 @@ dialog form {
 }
 
 .cal-sum .panel {
-    padding: .9rem;
+    padding: 1rem;
+    border-color: #dbe6f5;
+    background: linear-gradient(145deg, #f8faff 0%, #edf4ff 100%);
+    box-shadow: 0 6px 20px rgba(49, 95, 232, .07);
 }
 
 .sd-head {
@@ -5982,16 +5985,23 @@ dialog form {
     justify-content: space-between;
     align-items: center;
     gap: .5rem;
-    margin-bottom: .7rem;
+    margin-bottom: .8rem;
+    padding-bottom: .7rem;
+    border-bottom: 1px solid #dce6f4;
     flex-wrap: wrap;
 }
 
 .sd-head h3 {
     margin: 0;
-    font-size: 1rem;
+    color: #213b70;
+    font-size: 1.04rem;
 }
 
 .sd-head small {
+    padding: .3rem .6rem;
+    border: 1px solid #e0e8f4;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .8);
     color: var(--mute);
 }
 
@@ -6009,8 +6019,20 @@ dialog form {
 
 .cal-sum .cal {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: .3rem;
+}
+
+.cal-sum .cal .dow {
+    padding: .3rem .1rem;
+    border-radius: 8px;
+    background: #e4edfb;
+    color: #456088;
+}
+
+.cal-sum .cal .dow.wk {
+    background: #fff0ef;
+    color: var(--bad);
 }
 
 .cal-sum .sd {
@@ -6021,14 +6043,21 @@ dialog form {
     gap: 1px;
     min-height: 3.6rem;
     padding: .25rem 0;
-    border: 1px solid var(--line);
+    border: 1px solid #dfe7f2;
     border-radius: 10px;
-    background: var(--soft);
+    background: rgba(255, 255, 255, .88);
     font: inherit;
     font-size: .72rem;
     line-height: 1.25;
     cursor: pointer;
     color: var(--ink);
+    transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+}
+
+.cal-sum .sd:not(:disabled):hover {
+    transform: translateY(-1px);
+    border-color: #a9bee8;
+    box-shadow: 0 3px 9px rgba(49, 95, 232, .1);
 }
 
 .cal-sum .sd b {
@@ -6053,14 +6082,15 @@ dialog form {
 }
 
 .cal-sum .sd.sel {
-    background: var(--accent-bg);
+    background: #dfeaff;
     border-color: var(--accent);
 }
 
 .sd-detail {
     margin-top: .8rem;
-    padding-top: .8rem;
-    border-top: 1px dashed var(--line);
+    padding: .8rem .85rem;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .78);
 }
 
 .sd-detail h4 {
@@ -6461,10 +6491,6 @@ dialog form {
 
 .xl-book.xl-cards .xl tfoot td {
     position: static;
-}
-
-.cal-sum .panel {
-    max-width: 640px;
 }
 
 /* ===== বেতন শিট (ডেস্কটপ): পর্দার উচ্চতায় ঠিক আঁটে — উপরের বার ও শিট এক পর্দায়, শিটের ভেতরে স্ক্রল ===== */
