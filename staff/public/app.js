@@ -337,7 +337,7 @@ function renderDash() {
     </div>
     ${salary}
   </div>
-  <section class="dash-mobile-actions"><h3>দ্রুত কাজ</h3><div class="qa">${actions}</div>${installBtnHtml()}</section>`;
+  <section class="dash-mobile-actions"><h3>দ্রুত কাজ</h3><div class="qa">${actions}</div></section>`;
 }
 $('#dash').addEventListener('click', e => {
   const button = e.target.closest('[data-dash-action]');
@@ -1003,17 +1003,22 @@ let installEvt = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let installConfirmed = false;
 const isInstalled = () => installConfirmed || isStandalone();
-const installBtnHtml = () => installEvt && !isInstalled() ? '<button type="button" class="btn ghost" data-install>অ্যাপ ইনস্টল করুন</button>' : '';
 function syncInstallUi() {
   $('#installBtn').hidden = !(installEvt && !isInstalled());
   $('#iosHint').hidden = !(/iphone|ipad|ipod/i.test(navigator.userAgent) && !isInstalled());
+  $('#portalInstallBtn').hidden = isInstalled();
+  $('#desktopInstallBtn').hidden = isInstalled();
+  $('#mobileInstallBtn').hidden = isInstalled();
   const promo = $('#promoInstallBox'), dlg = $('#installDlg');
   if (promo) promo.hidden = isInstalled();
   if (dlg && isInstalled() && dlg.open) dlg.close();
   if (!$('#app').hidden && curTab === 'dash' && dashD) renderDash();
 }
 async function doInstall() {
-  if (!installEvt) return;
+  if (!installEvt) {
+    showInstallPopup(true);
+    return;
+  }
   const prompt = installEvt;
   try {
     await prompt.prompt();
@@ -1032,7 +1037,9 @@ window.addEventListener('beforeinstallprompt', e => {
 });
 window.addEventListener('appinstalled', () => { installConfirmed = true; installEvt = null; syncInstallUi(); });
 $('#installBtn').onclick = doInstall;
-$('#dash').addEventListener('click', e => { if (e.target.closest('[data-install]')) doInstall(); });
+$('#portalInstallBtn').onclick = doInstall;
+$('#desktopInstallBtn').onclick = doInstall;
+$('#mobileInstallBtn').onclick = doInstall;
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 syncInstallUi();
 

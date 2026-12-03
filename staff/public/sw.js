@@ -1,4 +1,5 @@
-const CACHE = 'karmi-hisab-v7';
+const CACHE = 'karmi-hisab-v8';
+const CACHE_PREFIX = 'karmi-hisab-';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'logo.jpg'];
 
 self.addEventListener('install', e => {
@@ -7,7 +8,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 

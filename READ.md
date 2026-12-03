@@ -10,7 +10,7 @@ Food Place and ManuSection run under one Node.js server with one shared role-log
 
 Open `http://localhost:3000/`, choose a role, sign in once, and the app redirects to that role's folder. On the same browser and device, the active session is remembered for up to 30 days and returning to the site opens the signed-in app automatically. The browser stores a session token, not the manager password or staff PIN. Logging out, changing a PIN, or disabling a staff login ends the remembered session; avoid this on shared devices.
 
-The Cashier app can be installed from its **অ্যাপ ইনস্টল করুন** button after signing in. Staff and Manager already have install options in their app.
+After signing in, Manager, Staff, and Cashier each show an app-install option when the app is not already open in standalone mode. If the browser cannot show an install prompt, the button opens the browser-specific installation instructions.
 
 The Food Place employee portal assets live in `staff/public/` and are shared with the Manager app. `manager/` contains the Food Place API and database models; `cashier/` contains the ManuSection app.
 
