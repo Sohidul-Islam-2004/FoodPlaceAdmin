@@ -2229,6 +2229,11 @@ main {
     color: #fff;
 }
 
+.day.paid-off {
+    background: #fff0b3;
+    color: #805b00;
+}
+
 .day.none {
     background: var(--soft);
     color: var(--mute);
@@ -5771,6 +5776,17 @@ dialog form {
 .legend-dot.off {
     border-color: #d84a4a;
     background: #d84a4a;
+}
+
+.legend-dot.paid-off {
+    border-color: #e6b91e;
+    background: #fff0b3;
+}
+
+.legend span:has(.legend-dot.paid-off) {
+    background: #fff8dc;
+    color: #805b00;
+    font-weight: 600;
 }
 
 .legend span:has(.legend-dot.off) {

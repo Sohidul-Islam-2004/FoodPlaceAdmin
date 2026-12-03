@@ -473,10 +473,13 @@ const secOf = r => ' · ' + esc(sectionText(r.section));
 // ক্যালেন্ডার: শুধু হাজিরা ও ছুটি (কোনো বেতন নেই)
 function calCard(r, i) {
   const m = $('#attMonth').value, [Y, M] = m.split('-').map(Number), first = new Date(Y, M - 1, 1).getDay(), join = String(r.joinDate || '').slice(0, 10), left = r.carry;
+  let paidOffLeft = Math.max(0, r.used - r.unpaid);
   const days = Array.from({ length: r.days }, (_, k) => {
     const date = `${m}-${pad(k + 1)}`, o = offSet.has(r.id + date), p = presentSet.has(r.id + date);
-    const st = date < join ? 'pre' : date > today ? 'fut' : o ? 'off' : p ? 'ok' : 'none', lock = st === 'pre' || st === 'fut';
-    const tip = { pre: 'যোগদানের আগে', fut: 'সামনের দিন', off: 'অনুপস্থিত', ok: 'উপস্থিত', none: 'নির্বাচন করা হয়নি' }[st];
+    const paidOff = o && paidOffLeft > 0;
+    if (paidOff) paidOffLeft--;
+    const st = date < join ? 'pre' : date > today ? 'fut' : o ? (paidOff ? 'paid-off' : 'off') : p ? 'ok' : 'none', lock = st === 'pre' || st === 'fut';
+    const tip = { pre: 'যোগদানের আগে', fut: 'সামনের দিন', 'paid-off': 'ছুটি — বেতন কাটা হবে না', off: 'অনুপস্থিত — বেতন কাটা হবে', ok: 'উপস্থিত', none: 'নির্বাচন করা হয়নি' }[st];
     return `<button class="day ${st} ${date === today ? 'today' : ''}" data-s="${r.id}" data-d="${date}" ${lock ? 'disabled' : ''} title="${tip}" aria-label="${esc(r.name)} — ${date}, ${tip}">${bnNum(k + 1)}</button>`;
   }).join('');
   return `<article class="att-card" data-i="${i}">
@@ -1198,10 +1201,13 @@ function getGreetingBanner(name, used, unpaid, isCurMonth) {
 renderPortalMonth = function (d) {
   const [Y, M] = d.month.split('-').map(Number), first = new Date(Y, M - 1, 1).getDay(), cur = d.today.slice(0, 7);
   const offs = new Map(d.offs.map(o => [o.date, o]));
+  let paidOffLeft = Math.max(0, d.used - d.unpaid);
   const days = Array.from({ length: d.days }, (_, k) => {
     const date = `${d.month}-${pad(k + 1)}`, o = offs.get(date);
-    const st = date < d.profile.joinDate ? 'pre' : date > d.today ? 'fut' : o ? 'off' : 'ok';
-    const tip = { pre: 'হিসাবের বাইরে', fut: 'সামনের দিন', off: 'ছুটি / অনুপস্থিত', ok: 'উপস্থিত' }[st];
+    const paidOff = o && paidOffLeft > 0;
+    if (paidOff) paidOffLeft--;
+    const st = date < d.profile.joinDate ? 'pre' : date > d.today ? 'fut' : o ? (paidOff ? 'paid-off' : 'off') : 'ok';
+    const tip = { pre: 'হিসাবের বাইরে', fut: 'সামনের দিন', 'paid-off': 'ছুটি — বেতন কাটা হবে না', off: 'অনুপস্থিত — বেতন কাটা হবে', ok: 'উপস্থিত' }[st];
     return `<span class="day ${st === 'pre' ? 'fut' : st}${date === d.today ? ' today' : ''}" aria-label="${bnNum(k + 1)} তারিখ, ${tip}">${bnNum(k + 1)}</span>`;
   }).join('');
 
@@ -1240,7 +1246,7 @@ renderPortalMonth = function (d) {
       <div class="mpick po-month"><button type="button" class="mn" data-m="${shiftYm(d.month, -1)}" ${d.month <= d.start ? 'disabled' : ''} aria-label="আগের মাস">‹</button><select aria-label="মাস বাছুন">${monthOptions(d.month, d.start < cur ? d.start : cur)}</select><button type="button" class="mn" data-m="${shiftYm(d.month, 1)}" ${d.month >= cur ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
       ${d.inMonth ? `<div class="po-stats">${stat('এ মাসে ছুটি', d.used, d.used ? 'bad' : '')}${stat('জমা ছুটি', d.carry, 'good')}${stat('অতিরিক্ত ছুটি', d.unpaid, d.unpaid ? 'warn' : '')}</div>
       <div class="cal">${W.map((w, k) => `<i class="dow ${k === 5 ? 'wk' : ''}">${w}</i>`).join('')}${'<span></span>'.repeat(first)}${days}</div>
-      <div class="legend"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot off"></i>ছুটি</span><span><i class="legend-dot fut"></i>সামনের দিন</span></div>
+      <div class="legend"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot paid-off"></i>ছুটি (বেতন কাটবে না)</span><span><i class="legend-dot off"></i>ছুটি (বেতন কাটবে)</span><span><i class="legend-dot fut"></i>সামনের দিন</span></div>
       <p class="po-note">মাসে ২ দিন ছুটি বেতনসহ।</p>` : '<p class="po-note">এই মাসের হিসাব এখনো শুরু হয়নি।</p>'}
     </div>
   </div>${payHtml}`;
