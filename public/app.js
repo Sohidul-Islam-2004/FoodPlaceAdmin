@@ -998,15 +998,36 @@ window.logout = logout;
 // ---- ফোনে ইনস্টল (PWA) ----
 let installEvt = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const installBtnHtml = () => installEvt && !isStandalone() ? '<button type="button" class="btn ghost" data-install>অ্যাপ ইনস্টল করুন</button>' : '';
+let installConfirmed = false;
+const isInstalled = () => installConfirmed || isStandalone();
+const installBtnHtml = () => installEvt && !isInstalled() ? '<button type="button" class="btn ghost" data-install>অ্যাপ ইনস্টল করুন</button>' : '';
 function syncInstallUi() {
-  $('#installBtn').hidden = !(installEvt && !isStandalone());
-  $('#iosHint').hidden = !(/iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandalone());
+  $('#installBtn').hidden = !(installEvt && !isInstalled());
+  $('#iosHint').hidden = !(/iphone|ipad|ipod/i.test(navigator.userAgent) && !isInstalled());
+  const promo = $('#promoInstallBox'), dlg = $('#installDlg');
+  if (promo) promo.hidden = isInstalled();
+  if (dlg && isInstalled() && dlg.open) dlg.close();
   if (!$('#app').hidden && curTab === 'dash' && dashD) renderDash();
 }
-async function doInstall() { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => { }); installEvt = null; syncInstallUi(); }
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; syncInstallUi(); });
-window.addEventListener('appinstalled', () => { installEvt = null; syncInstallUi(); });
+async function doInstall() {
+  if (!installEvt) return;
+  const prompt = installEvt;
+  try {
+    await prompt.prompt();
+    const choice = await prompt.userChoice;
+    if (choice.outcome === 'accepted') installConfirmed = true;
+  } finally {
+    installEvt = null;
+    syncInstallUi();
+  }
+}
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installEvt = e;
+  syncInstallUi();
+  initInstallPromo();
+});
+window.addEventListener('appinstalled', () => { installConfirmed = true; installEvt = null; syncInstallUi(); });
 $('#installBtn').onclick = doInstall;
 $('#dash').addEventListener('click', e => { if (e.target.closest('[data-install]')) doInstall(); });
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
@@ -1368,7 +1389,7 @@ if (navigator.onLine) setTimeout(syncOfflineQueue, 1500);
 // অ্যাপ ডাউনলোড পপ-আপ ও লগইন হাইলাইট ব্যানার (Android & iOS)
 // ============================================================
 function initInstallPromo() {
-  if (isStandalone()) return; // অ্যাপ হিসেবে ইনস্টল করা থাকলে দেখাবে না
+  if (isInstalled()) return;
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
   // ১. লগইন কার্ডের ভেতরে হাইলাইট করা ডাউনলোড বক্স তৈরি
@@ -1448,25 +1469,16 @@ function initInstallPromo() {
 }
 
 function showInstallPopup(force = false) {
-  if (isStandalone()) return;
+  if (isInstalled()) return;
   if (!force && sessionStorage.getItem('im_dismissed')) return;
   initInstallPromo();
   const dlg = $('#installDlg');
   if (dlg && !dlg.open) dlg.showModal();
 }
 
-// ব্রাউজার ইনস্টল ইভেন্ট পেলে সাথে সাথে পপ-আপ দেখাবে
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  installEvt = e;
-  initInstallPromo();
-  setTimeout(() => showInstallPopup(false), 800);
-});
-
-// পেজ লোড হওয়ার ১.২ সেকেন্ড পর পপ-আপ ও লগইন ব্যানার চালু করবে
+// ইনস্টল না থাকলে শুধু ব্যানার দেখাবে; পপ-আপ ব্যবহারকারী নিজে চাপলে খুলবে।
 window.addEventListener('load', () => {
   initInstallPromo();
-  setTimeout(() => showInstallPopup(false), 1200);
 });
 // ============================================================
 // অ্যাপ অটো-আপডেট নোটিফিকেশন (স্থায়ী ব্যানার — ক্লিক না করা পর্যন্ত থাকবে)
