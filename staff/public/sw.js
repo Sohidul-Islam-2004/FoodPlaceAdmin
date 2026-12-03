@@ -1,6 +1,6 @@
-const CACHE = 'karmi-hisab-v8';
-const CACHE_PREFIX = 'karmi-hisab-';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'logo.jpg'];
+const CACHE = 'karmi-hisab-staff-v9';
+const CACHE_PREFIX = 'karmi-hisab-staff-';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'logo.jpg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -14,7 +14,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/manager/api')) return;
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/api/')) return;
 
   e.respondWith(
     fetch(req)

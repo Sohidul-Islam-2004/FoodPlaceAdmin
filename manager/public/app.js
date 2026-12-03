@@ -1407,11 +1407,14 @@ if (navigator.onLine) setTimeout(syncOfflineQueue, 1500);
 // ============================================================
 // অ্যাপ ডাউনলোড পপ-আপ ও লগইন হাইলাইট ব্যানার (Android & iOS)
 // ============================================================
+// ============================================================
+// লগইন করার পর অ্যাপ ডাউনলোড পপ-আপ (যদি ফোনে ইনস্টল করা না থাকে)
+// ============================================================
 function initInstallPromo() {
-  if (isInstalled()) return;
+  if (isStandalone()) return; // অ্যাপ হিসেবে ইনস্টল করা থাকলে দেখাবে না
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-  // ১. লগইন কার্ডের ভেতরে হাইলাইট করা ডাউনলোড বক্স তৈরি
+  // লগইন কার্ডের ভেতরে ছোট ডাউনলোড বক্স (ঐচ্ছিক ব্যাকআপ হিসেবে)
   const authCard = $('.auth-card');
   if (authCard && !$('#promoInstallBox')) {
     const oldBtn = $('#installBtn'), oldHint = $('#iosHint');
@@ -1439,7 +1442,7 @@ function initInstallPromo() {
     };
   }
 
-  // ২. পপ-আপ ডায়ালগ তৈরি
+  // পপ-আপ ডায়ালগ তৈরি
   if (!$('#installDlg')) {
     const dlg = document.createElement('dialog');
     dlg.id = 'installDlg';
@@ -1449,8 +1452,8 @@ function initInstallPromo() {
         <button type="button" class="x abs" id="imClose" aria-label="বন্ধ করুন">✕</button>
         <div class="im-badge">ফ্রি মোবাইল অ্যাপ</div>
         <img src="logo.jpg" alt="ফুড প্লেস" class="im-logo" onerror="this.style.display='none'">
-        <h3>ফুড প্লেস — কর্মী হিসাব</h3>
-        <p>বারবার ব্রাউজারে না ঢুকে সরাসরি ফোনের হোম স্ক্রিন থেকে এক ক্লিকে হাজিরা ও বেতন দেখুন।</p>
+        <h3>ফুড প্লেস — অ্যাপ ডাউনলোড</h3>
+        <p>বারবার ব্রাউজারে লগইন না করে সরাসরি ফোনের হোম স্ক্রিন থেকে এক ক্লিকে হাজিরা ও বেতন দেখুন।</p>
         ${isIos ? `
           <div class="im-ios-steps">
             <b>iPhone-এ ইনস্টল করার নিয়ম:</b>
@@ -1459,7 +1462,7 @@ function initInstallPromo() {
           </div>
           <button type="button" class="btn im-main-btn" id="imDoneIos">বুঝেছি, ঠিক আছে</button>
         ` : `
-          <button type="button" class="btn im-main-btn" id="imInstallNow">⬇️ এখনই ইনস্টল করুন</button>
+          <button type="button" class="btn im-main-btn" id="imInstallNow">⬇️ এখনই ডাউনলোড করুন</button>
           <p class="im-manual-tip" id="imManualTip" hidden>ব্রাউজারের উপরে ডানপাশের <b>⋮ (থ্রি-ডট)</b> মেনুতে ক্লিক করে <b>"Install app"</b> বা <b>"Add to Home screen"</b> চাপুন।</p>
         `}
         <button type="button" class="im-later" id="imLater">পরে করব</button>
@@ -1486,6 +1489,39 @@ function initInstallPromo() {
     }
   }
 }
+
+function showInstallPopup(force = false) {
+  if (isStandalone()) return; // অ্যাপ মোডে ওপেন করলে পপ-আপ আসবে না
+  if (!force && sessionStorage.getItem('im_dismissed')) return;
+  initInstallPromo();
+  const dlg = $('#installDlg');
+  if (dlg && !dlg.open) dlg.showModal();
+}
+
+// ব্রাউজার ইনস্টল ইভেন্ট সংরক্ষণ
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installEvt = e;
+  initInstallPromo();
+});
+
+// লগইন পেজ লোড হলে শুধু নিচের ব্যানার দেখাবে (পপ-আপ নয়)
+window.addEventListener('load', () => {
+  initInstallPromo();
+});
+
+// ম্যানেজার বা কর্মী লগইন করার সাথে সাথেই চেক করবে অ্যাপ ইনস্টল আছে কি না
+const origBoot = boot;
+boot = function () {
+  origBoot();
+  setTimeout(() => showInstallPopup(false), 700);
+};
+
+const origOpenPortalForInstall = openPortal;
+openPortal = async function () {
+  await origOpenPortal();
+  setTimeout(() => showInstallPopup(false), 700);
+};
 
 function showInstallPopup(force = false) {
   if (isInstalled()) return;
