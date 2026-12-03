@@ -16,6 +16,10 @@ const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto } = require('./
 const app = express();
 app.set('trust proxy', 1); // Render proxy-এর আসল ক্লায়েন্ট IP চেনার জন্য
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const safeEqualText = (a, b) => {
+  const left = Buffer.from(a), right = Buffer.from(b);
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+};
 
 // Middleware
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -93,9 +97,23 @@ async function calculatePayroll(ym) {
 
 // ---------- ROUTES ----------
 app.post('/api/auth/login', wrap(async (q, s) => {
-  const a = await Admin.findOne({ username: q.body.username });
-  if (!a || !await bcrypt.compare(q.body.password || '', a.password)) return s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
-  s.json({ token: jwt.sign({ id: a._id }, SECRET, { expiresIn: '30d' }), username: a.username });
+  const username = String(q.body.username || '').trim();
+  const password = String(q.body.password || '');
+  const configuredUsername = process.env.ADMIN_USER;
+  const configuredPassword = process.env.ADMIN_PASS;
+
+  if (configuredUsername && configuredPassword) {
+    if (!safeEqualText(username, configuredUsername) || !safeEqualText(password, configuredPassword))
+      return s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
+    const admin = await Admin.findOne().select('_id');
+    if (!admin) return s.status(503).json({ error: 'ম্যানেজার অ্যাকাউন্ট প্রস্তুত নয়। সার্ভার/ডাটাবেস পরীক্ষা করুন।' });
+    return s.json({ token: jwt.sign({ id: admin._id }, SECRET, { expiresIn: '30d' }), username });
+  }
+
+  const admin = await Admin.findOne({ username });
+  if (!admin || !await bcrypt.compare(password, admin.password))
+    return s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
+  s.json({ token: jwt.sign({ id: admin._id }, SECRET, { expiresIn: '30d' }), username: admin.username });
 }));
 
 // ---------- কর্মী পোর্টাল (আইডি + PIN) ----------

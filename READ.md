@@ -19,6 +19,6 @@ The Food Place employee portal assets live in `staff/public/` and are shared wit
 3. Run `npm install` once, then `npm start`.
 4. Open `http://localhost:3000/`.
 
-The shared login configuration is in `.env`; keep it private.
+The shared login configuration is in `.env`; keep it private. Manager login uses the current `ADMIN_USER` and `ADMIN_PASS` values. Restart the server after changing `.env` so the new values are loaded.
 
 The original `Menu` database was copied into `FoodPlace` and left intact as a backup.
