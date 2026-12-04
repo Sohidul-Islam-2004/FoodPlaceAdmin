@@ -1,0 +1,31 @@
+const express = require('express');
+const helmet = require('helmet');
+const path = require('path');
+
+const managerRoutes = require('./modules/manager/manager.routes');
+const cashierRoutes = require('./modules/cashier/cashier.routes');
+const staffRoutes = require('./modules/staff/staff.routes');
+
+const app = express();
+const publicDirectory = path.join(__dirname, '..', 'public');
+
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true }));
+app.use((req, res, next) => {
+  if (req.path === '/manifest.json' || req.path === '/sw.js') {
+    res.setHeader('Cache-Control', 'no-cache');
+  }
+  next();
+});
+app.use(express.static(publicDirectory));
+
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
+
+app.use('/manager', managerRoutes);
+app.use('/staff', staffRoutes);
+app.use('/cashier', cashierRoutes);
+
+module.exports = app;

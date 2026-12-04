@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/jpeg" href="/shared/images/logo.jpg">
+<link rel="apple-touch-icon" href="/shared/images/icons/icon-192.png">
+<title>ফুড প্লেস</title>
+<meta name="apple-mobile-web-app-title" content="ফুড প্লেস">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/shared/css/theme.css">
+<link rel="stylesheet" href="staff.css">
+</head>
+<body>
+<section id="login" class="auth" hidden>
+  <div class="auth-card">
+    <div class="auth-mark"><img src="/shared/images/logo.jpg" alt="ফুড প্লেস লোগো"></div>
+    <p class="auth-eyebrow">ফুড প্লেস</p>
+    <h1>কর্মী হিসাব</h1>
+    <div class="auth-tabs" role="group" aria-label="কে প্রবেশ করছেন"><button type="button" data-who="staff">কর্মী</button><button type="button" data-who="admin">ম্যানেজার</button></div>
+    <form id="staffForm">
+      <label class="lf">আইডি নম্বর<input id="sid" class="num-in" inputmode="numeric" maxlength="7" placeholder="যেমন: 008" autocomplete="username" required></label>
+      <label class="lf">PIN<span class="pw-wrap"><input id="spin" class="num-in" type="password" inputmode="numeric" maxlength="6" placeholder="৬ অঙ্কের PIN" autocomplete="current-password" required><button type="button" id="spinToggle" class="pw-toggle" aria-label="PIN দেখান বা লুকান">দেখান</button></span></label>
+      <button class="btn login-btn">প্রবেশ করুন</button>
+      <small id="staffErr" class="auth-err" role="alert"></small>
+    </form>
+    <form id="loginForm" hidden>
+      <label class="lf">ব্যবহারকারীর নাম<input id="user" placeholder="ব্যবহারকারীর নাম লিখুন" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label class="lf">পাসওয়ার্ড<span class="pw-wrap"><input id="pass" type="password" placeholder="পাসওয়ার্ড লিখুন" autocomplete="current-password" required><button type="button" id="pwToggle" class="pw-toggle" aria-label="পাসওয়ার্ড দেখান বা লুকান">দেখান</button></span></label>
+      <button class="btn login-btn">প্রবেশ করুন</button>
+      <small id="loginErr" role="alert"></small>
+    </form>
+  </div>
+</section>
+
+<div id="portal" hidden>
+  <header class="po-top">
+    <span><small>ফুড প্লেস</small><b>আমার হাজিরা ও বেতন</b></span>
+    <div class="po-top-actions">
+      <button type="button" class="btn ghost" id="poOut">বের হন</button>
+    </div>
+  </header>
+  <main class="po-main">
+    <div id="poInfo"></div>
+    <div id="poAtt"></div>
+  </main>
+</div>
+
+<dialog id="poDlg">
+  <form id="poForm">
+    <header class="dlg-head"><h3>আমার তথ্য বদলান</h3><button type="button" class="x" data-close aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="dlg-body">
+      <section class="sec"><h4>ব্যক্তিগত ও যোগাযোগ</h4><div class="fields">
+        <label class="wide">বয়স<input name="age" inputmode="numeric" maxlength="2" placeholder="যেমন: ২৫"></label>
+        <label>নিজের ফোন নম্বর<input name="phonePersonal" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
+        <label>পরিবারের ফোন নম্বর<input name="phoneFamily" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
+      </div></section>
+      <section class="sec"><h4>ঠিকানা</h4><div class="fields">
+        <label class="wide">বর্তমান ঠিকানা<textarea name="presentAddress" rows="2" maxlength="300" placeholder="যেমন: বাসা/রোড, এলাকা, শহর"></textarea></label>
+        <label class="wide">স্থায়ী ঠিকানা<textarea name="permanentAddress" rows="2" maxlength="300" placeholder="যেমন: গ্রাম, ডাকঘর, থানা, জেলা"></textarea></label>
+      </div></section>
+    </div>
+    <div class="actions po-acts"><button type="button" class="btn ghost" id="poCancel">বাতিল</button><button class="btn">সংরক্ষণ করুন</button></div>
+  </form>
+</dialog>
+
+<div id="app" hidden>
+  <aside>
+    <div class="brand"><span class="brand-mark"><img src="/shared/images/logo.jpg" alt="ফুড প্লেস"></span><span class="brand-name"><b>কর্মী হিসাব</b><small>হাজিরা ও বেতন</small></span></div>
+    <nav>
+      <button data-tab="dash" class="on"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg><span class="lg">সারসংক্ষেপ</span><span class="sm">সারাংশ</span></button>
+      <button data-tab="staff"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20"></path><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 13.4a5.3 5.3 0 0 1 3.5 5V20"></path></svg><span>কর্মী</span></button>
+      <button data-tab="att" data-view="day"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"></path></svg><span class="lg">দিনের হাজিরা</span><span class="sm">হাজিরা</span></button>
+      <button data-tab="att" data-view="cal"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17h2"></path></svg><span class="lg">মাসের ক্যালেন্ডার</span><span class="sm">ক্যালেন্ডার</span></button>
+      <button data-tab="att" data-view="sheet"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"></rect><path d="M3 10h18M16 15h2"></path></svg><span class="lg">বেতন শিট</span><span class="sm">বেতন</span></button>
+      <button data-tab="logins"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l8-8M16 7l3 3M14 9l2 2"></path></svg><span class="lg">কর্মী লগইন</span><span class="sm">লগইন</span></button>
+    </nav>
+    <div class="side-foot">
+      <div class="me"><span class="me-av" id="meAv" aria-hidden="true"></span><span class="me-txt"><b id="meName"></b><small>পরিচালক</small></span></div>
+      <button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button>
+    </div>
+  </aside>
+  <main>
+    <div class="m-top">
+      <span class="m-brand"><img class="m-brand-mark" src="/shared/images/logo.jpg" alt=""><span class="m-brand-text"><b>ফুড প্লেস</b><small>কর্মী হিসাব</small></span></span>
+      <div class="m-top-actions">
+        <button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button>
+      </div>
+    </div>
+    <div id="pageToolbar">
+      <div id="catBar" class="cats" role="group" aria-label="রেস্টুরেন্ট বিভাগ"></div>
+      <div id="dashToolbar" hidden><span class="date-chip" id="dashDate"></span></div>
+      <div id="staffToolbar" hidden><span class="count-pill" id="staffCount"></span><input id="q" type="search" placeholder="নাম বা পদ খুঁজুন" aria-label="কর্মী খুঁজুন"><div id="roleChipsStaff" class="rolepick"></div><button class="btn" id="addBtn">+ কর্মী যোগ</button></div>
+      <div id="loginsToolbar" class="pl-bar" hidden>
+        <input id="plQ" placeholder="নাম, আইডি বা পদ দিয়ে খুঁজুন" aria-label="কর্মী খুঁজুন">
+        <button type="button" class="btn" id="plGen" hidden></button>
+        <button type="button" class="btn ghost" id="plShow">PIN দেখান</button>
+        <button type="button" class="btn ghost" id="plSlips">স্লিপ প্রিন্ট</button>
+      </div>
+      <div id="attToolbar" hidden>
+        <div class="head"><h2 id="attTitle">দিনের হাজিরা</h2><button class="btn" id="printBtn">প্রিন্ট করুন</button></div>
+        <div class="filters"><div class="monthnav mpick"><button type="button" class="mn" id="mPrev" aria-label="আগের মাস">‹</button><select id="attMonth" aria-label="মাস বাছুন"></select><button type="button" class="mn" id="mNext" aria-label="পরের মাস">›</button></div><div id="roleChipsAtt" class="rolepick"></div></div>
+      </div>
+    </div>
+    <section id="dash"></section>
+    <section id="staff" hidden>
+      <div id="staffGrid"></div>
+    </section>
+    <section id="att" hidden>
+      <div id="dayView"></div>
+      <div class="legend" aria-label="হাজিরার চিহ্ন"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot paid-off"></i>ছুটি (বেতন কাটবে না)</span><span><i class="legend-dot off"></i>ছুটি (বেতন কাটবে)</span><span><i class="legend-dot fut"></i>সামনের দিন</span><span><i class="legend-dot pre"></i>যোগদানের আগে</span><span><i class="legend-dot today"></i>আজ</span></div>
+      <div id="calSum" class="cal-sum" hidden></div>
+      <div id="attGrid" class="att-cards"></div>
+      <div id="sheetView" class="xl-wrap" hidden></div>
+    </section>
+    <section id="logins" hidden>
+      <div id="plList" class="pl-list"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg">
+  <form id="form" method="dialog">
+    <header class="dlg-head"><h3 id="dlgTitle">কর্মী যোগ করুন</h3><button type="button" class="x" data-close aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="dlg-body">
+      <section class="sec"><h4>ব্যক্তিগত তথ্য</h4><div class="fields">
+        <label class="wide">পুরো নাম<input name="name" placeholder="যেমন: রহিম উদ্দিন" required></label>
+        <fieldset class="department-picker wide"><legend>রেস্টুরেন্ট বিভাগ</legend><div class="department-options"><label class="department-option"><input name="section" type="checkbox" value="বাংলা রেস্টুরেন্ট"><span>বাংলা রেস্টুরেন্ট</span></label><label class="department-option"><input name="section" type="checkbox" value="চাইনিজ রেস্টুরেন্ট"><span>চাইনিজ রেস্টুরেন্ট</span></label></div><small class="field-hint">কিছু না বাছলে হেড অফিস।</small></fieldset>
+        <label>পদ<select id="roleChoice" required><option value="">পদ বাছুন</option></select></label><label id="customRoleWrap" hidden>নতুন পদের নাম<input id="customRole" name="role" placeholder="পদের নাম লিখুন" disabled></label>
+        <label>বয়স<input name="age" type="number" inputmode="numeric" min="14" max="90"></label>
+      </div></section>
+      <section class="sec"><h4>কাজ ও বেতন</h4><div class="fields">
+        <label class="wide">মাসিক বেতন (৳)<input name="salary" type="number" inputmode="numeric" min="0" required></label>
+        <label>দৈনিক কাজের সময় (ঘণ্টা)<input name="dutyHour" type="number" inputmode="numeric" min="1" max="24"></label>
+        <label>যোগদানের তারিখ<input name="joinDate" type="date"></label>
+      </div></section>
+      <section class="sec"><h4>ছুটির হিসাব</h4><div class="fields">
+        <label>সিস্টেমে হিসাব শুরুর মাস<input name="trackFrom" type="month"></label>
+        <label>শুরুর আগে অবশিষ্ট জমা ছুটি (দিন)<input name="openLeave" type="number" inputmode="numeric" min="0" step="1" placeholder="০"></label>
+        <p class="field-hint">জমা ছুটি = আগে নেওয়া ছুটি বাদে যত দিন বাকি আছে।</p>
+      </div></section>
+      <section class="sec"><h4>যোগাযোগের তথ্য</h4><div class="fields">
+        <label>নিজের ফোন নম্বর<input name="phonePersonal" type="tel" placeholder="01XXXXXXXXX"></label>
+        <label>পরিবারের ফোন নম্বর<input name="phoneFamily" type="tel" placeholder="01XXXXXXXXX"></label>
+        <label class="wide">বর্তমান ঠিকানা<textarea name="presentAddress" rows="2"></textarea></label>
+        <label class="wide">স্থায়ী ঠিকানা<textarea name="permanentAddress" rows="2"></textarea></label>
+      </div></section>
+    </div>
+    <div class="actions"><button type="button" class="btn ghost" data-close>বাতিল</button><button class="btn">সংরক্ষণ করুন</button></div>
+  </form>
+</dialog>
+<dialog id="viewDlg"><div id="viewBody"></div></dialog>
+<dialog id="cfDlg"><div class="cf"><button type="button" class="x abs" id="cfX" aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3 id="cfTitle"></h3><p id="cfText"></p><div class="actions"><button type="button" class="btn ghost" id="cfNo">না, ফিরে যান</button><button type="button" class="btn" id="cfYes">হ্যাঁ, করুন</button></div></div></dialog>
+<input type="file" id="photoIn" accept="image/*" hidden>
+<div id="toast"></div>
+<script src="/shared/js/api.js"></script>
+<script src="/shared/js/utils.js"></script>
+<script src="staff.js"></script>
+</body>
+</html>

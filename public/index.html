@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-title" content="ফুড প্লেস">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/jpeg" href="/shared/images/logo.jpg">
+  <link rel="apple-touch-icon" href="/shared/images/icons/icon-192.png">
+  <title>ফুড প্লেস</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="/shared/css/theme.css">
+  <link rel="stylesheet" href="/manager/manager.css">
+  <style>
+    .auth-tabs.roles { grid-template-columns: repeat(3, 1fr); }
+    .auth #credentials, .auth #staffCredentials { display: grid; gap: .95rem; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <section class="auth">
+    <main class="auth-card">
+      <div class="auth-mark"><img src="/shared/images/logo.jpg" alt="ফুড প্লেসের লোগো"></div>
+      <p class="auth-eyebrow">Food Place</p>
+      <h1>প্রবেশ করুন</h1>
+      <p class="auth-sub" id="authSub">আপনার পরিচয় বেছে নিয়ে প্রবেশ করুন</p>
+
+      <div class="auth-tabs roles" role="group" aria-label="প্রবেশের ধরন নির্বাচন">
+        <button type="button" class="on" data-role="manager" aria-pressed="true">ব্যবস্থাপক</button>
+        <button type="button" data-role="staff" aria-pressed="false">কর্মী</button>
+        <button type="button" data-role="cashier" aria-pressed="false">ক্যাশিয়ার</button>
+      </div>
+
+      <form id="loginForm">
+        <div id="credentials">
+          <label class="lf" for="username">ব্যবহারকারীর নাম
+            <input id="username" name="username" placeholder="ব্যবহারকারীর নাম লিখুন" autocomplete="username" required />
+          </label>
+          <label class="lf" for="password">পাসওয়ার্ড
+            <input id="password" name="password" type="password" placeholder="পাসওয়ার্ড লিখুন" autocomplete="current-password" required />
+          </label>
+        </div>
+        <div id="staffCredentials" hidden>
+          <label class="lf" for="staffId">কর্মী আইডি
+            <input id="staffId" name="staffId" inputmode="numeric" placeholder="কর্মী আইডি লিখুন" autocomplete="username" />
+          </label>
+          <label class="lf" for="pin">পিন
+            <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="৬ অঙ্কের পিন লিখুন" autocomplete="current-password" />
+          </label>
+        </div>
+        <button class="btn login-btn" id="submitButton" type="submit">ব্যবস্থাপক হিসেবে প্রবেশ</button>
+        <small class="auth-err" id="error" role="alert"></small>
+      </form>
+    </main>
+  </section>
+  <script>
+    let selectedRole = 'manager';
+    if ('serviceWorker' in navigator) {
+      function showRootUpdateBanner(registration) {
+        if (!registration.waiting || !navigator.serviceWorker.controller || document.getElementById('updateBanner')) return;
+        const banner = document.createElement('div');
+        banner.id = 'updateBanner';
+        banner.className = 'update-banner';
+        banner.innerHTML = '<span>✨ অ্যাপের নতুন আপডেট এসেছে!</span><button type="button" id="doAppUpdate">আপডেট করুন</button>';
+        document.body.appendChild(banner);
+        document.getElementById('doAppUpdate').addEventListener('click', event => {
+          const worker = registration.waiting;
+          if (!worker || !navigator.serviceWorker.controller) return;
+          event.currentTarget.disabled = true;
+          event.currentTarget.textContent = 'আপডেট হচ্ছে…';
+          navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
+          worker.postMessage({ type: 'SKIP_WAITING' });
+        });
+      }
+
+      window.addEventListener('load', async () => {
+        try {
+          const rootScope = new URL('/', location.origin).href;
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(registrations.filter(registration => registration.scope !== rootScope).map(registration => registration.unregister()));
+          const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+          const checkForUpdate = () => showRootUpdateBanner(registration);
+          if (registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+          registration.addEventListener('updatefound', () => {
+            const worker = registration.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+            });
+          });
+        } catch (error) {
+          console.error('Service worker registration failed:', error);
+        }
+      });
+    }
+
+    const roleButtons = [...document.querySelectorAll('[data-role]')];
+    const roleTabs = document.querySelector('.auth-tabs.roles');
+    const credentials = document.getElementById('credentials');
+    const staffCredentials = document.getElementById('staffCredentials');
+    const authSub = document.getElementById('authSub');
+    const username = document.getElementById('username');
+    const password = document.getElementById('password');
+    const staffId = document.getElementById('staffId');
+    const pin = document.getElementById('pin');
+    const form = document.getElementById('loginForm');
+    const error = document.getElementById('error');
+    const submitButton = document.getElementById('submitButton');
+
+    function selectRole(role) {
+      selectedRole = role;
+      roleButtons.forEach(button => {
+        const selected = button.dataset.role === role;
+        button.classList.toggle('on', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+      const usesStaffLogin = role === 'staff';
+      credentials.hidden = usesStaffLogin;
+      staffCredentials.hidden = !usesStaffLogin;
+      username.required = password.required = !usesStaffLogin;
+      staffId.required = pin.required = usesStaffLogin;
+      error.textContent = '';
+      authSub.textContent = role === 'manager'
+        ? 'ব্যবস্থাপকের ব্যবহারকারীর নাম ও পাসওয়ার্ড দিন'
+        : role === 'staff'
+          ? 'কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন'
+          : 'ক্যাশিয়ার অংশে কাজ চলছে—শুধু অনুমোদিত admin প্রবেশ করতে পারবেন';
+      submitButton.textContent = submitText(role);
+    }
+
+    function submitText(role) {
+      return role === 'manager' ? 'ব্যবস্থাপক হিসেবে প্রবেশ' : role === 'staff' ? 'কর্মী হিসেবে প্রবেশ' : 'ক্যাশিয়ার হিসেবে প্রবেশ';
+    }
+
+    roleButtons.forEach(button => button.addEventListener('click', () => selectRole(button.dataset.role)));
+
+    async function resumeSavedLogin() {
+      const portalToken = localStorage.getItem('ptoken');
+      const managerToken = localStorage.getItem('token');
+      if (!portalToken && !managerToken) return;
+
+      authSub.textContent = 'আগের লগইন যাচাই করা হচ্ছে…';
+      roleTabs.hidden = true;
+      form.hidden = true;
+      let redirected = false;
+      const redirectTo = path => {
+        redirected = true;
+        window.location.replace(path);
+      };
+
+      try {
+        if (portalToken) {
+          const cashierResponse = await fetch('/cashier/api/auth/session', {
+            headers: { Authorization: `Bearer ${portalToken}` }
+          });
+          if (cashierResponse.ok) {
+            const cashierSession = await cashierResponse.json();
+            if (cashierSession.user) {
+              redirectTo('/cashier/');
+              return;
+            }
+          } else if (cashierResponse.status === 403) {
+            const staffResponse = await fetch('/manager/api/portal/session', {
+              headers: { Authorization: `Bearer ${portalToken}` }
+            });
+            if (staffResponse.ok) {
+              redirectTo('/staff/');
+              return;
+            }
+            if (staffResponse.status === 401) {
+              localStorage.removeItem('ptoken');
+              localStorage.removeItem('sid');
+            }
+          } else if (cashierResponse.status === 401) {
+            localStorage.removeItem('ptoken');
+            localStorage.removeItem('sid');
+          } else if (cashierResponse.status === 503) {
+            localStorage.removeItem('ptoken');
+            localStorage.removeItem('sid');
+            selectRole('cashier');
+            authSub.textContent = 'ক্যাশিয়ার অংশে কাজ চলছে, ভাই। শুধু অনুমোদিত admin প্রবেশ করতে পারবেন।';
+          }
+        }
+
+        if (managerToken) {
+          const managerResponse = await fetch('/manager/api/auth/session', {
+            headers: { Authorization: `Bearer ${managerToken}` }
+          });
+          if (managerResponse.ok) {
+            redirectTo('/manager/');
+            return;
+          }
+          if (managerResponse.status === 401) localStorage.removeItem('token');
+        }
+      } catch {
+        authSub.textContent = 'আগের লগইন যাচাই করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
+      } finally {
+        if (!redirected) {
+          roleTabs.hidden = false;
+          form.hidden = false;
+          if (authSub.textContent === 'আগের লগইন যাচাই করা হচ্ছে…') selectRole(selectedRole);
+        }
+      }
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const role = selectedRole;
+      error.textContent = '';
+      submitButton.disabled = true;
+      submitButton.textContent = 'অপেক্ষা করুন…';
+      roleButtons.forEach(button => { button.disabled = true; });
+
+      let endpoint;
+      let body;
+      let redirect;
+      if (role === 'staff') {
+        endpoint = '/manager/api/portal/login';
+        body = { staffId: staffId.value.trim(), pin: pin.value };
+        redirect = '/staff/';
+      } else if (role === 'cashier') {
+        endpoint = '/cashier/api/auth/admin-login';
+        body = { username: username.value.trim(), password: password.value };
+        redirect = '/cashier/';
+      } else {
+        endpoint = '/manager/api/auth/login';
+        body = { username: username.value.trim(), password: password.value };
+        redirect = '/manager/';
+      }
+
+      try {
+        const logoutResponse = await fetch('/cashier/api/auth/logout', { method: 'POST' });
+        if (!logoutResponse.ok) throw new Error('আগের ক্যাশিয়ার সেশন বন্ধ করা যায়নি। আবার চেষ্টা করুন।');
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'প্রবেশ করা যায়নি। আবার চেষ্টা করুন।');
+
+        if (role === 'cashier') {
+          const identityResponse = await fetch('/cashier/api/auth/session', {
+            headers: { Authorization: `Bearer ${data.token}` }
+          });
+          const identity = await identityResponse.json();
+          if (!identityResponse.ok) throw new Error(identity.error || 'এই কর্মী ক্যাশিয়ার হিসেবে প্রবেশ করতে পারবেন না।');
+          if (!identity.user) throw new Error('ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।');
+          localStorage.removeItem('token');
+          localStorage.setItem('ptoken', data.token);
+          localStorage.removeItem('sid');
+          window.location.assign(redirect);
+          return;
+        }
+
+        if (role === 'manager') {
+          localStorage.removeItem('ptoken');
+          localStorage.removeItem('sid');
+          localStorage.setItem('token', data.token);
+        } else if (role === 'staff') {
+          localStorage.removeItem('token');
+          localStorage.setItem('ptoken', data.token);
+          localStorage.setItem('sid', staffId.value.trim());
+        } else {
+          localStorage.removeItem('token');
+          localStorage.removeItem('ptoken');
+          localStorage.removeItem('sid');
+        }
+        window.location.assign(redirect);
+      } catch (loginError) {
+        error.textContent = loginError instanceof TypeError
+          ? 'সার্ভারের সঙ্গে সংযোগ করা যায়নি। পরে আবার চেষ্টা করুন।'
+          : loginError.message || 'প্রবেশ করা যায়নি। আবার চেষ্টা করুন।';
+      } finally {
+        submitButton.disabled = false;
+        roleButtons.forEach(button => { button.disabled = false; });
+        submitButton.textContent = submitText(selectedRole);
+      }
+    });
+
+    selectRole(selectedRole);
+    resumeSavedLogin();
+  </script>
+</body>
+</html>
