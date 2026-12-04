@@ -3396,3 +3396,45 @@ button[data-q]:not([data-q=""])::after {
     opacity: .5;
     cursor: default
 }
+
+#install-help {
+    width: min(390px, calc(100vw - 32px));
+    text-align: center
+}
+
+#install-help .acts {
+    justify-content: center;
+    flex-wrap: wrap
+}
+
+.update-banner {
+    position: fixed;
+    z-index: 1100;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(400px, calc(100vw - 1.5rem));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    border-radius: 14px;
+    background: #0f172a;
+    color: #fff;
+    font-size: .88rem;
+    font-weight: 600;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, .35)
+}
+
+.update-banner button {
+    flex: none;
+    padding: .42rem .85rem;
+    border: 0;
+    border-radius: 9px;
+    background: #10b981;
+    color: #fff;
+    font-size: .84rem;
+    font-weight: 700;
+    cursor: pointer
+}

@@ -4,15 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#1e3a8a" />
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/jpeg" href="/manager/logo.jpg">
-<link rel="apple-touch-icon" href="/manager/icon-192.png">
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  }
-</script>
-  <title>Food Place — প্রবেশ</title>
+  <meta name="apple-mobile-web-app-title" content="ফুড প্লেস">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/jpeg" href="/manager/logo.jpg">
+  <link rel="apple-touch-icon" href="/manager/icon-192.png">
+  <title>ফুড প্লেস</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/manager/style.css">
@@ -60,6 +56,45 @@
   </section>
   <script>
     let selectedRole = 'manager';
+    if ('serviceWorker' in navigator) {
+      function showRootUpdateBanner(registration) {
+        if (!registration.waiting || !navigator.serviceWorker.controller || document.getElementById('updateBanner')) return;
+        const banner = document.createElement('div');
+        banner.id = 'updateBanner';
+        banner.className = 'update-banner';
+        banner.innerHTML = '<span>✨ অ্যাপের নতুন আপডেট এসেছে!</span><button type="button" id="doAppUpdate">আপডেট করুন</button>';
+        document.body.appendChild(banner);
+        document.getElementById('doAppUpdate').addEventListener('click', event => {
+          const worker = registration.waiting;
+          if (!worker || !navigator.serviceWorker.controller) return;
+          event.currentTarget.disabled = true;
+          event.currentTarget.textContent = 'আপডেট হচ্ছে…';
+          navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
+          worker.postMessage({ type: 'SKIP_WAITING' });
+        });
+      }
+
+      window.addEventListener('load', async () => {
+        try {
+          const rootScope = new URL('/', location.origin).href;
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(registrations.filter(registration => registration.scope !== rootScope).map(registration => registration.unregister()));
+          const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+          const checkForUpdate = () => showRootUpdateBanner(registration);
+          if (registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+          registration.addEventListener('updatefound', () => {
+            const worker = registration.installing;
+            if (!worker) return;
+            worker.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+            });
+          });
+        } catch (error) {
+          console.error('Service worker registration failed:', error);
+        }
+      });
+    }
+
     const roleButtons = [...document.querySelectorAll('[data-role]')];
     const roleTabs = document.querySelector('.auth-tabs.roles');
     const credentials = document.getElementById('credentials');

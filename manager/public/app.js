@@ -236,7 +236,7 @@ const removePhoto = safe(async id => {
 
 // ---- auth ----
 function logout() { localStorage.removeItem('token'); localStorage.removeItem('ptoken'); location.replace('/'); }
-function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('dash'); }
+function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('dash'); requestPostLoginInstallPrompt(); }
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
   const btn = e.target.querySelector('.login-btn');
@@ -937,6 +937,7 @@ async function openPortal() {
   renderPoHero();
   renderPortalMonth(d);
   loadPoPhoto().then(renderPoHero);
+  requestPostLoginInstallPrompt();
 }
 function renderPortalMonth(d) {
   const [Y, M] = d.month.split('-').map(Number), first = new Date(Y, M - 1, 1).getDay(), cur = d.today.slice(0, 7);
@@ -997,51 +998,6 @@ $$('[data-logout]').forEach(b => b.onclick = async () => {
 window.$ = $;
 window.loadDash = loadDash;
 window.logout = logout;
-
-// ---- ফোনে ইনস্টল (PWA) ----
-let installEvt = null;
-const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-let installConfirmed = false;
-const isInstalled = () => installConfirmed || isStandalone();
-function syncInstallUi() {
-  $('#installBtn').hidden = !(installEvt && !isInstalled());
-  $('#iosHint').hidden = !(/iphone|ipad|ipod/i.test(navigator.userAgent) && !isInstalled());
-  $('#portalInstallBtn').hidden = isInstalled();
-  $('#desktopInstallBtn').hidden = isInstalled();
-  $('#mobileInstallBtn').hidden = isInstalled();
-  const promo = $('#promoInstallBox'), dlg = $('#installDlg');
-  if (promo) promo.hidden = isInstalled();
-  if (dlg && isInstalled() && dlg.open) dlg.close();
-  if (!$('#app').hidden && curTab === 'dash' && dashD) renderDash();
-}
-async function doInstall() {
-  if (!installEvt) {
-    showInstallPopup(true);
-    return;
-  }
-  const prompt = installEvt;
-  try {
-    await prompt.prompt();
-    const choice = await prompt.userChoice;
-    if (choice.outcome === 'accepted') installConfirmed = true;
-  } finally {
-    installEvt = null;
-    syncInstallUi();
-  }
-}
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  installEvt = e;
-  syncInstallUi();
-  initInstallPromo();
-});
-window.addEventListener('appinstalled', () => { installConfirmed = true; installEvt = null; syncInstallUi(); });
-$('#installBtn').onclick = doInstall;
-$('#portalInstallBtn').onclick = doInstall;
-$('#desktopInstallBtn').onclick = doInstall;
-$('#mobileInstallBtn').onclick = doInstall;
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
-syncInstallUi();
 
 // ---- start app ----
 if (location.pathname.startsWith('/staff')) {
@@ -1404,170 +1360,134 @@ window.addEventListener('offline', updateOnlineBanner);
 updateOnlineBanner();
 if (navigator.onLine) setTimeout(syncOfflineQueue, 1500);
 
-// ============================================================
-// অ্যাপ ডাউনলোড পপ-আপ ও লগইন হাইলাইট ব্যানার (Android & iOS)
-// ============================================================
-// ============================================================
-// লগইন করার পর অ্যাপ ডাউনলোড পপ-আপ (যদি ফোনে ইনস্টল করা না থাকে)
-// ============================================================
-function initInstallPromo() {
-  if (isStandalone()) return; // অ্যাপ হিসেবে ইনস্টল করা থাকলে দেখাবে না
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+// ---- PWA install prompt and updates ----
+let installEvent = null;
+const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches
+  || window.navigator.standalone === true
+  || localStorage.getItem('pwa_installed') === '1';
 
-  // লগইন কার্ডের ভেতরে ছোট ডাউনলোড বক্স (ঐচ্ছিক ব্যাকআপ হিসেবে)
-  const authCard = $('.auth-card');
-  if (authCard && !$('#promoInstallBox')) {
-    const oldBtn = $('#installBtn'), oldHint = $('#iosHint');
-    if (oldBtn) oldBtn.style.display = 'none';
-    if (oldHint) oldHint.style.display = 'none';
-
-    const box = document.createElement('div');
-    box.id = 'promoInstallBox';
-    box.className = 'install-promo-box';
-    box.innerHTML = `
-      <div class="ip-left">
-        <span class="ip-icon">📲</span>
-        <div>
-          <b>ফোনে অ্যাপটি ডাউনলোড করুন</b>
-          <small>দ্রুত লগইন ও ইন্টারনেট ছাড়াও হিসাব দেখতে পারবেন</small>
-        </div>
-      </div>
-      <button type="button" class="ip-btn" id="promoInstallTrigger">ডাউনলোড</button>
-    `;
-    authCard.appendChild(box);
-
-    $('#promoInstallTrigger').onclick = () => {
-      if (installEvt) doInstall();
-      else showInstallPopup(true);
-    };
-  }
-
-  // পপ-আপ ডায়ালগ তৈরি
-  if (!$('#installDlg')) {
-    const dlg = document.createElement('dialog');
-    dlg.id = 'installDlg';
-    dlg.className = 'install-modal';
-    dlg.innerHTML = `
-      <div class="im-body">
-        <button type="button" class="x abs" id="imClose" aria-label="বন্ধ করুন">✕</button>
-        <div class="im-badge">ফ্রি মোবাইল অ্যাপ</div>
-        <img src="logo.jpg" alt="ফুড প্লেস" class="im-logo" onerror="this.style.display='none'">
-        <h3>ফুড প্লেস — অ্যাপ ডাউনলোড</h3>
-        <p>বারবার ব্রাউজারে লগইন না করে সরাসরি ফোনের হোম স্ক্রিন থেকে এক ক্লিকে হাজিরা ও বেতন দেখুন।</p>
-        ${isIos ? `
-          <div class="im-ios-steps">
-            <b>iPhone-এ ইনস্টল করার নিয়ম:</b>
-            <span>১. নিচে Safari-র <b>Share (⬆️)</b> বাটনে চাপ দিন।</span>
-            <span>২. নিচে স্ক্রল করে <b>"Add to Home Screen"</b> বাছুন।</span>
-          </div>
-          <button type="button" class="btn im-main-btn" id="imDoneIos">বুঝেছি, ঠিক আছে</button>
-        ` : `
-          <button type="button" class="btn im-main-btn" id="imInstallNow">⬇️ এখনই ডাউনলোড করুন</button>
-          <p class="im-manual-tip" id="imManualTip" hidden>ব্রাউজারের উপরে ডানপাশের <b>⋮ (থ্রি-ডট)</b> মেনুতে ক্লিক করে <b>"Install app"</b> বা <b>"Add to Home screen"</b> চাপুন।</p>
-        `}
-        <button type="button" class="im-later" id="imLater">পরে করব</button>
-      </div>
-    `;
-    document.body.appendChild(dlg);
-
-    const closeIm = () => {
-      sessionStorage.setItem('im_dismissed', '1');
-      dlg.close();
-    };
-    $('#imClose').onclick = closeIm;
-    $('#imLater').onclick = closeIm;
-    if ($('#imDoneIos')) $('#imDoneIos').onclick = closeIm;
-    if ($('#imInstallNow')) {
-      $('#imInstallNow').onclick = async () => {
-        if (installEvt) {
-          await doInstall();
-          dlg.close();
-        } else {
-          $('#imManualTip').hidden = false;
-        }
-      };
+function installDialog() {
+  let dialog = $('#installDlg');
+  if (dialog) return dialog;
+  dialog = document.createElement('dialog');
+  dialog.id = 'installDlg';
+  dialog.className = 'install-modal';
+  dialog.innerHTML = `
+    <div class="im-body">
+      <button type="button" class="x abs" id="imClose" aria-label="বন্ধ করুন">✕</button>
+      <div class="im-badge">ফুড প্লেস অ্যাপ</div>
+      <img src="/manager/logo.jpg" alt="ফুড প্লেস" class="im-logo">
+      <h3>অ্যাপ ডাউনলোড করুন</h3>
+      <p>হোম স্ক্রিন থেকে দ্রুত ফুড প্লেস ব্যবহার করুন।</p>
+      <div class="im-ios-steps" id="imInstructions" hidden></div>
+      <button type="button" class="btn im-main-btn" id="imInstallNow">অ্যাপ ডাউনলোড করুন</button>
+      <button type="button" class="im-later" id="imLater">পরে করব</button>
+    </div>
+  `;
+  document.body.appendChild(dialog);
+  const close = () => {
+    sessionStorage.setItem('im_dismissed', '1');
+    dialog.close();
+  };
+  $('#imClose').onclick = close;
+  $('#imLater').onclick = close;
+  $('#imInstallNow').onclick = async () => {
+    if (!installEvent) {
+      close();
+      return;
     }
-  }
-}
-
-function showInstallPopup(force = false) {
-  if (isStandalone()) return; // অ্যাপ মোডে ওপেন করলে পপ-আপ আসবে না
-  if (!force && sessionStorage.getItem('im_dismissed')) return;
-  initInstallPromo();
-  const dlg = $('#installDlg');
-  if (dlg && !dlg.open) dlg.showModal();
-}
-
-// ব্রাউজার ইনস্টল ইভেন্ট সংরক্ষণ
-window.addEventListener('beforeinstallprompt', e => {
-  e.preventDefault();
-  installEvt = e;
-  initInstallPromo();
-});
-
-// লগইন পেজ লোড হলে শুধু নিচের ব্যানার দেখাবে (পপ-আপ নয়)
-window.addEventListener('load', () => {
-  initInstallPromo();
-});
-
-// ম্যানেজার বা কর্মী লগইন করার সাথে সাথেই চেক করবে অ্যাপ ইনস্টল আছে কি না
-const origBoot = boot;
-boot = function () {
-  origBoot();
-  setTimeout(() => showInstallPopup(false), 700);
-};
-
-const origOpenPortalForInstall = openPortal;
-openPortal = async function () {
-  await origOpenPortal();
-  setTimeout(() => showInstallPopup(false), 700);
-};
-
-function showInstallPopup(force = false) {
-  if (isInstalled()) return;
-  if (!force && sessionStorage.getItem('im_dismissed')) return;
-  initInstallPromo();
-  const dlg = $('#installDlg');
-  if (dlg && !dlg.open) dlg.showModal();
-}
-
-// ইনস্টল না থাকলে শুধু ব্যানার দেখাবে; পপ-আপ ব্যবহারকারী নিজে চাপলে খুলবে।
-window.addEventListener('load', () => {
-  initInstallPromo();
-});
-// ============================================================
-// অ্যাপ অটো-আপডেট নোটিফিকেশন (স্থায়ী ব্যানার — ক্লিক না করা পর্যন্ত থাকবে)
-// ============================================================
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then(reg => {
-    // যদি আগে থেকেই আপডেট অপেক্ষমাণ থাকে
-    if (reg.waiting && navigator.serviceWorker.controller) {
-      showUpdateBanner();
+    const prompt = installEvent;
+    installEvent = null;
+    try {
+      await prompt.prompt();
+      const result = await prompt.userChoice;
+      if (result.outcome === 'accepted') dialog.close();
+      else $('#imInstallNow').textContent = 'আবার চেষ্টা করুন';
+    } catch (error) {
+      console.error('App installation prompt failed:', error);
+      $('#imInstructions').hidden = false;
+      $('#imInstructions').textContent = 'ইনস্টল প্রম্পট চালু করা যায়নি। ব্রাউজারের মেনু থেকে “Install app” বাছুন।';
     }
-    reg.addEventListener('updatefound', () => {
-      const newWorker = reg.installing;
-      if (!newWorker) return;
-      newWorker.addEventListener('statechange', () => {
-        if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-          showUpdateBanner();
-        }
-      });
-    });
-  }).catch(() => { });
+  };
+  return dialog;
 }
 
-function showUpdateBanner() {
-  if ($('#updateBanner')) return;
+function syncInstallDialog() {
+  const instructions = $('#imInstructions'), button = $('#imInstallNow');
+  if (!instructions || !button) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  instructions.hidden = !!installEvent;
+  if (!installEvent) {
+    instructions.innerHTML = ios
+      ? '<b>iPhone-এ ইনস্টল:</b><span>Safari-র Share (↑) বোতামে চাপুন, তারপর “Add to Home Screen” বাছুন।</span>'
+      : '<b>ইনস্টল করার নিয়ম:</b><span>ব্রাউজারের মেনু (⋮) খুলে “Install app” বা “Add to Home screen” বাছুন।</span>';
+  }
+  button.textContent = installEvent ? 'অ্যাপ ডাউনলোড করুন' : 'বুঝেছি';
+}
+
+function requestPostLoginInstallPrompt() {
+  setTimeout(() => {
+    if (isInstalled() || sessionStorage.getItem('im_dismissed') || sessionStorage.getItem('im_prompt_shown')) return;
+    const dialog = installDialog();
+    syncInstallDialog();
+    sessionStorage.setItem('im_prompt_shown', '1');
+    if (!dialog.open) dialog.showModal();
+  }, 700);
+}
+
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installEvent = event;
+  syncInstallDialog();
+});
+
+window.addEventListener('appinstalled', () => {
+  localStorage.setItem('pwa_installed', '1');
+  installEvent = null;
+  document.querySelectorAll('[id$="InstallBtn"], #installBtn, #install-app, .install-promo-box').forEach(element => element.remove());
+  const dialog = $('#installDlg');
+  if (dialog) {
+    if (dialog.open) dialog.close();
+    dialog.remove();
+  }
+});
+
+function showUpdateBanner(registration) {
+  if (!registration.waiting || !navigator.serviceWorker.controller || $('#updateBanner')) return;
   const bar = document.createElement('div');
   bar.id = 'updateBanner';
   bar.className = 'update-banner';
-  bar.innerHTML = `
-    <span>✨ অ্যাপের নতুন আপডেট এসেছে!</span>
-    <button type="button" id="doAppUpdate">আপডেট করুন</button>
-  `;
+  bar.innerHTML = '<span>✨ অ্যাপের নতুন আপডেট এসেছে!</span><button type="button" id="doAppUpdate">আপডেট করুন</button>';
   document.body.appendChild(bar);
-  $('#doAppUpdate').onclick = () => {
-    bar.innerHTML = '<span>⏳ আপডেট হচ্ছে, অপেক্ষা করুন...</span>';
-    setTimeout(() => window.location.reload(), 300);
+  $('#doAppUpdate').onclick = event => {
+    const worker = registration.waiting;
+    if (!worker || !navigator.serviceWorker.controller) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    button.textContent = 'আপডেট হচ্ছে…';
+    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
+    worker.postMessage({ type: 'SKIP_WAITING' });
   };
+}
+
+async function registerPwaServiceWorker() {
+  const rootScope = new URL('/', location.origin).href;
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  await Promise.all(registrations.filter(registration => registration.scope !== rootScope).map(registration => registration.unregister()));
+  const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+  const checkForUpdate = () => showUpdateBanner(registration);
+  if (registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+  registration.addEventListener('updatefound', () => {
+    const worker = registration.installing;
+    if (!worker) return;
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'installed' && registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+    });
+  });
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => registerPwaServiceWorker().catch(error => {
+    console.error('Service worker registration failed:', error);
+  }));
 }

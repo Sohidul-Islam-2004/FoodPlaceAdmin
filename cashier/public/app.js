@@ -26,55 +26,106 @@ try { localStorage.removeItem('fpUse'); } catch (_) { /* ignore */ } // old best
 const SECN = { bangla: 'বাংলা খাবার', chinese: 'চাইনিজ' };
 
 let installPrompt = null;
-const installButton = $('install-app');
-const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches
+  || window.navigator.standalone === true
+  || localStorage.getItem('pwa_installed') === '1';
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-function syncInstallButton() {
-  if (!installButton) return;
-  installButton.hidden = isInstalled();
-  if (!installButton.hidden) installButton.textContent = installPrompt ? 'অ্যাপ ইনস্টল করুন' : 'ইনস্টল করার নিয়ম';
+function updateInstallHelp() {
+  const action = $('install-action');
+  if (!action) return;
+  $('install-help-text').textContent = isIos()
+    ? 'Safari-তে শেয়ার বোতাম (↑) চাপুন, তারপর “Add to Home Screen” নির্বাচন করুন।'
+    : installPrompt
+      ? 'হোম স্ক্রিনে ফুড প্লেস যোগ করতে নিচের বোতামটি চাপুন।'
+      : 'ব্রাউজারের মেনু (⋮) খুলে “Install app” অথবা “Add to Home Screen” নির্বাচন করুন।';
+  action.textContent = isIos() || !installPrompt ? 'বুঝেছি' : 'অ্যাপ ডাউনলোড করুন';
+}
+
+function showInstallPrompt() {
+  if (isInstalled() || sessionStorage.getItem('pwa_prompt_shown')) return;
+  const dialog = $('install-help');
+  if (!dialog || dialog.open) return;
+  sessionStorage.setItem('pwa_prompt_shown', '1');
+  updateInstallHelp();
+  setTimeout(() => {
+    if (!isInstalled() && !dialog.open) dialog.showModal();
+  }, 700);
 }
 
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   installPrompt = event;
-  syncInstallButton();
+  updateInstallHelp();
 });
 
 window.addEventListener('appinstalled', () => {
+  localStorage.setItem('pwa_installed', '1');
   installPrompt = null;
-  syncInstallButton();
+  const dialog = $('install-help');
+  if (dialog) {
+    if (dialog.open) dialog.close();
+    dialog.hidden = true;
+  }
+  $('install-action').hidden = true;
+  document.querySelectorAll('[id$="InstallBtn"], #install-app').forEach(element => element.remove());
 });
 
-installButton.addEventListener('click', async () => {
-  if (installPrompt) {
-    const prompt = installPrompt;
-    installPrompt = null;
-    try {
-      await prompt.prompt();
-      const choice = await prompt.userChoice;
-      if (choice.outcome === 'accepted') installButton.hidden = true;
-      else syncInstallButton();
-    } catch (error) {
-      console.error('Cashier app installation prompt failed:', error);
-      toast('অ্যাপ ইনস্টল চালু করা যায়নি।', 1);
-      syncInstallButton();
-    }
+$('install-action').addEventListener('click', async () => {
+  if (isIos() || !installPrompt) {
+    $('install-help').close();
     return;
   }
-
-  $('install-help-text').textContent = isIos()
-    ? 'Safari-তে শেয়ার বোতাম (↑) চাপুন, তারপর “Add to Home Screen” নির্বাচন করুন।'
-    : 'ব্রাউজারের মেনু (⋮ বা শেয়ার) খুলে “অ্যাপ ইনস্টল করুন” অথবা “Add to Home Screen” নির্বাচন করুন।';
-  $('install-help').showModal();
+  const prompt = installPrompt;
+  installPrompt = null;
+  try {
+    await prompt.prompt();
+    const choice = await prompt.userChoice;
+    if (choice.outcome === 'accepted') $('install-help').close();
+    else updateInstallHelp();
+  } catch (error) {
+    console.error('Cashier app installation prompt failed:', error);
+    $('install-help-text').textContent = 'ইনস্টল প্রম্পট চালু করা যায়নি। ব্রাউজারের মেনু থেকে “Install app” বাছুন।';
+  }
 });
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' })
-      .catch(error => console.error('Cashier service worker registration failed:', error));
+function showUpdateBanner(registration) {
+  if (!registration.waiting || !navigator.serviceWorker.controller || $('updateBanner')) return;
+  const banner = document.createElement('div');
+  banner.id = 'updateBanner';
+  banner.className = 'update-banner';
+  banner.innerHTML = '<span>✨ অ্যাপের নতুন আপডেট এসেছে!</span><button type="button" id="doAppUpdate">আপডেট করুন</button>';
+  document.body.appendChild(banner);
+  $('doAppUpdate').addEventListener('click', event => {
+    const worker = registration.waiting;
+    if (!worker || !navigator.serviceWorker.controller) return;
+    event.currentTarget.disabled = true;
+    event.currentTarget.textContent = 'আপডেট হচ্ছে…';
+    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
+    worker.postMessage({ type: 'SKIP_WAITING' });
   });
+}
+
+async function registerPwaServiceWorker() {
+  const rootScope = new URL('/', location.origin).href;
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  await Promise.all(registrations.filter(registration => registration.scope !== rootScope).map(registration => registration.unregister()));
+  const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+  const checkForUpdate = () => showUpdateBanner(registration);
+  if (registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+  registration.addEventListener('updatefound', () => {
+    const worker = registration.installing;
+    if (!worker) return;
+    worker.addEventListener('statechange', () => {
+      if (worker.state === 'installed' && registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+    });
+  });
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => registerPwaServiceWorker().catch(error => {
+    console.error('Cashier service worker registration failed:', error);
+  }));
 }
 
 function toast(m, bad) { const t = $('toast'); t.textContent = m; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(tm); tm = setTimeout(() => t.className = '', 2600); }
@@ -102,7 +153,6 @@ async function enterApp(user) {
   $('login-screen').hidden = true;
   $('app-header').hidden = false;
   $('app-main').hidden = false;
-  syncInstallButton();
   $('who').textContent = user.staffId ? `${user.name} · আইডি ${user.staffId}` : user.name + ' · ক্যাশিয়ার';
   $('who').title = [user.staffRole, ...(Array.isArray(user.section) ? user.section : [])].filter(Boolean).join(' · ');
   $('who-avatar').textContent = user.name.trim().charAt(0) || '•';
@@ -110,6 +160,7 @@ async function enterApp(user) {
   init();
   await load();
   go('bill', false);
+  showInstallPrompt();
 }
 
 function togglePw(show = $('login-pin').type === 'password') {

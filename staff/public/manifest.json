@@ -1,31 +1,31 @@
 {
-  "id": "/staff/",
+  "id": "/",
   "name": "ফুড প্লেস",
   "short_name": "ফুড প্লেস",
-  "description": "ফুড প্লেস — কর্মীদের হাজিরা, ছুটি ও বেতনের হিসাব",
+  "description": "ফুড প্লেস — ব্যবস্থাপক, কর্মী ও ক্যাশিয়ার পোর্টাল",
   "lang": "bn",
   "dir": "ltr",
-  "start_url": "/staff/",
-  "scope": "/staff/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#1e3a8a",
+  "theme_color": "#111d35",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "/manager/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "/manager/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "/manager/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
