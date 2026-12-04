@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-place-manager-v2';
+const CACHE_NAME = 'food-place-manager-v3';
 const CACHE_PREFIX = 'food-place-manager-';
 const SHELL_FILES = ['./', './index.html', './style.css', './app.js', './manifest.json', './logo.jpg', './icon-192.png', './icon-512.png'];
 const SHELL_PATHS = new Set(SHELL_FILES.map(path => new URL(path, self.registration.scope).pathname));
