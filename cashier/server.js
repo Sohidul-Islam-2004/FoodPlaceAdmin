@@ -2,6 +2,7 @@ require('dotenv').config();
 require('dns').setServers(['8.8.8.8', '1.1.1.1']);
 
 const express = require('express'),
+  rateLimit = require('express-rate-limit'),
   mongoose = require('mongoose'),
   path = require('path'),
   crypto = require('crypto'),
@@ -73,6 +74,44 @@ function clean(b) {
 
 const app = express();
 app.use(express.json());
+const cashierAdminUsername = process.env.CASHIER_USERNAME || '';
+const cashierAdminPassword = process.env.CASHIER_PASSWORD || '';
+const cashierAdminSecret = crypto.createHmac('sha256', process.env.JWT_SECRET || process.env.SESSION_SECRET || 'dev-secret-change-me')
+  .update(`cashier-admin:${cashierAdminUsername}:${cashierAdminPassword}`).digest('hex');
+const maintenanceMessage = 'ক্যাশিয়ার অংশে কাজ চলছে, ভাই। আপাতত প্রবেশ বন্ধ।';
+const safeEqualText = (leftValue, rightValue) => {
+  const left = Buffer.from(String(leftValue));
+  const right = Buffer.from(String(rightValue));
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+};
+
+function readCashierAdminSession(req) {
+  const bearer = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
+  const cookie = String(req.headers.cookie || '').split(';').map(value => value.trim()).find(value => value.startsWith('cashier_admin='));
+  const cookieToken = cookie ? cookie.slice('cashier_admin='.length) : '';
+  for (const token of [bearer && bearer[1], cookieToken].filter(Boolean)) {
+    try {
+      const session = jwt.verify(token, cashierAdminSecret);
+      if (session.role === 'cashier-admin' && cashierAdminUsername && session.sub === cashierAdminUsername) return session;
+    } catch (_) {
+      // Try the other credential source, if present.
+    }
+  }
+  return null;
+}
+
+app.use((req, res, next) => {
+  if (req.path === '/api' || req.path.startsWith('/api/')) res.setHeader('Cache-Control', 'no-store');
+  const isAdminLogin = req.method === 'POST' && req.path === '/api/auth/admin-login';
+  const isLogout = req.method === 'POST' && req.path === '/api/auth/logout';
+  const isSessionCheck = req.method === 'GET' && req.path === '/api/auth/session';
+  if (isAdminLogin || isLogout || isSessionCheck || readCashierAdminSession(req)) return next();
+  if (req.path === '/api' || req.path.startsWith('/api/')) {
+    return res.status(503).json({ error: maintenanceMessage });
+  }
+  if (req.method === 'GET' && /^\/(?:app\.js|style\.css|manifest\.json|maintenance\.html|logo\.jpg|icon-192\.png|icon-512\.png)$/.test(req.path)) return next();
+  return res.status(503).sendFile(path.join(__dirname, 'public', 'maintenance.html'));
+});
 app.use(express.static(path.join(__dirname, 'public')));
 const ah = fn => (req, res) => fn(req, res).catch(e => res.status(500).json({ error: e.message }));
 
@@ -115,6 +154,18 @@ async function readStaffSession(req) {
 function authMiddleware(req, res, next) {
   if (req.path === '/auth/logout') return next();
 
+  const adminSession = readCashierAdminSession(req);
+  if (adminSession) {
+    req.user = {
+      name: adminSession.sub,
+      role: 'cashier',
+      staffRole: 'Administrator',
+      section: [],
+      isAdmin: true
+    };
+    return next();
+  }
+
   if (!req.headers.authorization) {
     req.user = null;
     if (req.path === '/auth/session') return next();
@@ -132,21 +183,44 @@ function authMiddleware(req, res, next) {
   });
 }
 
+app.post('/api/auth/admin-login', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: maintenanceMessage }
+}), (req, res) => {
+  const username = String(req.body.username || '').trim();
+  const password = String(req.body.password || '');
+  const usernameMatches = cashierAdminUsername && safeEqualText(username, cashierAdminUsername);
+  const passwordMatches = cashierAdminPassword && safeEqualText(password, cashierAdminPassword);
+  if (!usernameMatches || !passwordMatches) return res.status(503).json({ error: maintenanceMessage });
+
+  const token = jwt.sign({ sub: cashierAdminUsername, role: 'cashier-admin' }, cashierAdminSecret, { expiresIn: '12h' });
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.append('Set-Cookie', `cashier_admin=${token}; HttpOnly; SameSite=Strict; Path=/cashier; Max-Age=43200${secure}`);
+  res.json({ token });
+});
+
 app.use('/api', authMiddleware);
 
-app.get('/api/auth/session', (req, res) => res.json({
-  user: req.user ? {
-    name: req.user.name,
-    role: req.user.role,
-    staffId: req.user.staffId,
-    staffRole: req.user.staffRole,
-    section: req.user.section
-  } : null
-}));
+app.get('/api/auth/session', (req, res) => {
+  if (req.user && !req.user.isAdmin) return res.status(503).json({ error: maintenanceMessage });
+  res.json({
+    user: req.user ? {
+      name: req.user.name,
+      role: req.user.role,
+      staffId: req.user.staffId,
+      staffRole: req.user.staffRole,
+      section: req.user.section
+    } : null
+  });
+});
 
 app.post('/api/auth/logout', (req, res) => {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `foodplace_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secure}`);
+  res.append('Set-Cookie', `cashier_admin=; HttpOnly; SameSite=Strict; Path=/cashier; Max-Age=0${secure}`);
+  res.append('Set-Cookie', `foodplace_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secure}`);
   res.json({ ok: true });
 });
 

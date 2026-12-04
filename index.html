@@ -115,7 +115,7 @@
         button.classList.toggle('on', selected);
         button.setAttribute('aria-pressed', String(selected));
       });
-      const usesStaffLogin = role === 'staff' || role === 'cashier';
+      const usesStaffLogin = role === 'staff';
       credentials.hidden = usesStaffLogin;
       staffCredentials.hidden = !usesStaffLogin;
       username.required = password.required = !usesStaffLogin;
@@ -125,7 +125,7 @@
         ? 'ব্যবস্থাপকের ব্যবহারকারীর নাম ও পাসওয়ার্ড দিন'
         : role === 'staff'
           ? 'কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন'
-          : 'ক্যাশিয়ার কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন';
+          : 'ক্যাশিয়ার অংশে কাজ চলছে—শুধু অনুমোদিত admin প্রবেশ করতে পারবেন';
       submitButton.textContent = submitText(role);
     }
 
@@ -175,6 +175,11 @@
           } else if (cashierResponse.status === 401) {
             localStorage.removeItem('ptoken');
             localStorage.removeItem('sid');
+          } else if (cashierResponse.status === 503) {
+            localStorage.removeItem('ptoken');
+            localStorage.removeItem('sid');
+            selectRole('cashier');
+            authSub.textContent = 'ক্যাশিয়ার অংশে কাজ চলছে, ভাই। শুধু অনুমোদিত admin প্রবেশ করতে পারবেন।';
           }
         }
 
@@ -207,14 +212,17 @@
       submitButton.textContent = 'অপেক্ষা করুন…';
       roleButtons.forEach(button => { button.disabled = true; });
 
-      const usesStaffLogin = role === 'staff' || role === 'cashier';
       let endpoint;
       let body;
       let redirect;
-      if (usesStaffLogin) {
+      if (role === 'staff') {
         endpoint = '/manager/api/portal/login';
         body = { staffId: staffId.value.trim(), pin: pin.value };
-        redirect = role === 'staff' ? '/staff/' : '/cashier/';
+        redirect = '/staff/';
+      } else if (role === 'cashier') {
+        endpoint = '/cashier/api/auth/admin-login';
+        body = { username: username.value.trim(), password: password.value };
+        redirect = '/cashier/';
       } else {
         endpoint = '/manager/api/auth/login';
         body = { username: username.value.trim(), password: password.value };
@@ -241,7 +249,7 @@
           if (!identity.user) throw new Error('ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।');
           localStorage.removeItem('token');
           localStorage.setItem('ptoken', data.token);
-          localStorage.setItem('sid', staffId.value.trim());
+          localStorage.removeItem('sid');
           window.location.assign(redirect);
           return;
         }

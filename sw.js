@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-place-pwa-v2';
+const CACHE_NAME = 'food-place-pwa-v3';
 const CACHE_PREFIX = 'food-place-pwa-';
 const LEGACY_CACHE_PREFIXES = ['food-place-root-', 'food-place-manager-', 'food-place-staff-', 'food-place-cashier-', 'karmi-hisab-staff-'];
 const SHELL_FILES = [
@@ -21,8 +21,7 @@ const SHELL_FILES = [
   '/staff/logo.jpg',
   '/staff/icon-192.png',
   '/staff/icon-512.png',
-  '/cashier/',
-  '/cashier/index.html',
+  '/cashier/maintenance.html',
   '/cashier/style.css',
   '/cashier/app.js',
   '/cashier/manifest.json',
@@ -59,7 +58,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(request)
         .then(response => {
-          if (!response.ok) return response;
+          if (!response.ok || url.pathname.startsWith('/cashier')) return response;
           return caches.open(CACHE_NAME)
             .then(cache => cache.put(request, response.clone()))
             .then(() => response);
@@ -69,7 +68,7 @@ self.addEventListener('fetch', event => {
           if (cached) return cached;
           const route = url.pathname.startsWith('/manager') ? '/manager/index.html'
             : url.pathname.startsWith('/staff') ? '/staff/index.html'
-              : url.pathname.startsWith('/cashier') ? '/cashier/index.html'
+              : url.pathname.startsWith('/cashier') ? '/cashier/maintenance.html'
                 : '/index.html';
           return (await caches.match(route)) || Response.error();
         })
