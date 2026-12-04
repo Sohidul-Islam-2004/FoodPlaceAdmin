@@ -253,11 +253,12 @@ $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 function show(tab) {
   curTab = tab; renderCats();
   ['dash', 'staff', 'att', 'logins'].forEach(t => $('#' + t + 'Toolbar').hidden = t !== tab); // সব পাতায় একই রকম উপরের বার
+  $('#pageToolbar').hidden = tab === 'acct'; // দৈনিক হিসাবের নিজস্ব উপরের বার আছে
   $('#pageToolbar').classList.add('sheet-layout');
   $('#app main').classList.toggle('sheet-active', tab === 'att' && attView === 'sheet');
   $$('aside nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab && (!b.dataset.view || b.dataset.view === attView)));
-  ['dash', 'staff', 'att', 'logins'].forEach(id => $('#' + id).hidden = id !== tab);
-  ({ dash: loadDash, staff: loadStaff, att: loadAtt, logins: loadLogins })[tab]();
+  ['dash', 'staff', 'att', 'logins', 'acct'].forEach(id => $('#' + id).hidden = id !== tab);
+  ({ dash: loadDash, staff: loadStaff, att: loadAtt, logins: loadLogins, acct: loadAcct })[tab]();
 }
 $$('aside nav button').forEach(b => b.onclick = () => {
   if (b.dataset.view) {
@@ -989,9 +990,184 @@ $('#poForm').onsubmit = safe(async e => {
   await portalApi('/profile', 'PUT', data); Object.assign(poProfile, data, { age: Number(data.age.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d))) || '' }); renderPoHero(); $('#poDlg').close(); toast('আপনার তথ্য সংরক্ষণ হয়েছে');
 });
 
+// ---------- ম্যানেজার: দৈনিক হিসাব শিট (সামনের পাতা, পেছনের পাতা, মাসের তালিকা) ----------
+const AC_KEYS = ['breakfast', 'lunch', 'dinner', 'other', 'foundation', 'running', 'party', 'purchase', 'staffCost'];
+const ac = { date: today, view: 'front', data: {}, loadedDate: null, saved: false, dirty: false, timer: null, month: today.slice(0, 7) };
+let acSaving = null, acLoadId = 0;
+const acNum = v => { const t = String(v ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,\s৳]/g, ''); return t === '' ? 0 : Number(t); };
+const acSum = rows => (rows || []).reduce((a, r) => a + (+r.amount || 0), 0);
+function acTotals(d) { // সার্ভারের হিসাবের সঙ্গে হুবহু এক
+  const breakfast = acSum(d.breakfast), lunch = acSum(d.lunch), dinner = acSum(d.dinner), other = acSum(d.other);
+  const foundation = acSum(d.foundation), running = acSum(d.running), partyCost = acSum(d.party), purchase = acSum(d.purchase), staffCost = acSum(d.staffCost);
+  const bangla = breakfast + lunch + dinner, totalSell = bangla + other, totalCost = partyCost + purchase + foundation + running + staffCost;
+  return { breakfast, lunch, dinner, bangla, other, totalSell, foundation, running, fr: foundation + running, partyCost, purchase, staffCost, totalCost, balance: totalSell - totalCost };
+}
+const acDayName = date => new Date(date + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const acShift = (date, n) => { const d = new Date(date + 'T00:00'); d.setDate(d.getDate() + n); return localDate(d); };
+const acStatus = state => {
+  const el = $('#acStatus');
+  el.className = 'ac-status ' + (state || '');
+  el.textContent = { saving: 'সংরক্ষণ হচ্ছে…', saved: 'সংরক্ষিত ✓', draft: 'নতুন শিট — কিছু লিখলে নিজে সংরক্ষণ হবে', error: 'সংরক্ষণ হয়নি — "সংরক্ষণ করুন" চাপুন' }[state] || '';
+};
+async function flushAc() { // বদলানো তথ্য সার্ভারে পাঠায়; চলার সময় আবার বদলালে শেষে আবার পাঠায়
+  clearTimeout(ac.timer); ac.timer = null;
+  if (acSaving) await acSaving.catch(() => { });
+  if (!ac.dirty || ac.loadedDate !== ac.date) return;
+  const date = ac.date, snap = JSON.stringify(ac.data);
+  ac.dirty = false; acStatus('saving');
+  acSaving = api('/daily/day/' + date, 'PUT', JSON.parse(snap));
+  try { await acSaving; ac.saved = true; acStatus(ac.dirty ? 'saving' : 'saved'); }
+  catch (e) { ac.dirty = true; acStatus('error'); throw e; }
+  finally { acSaving = null; }
+  if (ac.dirty) return flushAc();
+}
+const acQueue = () => { ac.dirty = true; acStatus('saving'); clearTimeout(ac.timer); ac.timer = setTimeout(() => flushAc().catch(e => toast(e.message)), 700); };
+
+const acRow = (k, i, r, ph) => `<div class="ac-row" data-k="${k}" data-i="${i}"><input class="ac-l" value="${esc(r.label)}" placeholder="${esc(ph || 'বিবরণ')}" aria-label="বিবরণ" maxlength="120"><input class="ac-a" inputmode="decimal" autocomplete="off" value="${r.amount ? r.amount : ''}" placeholder="০" aria-label="টাকা"><button type="button" class="ac-x" data-del aria-label="সারি মুছুন">×</button></div>`;
+const acList = (k, ph) => `<div class="ac-rows">${(ac.data[k] || []).map((r, i) => acRow(k, i, r, ph)).join('')}</div><button type="button" class="ac-add" data-add="${k}" data-ph="${esc(ph || '')}">+ সারি যোগ করুন</button>`;
+const acSub = (label, t, cls = '') => `<div class="ac-sub ${cls}"><span>${label}</span><b data-t="${t}"></b></div>`;
+const acGroup = (k, title, subLabel) => `<div class="ac-grp"><h4>${title}</h4>${acList(k)}${acSub(subLabel, k)}</div>`;
+const acFront = () => `<div class="ac-grid">
+  <div class="ac-col">
+    <article class="ac-card"><h3>বাংলা আয়</h3>
+      ${acGroup('breakfast', 'সকালের নাস্তা', 'মোট নাস্তা বিক্রি')}
+      ${acGroup('lunch', 'দুপুরের লাঞ্চ', 'মোট লাঞ্চ বিক্রি')}
+      ${acGroup('dinner', 'সন্ধ্যা ও রাত', 'মোট রাতের বিক্রি')}
+      ${acSub('মোট বাংলা বিক্রি', 'bangla', 'strong')}
+    </article>
+    <article class="ac-card"><h3>অন্যান্য বিক্রি</h3><p class="ac-hint">চাইনিজ সেল চাইনিজ ক্যাশ শিট দেখে এখানে হাতে লিখুন।</p>
+      ${acList('other')}
+      ${acSub('সর্বমোট বিক্রি', 'totalSell', 'strong big')}
+    </article>
+  </div>
+  <div class="ac-col">
+    <article class="ac-card"><h3>দৈনিক ফাউন্ডেশন</h3>${acList('foundation')}${acSub('মোট ফাউন্ডেশন', 'foundation', 'strong')}</article>
+    <article class="ac-card"><h3>রানিং কস্ট</h3>${acList('running')}${acSub('মোট রানিং কস্ট', 'running', 'strong')}${acSub('রানিং + ফাউন্ডেশন', 'fr', 'strong big')}</article>
+  </div>
+</div>
+<article class="ac-card ac-final"><h3>ফাইনাল স্টেটমেন্ট</h3>
+  ${acSub('পার্টি খরচ / বিল <small>(পেছনের পাতা)</small>', 'partyCost')}
+  ${acSub('নতুন ক্রয় <small>(পেছনের পাতা)</small>', 'purchase')}
+  ${acSub('রানিং + ফাউন্ডেশন', 'fr')}
+  ${acSub('স্টাফ খরচ + বেতন + অগ্রিম <small>(পেছনের পাতা)</small>', 'staffCost')}
+  <hr>
+  ${acSub('মোট বিক্রি', 'totalSell', 'strong')}
+  ${acSub('মোট খরচ', 'totalCost', 'strong')}
+  ${acSub('অবশিষ্ট ব্যালেন্স', 'balance', 'big bal')}
+</article>`;
+const acBack = () => `<div class="ac-grid">
+  <div class="ac-col">
+    <article class="ac-card"><h3>নতুন ক্রয়</h3>${acList('purchase', 'বিবরণ (যেমন: স্টাফ ওভারটাইম)')}${acSub('মোট', 'purchase', 'strong')}</article>
+    <article class="ac-card"><h3>স্টাফ নাম ও পদবী</h3><p class="ac-hint">খরচ + বেতন + অগ্রিম: নাম ও পদবী লিখে টাকা দিন।</p>${acList('staffCost', 'নাম ও পদবী')}${acSub('মোট টাকা', 'staffCost', 'strong')}</article>
+  </div>
+  <div class="ac-col">
+    <article class="ac-card"><h3>পার্টি খরচ / বিল</h3>${acList('party')}${acSub('মোট পার্টি খরচ', 'partyCost', 'strong big')}</article>
+    <article class="ac-card ac-final"><h3>আজকের হিসাব এক নজরে</h3>
+      ${acSub('মোট বিক্রি', 'totalSell')}${acSub('মোট খরচ', 'totalCost')}${acSub('অবশিষ্ট ব্যালেন্স', 'balance', 'big bal')}
+    </article>
+  </div>
+</div>`;
+function acUpdate() {
+  const t = acTotals(ac.data);
+  $$('#acBody [data-t]').forEach(el => {
+    const v = t[el.dataset.t] ?? 0;
+    el.textContent = '৳ ' + money(v);
+    if (el.dataset.t === 'balance') el.className = v < 0 ? 'neg' : 'pos';
+  });
+}
+function acRender() {
+  const front = ac.view === 'front';
+  $('#acBody').innerHTML = `<div class="ac-head"><h2>${acDayName(ac.date)}</h2><span>${front ? 'সামনের পাতা · আয় ও খরচ' : 'পেছনের পাতা · ক্রয়, পার্টি ও স্টাফ'}</span></div>${front ? acFront() : acBack()}${ac.saved ? '<button type="button" class="ac-reset" data-reset>এই দিনের শিট মুছে ফেলুন</button>' : ''}`;
+  acUpdate();
+}
+function acSyncBar() {
+  const day = ac.view !== 'month';
+  $('#acDate').value = ac.date; $('#acDate').max = today; $('#acNext').disabled = ac.date >= today;
+  $$('.ac-tabs button').forEach(b => b.classList.toggle('on', b.dataset.ac === ac.view));
+  $('#acDateBox').hidden = !day; $('#acSave').hidden = !day; $('#acStatus').hidden = !day;
+}
+async function acMonthView(id) {
+  const rows = await api('/daily/month?month=' + ac.month);
+  if (id !== acLoadId) return;
+  const sum = k => rows.reduce((a, r) => a + r[k], 0), cls = v => v < 0 ? 'neg' : 'pos';
+  $('#acBody').innerHTML = `<div class="ac-mbar"><button type="button" class="mn" data-mm="-1" aria-label="আগের মাস">‹</button><input type="month" id="acMonth" value="${ac.month}" max="${today.slice(0, 7)}" aria-label="মাস বাছুন"><button type="button" class="mn" data-mm="1" aria-label="পরের মাস" ${ac.month >= today.slice(0, 7) ? 'disabled' : ''}>›</button><b>${monthName(ac.month)}</b></div>`
+    + (rows.length ? `<div class="ac-tablewrap"><table class="ac-table"><thead><tr><th>তারিখ</th><th>মোট বিক্রি</th><th>মোট খরচ</th><th>অবশিষ্ট</th></tr></thead><tbody>${rows.map(r => `<tr data-open="${r.date}"><td>${new Date(r.date + 'T00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', weekday: 'short' })}</td><td>৳ ${money(r.totalSell)}</td><td>৳ ${money(r.totalCost)}</td><td class="${cls(r.balance)}">৳ ${money(r.balance)}</td></tr>`).join('')}</tbody><tfoot><tr><th>মোট (${bnNum(rows.length)} দিন)</th><th>৳ ${money(sum('totalSell'))}</th><th>৳ ${money(sum('totalCost'))}</th><th class="${cls(sum('balance'))}">৳ ${money(sum('balance'))}</th></tr></tfoot></table></div><p class="ac-hint">কোনো দিনে চাপ দিলে সেই দিনের শিট খুলবে।</p>`
+      : '<div class="panel empty" style="padding:2rem">এই মাসে কোনো শিট সংরক্ষিত নেই।</div>');
+}
+const loadAcct = safe(async () => {
+  const id = ++acLoadId;
+  await flushAc(); // আগের বদল সংরক্ষণ না হওয়া পর্যন্ত নতুন করে আনা হয় না
+  acSyncBar();
+  if (ac.view === 'month') return acMonthView(id);
+  const r = await api('/daily/day/' + ac.date);
+  if (id !== acLoadId) return;
+  ac.data = Object.fromEntries(AC_KEYS.map(k => [k, ((r.sheet || {})[k] || []).map(x => ({ label: x.label || '', amount: +x.amount || 0 }))]));
+  ac.loadedDate = ac.date; ac.saved = !!r.saved; ac.dirty = false;
+  acStatus(ac.saved ? 'saved' : 'draft');
+  acRender();
+});
+const acGoDate = safe(async d => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return acSyncBar();
+  if (d > today) d = today;
+  try { await flushAc(); } catch (e) { acSyncBar(); throw e; } // আগের দিনের শিট সংরক্ষণ না হলে তারিখ বদলায় না
+  ac.date = d; await loadAcct();
+});
+const acGoView = v => {
+  ac.view = v; acSyncBar();
+  if (v !== 'month' && ac.loadedDate === ac.date) { acRender(); acStatus(ac.dirty ? 'saving' : ac.saved ? 'saved' : 'draft'); } else loadAcct();
+};
+$('#acPrev').onclick = () => acGoDate(acShift(ac.date, -1));
+$('#acNext').onclick = () => acGoDate(acShift(ac.date, 1));
+$('#acDate').onchange = () => acGoDate($('#acDate').value);
+document.querySelector('.ac-tabs').onclick = e => { const b = e.target.closest('[data-ac]'); if (b) acGoView(b.dataset.ac); };
+$('#acSave').onclick = safe(async () => { if (ac.loadedDate !== ac.date) return; ac.dirty = true; await flushAc(); toast('শিট সংরক্ষিত হয়েছে'); });
+$('#acBody').addEventListener('input', e => {
+  const inp = e.target.closest('.ac-l, .ac-a'); if (!inp) return;
+  const el = inp.closest('.ac-row'), r = (ac.data[el.dataset.k] || [])[+el.dataset.i]; if (!r) return;
+  if (inp.classList.contains('ac-l')) r.label = inp.value;
+  else { const n = acNum(inp.value), ok = Number.isFinite(n) && n >= 0; inp.classList.toggle('bad', !ok); r.amount = ok ? n : 0; }
+  acUpdate(); acQueue();
+});
+$('#acBody').addEventListener('keydown', e => { // টাকার ঘরে Enter চাপলে পরের টাকার ঘরে যায়
+  if (e.key !== 'Enter' || !e.target.classList.contains('ac-a')) return;
+  e.preventDefault();
+  const all = $$('#acBody .ac-a'), next = all[all.indexOf(e.target) + 1];
+  next ? next.focus() : e.target.blur();
+});
+$('#acBody').addEventListener('change', e => {
+  if (e.target.id !== 'acMonth' || !/^\d{4}-\d{2}$/.test(e.target.value)) return;
+  ac.month = e.target.value > today.slice(0, 7) ? today.slice(0, 7) : e.target.value; loadAcct();
+});
+$('#acBody').onclick = safe(async e => {
+  const add = e.target.closest('[data-add]');
+  if (add) {
+    const k = add.dataset.add, list = ac.data[k]; list.push({ label: '', amount: 0 });
+    add.previousElementSibling.insertAdjacentHTML('beforeend', acRow(k, list.length - 1, list[list.length - 1], add.dataset.ph));
+    return add.previousElementSibling.lastElementChild.querySelector('.ac-l').focus();
+  }
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const el = del.closest('.ac-row'), k = el.dataset.k, i = +el.dataset.i, r = ac.data[k][i];
+    if (r.amount > 0 && !await askConfirm('সারিটি মুছবেন?', `${r.label || 'এই সারি'} — ৳ ${money(r.amount)}`, 'মুছুন')) return;
+    ac.data[k].splice(i, 1);
+    const y = window.scrollY; acRender(); window.scrollTo(0, y); acQueue(); return;
+  }
+  if (e.target.closest('[data-reset]')) {
+    if (!await askConfirm('এই দিনের শিট মুছবেন?', `${acDayName(ac.date)}-এর সব লেখা মুছে যাবে।`, 'মুছে ফেলুন')) return;
+    clearTimeout(ac.timer); ac.dirty = false;
+    await api('/daily/day/' + ac.date, 'DELETE'); toast('শিট মুছে ফেলা হয়েছে'); return loadAcct();
+  }
+  const mm = e.target.closest('[data-mm]');
+  if (mm) { const next = shiftYm(ac.month, +mm.dataset.mm); if (next <= today.slice(0, 7)) { ac.month = next; loadAcct(); } return; }
+  const open = e.target.closest('[data-open]');
+  if (open) { ac.date = open.dataset.open; ac.view = 'front'; await loadAcct(); }
+});
+window.addEventListener('beforeunload', e => { if (ac.dirty || acSaving) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && ac.dirty) flushAc().catch(() => { }); });
+
 // ম্যানেজারের বের হওয়ার বোতাম: ভুলে চাপ পড়লে যেন বের না হয়ে যায়
 $$('[data-logout]').forEach(b => b.onclick = async () => {
-  if (await askConfirm('বের হবেন?', 'আবার ঢুকতে ব্যবহারকারীর নাম ও পাসওয়ার্ড লাগবে।', 'বের হন')) logout();
+  if (await askConfirm('বের হবেন?', 'আবার ঢুকতে ব্যবহারকারীর নাম ও পাসওয়ার্ড লাগবে।', 'বের হন')) { await flushAc().catch(() => { }); logout(); }
 });
 
 // Expose functions for inline onclick

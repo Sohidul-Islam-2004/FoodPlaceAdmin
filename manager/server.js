@@ -11,7 +11,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const path = require('path');
 
-const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto } = require('./schema');
+const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS } = require('./schema');
 
 const app = express();
 app.set('trust proxy', 1); // Render proxy-এর আসল ক্লায়েন্ট IP চেনার জন্য
@@ -418,6 +418,83 @@ app.get('/api/dashboard', wrap(async (q, s) => {
 app.get('/api/summary', wrap(async (q, s) => { // যেকোনো মাসের বেতনের সারসংক্ষেপ
   const m = q.query.month; if (!validYm(m)) throw new Error('মাস সঠিক নয়');
   s.json(sumPay(bySec(await calculatePayroll(m), pickSec(q.query.section)), m));
+}));
+
+// ---------- দৈনিক হিসাব শিট (শুধু ম্যানেজার) ----------
+const validDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(new Date(d + 'T00:00:00Z'));
+const row = (label, amount = 0) => ({ label, amount });
+const DEFAULT_SHEET = () => ({
+  breakfast: ['সকাল ৬টা – ৭টা', 'সকাল ৭টা – ৮টা', 'সকাল ৮টা – ৯টা', 'সকাল ৯টা – ১০টা', 'সকাল ১০টা – ১১টা', 'সকাল ১১টা – ১২টা'].map(l => row(l)),
+  lunch: ['দুপুর ১২টা – ১টা', 'দুপুর ১টা – ২টা', 'দুপুর ২টা – ৩টা', 'বিকাল ৩টা – ৪টা', 'বিকাল ৪টা – ৫টা'].map(l => row(l)),
+  dinner: ['সন্ধ্যা ৫টা – ৬টা', 'সন্ধ্যা ৬টা – ৭টা', 'সন্ধ্যা ৭টা – ৮টা', 'রাত ৮টা – ৯টা', 'রাত ৯টা – ১০টা', 'রাত ১০টা – ১১টা', 'রাত ১১টা – ১২টা', 'ক্লোজিং সেল'].map(l => row(l)),
+  other: ['পার্টি সেল', 'চাইনিজ সেল', 'হল ভাড়া প্রাপ্ত', 'অর্ডারি সেল'].map(l => row(l)),
+  foundation: ['স্টাফ বেতন', 'বিদ্যুৎ বিল', 'ওয়াসা বিল', 'ভ্যাট বিল', 'স্টাফ হাউজ ভাড়া', 'ময়লার বিল', 'ফিল্টার পানির বিল', 'হল ভাড়া', 'জেনারেটর রুম বিল', 'দৈনিক দোকান ভাড়া', 'মহিলা দৈনিক বেতন - ২ জন'].map(l => row(l)),
+  running: ['পলিথিন, ঠোঙ্গা, টিস্যু', 'কক ও মোজক (২৫০ মি.)', 'চাইনিজ বাজার', 'কাঁচা বাজার', 'রিটেইল বাজার', 'ফলের বাজার', 'মিডিয়াম চিংড়ি (৬৫০×২ কেজি)', 'মাছ বাজার', 'স্টাফ মাছ বাজার', 'রুটি স্ট্যান্ড চেরি ফ্রুট', 'মার্কিন কাপড় ও ঝাড়ু', 'রুটি স্ট্যান্ড বিস্কুট ক্রাম', 'ফটোকপি', 'খান ডেকোরেটর', 'অফিস স্টেশনারি'].map(l => row(l)),
+  party: ['ডিম (আসাদুল)', 'মুরগি (সালাম)', 'খাসি (লতিফ)', 'গরু (হারুন মোল্লা)', 'নেহারি (সিদ্দিক)', 'পার্সেল বক্স - এস.আর. প্রিন্টিং', 'দই (নান্নু)', 'সিলিন্ডার গ্যাস', 'কয়লা ১ বস্তা', 'মিনারেল ওয়াটার', 'বেকিং ও কাস্টার্ড পাউডার', 'পেপসি ও ডিউ (কেএস)', 'কাবাব মসলা', 'ময়দা বস্তা', 'পাম্প তেল', 'মুদি মাল / গ্রোসারি'].map(l => row(l)),
+  purchase: [row(''), row('')],
+  staffCost: [row(''), row('')]
+});
+const sumRows = rows => (rows || []).reduce((a, r) => a + (+r.amount || 0), 0);
+const sheetTotals = d => {
+  const breakfast = sumRows(d.breakfast), lunch = sumRows(d.lunch), dinner = sumRows(d.dinner), other = sumRows(d.other);
+  const foundation = sumRows(d.foundation), running = sumRows(d.running), partyCost = sumRows(d.party), purchase = sumRows(d.purchase), staffCost = sumRows(d.staffCost);
+  const bangla = breakfast + lunch + dinner, totalSell = bangla + other, totalCost = partyCost + purchase + foundation + running + staffCost;
+  return { breakfast, lunch, dinner, bangla, other, totalSell, foundation, running, fr: foundation + running, partyCost, purchase, staffCost, totalCost, balance: totalSell - totalCost };
+};
+const plainRows = rows => (rows || []).map(r => ({ label: r.label || '', amount: r.amount || 0 }));
+// নতুন তারিখে আগের শিটের সারি-নাম আসে (ম্যানেজারের যোগ করা সারিসহ); দৈনিক ফাউন্ডেশনের টাকাও আসে, বাকি টাকা ফাঁকা
+const draftFor = prev => {
+  const base = DEFAULT_SHEET();
+  if (!prev) return base;
+  const out = {};
+  for (const k of SHEET_KEYS) {
+    if (k === 'purchase' || k === 'staffCost') { out[k] = base[k]; continue; }
+    const rows = plainRows(prev[k]);
+    out[k] = rows.length ? rows.map(r => ({ label: r.label, amount: k === 'foundation' ? r.amount : 0 })) : base[k];
+  }
+  return out;
+};
+const cleanSheet = body => {
+  const out = {};
+  for (const k of SHEET_KEYS) {
+    const rows = body[k];
+    if (!Array.isArray(rows)) throw new Error('শিটের তথ্য সঠিক নয়');
+    if (rows.length > 200) throw new Error('একটি তালিকায় অনেক বেশি সারি');
+    out[k] = rows.map(r => {
+      const label = String((r && r.label) ?? '').trim().slice(0, 120), n = r && r.amount !== '' && r.amount != null ? Number(r.amount) : 0;
+      if (!Number.isFinite(n) || n < 0 || n > 1e9) throw new Error('টাকার পরিমাণ সঠিক নয়');
+      return { label, amount: Math.round(n * 100) / 100 };
+    }).filter(r => r.label || r.amount); // নাম ও টাকা দুটোই ফাঁকা সারি বাদ
+  }
+  return out;
+};
+
+app.get('/api/daily/month', wrap(async (q, s) => {
+  if (!validYm(q.query.month)) throw new Error('মাস সঠিক নয়');
+  const m = q.query.month.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const docs = await DailySheet.find({ date: new RegExp('^' + m + '-') }).sort('date');
+  s.json(docs.map(d => ({ date: d.date, ...sheetTotals(d) })));
+}));
+
+app.get('/api/daily/day/:date', wrap(async (q, s) => {
+  if (!validDate(q.params.date)) throw new Error('তারিখ সঠিক নয়');
+  const doc = await DailySheet.findOne({ date: q.params.date });
+  if (doc) return s.json({ saved: true, sheet: Object.fromEntries(SHEET_KEYS.map(k => [k, plainRows(doc[k])])) });
+  const prev = await DailySheet.findOne({ date: { $lt: q.params.date } }).sort('-date');
+  s.json({ saved: false, sheet: draftFor(prev) });
+}));
+
+app.put('/api/daily/day/:date', wrap(async (q, s) => {
+  if (!validDate(q.params.date)) throw new Error('তারিখ সঠিক নয়');
+  const data = cleanSheet(q.body || {});
+  const doc = await DailySheet.findOneAndUpdate({ date: q.params.date }, { $set: data }, { upsert: true, new: true, runValidators: true });
+  s.json({ ok: true, totals: sheetTotals(doc) });
+}));
+
+app.delete('/api/daily/day/:date', wrap(async (q, s) => {
+  if (!validDate(q.params.date)) throw new Error('তারিখ সঠিক নয়');
+  await DailySheet.deleteOne({ date: q.params.date });
+  s.json({ ok: true });
 }));
 
 module.exports = app;

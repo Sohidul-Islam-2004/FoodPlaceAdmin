@@ -7445,3 +7445,407 @@ dialog.install-modal {
 .update-banner button:active {
     transform: scale(.96);
 }
+
+/* ---- দৈনিক হিসাব শিট ---- */
+.ac-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem .9rem;
+    margin-bottom: 1rem;
+}
+
+.ac-date {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .25rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: var(--sh);
+}
+
+.ac-date .mn,
+.ac-mbar .mn {
+    display: inline-flex;
+    min-width: 40px;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 9px;
+    background: var(--soft);
+    color: var(--ink);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ac-date .mn:disabled,
+.ac-mbar .mn:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.ac-date input,
+.ac-mbar input {
+    min-height: 40px;
+    padding: 0 .45rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+}
+
+.ac-tabs {
+    display: inline-flex;
+    gap: .25rem;
+    padding: .25rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    box-shadow: var(--sh);
+}
+
+.ac-tabs button {
+    min-height: 40px;
+    padding: .4rem .95rem;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--mute);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ac-tabs button.on {
+    background: var(--navy);
+    color: #fff;
+}
+
+.ac-status {
+    margin-left: auto;
+    color: var(--mute);
+    font-size: .86rem;
+    font-weight: 600;
+}
+
+.ac-status.saved {
+    color: var(--ok);
+}
+
+.ac-status.error {
+    color: var(--bad);
+}
+
+.ac-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .3rem .8rem;
+    margin: .1rem 0 .9rem;
+}
+
+.ac-head h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.ac-head span {
+    color: var(--mute);
+    font-weight: 600;
+}
+
+.ac-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+}
+
+.ac-col {
+    display: grid;
+    min-width: 0;
+    gap: 1rem;
+}
+
+.ac-card {
+    min-width: 0;
+    padding: 1rem 1.05rem;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--card);
+    box-shadow: var(--sh);
+}
+
+.ac-card h3 {
+    margin: 0 0 .65rem;
+    font-size: 1.02rem;
+}
+
+.ac-grp+.ac-grp {
+    margin-top: 1rem;
+    padding-top: .9rem;
+    border-top: 1px dashed var(--line);
+}
+
+.ac-grp h4 {
+    margin: 0 0 .45rem;
+    color: var(--mute);
+    font-size: .88rem;
+    font-weight: 600;
+}
+
+.ac-hint {
+    margin: -.3rem 0 .65rem;
+    color: var(--mute);
+    font-size: .86rem;
+}
+
+.ac-rows {
+    display: grid;
+    gap: .4rem;
+}
+
+.ac-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7.4rem 34px;
+    align-items: center;
+    gap: .4rem;
+}
+
+.ac-row input {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: .4rem .6rem;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--soft);
+    color: var(--ink);
+    font: inherit;
+    font-size: .95rem;
+}
+
+.ac-row input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--ring);
+}
+
+.ac-row .ac-a {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.ac-row .ac-a.bad {
+    border-color: var(--bad);
+    background: var(--bad-bg);
+}
+
+.ac-x {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--mute);
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ac-x:hover {
+    background: var(--bad-bg);
+    color: var(--bad);
+}
+
+.ac-add {
+    min-height: 40px;
+    margin-top: .5rem;
+    padding: .35rem .85rem;
+    border: 1px dashed #c7d3e2;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ac-add:hover {
+    background: var(--accent-bg);
+}
+
+.ac-sub {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .8rem;
+    margin-top: .6rem;
+    padding: .5rem .7rem;
+    border-radius: 10px;
+    background: var(--soft);
+    font-weight: 600;
+}
+
+.ac-sub b {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ac-sub small {
+    color: var(--mute);
+    font-weight: 500;
+}
+
+.ac-sub.strong {
+    background: var(--accent-bg);
+    color: var(--accent-h);
+}
+
+.ac-sub.big {
+    padding: .7rem .8rem;
+    font-size: 1.08rem;
+}
+
+.ac-sub b.pos {
+    color: var(--ok);
+}
+
+.ac-sub b.neg,
+.ac-table .neg {
+    color: var(--bad);
+}
+
+.ac-table .pos {
+    color: var(--ok);
+}
+
+.ac-final {
+    margin-top: 1rem;
+}
+
+.ac-grid .ac-final {
+    margin-top: 0;
+}
+
+.ac-final hr {
+    margin: .7rem 0 .2rem;
+    border: 0;
+    border-top: 1px solid var(--line);
+}
+
+.ac-reset {
+    margin-top: 1rem;
+    padding: .5rem .2rem;
+    border: 0;
+    background: transparent;
+    color: var(--bad);
+    font: inherit;
+    font-size: .88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ac-mbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: .9rem;
+}
+
+.ac-mbar b {
+    margin-left: .5rem;
+}
+
+.ac-tablewrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: var(--card);
+    box-shadow: var(--sh);
+}
+
+.ac-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.ac-table th,
+.ac-table td {
+    padding: .65rem .8rem;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.ac-table th:first-child,
+.ac-table td:first-child {
+    text-align: left;
+}
+
+.ac-table thead th {
+    background: var(--soft);
+    color: var(--mute);
+    font-size: .86rem;
+}
+
+.ac-table tbody tr {
+    cursor: pointer;
+}
+
+.ac-table tbody tr:hover {
+    background: var(--accent-bg);
+}
+
+.ac-table tfoot th {
+    border-bottom: 0;
+    background: var(--soft);
+    color: var(--ink);
+}
+
+@media (max-width: 900px) {
+    .ac-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .ac-tabs {
+        width: 100%;
+    }
+
+    .ac-tabs button {
+        flex: 1;
+        padding: .4rem .2rem;
+    }
+
+    .ac-status {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .ac-bar .btn {
+        flex: 1;
+    }
+
+    .ac-row {
+        grid-template-columns: minmax(0, 1fr) 6.3rem 32px;
+    }
+
+    .ac-row input {
+        font-size: 16px;
+    }
+
+    .ac-card {
+        padding: .85rem .8rem;
+    }
+}

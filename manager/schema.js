@@ -76,4 +76,22 @@ const StaffPhoto = mongoose.model('StaffPhoto', new Schema({
   ver: { type: Number, default: 0 }   // ছবি বদলালে বাড়ে
 }, { timestamps: true }));
 
-module.exports = { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto };
+// দৈনিক হিসাব শিট (ম্যানেজারের হাতে লেখা দৈনিক হিসাবের ডিজিটাল রূপ): প্রতি তারিখে একটি শিট
+// প্রতিটি অংশ একটি সারির তালিকা; ম্যানেজার নিজে সারি যোগ/মুছতে ও নাম বদলাতে পারেন
+const sheetRow = new Schema({ label: { type: String, default: '', trim: true, maxlength: 120 }, amount: { type: Number, default: 0, min: 0 } }, { _id: false });
+const SHEET_KEYS = ['breakfast', 'lunch', 'dinner', 'other', 'foundation', 'running', 'party', 'purchase', 'staffCost'];
+const dailySheetSchema = new Schema({
+  date: { type: String, required: true, unique: true }, // 'YYYY-MM-DD'
+  breakfast: { type: [sheetRow], default: [] },  // বাংলা আয়: সকালের নাস্তা (ঘণ্টা ধরে)
+  lunch: { type: [sheetRow], default: [] },      // বাংলা আয়: দুপুরের লাঞ্চ
+  dinner: { type: [sheetRow], default: [] },     // বাংলা আয়: সন্ধ্যা ও রাত (ক্লোজিং সেলসহ)
+  other: { type: [sheetRow], default: [] },      // পার্টি সেল, চাইনিজ সেল (হাতে লেখা), হল ভাড়া, অর্ডারি সেল
+  foundation: { type: [sheetRow], default: [] }, // দৈনিক ফাউন্ডেশন
+  running: { type: [sheetRow], default: [] },    // রানিং কস্ট
+  party: { type: [sheetRow], default: [] },      // পেছনের পাতা: পার্টি খরচ/বিল
+  purchase: { type: [sheetRow], default: [] },   // পেছনের পাতা: নতুন ক্রয়
+  staffCost: { type: [sheetRow], default: [] }   // পেছনের পাতা: স্টাফ খরচ + বেতন + অগ্রিম
+}, { timestamps: true });
+const DailySheet = mongoose.model('DailySheet', dailySheetSchema);
+
+module.exports = { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS };
