@@ -83,6 +83,7 @@
       <button data-tab="att" data-view="sheet"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"></rect><path d="M3 10h18M16 15h2"></path></svg><span class="lg">বেতন শিট</span><span class="sm">বেতন</span></button>
       <button data-tab="logins"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l8-8M16 7l3 3M14 9l2 2"></path></svg><span class="lg">কর্মী লগইন</span><span class="sm">লগইন</span></button>
       <button data-tab="acct"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg><span class="lg">দৈনিক হিসাব</span><span class="sm">হিসাব</span></button>
+      <button data-tab="menu"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path><circle cx="18" cy="18" r="2.5"></circle></svg><span class="lg">রেস্টুরেন্ট মেনু</span><span class="sm">মেনু</span></button>
     </nav>
     <div class="side-foot">
       <div class="me"><span class="me-av" id="meAv" aria-hidden="true"></span><span class="me-txt"><b id="meName"></b><small>পরিচালক</small></span></div>
@@ -134,6 +135,38 @@
       </div>
       <div id="acBody"></div>
     </section>
+    <section id="menu" hidden>
+      <div class="mn-bar">
+        <div class="mn-seg" id="mnSec" role="group" aria-label="মেনু বিভাগ">
+          <button type="button" data-ms="" class="on">সব বিভাগ</button>
+          <button type="button" data-ms="bangla">বাংলা খাবার</button>
+          <button type="button" data-ms="chinese">চাইনিজ</button>
+        </div>
+        <span class="mn-grow"></span>
+        <span id="mnCount" class="count-pill"></span>
+        <input id="mnQ" type="search" class="mn-search" placeholder="কোড, নাম বা ক্যাটাগরি খুঁজুন" aria-label="মেনু খুঁজুন">
+        <button type="button" class="btn" id="mnAddBtn">+ নতুন আইটেম</button>
+      </div>
+      <div id="mnMissing" class="mn-alert" hidden></div>
+      <div class="mn-layout">
+        <aside class="mn-side">
+          <h3>ক্যাটাগরি</h3>
+          <div class="mn-cat-add">
+            <input id="mnCatName" placeholder="নতুন ক্যাটাগরি" maxlength="80">
+            <select id="mnCatSec" aria-label="সেকশন"><option value="bangla">বাংলা</option><option value="chinese">চাইনিজ</option></select>
+            <button type="button" class="btn sm" id="mnCatAddBtn">যোগ</button>
+          </div>
+          <div id="mnCats" class="mn-cat-list"></div>
+        </aside>
+        <div class="mn-main">
+          <div class="mn-head">
+            <h3 id="mnTitle">সব আইটেম</h3>
+            <button type="button" class="btn ghost mn-danger" id="mnCatDelBtn" hidden>ক্যাটাগরি মুছুন</button>
+          </div>
+          <div id="mnItems"></div>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -168,6 +201,39 @@
   </form>
 </dialog>
 <dialog id="viewDlg"><div id="viewBody"></div></dialog>
+<dialog id="mnItemDlg">
+  <form id="mnItemForm" method="dialog">
+    <header class="dlg-head"><h3 id="mnDlgTitle">নতুন আইটেম</h3><button type="button" class="x" data-close aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="dlg-body">
+      <section class="sec"><div class="fields">
+        <label>মেনু কোড (যেমন: 52, B1)<input id="mnCode" placeholder="অটো কোড বসে, চাইলে বদলান" autocomplete="off"></label>
+        <label>আইটেমের নাম<input id="mnName" placeholder="যেমন: চিকেন বিরিয়ানি" required></label>
+        <label>ইংরেজি নাম (ঐচ্ছিক)<input id="mnNameEn" placeholder="Chicken Biryani"></label>
+        <label>বিবরণ (ঐচ্ছিক)<input id="mnNote" placeholder="সেট বা কম্বোর বিবরণ"></label>
+        <label class="wide">ক্যাটাগরি<select id="mnCatPick" required></select></label>
+        <div class="wide mn-vwrap">
+          <div class="mn-vhead"><span>সাইজ ও দাম (৳)</span><button type="button" class="btn ghost sm" id="mnAddVarBtn">+ আরেকটি সাইজ</button></div>
+          <div id="mnVars" class="mn-vars"></div>
+        </div>
+        <label class="wide mn-chk"><input id="mnSpecial" type="checkbox"><span>★ স্পেশাল আইটেম (পার্সেল ছাড়া ওয়েটার প্রতি পিসে ৫ টাকা বোনাস পাবে)</span></label>
+      </div></section>
+    </div>
+    <div class="actions"><button type="button" class="btn ghost" data-close>বাতিল</button><button type="submit" class="btn" id="mnSaveBtn">আইটেম যোগ করুন</button></div>
+  </form>
+</dialog>
+<dialog id="mnCatDlg">
+  <div class="cf">
+    <button type="button" class="x abs" data-close aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h3 id="mnCatDlgTitle">ক্যাটাগরি মুছবেন?</h3>
+    <p id="mnCatDlgMsg"></p>
+    <label class="lf" id="mnCatMoveWrap">আইটেমগুলো অন্য ক্যাটাগরিতে সরান<select id="mnCatMove"></select></label>
+    <div class="actions">
+      <button type="button" class="btn ghost" data-close>বাতিল</button>
+      <button type="button" class="btn" id="mnCatMoveBtn">সরিয়ে মুছুন</button>
+      <button type="button" class="btn mn-danger-solid" id="mnCatWipeBtn">আইটেমসহ মুছুন</button>
+    </div>
+  </div>
+</dialog>
 <dialog id="cfDlg"><div class="cf"><button type="button" class="x abs" id="cfX" aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3 id="cfTitle"></h3><p id="cfText"></p><div class="actions"><button type="button" class="btn ghost" id="cfNo">না, ফিরে যান</button><button type="button" class="btn" id="cfYes">হ্যাঁ, করুন</button></div></div></dialog>
 <input type="file" id="photoIn" accept="image/*" hidden>
 <div id="toast"></div>

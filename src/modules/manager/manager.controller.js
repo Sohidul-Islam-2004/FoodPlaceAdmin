@@ -12,7 +12,7 @@ const crypto = require('crypto');
 const path = require('path');
 
 const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS } = require('../../config/schema');
-const { sheetTotals } = require('./dailyHisab.service');
+const { BANGLA_BREAKFAST_SLOTS, BANGLA_LUNCH_SLOTS, BANGLA_DINNER_SLOTS, CHINESE_SLOTS, isChineseSellRow, emptyCashierDay, getCashierDaySales, getCashierMonthSales, mergeCashierIntoSheet, sheetTotals } = require('./dailyHisab.service');
 const { createManagerAuth } = require('../../middlewares/auth.middleware');
 
 const app = express();
@@ -421,11 +421,12 @@ app.get('/api/summary', wrap(async (q, s) => { // যেকোনো মাস�
 
 // ---------- দৈনিক হিসাব শিট (শুধু ম্যানেজার) ----------
 const validDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(new Date(d + 'T00:00:00Z'));
-const row = (label, amount = 0) => ({ label, amount });
+const row = (label, amount = 0, source = '') => ({ label, amount, source });
 const DEFAULT_SHEET = () => ({
-  breakfast: ['সকাল ৬টা – ৭টা', 'সকাল ৭টা – ৮টা', 'সকাল ৮টা – ৯টা', 'সকাল ৯টা – ১০টা', 'সকাল ১০টা – ১১টা', 'সকাল ১১টা – ১২টা'].map(l => row(l)),
-  lunch: ['দুপুর ১২টা – ১টা', 'দুপুর ১টা – ২টা', 'দুপুর ২টা – ৩টা', 'বিকাল ৩টা – ৪টা', 'বিকাল ৪টা – ৫টা'].map(l => row(l)),
-  dinner: ['সন্ধ্যা ৫টা – ৬টা', 'সন্ধ্যা ৬টা – ৭টা', 'সন্ধ্যা ৭টা – ৮টা', 'রাত ৮টা – ৯টা', 'রাত ৯টা – ১০টা', 'রাত ১০টা – ১১টা', 'রাত ১১টা – ১২টা', 'ক্লোজিং সেল'].map(l => row(l)),
+  breakfast: BANGLA_BREAKFAST_SLOTS.map(l => row(l)),
+  lunch: BANGLA_LUNCH_SLOTS.map(l => row(l)),
+  dinner: BANGLA_DINNER_SLOTS.map(l => row(l)),
+  chinese: CHINESE_SLOTS.map(l => row(l)),
   other: ['পার্টি সেল', 'চাইনিজ সেল', 'হল ভাড়া প্রাপ্ত', 'অর্ডারি সেল'].map(l => row(l)),
   foundation: ['স্টাফ বেতন', 'বিদ্যুৎ বিল', 'ওয়াসা বিল', 'ভ্যাট বিল', 'স্টাফ হাউজ ভাড়া', 'ময়লার বিল', 'ফিল্টার পানির বিল', 'হল ভাড়া', 'জেনারেটর রুম বিল', 'দৈনিক দোকান ভাড়া', 'মহিলা দৈনিক বেতন - ২ জন'].map(l => row(l)),
   running: ['পলিথিন, ঠোঙ্গা, টিস্যু', 'কক ও মোজক (২৫০ মি.)', 'চাইনিজ বাজার', 'কাঁচা বাজার', 'রিটেইল বাজার', 'ফলের বাজার', 'মিডিয়াম চিংড়ি (৬৫০×২ কেজি)', 'মাছ বাজার', 'স্টাফ মাছ বাজার', 'রুটি স্ট্যান্ড চেরি ফ্রুট', 'মার্কিন কাপড় ও ঝাড়ু', 'রুটি স্ট্যান্ড বিস্কুট ক্রাম', 'ফটোকপি', 'খান ডেকোরেটর', 'অফিস স্টেশনারি'].map(l => row(l)),
@@ -433,7 +434,11 @@ const DEFAULT_SHEET = () => ({
   purchase: [row(''), row('')],
   staffCost: [row(''), row('')]
 });
-const plainRows = rows => (rows || []).map(r => ({ label: r.label || '', amount: r.amount || 0 }));
+const plainRows = rows => (rows || []).map(r => ({
+  label: r.label || '',
+  amount: r.amount || 0,
+  source: r.source === 'cashier' || r.source === 'manual' ? r.source : ''
+}));
 // নতুন তারিখে আগের শিটের সারি-নাম আসে (ম্যানেজারের যোগ করা সারিসহ); দৈনিক ফাউন্ডেশনের টাকাও আসে, বাকি টাকা ফাঁকা
 const draftFor = prev => {
   const base = DEFAULT_SHEET();
@@ -442,21 +447,30 @@ const draftFor = prev => {
   for (const k of SHEET_KEYS) {
     if (k === 'purchase' || k === 'staffCost') { out[k] = base[k]; continue; }
     const rows = plainRows(prev[k]);
-    out[k] = rows.length ? rows.map(r => ({ label: r.label, amount: k === 'foundation' ? r.amount : 0 })) : base[k];
+    out[k] = rows.length ? rows.map(r => ({ label: r.label, amount: k === 'foundation' ? r.amount : 0, source: '' })) : base[k];
   }
   return out;
 };
 const cleanSheet = body => {
   const out = {};
   for (const k of SHEET_KEYS) {
-    const rows = body[k];
+    const rows = k === 'chinese' && body[k] === undefined ? [] : body[k];
     if (!Array.isArray(rows)) throw new Error('শিটের তথ্য সঠিক নয়');
     if (rows.length > 200) throw new Error('একটি তালিকায় অনেক বেশি সারি');
     out[k] = rows.map(r => {
       const label = String((r && r.label) ?? '').trim().slice(0, 120), n = r && r.amount !== '' && r.amount != null ? Number(r.amount) : 0;
       if (!Number.isFinite(n) || n < 0 || n > 1e9) throw new Error('টাকার পরিমাণ সঠিক নয়');
-      return { label, amount: Math.round(n * 100) / 100 };
+      const rawSource = r && typeof r.source === 'string' ? r.source : '';
+      const source = rawSource === 'cashier' || rawSource === 'manual' ? rawSource : '';
+      return { label, amount: Math.round(n * 100) / 100, source };
     }).filter(r => r.label || r.amount); // নাম ও টাকা দুটোই ফাঁকা সারি বাদ
+  }
+  // চাইনিজ আয়ের সারি থাকলে তার মোট স্বয়ংক্রিয়ভাবে 'চাইনিজ সেল' সারিতে বসানো হবে
+  if (out.chinese.length > 0) {
+    const chineseTotal = Math.round(out.chinese.reduce((s, r) => s + r.amount, 0) * 100) / 100;
+    const idx = out.other.findIndex(isChineseSellRow);
+    if (idx >= 0) out.other[idx].amount = chineseTotal;
+    else out.other.splice(Math.min(1, out.other.length), 0, { label: 'চাইনিজ সেল', amount: chineseTotal, source: '' });
   }
   return out;
 };
@@ -464,16 +478,41 @@ const cleanSheet = body => {
 app.get('/api/daily/month', wrap(async (q, s) => {
   if (!validYm(q.query.month)) throw new Error('মাস সঠিক নয়');
   const m = q.query.month.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const docs = await DailySheet.find({ date: new RegExp('^' + m + '-') }).sort('date');
-  s.json(docs.map(d => ({ date: d.date, ...sheetTotals(d) })));
+  const [docs, cashierByDate] = await Promise.all([
+    DailySheet.find({ date: new RegExp('^' + m + '-') }).sort('date'),
+    getCashierMonthSales(q.query.month)
+  ]);
+  const byDate = new Map();
+  for (const d of docs) {
+    const plain = Object.fromEntries(SHEET_KEYS.map(k => [k, plainRows(d[k])]));
+    const cashier = cashierByDate.get(d.date) || emptyCashierDay();
+    const merged = mergeCashierIntoSheet(plain, cashier, { saved: true });
+    byDate.set(d.date, { date: d.date, saved: true, ...sheetTotals(merged) });
+  }
+  // যেদিন শিট এখনো সেভ হয়নি কিন্তু ক্যাশিয়ারে বিক্রি আছে, সেগুলোও তালিকায় দেখাবে
+  for (const [date, cashier] of cashierByDate.entries()) {
+    if (byDate.has(date) || !(cashier.totals.total > 0)) continue;
+    const merged = mergeCashierIntoSheet(DEFAULT_SHEET(), cashier, { saved: false });
+    byDate.set(date, { date, saved: false, ...sheetTotals(merged) });
+  }
+  s.json([...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)));
 }));
 
 app.get('/api/daily/day/:date', wrap(async (q, s) => {
   if (!validDate(q.params.date)) throw new Error('তারিখ সঠিক নয়');
-  const doc = await DailySheet.findOne({ date: q.params.date });
-  if (doc) return s.json({ saved: true, sheet: Object.fromEntries(SHEET_KEYS.map(k => [k, plainRows(doc[k])])) });
+  const [doc, cashier] = await Promise.all([
+    DailySheet.findOne({ date: q.params.date }),
+    getCashierDaySales(q.params.date)
+  ]);
+  const force = q.query.force === '1';
+  if (doc) {
+    const plain = Object.fromEntries(SHEET_KEYS.map(k => [k, plainRows(doc[k])]));
+    const sheet = mergeCashierIntoSheet(plain, cashier, { saved: true, force });
+    return s.json({ saved: true, sheet, cashier });
+  }
   const prev = await DailySheet.findOne({ date: { $lt: q.params.date } }).sort('-date');
-  s.json({ saved: false, sheet: draftFor(prev) });
+  const sheet = mergeCashierIntoSheet(draftFor(prev), cashier, { saved: false, force });
+  s.json({ saved: false, sheet, cashier });
 }));
 
 app.put('/api/daily/day/:date', wrap(async (q, s) => {
@@ -489,4 +528,129 @@ app.delete('/api/daily/day/:date', wrap(async (q, s) => {
   s.json({ ok: true });
 }));
 
+// ---------- রেস্টুরেন্ট মেনু ও ক্যাটাগরি (শুধু ম্যানেজার — সব ক্যাশিয়ারের জন্য কমন) ----------
+const MENU_SECTIONS = ['bangla', 'chinese'];
+const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace', { useCache: true });
+const menuModel = (name, schema) => menuDb.models[name] || menuDb.model(name, schema);
+
+const MenuItem = menuModel('Item', new mongoose.Schema({
+  code: String,
+  name: String,
+  nameEn: { type: String, default: '' },
+  note: { type: String, default: '' },
+  category: String,
+  section: { type: String, enum: MENU_SECTIONS, default: 'bangla' },
+  special: { type: Boolean, default: false },
+  variants: [{ label: String, price: Number, _id: false }]
+}));
+const MenuCategory = menuModel('Category', new mongoose.Schema({
+  name: { type: String, unique: true },
+  section: { type: String, enum: MENU_SECTIONS, default: 'bangla' }
+}));
+
+const sameMenuText = s => new RegExp('^' + String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i');
+async function menuSectionOf(name) {
+  const c = await MenuCategory.findOne({ name }).lean();
+  if (c && c.section) return c.section;
+  const it = await MenuItem.findOne({ category: name }).lean();
+  return (it && it.section) || 'bangla';
+}
+const keepMenuCategory = async name =>
+  MenuCategory.updateOne({ name }, { $setOnInsert: { section: await menuSectionOf(name) } }, { upsert: true });
+
+function cleanMenuItem(b) {
+  const code = String(b.code || '').trim();
+  const name = String(b.name || '').trim();
+  const category = String(b.category || '').trim();
+  const variants = (Array.isArray(b.variants) ? b.variants : []).map(v => ({
+    label: String(v.label || '').trim() || 'Full',
+    price: +v.price
+  }));
+  if (!name) throw new Error('আইটেমের নাম দিন');
+  if (!category) throw new Error('ক্যাটাগরি বাছুন');
+  if (!variants.length || variants.some(v => !(v.price > 0))) throw new Error('প্রতিটি সাইজের সঠিক দাম দিন');
+  if (new Set(variants.map(v => v.label.toLowerCase())).size !== variants.length) throw new Error('একই সাইজ দুইবার দেওয়া হয়েছে');
+  return {
+    code,
+    name,
+    nameEn: String(b.nameEn || '').trim(),
+    note: String(b.note || '').trim(),
+    category,
+    special: !!b.special,
+    variants
+  };
+}
+
+async function saveMenuItem(req, res, id) {
+  const data = cleanMenuItem(req.body || {});
+  const dup = await MenuItem.findOne({ name: sameMenuText(data.name), category: data.category });
+  if (dup && String(dup._id) !== id) throw new Error('এই ক্যাটাগরিতে এই নামের আইটেম আগেই আছে');
+  if (data.code) {
+    const cd = await MenuItem.findOne({ code: sameMenuText(data.code) });
+    if (cd && String(cd._id) !== id) throw new Error(`কোড ${data.code} আগেই "${cd.name}" আইটেমে ব্যবহার হচ্ছে`);
+  }
+  data.section = await menuSectionOf(data.category);
+  if (!id) return res.json(await MenuItem.create(data));
+  const old = await MenuItem.findById(id);
+  if (!old) return res.status(404).json({ error: 'আইটেমটি পাওয়া যায়নি' });
+  await keepMenuCategory(old.category);
+  res.json(await MenuItem.findByIdAndUpdate(id, data, { new: true }));
+}
+
+app.get('/api/menu/items', wrap(async (q, s) => s.json(await MenuItem.find().sort('_id'))));
+app.post('/api/menu/items', wrap((q, s) => saveMenuItem(q, s)));
+app.put('/api/menu/items/special', wrap(async (q, s) => {
+  await MenuItem.updateMany({ name: q.body.name }, { special: !!q.body.special });
+  s.json({ ok: true });
+}));
+app.put('/api/menu/items/:id', wrap((q, s) => saveMenuItem(q, s, q.params.id)));
+app.delete('/api/menu/items/:id', wrap(async (q, s) => {
+  const it = await MenuItem.findByIdAndDelete(q.params.id);
+  if (it) await keepMenuCategory(it.category);
+  s.json({ ok: true });
+}));
+
+app.get('/api/menu/categories', wrap(async (q, s) => {
+  const [items, docs] = await Promise.all([
+    MenuItem.find().sort('_id').select('category section').lean(),
+    MenuCategory.find().sort('_id').lean()
+  ]);
+  const docSec = Object.fromEntries(docs.map(c => [c.name, c.section]));
+  const out = [], seen = new Set();
+  items.forEach(i => {
+    if (seen.has(i.category)) return;
+    seen.add(i.category);
+    out.push({ name: i.category, section: docSec[i.category] || i.section || 'bangla' });
+  });
+  docs.forEach(c => { if (!seen.has(c.name)) { seen.add(c.name); out.push({ name: c.name, section: c.section || 'bangla' }); } });
+  s.json(out);
+}));
+
+app.post('/api/menu/categories', wrap(async (q, s) => {
+  const name = String(q.body.name || '').trim();
+  if (!name) throw new Error('ক্যাটাগরির নাম দিন');
+  if (await MenuCategory.findOne({ name: sameMenuText(name) }) || await MenuItem.findOne({ category: sameMenuText(name) }))
+    throw new Error('এই নামে ক্যাটাগরি আগেই আছে');
+  const section = MENU_SECTIONS.includes(q.body.section) ? q.body.section : 'bangla';
+  s.json(await MenuCategory.create({ name, section }));
+}));
+
+app.delete('/api/menu/categories', wrap(async (q, s) => {
+  const name = String(q.query.name || ''), moveTo = String(q.query.moveTo || '');
+  if (!name) throw new Error('ক্যাটাগরির নাম দিন');
+  if (await MenuItem.countDocuments({ category: name })) {
+    if (moveTo && moveTo !== name) {
+      await keepMenuCategory(moveTo);
+      await MenuItem.updateMany({ category: name }, { category: moveTo, section: await menuSectionOf(moveTo) });
+    } else if (q.query.withItems === '1') {
+      await MenuItem.deleteMany({ category: name });
+    } else {
+      throw new Error('এই ক্যাটাগরিতে আইটেম আছে');
+    }
+  }
+  await MenuCategory.deleteMany({ name });
+  s.json({ ok: true });
+}));
+
 module.exports = app;
+

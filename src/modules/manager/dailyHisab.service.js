@@ -1,12 +1,219 @@
+const mongoose = require('mongoose');
+
+const BD_OFFSET_MS = 6 * 3600 * 1000;
+const AUTO_KEYS = ['breakfast', 'lunch', 'dinner', 'chinese'];
+
+const BANGLA_BREAKFAST_SLOTS = [
+  'সকাল ৬টা – ৭টা',
+  'সকাল ৭টা – ৮টা',
+  'সকাল ৮টা – ৯টা',
+  'সকাল ৯টা – ১০টা',
+  'সকাল ১০টা – ১১টা',
+  'সকাল ১১টা – ১২টা'
+];
+const BANGLA_LUNCH_SLOTS = [
+  'দুপুর ১২টা – ১টা',
+  'দুপুর ১টা – ২টা',
+  'দুপুর ২টা – ৩টা',
+  'বিকাল ৩টা – ৪টা',
+  'বিকাল ৪টা – ৫টা'
+];
+const BANGLA_DINNER_SLOTS = [
+  'সন্ধ্যা ৫টা – ৬টা',
+  'সন্ধ্যা ৬টা – ৭টা',
+  'সন্ধ্যা ৭টা – ৮টা',
+  'রাত ৮টা – ৯টা',
+  'রাত ৯টা – ১০টা',
+  'রাত ১০টা – ১১টা',
+  'রাত ১১টা – ১২টা',
+  'ক্লোজিং সেল'
+];
+const CHINESE_SLOTS = [
+  'দুপুর ১২টা – ১টা',
+  'দুপুর ১টা – ২টা',
+  'দুপুর ২টা – ৩টা',
+  'বিকাল ৩টা – ৪টা',
+  'বিকাল ৪টা – ৫টা',
+  'সন্ধ্যা ৫টা – ৬টা',
+  'সন্ধ্যা ৬টা – ৭টা',
+  'সন্ধ্যা ৭টা – ৮টা',
+  'রাত ৮টা – ৯টা',
+  'রাত ৯টা – ১০টা',
+  'রাত ১০টা – ১১টা',
+  'রাত ১১টা – ১২টা',
+  'ক্লোজিং সেল'
+];
+
+const round2 = n => Math.round((+n || 0) * 100) / 100;
+const normLabel = s => String(s || '').trim().replace(/\s*[-–—]\s*/g, '–').replace(/\s+/g, ' ');
+const isChineseSellRow = row => String((row && row.label) || '').trim() === 'চাইনিজ সেল';
+
 function sumRows(rows) {
   return (rows || []).reduce((total, row) => total + (+row.amount || 0), 0);
+}
+
+function slotForBill(section, createdAt) {
+  const d = new Date(createdAt);
+  if (Number.isNaN(d.getTime())) return null;
+  const bd = new Date(d.getTime() + BD_OFFSET_MS);
+  const hour = bd.getUTCHours();
+  const sec = section === 'chinese' ? 'chinese' : 'bangla';
+  if (sec === 'chinese') {
+    const label = hour >= 12 && hour <= 23 ? CHINESE_SLOTS[hour - 12] : 'ক্লোজিং সেল';
+    return { key: 'chinese', label, section: 'chinese' };
+  }
+  if (hour >= 6 && hour <= 11) return { key: 'breakfast', label: BANGLA_BREAKFAST_SLOTS[hour - 6], section: 'bangla' };
+  if (hour >= 12 && hour <= 16) return { key: 'lunch', label: BANGLA_LUNCH_SLOTS[hour - 12], section: 'bangla' };
+  if (hour >= 17 && hour <= 23) return { key: 'dinner', label: BANGLA_DINNER_SLOTS[hour - 17], section: 'bangla' };
+  return { key: 'dinner', label: 'ক্লোজিং সেল', section: 'bangla' };
+}
+
+function emptyCashierDay() {
+  return {
+    slots: { breakfast: {}, lunch: {}, dinner: {}, chinese: {} },
+    totals: { bangla: 0, chinese: 0, total: 0 },
+    counts: { bangla: 0, chinese: 0, total: 0 }
+  };
+}
+
+function addBillToSummary(summary, bill) {
+  const amt = round2(bill && bill.total);
+  if (!(amt > 0)) return;
+  const hit = slotForBill(bill.section, bill.createdAt);
+  if (!hit) return;
+  const bucket = summary.slots[hit.key];
+  const cur = bucket[hit.label] || (bucket[hit.label] = { amount: 0, count: 0 });
+  cur.amount = round2(cur.amount + amt);
+  cur.count += 1;
+  summary.totals[hit.section] = round2(summary.totals[hit.section] + amt);
+  summary.totals.total = round2(summary.totals.total + amt);
+  summary.counts[hit.section] += 1;
+  summary.counts.total += 1;
+}
+
+function getBillsCollection() {
+  if (mongoose.connection.readyState !== 1) return null;
+  const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace', { useCache: true });
+  return menuDb.collection('bills');
+}
+
+async function getCashierDaySales(date) {
+  const summary = emptyCashierDay();
+  const col = getBillsCollection();
+  if (!col) return summary;
+  const start = new Date(date + 'T00:00:00+06:00');
+  const end = new Date(date + 'T23:59:59.999+06:00');
+  const bills = await col.find(
+    { status: { $ne: 'open' }, createdAt: { $gte: start, $lte: end } },
+    { projection: { total: 1, section: 1, createdAt: 1 } }
+  ).toArray();
+  for (const b of bills) addBillToSummary(summary, b);
+  return summary;
+}
+
+async function getCashierMonthSales(ym) {
+  const byDate = new Map();
+  const col = getBillsCollection();
+  if (!col) return byDate;
+  const [Y, M] = ym.split('-').map(Number);
+  const lastDay = String(new Date(Y, M, 0).getDate()).padStart(2, '0');
+  const start = new Date(`${ym}-01T00:00:00+06:00`);
+  const end = new Date(`${ym}-${lastDay}T23:59:59.999+06:00`);
+  const bills = await col.find(
+    { status: { $ne: 'open' }, createdAt: { $gte: start, $lte: end } },
+    { projection: { total: 1, section: 1, createdAt: 1 } }
+  ).toArray();
+  for (const b of bills) {
+    const d = new Date(b.createdAt);
+    if (Number.isNaN(d.getTime())) continue;
+    const dateKey = new Date(d.getTime() + BD_OFFSET_MS).toISOString().slice(0, 10);
+    let day = byDate.get(dateKey);
+    if (!day) {
+      day = emptyCashierDay();
+      byDate.set(dateKey, day);
+    }
+    addBillToSummary(day, b);
+  }
+  return byDate;
+}
+
+function mergeCashierIntoSheet(sheet, cashier, { saved = false, force = false } = {}) {
+  const out = {};
+  for (const [k, rows] of Object.entries(sheet)) {
+    out[k] = (rows || []).map(r => ({
+      label: r.label || '',
+      amount: round2(r.amount),
+      source: r.source === 'cashier' || r.source === 'manual' ? r.source : ''
+    }));
+  }
+
+  const cSlots = (cashier && cashier.slots) || {};
+  for (const key of AUTO_KEYS) {
+    const slotMap = cSlots[key] || {};
+    const entries = Object.entries(slotMap);
+    if (key === 'chinese' && !out.chinese.length && entries.length > 0) {
+      out.chinese = CHINESE_SLOTS.map(label => ({ label, amount: 0, source: '' }));
+    }
+    const byNorm = new Map(entries.map(([label, info]) => [normLabel(label), { label, amount: round2(info.amount), count: info.count || 0 }]));
+    const matched = new Set();
+
+    out[key] = (out[key] || []).map(r => {
+      const nk = normLabel(r.label);
+      const hit = byNorm.get(nk);
+      const autoAmt = hit ? hit.amount : 0;
+      const src = r.source || '';
+      if (hit) matched.add(nk);
+
+      if (force) {
+        if (hit || src === 'cashier') {
+          return { label: r.label, amount: autoAmt, source: autoAmt > 0 ? 'cashier' : '' };
+        }
+        return r;
+      }
+
+      if (src === 'manual') return r; // ম্যানেজার হাতে এডিট করলে কখনোই নিজে বদলাবে না
+      if (src === 'cashier') {
+        return { label: r.label, amount: autoAmt, source: autoAmt > 0 ? 'cashier' : '' };
+      }
+      if (autoAmt > 0 && (!saved || r.amount === 0)) {
+        return { label: r.label, amount: autoAmt, source: 'cashier' };
+      }
+      if (saved && r.amount > 0 && autoAmt > 0 && Math.abs(r.amount - autoAmt) < 0.01) {
+        return { label: r.label, amount: r.amount, source: 'cashier' };
+      }
+      return r;
+    });
+
+    for (const [nk, hit] of byNorm.entries()) {
+      if (!matched.has(nk) && hit.amount > 0) {
+        out[key].push({ label: hit.label, amount: hit.amount, source: 'cashier' });
+      }
+    }
+  }
+
+  // চাইনিজ আয়ের যোগফল স্বয়ংক্রিয়ভাবে 'চাইনিজ সেল'-এ বসানো হবে
+  if (out.chinese && out.chinese.length > 0) {
+    const chineseTotal = round2(sumRows(out.chinese));
+    const other = out.other || (out.other = []);
+    const idx = other.findIndex(isChineseSellRow);
+    if (idx >= 0) other[idx].amount = chineseTotal;
+    else other.splice(Math.min(1, other.length), 0, { label: 'চাইনিজ সেল', amount: chineseTotal, source: '' });
+  }
+
+  return out;
 }
 
 function sheetTotals(sheet) {
   const breakfast = sumRows(sheet.breakfast);
   const lunch = sumRows(sheet.lunch);
   const dinner = sumRows(sheet.dinner);
-  const other = sumRows(sheet.other);
+  const chineseRows = sheet.chinese || [];
+  const otherRows = sheet.other || [];
+  const chinese = chineseRows.length
+    ? sumRows(chineseRows)
+    : sumRows(otherRows.filter(isChineseSellRow));
+  const otherManual = sumRows(otherRows.filter(r => !isChineseSellRow(r)));
+  const other = otherManual + chinese;
   const foundation = sumRows(sheet.foundation);
   const running = sumRows(sheet.running);
   const partyCost = sumRows(sheet.party);
@@ -21,6 +228,7 @@ function sheetTotals(sheet) {
     lunch,
     dinner,
     bangla,
+    chinese,
     other,
     totalSell,
     foundation,
@@ -34,4 +242,18 @@ function sheetTotals(sheet) {
   };
 }
 
-module.exports = { sheetTotals };
+module.exports = {
+  BANGLA_BREAKFAST_SLOTS,
+  BANGLA_LUNCH_SLOTS,
+  BANGLA_DINNER_SLOTS,
+  CHINESE_SLOTS,
+  AUTO_KEYS,
+  isChineseSellRow,
+  normLabel,
+  slotForBill,
+  emptyCashierDay,
+  getCashierDaySales,
+  getCashierMonthSales,
+  mergeCashierIntoSheet,
+  sheetTotals
+};

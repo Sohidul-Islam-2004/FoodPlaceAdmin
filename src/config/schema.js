@@ -78,14 +78,15 @@ const StaffPhoto = mongoose.model('StaffPhoto', new Schema({
 
 // দৈনিক হিসাব শিট (ম্যানেজারের হাতে লেখা দৈনিক হিসাবের ডিজিটাল রূপ): প্রতি তারিখে একটি শিট
 // প্রতিটি অংশ একটি সারির তালিকা; ম্যানেজার নিজে সারি যোগ/মুছতে ও নাম বদলাতে পারেন
-const sheetRow = new Schema({ label: { type: String, default: '', trim: true, maxlength: 120 }, amount: { type: Number, default: 0, min: 0 } }, { _id: false });
-const SHEET_KEYS = ['breakfast', 'lunch', 'dinner', 'other', 'foundation', 'running', 'party', 'purchase', 'staffCost'];
+const sheetRow = new Schema({ label: { type: String, default: '', trim: true, maxlength: 120 }, amount: { type: Number, default: 0, min: 0 }, source: { type: String, enum: ['', 'cashier', 'manual'], default: '' } }, { _id: false });
+const SHEET_KEYS = ['breakfast', 'lunch', 'dinner', 'chinese', 'other', 'foundation', 'running', 'party', 'purchase', 'staffCost'];
 const dailySheetSchema = new Schema({
   date: { type: String, required: true, unique: true }, // 'YYYY-MM-DD'
   breakfast: { type: [sheetRow], default: [] },  // বাংলা আয়: সকালের নাস্তা (ঘণ্টা ধরে)
   lunch: { type: [sheetRow], default: [] },      // বাংলা আয়: দুপুরের লাঞ্চ
   dinner: { type: [sheetRow], default: [] },     // বাংলা আয়: সন্ধ্যা ও রাত (ক্লোজিং সেলসহ)
-  other: { type: [sheetRow], default: [] },      // পার্টি সেল, চাইনিজ সেল (হাতে লেখা), হল ভাড়া, অর্ডারি সেল
+  chinese: { type: [sheetRow], default: [] },    // চাইনিজ আয় (ঘণ্টা ধরে — মোট অটো চাইনিজ সেলে যাবে)
+  other: { type: [sheetRow], default: [] },      // পার্টি সেল, চাইনিজ সেল (অটো), হল ভাড়া, অর্ডারি সেল
   foundation: { type: [sheetRow], default: [] }, // দৈনিক ফাউন্ডেশন
   running: { type: [sheetRow], default: [] },    // রানিং কস্ট
   party: { type: [sheetRow], default: [] },      // পেছনের পাতা: পার্টি খরচ/বিল

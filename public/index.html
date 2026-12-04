@@ -16,6 +16,19 @@
   <style>
     .auth-tabs.roles { grid-template-columns: repeat(3, 1fr); }
     .auth #credentials, .auth #staffCredentials { display: grid; gap: .95rem; }
+    .auth-mode-link {
+      background: none;
+      border: 0;
+      padding: .25rem 0;
+      margin-top: .2rem;
+      color: var(--accent, #315fe8);
+      font: inherit;
+      font-size: .86rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+      justify-self: center;
+    }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -51,12 +64,15 @@
           </label>
         </div>
         <button class="btn login-btn" id="submitButton" type="submit">ব্যবস্থাপক হিসেবে প্রবেশ</button>
+        <button type="button" class="auth-mode-link" id="cashierModeToggle" hidden>অ্যাডমিন অ্যাকাউন্ট দিয়ে প্রবেশ</button>
         <small class="auth-err" id="error" role="alert"></small>
       </form>
     </main>
   </section>
   <script>
     let selectedRole = 'manager';
+    let cashierAdminMode = false;
+
     if ('serviceWorker' in navigator) {
       function showRootUpdateBanner(registration) {
         if (!registration.waiting || !navigator.serviceWorker.controller || document.getElementById('updateBanner')) return;
@@ -108,25 +124,31 @@
     const form = document.getElementById('loginForm');
     const error = document.getElementById('error');
     const submitButton = document.getElementById('submitButton');
+    const cashierModeToggle = document.getElementById('cashierModeToggle');
 
     function selectRole(role) {
       selectedRole = role;
+      if (role !== 'cashier') cashierAdminMode = false;
       roleButtons.forEach(button => {
         const selected = button.dataset.role === role;
         button.classList.toggle('on', selected);
         button.setAttribute('aria-pressed', String(selected));
       });
-      const usesStaffLogin = role === 'staff';
+      const usesStaffLogin = role === 'staff' || (role === 'cashier' && !cashierAdminMode);
       credentials.hidden = usesStaffLogin;
       staffCredentials.hidden = !usesStaffLogin;
       username.required = password.required = !usesStaffLogin;
       staffId.required = pin.required = usesStaffLogin;
+      cashierModeToggle.hidden = role !== 'cashier';
+      cashierModeToggle.textContent = cashierAdminMode ? 'কর্মী আইডি ও পিন দিয়ে প্রবেশ' : 'অ্যাডমিন অ্যাকাউন্ট দিয়ে প্রবেশ';
       error.textContent = '';
       authSub.textContent = role === 'manager'
         ? 'ব্যবস্থাপকের ব্যবহারকারীর নাম ও পাসওয়ার্ড দিন'
         : role === 'staff'
           ? 'কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন'
-          : 'ক্যাশিয়ার অংশে কাজ চলছে—শুধু অনুমোদিত admin প্রবেশ করতে পারবেন';
+          : cashierAdminMode
+            ? 'ক্যাশিয়ার অ্যাডমিনের ইউজারনেম ও পাসওয়ার্ড দিন'
+            : 'ক্যাশিয়ারের কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন';
       submitButton.textContent = submitText(role);
     }
 
@@ -135,6 +157,10 @@
     }
 
     roleButtons.forEach(button => button.addEventListener('click', () => selectRole(button.dataset.role)));
+    cashierModeToggle.addEventListener('click', () => {
+      cashierAdminMode = !cashierAdminMode;
+      selectRole('cashier');
+    });
 
     async function resumeSavedLogin() {
       const portalToken = localStorage.getItem('ptoken');
@@ -176,11 +202,6 @@
           } else if (cashierResponse.status === 401) {
             localStorage.removeItem('ptoken');
             localStorage.removeItem('sid');
-          } else if (cashierResponse.status === 503) {
-            localStorage.removeItem('ptoken');
-            localStorage.removeItem('sid');
-            selectRole('cashier');
-            authSub.textContent = 'ক্যাশিয়ার অংশে কাজ চলছে, ভাই। শুধু অনুমোদিত admin প্রবেশ করতে পারবেন।';
           }
         }
 
@@ -220,7 +241,11 @@
         endpoint = '/manager/api/portal/login';
         body = { staffId: staffId.value.trim(), pin: pin.value };
         redirect = '/staff/';
-      } else if (role === 'cashier') {
+      } else if (role === 'cashier' && !cashierAdminMode) {
+        endpoint = '/manager/api/portal/login';
+        body = { staffId: staffId.value.trim(), pin: pin.value };
+        redirect = '/cashier/';
+      } else if (role === 'cashier' && cashierAdminMode) {
         endpoint = '/cashier/api/auth/admin-login';
         body = { username: username.value.trim(), password: password.value };
         redirect = '/cashier/';
@@ -231,8 +256,7 @@
       }
 
       try {
-        const logoutResponse = await fetch('/cashier/api/auth/logout', { method: 'POST' });
-        if (!logoutResponse.ok) throw new Error('আগের ক্যাশিয়ার সেশন বন্ধ করা যায়নি। আবার চেষ্টা করুন।');
+        await fetch('/cashier/api/auth/logout', { method: 'POST' }).catch(() => {});
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -250,7 +274,8 @@
           if (!identity.user) throw new Error('ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।');
           localStorage.removeItem('token');
           localStorage.setItem('ptoken', data.token);
-          localStorage.removeItem('sid');
+          if (!cashierAdminMode) localStorage.setItem('sid', staffId.value.trim());
+          else localStorage.removeItem('sid');
           window.location.assign(redirect);
           return;
         }
@@ -263,10 +288,6 @@
           localStorage.removeItem('token');
           localStorage.setItem('ptoken', data.token);
           localStorage.setItem('sid', staffId.value.trim());
-        } else {
-          localStorage.removeItem('token');
-          localStorage.removeItem('ptoken');
-          localStorage.removeItem('sid');
         }
         window.location.assign(redirect);
       } catch (loginError) {
