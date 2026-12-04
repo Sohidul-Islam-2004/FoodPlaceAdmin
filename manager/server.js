@@ -27,8 +27,6 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 
-app.get('/health', (q, s) => s.status(200).json({ status: 'ok' }));
-
 app.use('/api/auth/login', rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,

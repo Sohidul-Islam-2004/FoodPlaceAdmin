@@ -10,6 +10,8 @@ Food Place and ManuSection run under one Node.js server with one shared role-log
 
 Open `http://localhost:3000/`, choose a role, sign in once, and the app redirects to that role's folder. On the same browser and device, the active session is remembered for up to 30 days and returning to the site opens the signed-in app automatically. The browser stores a session token, not the manager password or staff PIN. Logging out, changing a PIN, or disabling a staff login ends the remembered session; avoid this on shared devices.
 
+The uptime monitor can check `https://foodplaceadmin.onrender.com/health`, which returns `{"status":"ok"}` when the server is running.
+
 After signing in, Manager, Staff, and Cashier each show an app-install option when the app is not already open in standalone mode. If the browser cannot show an install prompt, the button opens the browser-specific installation instructions.
 
 Manager, Staff, and Cashier each have an independent frontend in `manager/public/`, `staff/public/`, and `cashier/public/`. The Manager frontend and API are self-contained in `manager/`, making the role's code safe to copy and update separately.
