@@ -239,12 +239,17 @@ app.put('/api/portal/profile', staffOnly(async (q, s, st) => {
   await Staff.findByIdAndUpdate(st._id, { $set: set });
   s.json({ ok: true });
 }));
+// নোটিশ ও পুশ নোটিফিকেশন: কর্মীর দিক (লগইন ছাড়া শুধু /api/push/key)
+require('../notice/notice.routes').mountPortal(app, { staffOnly });
 app.use('/api/portal', (q, s) => s.status(404).json({ error: 'পাওয়া যায়নি' }));
 
 // Auth Middleware for all routes below
 app.use('/api', createManagerAuth(SECRET));
 
 app.get('/api/auth/session', (q, s) => s.json({ authenticated: true }));
+
+// নোটিশ: ম্যানেজারের দিক (লেখা, সম্পাদনা, মোছা)
+require('../notice/notice.routes').mountManager(app, { wrap });
 
 app.get('/api/staff', wrap(async (q, s) => s.json(await Staff.find(q.query.status ? { status: q.query.status } : {}).sort('name'))));
 
@@ -653,4 +658,7 @@ app.delete('/api/menu/categories', wrap(async (q, s) => {
 }));
 
 module.exports = app;
+
+
+
 

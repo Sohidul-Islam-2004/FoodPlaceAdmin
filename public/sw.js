@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-place-pwa-v10';
+const CACHE_NAME = 'food-place-pwa-v11';
 const CACHE_PREFIX = 'food-place-pwa-';
 const LEGACY_CACHE_PREFIXES = ['food-place-root-', 'food-place-manager-', 'food-place-staff-', 'food-place-cashier-', 'karmi-hisab-staff-'];
 const SHELL_FILES = [
@@ -20,6 +20,10 @@ const SHELL_FILES = [
   '/shared/css/theme.css',
   '/shared/js/api.js',
   '/shared/js/utils.js',
+  '/shared/js/notice-push.js',
+  '/shared/css/notice.css',
+  '/manager/notice-admin.js',
+  '/staff/notice-staff.js',
   '/shared/images/logo.jpg',
   '/shared/images/icons/icon-192.png',
   '/shared/images/icons/icon-512.png'
@@ -82,5 +86,35 @@ self.addEventListener('fetch', event => {
           .then(() => response);
       })
       .catch(() => caches.match(request).then(cached => cached || Response.error()))
+  );
+});
+
+// ---------- পুশ নোটিফিকেশন (অ্যাপ বন্ধ বা অফলাইন থাকলেও ফোনে আসে) ----------
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (_) { data = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(data.title || 'ফুড প্লেস', {
+    body: data.body || '',
+    icon: '/shared/images/icons/icon-192.png',
+    badge: '/shared/images/icons/icon-192.png',
+    tag: data.tag || 'food-place-notice',
+    renotify: true,
+    lang: 'bn',
+    data: { url: data.url || '/staff/#notice' }
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || '/staff/#notice', self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
+      const open = clients.find(client => new URL(client.url).pathname.startsWith('/staff'));
+      if (open) {
+        open.postMessage({ type: 'OPEN_NOTICE' });
+        return open.focus();
+      }
+      return self.clients.openWindow(target);
+    })
   );
 });

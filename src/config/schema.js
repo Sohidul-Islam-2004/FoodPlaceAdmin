@@ -95,4 +95,24 @@ const dailySheetSchema = new Schema({
 }, { timestamps: true });
 const DailySheet = mongoose.model('DailySheet', dailySheetSchema);
 
-module.exports = { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS };
+// নোটিশ: ম্যানেজার লেখেন, কর্মীরা নিজেদের পোর্টালের "নোটিশ" অংশে দেখেন
+const NOTICE_SECTIONS = ['বাংলা রেস্টুরেন্ট', 'চাইনিজ রেস্টুরেন্ট'];
+const noticeSchema = new Schema({
+  title: { type: String, required: true, trim: true, maxlength: 120 },
+  body: { type: String, default: '', trim: true, maxlength: 2000 },
+  audience: { type: [{ type: String, enum: NOTICE_SECTIONS }], default: [] }, // ফাঁকা = সব কর্মী
+  important: { type: Boolean, default: false } // গুরুত্বপূর্ণ নোটিশ সবার উপরে থাকে
+}, { timestamps: true });
+noticeSchema.index({ createdAt: -1 });
+const Notice = mongoose.model('Notice', noticeSchema);
+
+// ফোনে নোটিফিকেশন (Web Push): কর্মীর প্রতিটি ফোন/ব্রাউজারের জন্য একটি সাবস্ক্রিপশন
+const PushSub = mongoose.model('PushSub', new Schema({
+  staff: { type: Schema.Types.ObjectId, ref: 'Staff', required: true, index: true },
+  endpoint: { type: String, required: true, unique: true },
+  keys: { p256dh: { type: String, required: true }, auth: { type: String, required: true } }
+}, { timestamps: true }));
+
+module.exports = { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS, Notice, PushSub, NOTICE_SECTIONS };
+
+

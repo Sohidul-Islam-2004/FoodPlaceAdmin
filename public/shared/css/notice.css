@@ -1,0 +1,41 @@
+/* নোটিশ অংশের স্টাইল: ম্যানেজার ও কর্মী দুই পোর্টালেই ব্যবহার হয় */
+#notice[hidden], #poNotice[hidden], .nt [hidden] { display: none !important; }
+#portal.nt-away #poInfo, #portal.nt-away #poAtt { display: none; }
+
+.nt { --nt-accent: var(--accent, #1e3a8a); --nt-line: var(--line, #e2e8f0); --nt-text: var(--text, #111d35); --nt-muted: #64748b; --nt-surface: var(--surface, #fff); }
+.nt-wrap { display: grid; gap: 1rem; max-width: 860px; margin: 0 auto; padding: 1rem; color: var(--nt-text); }
+.nt-head h2 { margin: 0; font-size: 1.25rem; }
+.nt-head p { margin: .25rem 0 0; color: var(--nt-muted); font-size: .9rem; }
+
+.nt-card { background: var(--nt-surface); border: 1px solid var(--nt-line); border-radius: 14px; padding: 1rem 1.1rem; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
+.nt-card.imp { border-color: #f59e0b; background: #fffbeb; }
+.nt-card h3 { margin: 0; font-size: 1.02rem; line-height: 1.4; }
+.nt-card p { margin: .5rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.nt-meta { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin-top: .6rem; color: var(--nt-muted); font-size: .82rem; }
+.nt-tag { display: inline-block; padding: .1rem .55rem; border-radius: 999px; background: #e0e7ff; color: #1e3a8a; font-size: .75rem; font-weight: 600; }
+.nt-tag.pin { background: #fef3c7; color: #92400e; }
+.nt-tag.new { background: #dcfce7; color: #166534; }
+.nt-actions { display: flex; gap: .5rem; margin-top: .75rem; }
+.nt-empty { text-align: center; color: var(--nt-muted); padding: 2rem 1rem; }
+
+/* ম্যানেজারের লেখার ফর্ম */
+.nt-form { display: grid; gap: .8rem; }
+.nt-form label { display: grid; gap: .3rem; font-size: .9rem; font-weight: 600; }
+.nt-form input[type=text], .nt-form textarea { font: inherit; font-weight: 400; padding: .65rem .75rem; border: 1px solid var(--nt-line); border-radius: 10px; background: #fff; color: inherit; width: 100%; box-sizing: border-box; }
+.nt-form textarea { min-height: 120px; resize: vertical; }
+.nt-radios, .nt-checks { display: flex; flex-wrap: wrap; gap: .5rem .9rem; }
+.nt-radios label, .nt-checks label { display: inline-flex; align-items: center; gap: .4rem; font-weight: 500; }
+.nt-status { font-size: .88rem; min-height: 1.2em; }
+.nt-status.err { color: #b91c1c; }
+.nt-status.ok { color: #166534; }
+.nt-pushinfo { font-size: .86rem; color: var(--nt-muted); }
+.nt-pushinfo.warn { color: #b45309; }
+
+/* কর্মীর ট্যাব ও নোটিফিকেশন বার */
+.nt-tabs { display: flex; gap: .5rem; padding: .7rem 1rem 0; max-width: 860px; margin: 0 auto; }
+.nt-tabs button { font: inherit; font-weight: 600; padding: .5rem 1rem; border-radius: 999px; border: 1px solid var(--nt-line); background: #fff; color: var(--nt-text); cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; }
+.nt-tabs button.on { background: var(--nt-accent); border-color: var(--nt-accent); color: #fff; }
+.nt-badge { min-width: 1.25rem; height: 1.25rem; padding: 0 .35rem; border-radius: 999px; background: #dc2626; color: #fff; font-size: .75rem; font-style: normal; display: inline-flex; align-items: center; justify-content: center; }
+.nt-push { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; font-size: .9rem; }
+.nt-push.on { border-color: #86efac; background: #f0fdf4; }
+.nt-offline { font-size: .82rem; color: #b45309; }
