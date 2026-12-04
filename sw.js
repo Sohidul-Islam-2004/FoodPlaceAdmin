@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-place-pwa-v3';
+const CACHE_NAME = 'food-place-pwa-v4';
 const CACHE_PREFIX = 'food-place-pwa-';
 const LEGACY_CACHE_PREFIXES = ['food-place-root-', 'food-place-manager-', 'food-place-staff-', 'food-place-cashier-', 'karmi-hisab-staff-'];
 const SHELL_FILES = [
@@ -77,12 +77,15 @@ self.addEventListener('fetch', event => {
   }
 
   if (!SHELL_PATHS.has(url.pathname)) return;
+  // নেটওয়ার্ক আগে: সবসময় নতুন app.js/style.css আসে; অফলাইনে থাকলে ক্যাশ থেকে চলে
   event.respondWith(
-    caches.match(request).then(cached => cached || fetch(request).then(response => {
-      if (!response.ok) return response;
-      return caches.open(CACHE_NAME)
-        .then(cache => cache.put(request, response.clone()))
-        .then(() => response);
-    }))
+    fetch(request, { cache: 'no-cache' })
+      .then(response => {
+        if (!response.ok) return caches.match(request).then(cached => cached || response);
+        return caches.open(CACHE_NAME)
+          .then(cache => cache.put(request, response.clone()))
+          .then(() => response);
+      })
+      .catch(() => caches.match(request).then(cached => cached || Response.error()))
   );
 });

@@ -26,6 +26,10 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// ডাটাবেস সংযুক্ত না থাকলে ১০ সেকেন্ড ঝুলে না থেকে সঙ্গে সঙ্গে পরিষ্কার বার্তা দেওয়া হয়
+app.use('/api', (q, s, n) => mongoose.connection.readyState === 1 ? n()
+  : s.status(503).json({ error: 'ডাটাবেসের সঙ্গে সংযোগ হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন (সংযোগ নিজে থেকে আবার চেষ্টা চলছে)।' }));
+
 
 app.use('/api/auth/login', rateLimit({
   windowMs: 15 * 60 * 1000,
