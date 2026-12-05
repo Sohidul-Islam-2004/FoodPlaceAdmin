@@ -2,35 +2,36 @@
    Food Place Cashier POS — Modern, Fast, High-Contrast UI/UX
    ===================================================================== */
 :root {
-    --ink: #0f1b33;
+    --ink: #172033;
     --ink-2: #1e293b;
     --ink-3: #475569;
     --mu: #64748b;
-    --navy: #0f1b33;
-    --navy-2: #172748;
-    --blue: #2557e5;
-    --blue-d: #1d44b8;
-    --blue-soft: #eef3ff;
-    --blue-line: #cddbfa;
+    --navy: #111d35;
+    --navy-2: #1a2a4a;
+    --blue: #315fe8;
+    --blue-d: #244bc4;
+    --blue-soft: #edf2ff;
+    --blue-line: #cfdbfa;
     --gold: #c98614;
     --gold-bg: #fff6e0;
-    --ok: #15803d;
-    --ok-bg: #e7f7ed;
-    --danger: #dc2626;
-    --danger-bg: #fef2f2;
-    --bg: #f2f5fb;
+    --ok: #16834b;
+    --ok-bg: #e8f7ee;
+    --danger: #c93737;
+    --danger-bg: #fff0ef;
+    --bg: #f4f7fb;
     --card: #ffffff;
-    --soft: #f8fafd;
+    --soft: #f8fafc;
     --line: #e2e8f0;
     --r: 16px;
     --r-sm: 10px;
-    --sh: 0 1px 2px rgba(15, 27, 51, .04), 0 6px 18px rgba(15, 27, 51, .05);
-    --sh-hover: 0 10px 26px rgba(15, 27, 51, .09);
-    --sh-lg: 0 24px 60px rgba(15, 27, 51, .22);
-    --focus: 0 0 0 3px rgba(37, 87, 229, .18);
-    --side: 244px;
+    --sh: 0 2px 8px rgba(20, 38, 70, .05), 0 1px 2px rgba(20, 38, 70, .04);
+    --sh-hover: 0 10px 26px rgba(17, 29, 53, .09);
+    --sh-lg: 0 24px 70px rgba(15, 29, 53, .2);
+    --focus: 0 0 0 3px rgba(49, 95, 232, .2);
+    --side: 256px;
+    --tabs: 44px;
     --hh: 60px;
-    --bn: 72px;
+    --bn: 68px;
     --safe-b: env(safe-area-inset-bottom, 0px);
     --safe-t: env(safe-area-inset-top, 0px);
 }
@@ -165,7 +166,7 @@ button:focus-visible,
     background: var(--blue);
     border-color: var(--blue);
     color: #fff;
-    box-shadow: 0 6px 16px rgba(37, 87, 229, .26);
+    box-shadow: 0 6px 16px rgba(49, 95, 232, .26);
 }
 
 .btn-primary:hover {
@@ -256,7 +257,7 @@ button:focus-visible,
     background: #fff;
     border: 1px solid rgba(226, 232, 240, .9);
     border-radius: 24px;
-    box-shadow: 0 28px 65px rgba(15, 27, 51, .12);
+    box-shadow: 0 28px 65px rgba(17, 29, 53, .12);
     text-align: center;
 }
 
@@ -270,7 +271,7 @@ button:focus-visible,
     overflow: hidden;
     border: 1px solid var(--line);
     background: #fff;
-    box-shadow: 0 10px 24px rgba(15, 27, 51, .1);
+    box-shadow: 0 10px 24px rgba(17, 29, 53, .1);
 }
 
 .login-mark img {
@@ -365,7 +366,7 @@ button:focus-visible,
     padding: calc(10px + var(--safe-t)) 14px 10px;
     background: var(--navy);
     color: #fff;
-    box-shadow: 0 4px 18px rgba(15, 27, 51, .18);
+    box-shadow: 0 4px 18px rgba(17, 29, 53, .18);
 }
 
 .wm {
@@ -435,7 +436,7 @@ button:focus-visible,
 .nv.on {
     background: var(--blue);
     color: #fff;
-    box-shadow: 0 6px 18px rgba(37, 87, 229, .38);
+    box-shadow: 0 6px 18px rgba(49, 95, 232, .38);
 }
 
 .nv .nav-icon {
@@ -619,6 +620,178 @@ button:focus-visible,
     }
 }
 
+/* ---------- Order Tabs (Chrome style) ---------- */
+.tabbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 31;
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: calc(var(--tabs) + var(--safe-t));
+    padding: var(--safe-t) 8px 0;
+    background: #dde3ee;
+}
+
+.tabs {
+    display: flex;
+    align-items: flex-end;
+    min-width: 0;
+    height: 100%;
+    padding: 0 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.tab {
+    position: relative;
+    flex: 0 1 230px;
+    min-width: 160px;
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding-right: 6px;
+    border-radius: 10px 10px 0 0;
+    color: var(--ink-3);
+}
+
+.tab:not(.on)::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 9px;
+    bottom: 9px;
+    width: 1px;
+    background: #b6c0d2;
+}
+
+.tab:hover {
+    background: #eaeef6;
+}
+
+.tab.on {
+    background: var(--bg);
+    color: var(--ink);
+}
+
+/* চালু ট্যাবের নিচের বাঁকানো কোণ */
+.tab.on::before,
+.tab.on::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: 8px;
+    height: 8px;
+}
+
+.tab.on::before {
+    left: -8px;
+    background: radial-gradient(circle at 0 0, transparent 8px, var(--bg) 8.5px);
+}
+
+.tab.on::after {
+    right: -8px;
+    background: radial-gradient(circle at 100% 0, transparent 8px, var(--bg) 8.5px);
+}
+
+.tab button,
+.tab button:active {
+    border: 0;
+    background: transparent;
+    transform: none;
+}
+
+.tab .tab-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 100%;
+    min-height: 0;
+    padding: 0 6px 0 12px;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.tab-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tab-total {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.tab .tab-x {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 50%;
+    color: var(--mu);
+    font-size: 16px;
+    line-height: 1;
+}
+
+.tab .tab-x:hover {
+    background: #cfd7e6;
+    color: var(--ink);
+}
+
+.tab-add {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    min-height: 0;
+    margin-bottom: 3px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    font-size: 21px;
+    line-height: 1;
+}
+
+.tab-add:hover {
+    background: #c9d2e3;
+}
+
+body.has-tabs {
+    padding-top: calc(var(--tabs) + var(--safe-t));
+}
+
+body.has-tabs #app-header {
+    top: calc(var(--tabs) + var(--safe-t));
+    padding-top: 10px;
+}
+
+@media (min-width: 1025px) {
+    body.has-tabs #app-header {
+        padding-top: 22px;
+    }
+
+    body.has-tabs .mh {
+        top: var(--tabs);
+    }
+
+    body.has-tabs .slip {
+        top: calc(var(--tabs) + 12px);
+        max-height: calc(100vh - var(--tabs) - 24px);
+    }
+}
+
 /* ---------- POS Layout ---------- */
 .pos {
     display: grid;
@@ -749,7 +922,7 @@ button:focus-visible,
     margin-left: 6px;
     padding: 1px 6px;
     border-radius: 999px;
-    background: rgba(15, 27, 51, .08);
+    background: rgba(17, 29, 53, .08);
     font-size: 11.5px;
     font-weight: 700;
 }
@@ -758,7 +931,7 @@ button:focus-visible,
 .secs button.on:hover {
     background: var(--blue);
     color: #fff;
-    box-shadow: 0 4px 12px rgba(37, 87, 229, .28);
+    box-shadow: 0 4px 12px rgba(49, 95, 232, .28);
 }
 
 .secs button.on small {
@@ -774,45 +947,6 @@ button:focus-visible,
     font-weight: 600;
     color: var(--ink);
     cursor: pointer;
-}
-
-/* Horizontal Quick Category Pills */
-.cat-pills {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-top: 10px;
-    padding-bottom: 2px;
-}
-
-.cat-pills::-webkit-scrollbar {
-    display: none;
-}
-
-.cat-pill {
-    flex: none;
-    min-height: 32px;
-    padding: 4px 12px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--soft);
-    color: var(--ink-3);
-    font-size: 12.5px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.cat-pill:hover {
-    border-color: var(--blue);
-    color: var(--blue);
-    background: var(--blue-soft);
-}
-
-.cat-pill.on {
-    background: var(--navy);
-    border-color: var(--navy);
-    color: #fff;
 }
 
 /* Menu Grid & Rows */
@@ -983,7 +1117,13 @@ button:focus-visible,
     background: var(--blue);
     border-color: var(--blue);
     color: #fff;
-    box-shadow: 0 4px 12px rgba(37, 87, 229, .25);
+    box-shadow: 0 4px 12px rgba(49, 95, 232, .25);
+}
+
+/* বাছাই করা দামেও হোভার করলে লেখা যেন দেখা যায় */
+.pv button[data-q]:not([data-q=""]):hover {
+    background: var(--blue);
+    color: #fff;
 }
 
 .pv button:hover small {
@@ -1010,7 +1150,7 @@ button:focus-visible,
     font-weight: 700;
     line-height: 22px;
     text-align: center;
-    box-shadow: 0 2px 6px rgba(15, 27, 51, .28);
+    box-shadow: 0 2px 6px rgba(17, 29, 53, .28);
 }
 
 /* Exact Code Match Highlight */
@@ -1057,7 +1197,7 @@ button:focus-visible,
 
 .slip>.lns {
     flex: 1 1 auto;
-    min-height: 120px;
+    min-height: 96px;
     overflow-y: auto;
     scrollbar-width: thin;
     padding-right: 2px;
@@ -1108,185 +1248,95 @@ button:focus-visible,
     gap: 6px;
 }
 
-/* Running Bills Strip */
-.runs {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    padding: 10px 0 8px;
-    border-bottom: 1px solid #eef2f7;
-}
-
-.runs-lbl {
-    flex: none;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--mu);
-    margin-right: 2px;
-}
-
-.rb {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 4px 10px;
-    border-radius: 9px;
-    border: 1px solid var(--line);
-    background: var(--soft);
-    font-size: 12.5px;
-    white-space: nowrap;
-}
-
-.rb small {
-    color: var(--mu);
-    font-variant-numeric: tabular-nums;
-}
-
-.rb.on,
-.rb.on:hover {
-    background: var(--navy);
-    border-color: var(--navy);
-    color: #fff;
-}
-
-.rb.on small {
-    color: #bcd0f5;
-}
-
-.rb.add {
-    border-style: dashed;
-    border-color: var(--blue-line);
-    background: #fff;
-    color: var(--blue);
-    font-weight: 700;
-}
-
-.rb.add:hover {
-    background: var(--blue-soft);
-    border-color: var(--blue);
-}
-
 /* Waiter Selector */
 .waiter-box {
-    padding: 10px 0 8px;
-}
-
-.waiter-box label {
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--mu);
-    margin-bottom: 5px;
-}
-
-.sec-tag {
-    padding: 1px 8px;
-    border-radius: 999px;
-    background: var(--blue-soft);
-    color: var(--blue);
-    font-size: 11px;
-    font-weight: 700;
-}
-
-.wpick {
-    display: flex;
-    gap: 6px;
-}
-
-.wpick select {
-    flex: 1;
-    min-height: 40px;
-    font-weight: 600;
-    font-size: 14px;
-}
-
-.wpick button {
-    flex: none;
-    min-height: 40px;
-    padding: 0 11px;
-    font-size: 12.5px;
-    font-weight: 600;
-}
-
-.wpick button.pri {
-    background: var(--blue);
-    border-color: var(--blue);
-    color: #fff;
-}
-
-/* Cart Lines */
-.lns {
-    border-top: 1px dashed #d5dfee;
-    margin-top: 4px;
-}
-
-.ln {
-    padding: 10px 4px;
-    border-bottom: 1px dashed #e2e8f0;
-}
-
-.ln:last-child {
-    border-bottom: 0;
-}
-
-.lt {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
     gap: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ink);
+    padding-bottom: 10px;
 }
 
-.lt-name {
-    display: flex;
-    align-items: flex-start;
-    gap: 5px;
+.waiter-box>div {
+    flex: 1;
     min-width: 0;
 }
 
-.lt-acts {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex: none;
-}
-
-.stb.ro {
-    color: var(--gold);
-    font-size: 14px;
-    line-height: 1.3;
-}
-
-.pb {
-    min-height: 26px;
-    padding: 2px 9px;
-    border-radius: 999px;
-    border: 1px solid #d5dfee;
-    background: var(--soft);
-    color: var(--ink-3);
-    font-size: 11px;
+.wpick {
+    width: 100%;
+    font-size: 15px;
     font-weight: 700;
 }
 
-.pb.on {
-    background: var(--navy);
-    border-color: var(--navy);
-    color: #dbeafe;
+.waiter-box .btn-sm {
+    flex: none;
+    min-height: 42px;
 }
 
-.lm {
+/* Cart Lines: প্রতি আইটেম এক সারিতে */
+.lns {
+    border-top: 1px solid var(--line);
+}
+
+.ln {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(52px, auto) 26px;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid #eef2f7;
+}
+
+.ln-name {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.ln-name small {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-top: 7px;
+    color: var(--mu);
+    font-size: 12px;
+}
+
+.ln-star {
+    color: var(--gold);
+    font-style: normal;
+}
+
+.ln-amt {
+    text-align: right;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ln .x {
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
+}
+
+.pb {
+    min-height: 20px;
+    padding: 0 7px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--mu);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.pb.on,
+.pb.on:hover {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
 }
 
 .stp {
@@ -1325,21 +1375,6 @@ button:focus-visible,
     font-variant-numeric: tabular-nums;
 }
 
-.unit-p {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--mu);
-    font-variant-numeric: tabular-nums;
-}
-
-.lm .t {
-    margin-left: auto;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-}
-
 .emp {
     display: grid;
     place-items: center;
@@ -1360,25 +1395,17 @@ button:focus-visible,
 
 /* Collapsible Custom Item */
 .custom-wrap {
-    padding-top: 8px;
-    border-top: 1px solid #eef2f7;
+    padding-top: 4px;
 }
 
 .custom-toggle {
-    width: 100%;
-    min-height: 34px;
-    padding: 4px 10px;
-    border: 1px dashed var(--blue-line);
-    border-radius: 10px;
-    background: var(--soft);
+    min-height: 28px;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
     color: var(--blue);
     font-size: 12.5px;
     font-weight: 700;
-}
-
-.custom-toggle:hover {
-    background: var(--blue-soft);
-    border-color: var(--blue);
 }
 
 .addc {
@@ -1409,24 +1436,13 @@ button:focus-visible,
     gap: 8px;
 }
 
-.bn {
-    padding: 7px 10px;
-    border-radius: 10px;
-    background: var(--soft);
-    border: 1px solid #e7edf6;
-    color: var(--ink-3);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.4;
-}
-
 .tot {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 11px 16px;
     border-radius: 13px;
-    background: linear-gradient(125deg, var(--navy), #1e42ad);
+    background: linear-gradient(125deg, var(--navy), #162e63);
     color: #fff;
 }
 
@@ -1437,11 +1453,17 @@ button:focus-visible,
     opacity: .9;
 }
 
-.shortcut-hint {
+.tot-sub {
     display: block;
-    font-size: 10.5px;
-    opacity: .65;
-    margin-top: 1px;
+    font-size: 11.5px;
+    opacity: .75;
+}
+
+.go kbd {
+    padding: 0 6px;
+    border: 1px solid rgba(255, 255, 255, .45);
+    border-radius: 5px;
+    font: 600 11px/1.6 system-ui, sans-serif;
 }
 
 .tot b {
@@ -1648,7 +1670,7 @@ button:focus-visible,
 
 button.pc.active {
     border-color: var(--blue);
-    box-shadow: 0 0 0 2px rgba(37, 87, 229, .22), var(--sh-hover);
+    box-shadow: 0 0 0 2px rgba(49, 95, 232, .22), var(--sh-hover);
     background: #fbfdff;
 }
 
@@ -1825,6 +1847,207 @@ tbody tr:hover {
     font-size: 14px;
 }
 
+/* ---------- সব বিক্রি: এক বিল এক সারি ---------- */
+.sales {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    box-shadow: var(--sh);
+    overflow: hidden;
+}
+
+.sr {
+    display: grid;
+    grid-template-columns: 130px minmax(110px, 180px) minmax(0, 1fr) 100px 70px;
+    grid-template-areas: "no who items amt print";
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-top: 1px solid #eef2f7;
+}
+
+.sr:first-child {
+    border-top: 0;
+}
+
+.sr:not(.sr-head):hover {
+    background: #f8fbff;
+}
+
+.sr-head {
+    background: var(--blue-soft);
+    color: var(--navy);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.sr-head .r {
+    grid-area: amt;
+}
+
+.sr-no {
+    grid-area: no;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sr-no small {
+    color: var(--mu);
+    white-space: nowrap;
+}
+
+.sr-who {
+    grid-area: who;
+    overflow-wrap: anywhere;
+}
+
+.sr .bc-items {
+    grid-area: items;
+}
+
+.sr-amt {
+    grid-area: amt;
+    text-align: right;
+    color: var(--blue);
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+}
+
+.sr-print {
+    grid-area: print;
+}
+
+.bc-chip.prc {
+    background: var(--gold-bg);
+    border-color: #f3d796;
+}
+
+@media (max-width: 800px) {
+    .sr-head {
+        display: none;
+    }
+
+    .sr {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "no amt" "who print" "items items";
+        gap: 6px 10px;
+        padding: 12px;
+    }
+}
+
+/* ---------- ওয়েটার কার্ড ও বিস্তারিত ---------- */
+.wc {
+    width: 100%;
+    cursor: pointer;
+}
+
+.wc.idle {
+    opacity: .6;
+}
+
+.wc .pc-top {
+    width: 100%;
+}
+
+.wc-nums {
+    display: grid;
+    grid-template-columns: .8fr 1.1fr 1.1fr;
+    gap: 6px;
+    width: 100%;
+}
+
+.wc-nums>span {
+    display: flex;
+    flex-direction: column;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--blue-soft);
+}
+
+.wc-nums small {
+    color: var(--mu);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.wc-nums b {
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+}
+
+.wc-nums .bonus {
+    background: var(--ok-bg);
+}
+
+.wc-nums .bonus b {
+    color: var(--ok);
+}
+
+dialog.wdlg {
+    width: min(620px, calc(100vw - 24px));
+    max-height: 88dvh;
+    padding: 0;
+    text-align: left;
+    overflow: hidden;
+}
+
+dialog.wdlg[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.wdlg-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px 18px 10px;
+    border-bottom: 1px solid var(--line);
+}
+
+.wdlg-head h3 {
+    margin: 0;
+}
+
+.wdlg-body {
+    overflow-y: auto;
+    padding: 14px 18px 18px;
+}
+
+.wd-day {
+    margin: 16px 0 8px;
+    font-size: 13.5px;
+    color: var(--mu);
+}
+
+.wd-bill {
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.wd-top {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 7px;
+}
+
+.wd-amt {
+    margin-left: auto;
+    color: var(--blue);
+    font-size: 16px;
+}
+
+.wd-bonus {
+    margin-top: 6px;
+    color: var(--ok);
+    font-size: 12px;
+    font-weight: 600;
+}
+
 /* ---------- Mobile Sheet, Floating Trigger & Bottom Nav ---------- */
 .bottom-nav,
 .slip-sheet,
@@ -1860,7 +2083,7 @@ body:has(#app-main[hidden]) .bottom-nav {
         position: fixed;
         inset: 0;
         z-index: 34;
-        background: rgba(15, 27, 51, .48);
+        background: rgba(17, 29, 53, .48);
         backdrop-filter: blur(2px);
         opacity: 0;
         transition: opacity .25s ease;
@@ -1881,7 +2104,7 @@ body:has(#app-main[hidden]) .bottom-nav {
         max-height: 90dvh;
         background: #fff;
         border-radius: 22px 22px 0 0;
-        box-shadow: 0 -10px 36px rgba(15, 27, 51, .28);
+        box-shadow: 0 -10px 36px rgba(17, 29, 53, .28);
         transform: translateY(100%);
         transition: transform .28s cubic-bezier(.22, 1, .36, 1);
     }
@@ -1925,9 +2148,9 @@ body:has(#app-main[hidden]) .bottom-nav {
         padding: 10px 16px;
         border: 0;
         border-radius: 15px;
-        background: linear-gradient(125deg, var(--navy), #1e42ad);
+        background: linear-gradient(125deg, var(--navy), #162e63);
         color: #fff;
-        box-shadow: 0 10px 24px rgba(15, 27, 51, .32);
+        box-shadow: 0 10px 24px rgba(17, 29, 53, .32);
     }
 
     .slip-sheet-trigger:hover {
@@ -1971,7 +2194,7 @@ body:has(#app-main[hidden]) .bottom-nav {
         gap: 4px;
         background: var(--navy);
         border-radius: 18px;
-        box-shadow: 0 10px 30px rgba(15, 27, 51, .35);
+        box-shadow: 0 10px 30px rgba(17, 29, 53, .35);
     }
 
     .bn-item {
@@ -2082,7 +2305,7 @@ dialog {
 }
 
 dialog::backdrop {
-    background: rgba(15, 27, 51, .55);
+    background: rgba(17, 29, 53, .55);
     backdrop-filter: blur(2px);
 }
 
@@ -2173,14 +2396,220 @@ dialog p {
     display: none;
 }
 
+/* ---------- ম্যানেজার ও কর্মী পোর্টালের সাথে একই চেহারা ---------- */
+.btn,
+input,
+select {
+    border-radius: 10px;
+}
+
+.btn-primary {
+    box-shadow: 0 2px 5px rgba(49, 95, 232, .18);
+}
+
+.page-head h1 {
+    font-size: 1.55rem;
+}
+
+/* ফিল্টার বোতাম: ম্যানেজারের বিভাগ বাছাইয়ের মতো */
+.seg,
+.secs {
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: #fff;
+}
+
+.seg button,
+.secs button {
+    border-radius: 10px;
+    color: var(--ink);
+}
+
+.seg button.on,
+.seg button.on:hover,
+.secs button.on,
+.secs button.on:hover {
+    background: var(--navy);
+    color: #fff;
+    box-shadow: var(--sh);
+}
+
+.btn-logout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    border: 1px solid rgba(255, 255, 255, .15);
+    border-radius: 10px;
+    background: transparent;
+    font-size: 14px;
+}
+
+.btn-logout svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+@media (min-width: 1025px) {
+    #app-header {
+        padding: 21px 16px;
+        border-right: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .wm {
+        gap: 12px;
+        margin-bottom: 29px;
+        padding: 3px 6px;
+        border: 0;
+    }
+
+    .wm-mark {
+        width: 42px;
+        height: 42px;
+        padding: 4px;
+        border-radius: 13px;
+    }
+
+    .wm-copy b {
+        font-size: 17.6px;
+    }
+
+    .wm-copy small {
+        color: #a8b7d1;
+        font-size: 13px;
+    }
+
+    #app-header nav {
+        gap: 6px;
+        margin: 0;
+    }
+
+    .nv {
+        min-height: 46px;
+        padding: 10px 13px;
+        border-radius: 11px;
+        color: #b6c3d8;
+        font-size: 15px;
+        font-weight: 500;
+    }
+
+    .nv.on {
+        box-shadow: 0 5px 16px rgba(10, 23, 54, .24);
+        font-weight: 600;
+    }
+
+    .user-actions {
+        gap: 6px;
+        border-top-color: rgba(255, 255, 255, .12);
+    }
+
+    .user-summary {
+        padding: 0 6px;
+        background: none;
+    }
+
+    .user-avatar {
+        width: 38px;
+        height: 38px;
+        background: linear-gradient(135deg, #315fe8, #32a6cf);
+    }
+
+    .user-foot {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .clock-pill {
+        justify-content: center;
+        background: none;
+        color: #a8b7d1;
+    }
+
+    #app-main {
+        padding: 29px clamp(20px, 3vw, 45px) 40px;
+    }
+
+    body.has-tabs #app-main {
+        padding-top: 16px;
+    }
+
+    body.has-tabs #app-header {
+        padding-top: 21px;
+    }
+}
+
+/* ফোন ও ট্যাবলেট: সাদা টপ বার, নিচে পুরো চওড়া নেভ বার */
+@media (max-width: 1024px) {
+    #app-header {
+        background: #fff;
+        color: var(--ink);
+        border-bottom: 1px solid var(--line);
+        box-shadow: none;
+    }
+
+    .wm-mark {
+        width: 32px;
+        height: 32px;
+        padding: 3px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+    }
+
+    .wm-copy b {
+        color: var(--ink);
+    }
+
+    .wm-copy small,
+    .user-summary {
+        display: none;
+    }
+
+    .btn-logout,
+    .btn-logout:hover {
+        border-color: #f1d0cd;
+        background: #fff;
+        color: var(--danger);
+    }
+
+    .bottom-nav {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        gap: 2px;
+        padding: 4px 5px calc(4px + var(--safe-b));
+        border-radius: 0;
+        box-shadow: 0 -8px 24px rgba(15, 29, 53, .12);
+    }
+
+    .bn-item {
+        min-height: 59px;
+        border-radius: 10px;
+        color: #b6c3d8;
+    }
+
+    .bn-item.on {
+        color: #fff;
+    }
+}
+
 /* ---------- 80mm Thermal Receipt Print ---------- */
 @media print {
     @page {
         margin: 0;
     }
 
-    body {
+    body,
+    body.has-tabs {
         background: #fff;
+        padding-top: 0;
     }
 
     body>*:not(#inv) {

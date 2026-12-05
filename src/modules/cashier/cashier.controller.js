@@ -374,12 +374,9 @@ app.get('/api/reports/waiters', ah(async (req, res) => {
     const o = out[w] || (out[w] = { name: w, bonus: 0, sales: 0, bills: [] });
     o.bonus += b.bonus.each;
     o.sales += b.total;
-    o.bills.push({ no: b.no, at: b.createdAt, total: b.total, share: b.bonus.each, with: b.waiters.length });
+    o.bills.push({ no: b.no, at: b.createdAt, total: b.total, share: b.bonus.each, with: b.waiters.length, lines: b.lines });
   }));
   res.json({ from, to, bills: bills.length, totalSales: bills.reduce((x, b) => x + b.total, 0), waiters: Object.values(out) });
 }));
 
 module.exports = app;
-
-
-
