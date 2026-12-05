@@ -1,4 +1,4 @@
-// কর্মীর পোর্টালে "নোটিশ" অংশ: নোটিশের তালিকা, না-পড়া সংখ্যা, ফোনে নোটিফিকেশন চালু করার বোতাম।
+// কর্মীর পোর্টালে নিচের নেভ বার ("আমার হিসাব" ও "নোটিশ") এবং নোটিশ বোর্ড।
 // staff.js-এর সাথে মেশে না; পোর্টাল দেখা গেলেই নিজে চালু হয়।
 (function () {
   'use strict';
@@ -12,75 +12,133 @@
   const CACHE_KEY = 'fpNoticeCache';
   const POLL_MS = 60000;
 
+  const ICON = {
+    bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 19a2 2 0 0 0 4 0"></path></svg>',
+    pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M8 3h8l-1.5 6.5L18 13H6l3.5-3.5L8 3z"></path></svg>',
+    me: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"></rect><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"></path></svg>',
+    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>'
+  };
+
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const token = () => localStorage.getItem('ptoken') || '';
-  const when = value => new Date(value).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   const bn = number => new Intl.NumberFormat('bn-BD').format(number);
+  const full = value => new Date(value).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  function ago(value) {
+    const seconds = Math.max(0, (Date.now() - new Date(value).getTime()) / 1000);
+    if (seconds < 60) return 'এইমাত্র';
+    if (seconds < 3600) return bn(Math.floor(seconds / 60)) + ' মিনিট আগে';
+    if (seconds < 86400) return bn(Math.floor(seconds / 3600)) + ' ঘণ্টা আগে';
+    if (seconds < 7 * 86400) return bn(Math.floor(seconds / 86400)) + ' দিন আগে';
+    return new Date(value).toLocaleDateString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', year: 'numeric' });
+  }
 
-  // ---------- ট্যাব ও অংশ ----------
-  const tabs = document.createElement('nav');
-  tabs.className = 'nt-tabs nt';
-  tabs.innerHTML = '<button type="button" class="on" data-nt="me">আমার হিসাব</button><button type="button" data-nt="notice">নোটিশ <i class="nt-badge" id="ntBadge" hidden></i></button>';
-  mainEl.parentNode.insertBefore(tabs, mainEl);
+  // ---------- নিচের নেভ বার ----------
+  const bottom = document.createElement('nav');
+  bottom.className = 'nt-bottom nt';
+  bottom.setAttribute('aria-label', 'প্রধান মেনু');
+  bottom.innerHTML = `
+    <button type="button" class="on" data-nt="me"><span class="pill">${ICON.me}</span><span>আমার হিসাব</span></button>
+    <button type="button" data-nt="notice"><span class="pill">${ICON.bell}<i class="nt-badge" id="ntBadge" hidden></i></span><span>নোটিশ</span></button>`;
+  portal.appendChild(bottom);
+  portal.classList.add('nt-has-nav');
 
   const section = document.createElement('section');
   section.id = 'poNotice';
   section.className = 'nt';
   section.hidden = true;
-  section.innerHTML = '<div class="nt-wrap"><div id="ntPushBar"></div><div id="ntOffline" class="nt-offline" hidden>অফলাইন আছেন, আগের দেখা নোটিশ দেখানো হচ্ছে।</div><div id="ntList"></div></div>';
+  section.innerHTML = `
+    <div class="nt-wrap">
+      <header class="nt-pagehead"><h2>নোটিশ বোর্ড</h2><p id="ntSub">অফিসের সব ঘোষণা এখানে দেখুন</p></header>
+      <div id="ntPushBar"></div>
+      <div id="ntOffline" class="nt-offline" hidden>অফলাইন আছেন, আগে দেখা নোটিশ দেখানো হচ্ছে।</div>
+      <div id="ntList"></div>
+    </div>`;
   mainEl.appendChild(section);
 
-  const badge = tabs.querySelector('#ntBadge');
+  const badge = bottom.querySelector('#ntBadge');
   const pushBar = section.querySelector('#ntPushBar');
   const listEl = section.querySelector('#ntList');
   const offlineEl = section.querySelector('#ntOffline');
+  const subEl = section.querySelector('#ntSub');
   let notices = [];
   let seenAtOpen = '';
   let timer = null;
 
   const seen = () => localStorage.getItem(SEEN_KEY) || '';
+  const latest = () => notices.reduce((max, item) => (item.createdAt > max ? item.createdAt : max), '');
   const unread = () => notices.filter(item => item.createdAt > seen()).length;
+  const markSeen = () => { if (notices.length) localStorage.setItem(SEEN_KEY, latest()); };
 
   function updateBadge() {
     const count = unread();
     badge.hidden = !count;
     badge.textContent = count > 99 ? '৯৯+' : bn(count);
-    if (navigator.setAppBadge) (count ? navigator.setAppBadge(count) : navigator.clearAppBadge()).catch(() => {});
+    if (navigator.setAppBadge) (count ? navigator.setAppBadge(count) : navigator.clearAppBadge()).catch(() => { });
   }
 
   function show(which) {
     const isNotice = which === 'notice';
     portal.classList.toggle('nt-away', isNotice);
     section.hidden = !isNotice;
-    tabs.querySelectorAll('button').forEach(item => item.classList.toggle('on', item.dataset.nt === which));
+    bottom.querySelectorAll('button').forEach(item => item.classList.toggle('on', item.dataset.nt === which));
     if (isNotice) {
       seenAtOpen = seen(); // এই খোলায় যেগুলো নতুন ছিল সেগুলোতে "নতুন" চিহ্ন থাকবে
       render();
-      if (notices.length) localStorage.setItem(SEEN_KEY, notices.reduce((max, item) => (item.createdAt > max ? item.createdAt : max), ''));
+      markSeen();
       updateBadge();
       refreshPushBar();
     }
+    window.scrollTo(0, 0);
   }
 
-  tabs.addEventListener('click', event => {
+  bottom.addEventListener('click', event => {
     const target = event.target.closest('button');
     if (target) show(target.dataset.nt);
   });
 
-  // ---------- তালিকা ----------
-  function render() {
-    if (!notices.length) { listEl.innerHTML = '<div class="nt-card nt-empty">এখনো কোনো নোটিশ নেই।</div>'; return; }
-    listEl.innerHTML = notices.map(item => `
-      <article class="nt-card${item.important ? ' imp' : ''}">
-        <h3>${esc(item.title)}</h3>
-        ${item.body ? `<p>${esc(item.body)}</p>` : ''}
-        <div class="nt-meta">
-          ${item.important ? '<span class="nt-tag pin">📌 গুরুত্বপূর্ণ</span>' : ''}
-          ${item.createdAt > seenAtOpen ? '<span class="nt-tag new">নতুন</span>' : ''}
-          <span>${esc(when(item.createdAt))}</span>
+  // ---------- নোটিশ কার্ড ----------
+  function card(item) {
+    const long = (item.body || '').length > 180 || (item.body || '').split('\n').length > 4;
+    return `
+      <article class="nt-card nt-note${item.important ? ' imp' : ''}">
+        <span class="nt-note-ico">${item.important ? ICON.pin : ICON.bell}</span>
+        <div class="nt-note-main">
+          <h3>${esc(item.title)}</h3>
+          ${item.body ? `<p class="nt-note-body${long ? ' clamp' : ''}">${esc(item.body)}</p>` : ''}
+          ${long ? '<button type="button" class="nt-more">আরও পড়ুন</button>' : ''}
+          <div class="nt-note-meta">
+            ${item.important ? '<span class="nt-chip pin">গুরুত্বপূর্ণ</span>' : ''}
+            ${item.createdAt > seenAtOpen ? '<span class="nt-chip new">নতুন</span>' : ''}
+            <span title="${esc(full(item.createdAt))}">${esc(ago(item.createdAt))}</span>
+          </div>
         </div>
-      </article>`).join('');
+      </article>`;
   }
+
+  function render() {
+    const fresh = notices.filter(item => item.createdAt > seenAtOpen).length;
+    subEl.textContent = notices.length
+      ? `${bn(notices.length)}টি নোটিশ${fresh ? ` · ${bn(fresh)}টি নতুন` : ''}`
+      : 'অফিসের সব ঘোষণা এখানে দেখুন';
+
+    if (!notices.length) {
+      listEl.innerHTML = `<div class="nt-empty"><span class="circle">${ICON.bell}</span><b>এখনো কোনো নোটিশ নেই</b><span>নতুন নোটিশ এলে এখানে দেখা যাবে।</span></div>`;
+      return;
+    }
+    const important = notices.filter(item => item.important);
+    const others = notices.filter(item => !item.important);
+    const group = (label, items) => (items.length ? (label ? `<div class="nt-label">${label}</div>` : '') + `<div class="nt-list">${items.map(card).join('')}</div>` : '');
+    const both = important.length && others.length;
+    listEl.innerHTML = `<div class="nt-list" style="gap:1rem">${group(both ? 'গুরুত্বপূর্ণ' : '', important)}${group(both ? 'সাম্প্রতিক' : '', others)}</div>`;
+  }
+
+  listEl.addEventListener('click', event => {
+    const more = event.target.closest('.nt-more');
+    if (!more) return;
+    const body = more.parentNode.querySelector('.nt-note-body');
+    const open = body.classList.toggle('clamp');
+    more.textContent = open ? 'আরও পড়ুন' : 'কম দেখুন';
+  });
 
   async function fetchNotices() {
     if (!token()) return;
@@ -94,10 +152,7 @@
       try { notices = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]'); } catch (_) { notices = []; }
       offlineEl.hidden = false;
     }
-    if (!section.hidden) {
-      render();
-      if (notices.length) localStorage.setItem(SEEN_KEY, notices.reduce((max, item) => (item.createdAt > max ? item.createdAt : max), ''));
-    }
+    if (!section.hidden) { render(); markSeen(); }
     updateBadge();
   }
 
@@ -109,17 +164,18 @@
     const current = await window.FoodPlacePush.state();
     let html;
     if (current === 'on') {
-      html = '<span>🔔 এই ফোনে নোটিফিকেশন চালু আছে</span><button type="button" class="btn ghost" data-push="off">বন্ধ করুন</button>';
-    } else if (current === 'denied') {
-      html = '<span>নোটিফিকেশন বন্ধ করা আছে। ফোন বা ব্রাউজারের সেটিংস থেকে এই সাইটের নোটিফিকেশন অনুমতি দিন।</span>';
-    } else if (current === 'unsupported') {
-      html = isIos && !isStandalone
-        ? '<span>আইফোনে নোটিফিকেশন পেতে Safari-র Share বোতাম থেকে "Add to Home Screen" করুন, তারপর হোম স্ক্রিনের অ্যাপ থেকে খুলে এখানে আসুন।</span>'
-        : '<span>এই ব্রাউজারে নোটিফিকেশন চলে না। Chrome ব্যবহার করে দেখুন।</span>';
+      html = `<div class="nt-push on"><span class="txt">🔔 এই ফোনে নোটিফিকেশন চালু আছে</span><button type="button" class="link" data-push="off">বন্ধ করুন</button></div>`;
+    } else if (current === 'off') {
+      html = `<div class="nt-push promo"><span class="ico">${ICON.bell}</span><span class="txt"><b>নতুন নোটিশ মিস করবেন না</b>অ্যাপ বন্ধ থাকলেও ফোনে জানিয়ে দেব।</span><button type="button" class="btn-w" data-push="on">চালু করুন</button></div>`;
     } else {
-      html = '<span>নতুন নোটিশ এলে ফোনে জানাতে চান? অ্যাপ বন্ধ থাকলেও আসবে।</span><button type="button" class="btn" data-push="on">নোটিফিকেশন চালু করুন</button>';
+      const text = current === 'denied'
+        ? 'নোটিফিকেশন বন্ধ করা আছে। ফোন বা ব্রাউজারের সেটিংস থেকে এই সাইটের নোটিফিকেশন অনুমতি দিন।'
+        : isIos && !isStandalone
+          ? 'আইফোনে নোটিফিকেশন পেতে Safari-র Share বোতাম থেকে "Add to Home Screen" করুন, তারপর হোম স্ক্রিনের অ্যাপ থেকে খুলে এখানে আসুন।'
+          : 'এই ব্রাউজারে নোটিফিকেশন চলে না। Chrome ব্যবহার করে দেখুন।';
+      html = `<div class="nt-push info"><span class="ico" style="background:#eef2f9">${ICON.info}</span><span class="txt">${esc(text)}</span></div>`;
     }
-    pushBar.innerHTML = `<div class="nt-card nt-push${current === 'on' ? ' on' : ''}">${html}</div>`;
+    pushBar.innerHTML = html;
   }
 
   pushBar.addEventListener('click', async event => {
@@ -130,7 +186,8 @@
       if (target.dataset.push === 'on') await window.FoodPlacePush.enable(token());
       else await window.FoodPlacePush.disable(token());
     } catch (error) {
-      pushBar.insertAdjacentHTML('beforeend', `<div class="nt-offline">${esc(error.message)}</div>`);
+      pushBar.insertAdjacentHTML('beforeend', `<div class="nt-offline" style="margin-top:.5rem">${esc(error.message)}</div>`);
+      return;
     }
     refreshPushBar();
   });
