@@ -18,6 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="/shared/css/theme.css">
 <link rel="stylesheet" href="manager.css">
+<link rel="stylesheet" href="hisab-sheet.css">
 </head>
 <body>
 <section id="login" class="auth" hidden>
@@ -126,8 +127,9 @@
     <section id="acct" hidden>
       <div class="ac-bar">
         <div class="ac-date" id="acDateBox"><button type="button" class="mn" id="acPrev" aria-label="আগের দিন">‹</button><input type="date" id="acDate" aria-label="তারিখ বাছুন"><button type="button" class="mn" id="acNext" aria-label="পরের দিন">›</button></div>
-        <div class="ac-tabs" role="group" aria-label="শিটের পাতা"><button type="button" data-ac="front">সামনের পাতা</button><button type="button" data-ac="back">পেছনের পাতা</button><button type="button" data-ac="month">মাসের তালিকা</button></div>
+        <div class="ac-tabs" role="group" aria-label="শিটের পাতা"><button type="button" data-ac="income">আয় (বাংলা + চাইনিজ + অন্যান্য)</button><button type="button" data-ac="fr">ফাউন্ডেশন ও রানিং কস্ট</button><button type="button" data-ac="party">পার্টি খরচ</button><button type="button" data-ac="purchase">নতুন ক্রয়</button><button type="button" data-ac="staffCost">স্টাফ খরচ</button><button type="button" data-ac="final">ফাইনাল হিসাব</button><button type="button" data-ac="month">মাসের তালিকা</button></div>
         <span class="ac-status" id="acStatus" role="status"></span>
+        <button type="button" class="btn ghost sm" id="acSync">↻ ক্যাশিয়ার সিঙ্ক</button>
         <button type="button" class="btn sm" id="acPrint">প্রিন্ট করুন</button>
         <button type="button" class="btn sm" id="acSave">সংরক্ষণ করুন</button>
       </div>
@@ -242,5 +244,3 @@
 <script src="/shared/js/staff-pos.js"></script>
 </body>
 </html>
-
-

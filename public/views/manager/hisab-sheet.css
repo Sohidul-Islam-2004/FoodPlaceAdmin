@@ -1,0 +1,585 @@
+/* দৈনিক হিসাব: কাগজের শিটের হুবহু ছক (স্ক্রিন ও প্রিন্ট দুটোতেই) */
+.hs-sheet {
+    width: 860px;
+    margin: 0 auto;
+    padding: 8px 12px 10px;
+    background: #fff;
+    color: #000;
+    font: 13px/1.2 Calibri, Carlito, 'Noto Sans Bengali', 'Nirmala UI', Arial, sans-serif;
+    box-shadow: 0 2px 10px rgba(20, 38, 70, .12);
+}
+
+.hs-title {
+    text-align: center;
+    line-height: 1.25;
+}
+
+.hs-title b {
+    display: block;
+    font-size: 16px;
+}
+
+.hs-title span {
+    display: block;
+    font-size: 12px;
+}
+
+.hs-title strong {
+    display: block;
+    font-size: 15px;
+    text-decoration: underline;
+}
+
+.hs-meta {
+    display: flex;
+    justify-content: space-between;
+    margin: 2px 0 3px;
+    font-weight: 700;
+    font-size: 14px;
+}
+
+.hs-sheet .hs-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.hs-sheet .hs-table th,
+.hs-sheet .hs-table td {
+    box-sizing: border-box;
+    height: 18px;
+    padding: 0 4px;
+    border: 1px solid #333;
+    overflow: hidden;
+    white-space: nowrap;
+    text-align: left;
+    font-weight: 400;
+}
+
+.hs-sheet .hs-table th {
+    font-weight: 700;
+    font-size: inherit;
+    background: #e4e4e4;
+    color: #000;
+}
+
+.hs-sheet .hs-table th.band {
+    text-align: center;
+}
+
+.hs-sheet .hs-table .sl {
+    padding: 0;
+    text-align: center;
+}
+
+.hs-sheet .hs-table .a {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.hs-sheet .hs-table .tl {
+    text-align: right;
+    font-weight: 700;
+}
+
+.hs-sheet .hs-table .tv {
+    font-weight: 700;
+}
+
+.hs-sheet .hs-table .shade {
+    background: #e4e4e4;
+}
+
+.hs-sheet .hs-table .grand {
+    font-size: 14px;
+}
+
+.hs-sheet .hs-table .neg {
+    color: #b42323;
+}
+
+.hs-sheet .hs-table td.none {
+    border: 0;
+}
+
+.hs-sheet .hs-table tr.tall td {
+    height: 28px;
+}
+
+.hs-sheet .hs-table input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 17px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    box-shadow: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+.hs-sheet .hs-table input:focus {
+    background: #fff7c2;
+    box-shadow: none;
+    outline: 1px solid #315fe8;
+}
+
+.hs-sheet .hs-table td.a input {
+    text-align: right;
+}
+
+.hs-sheet .hs-table input.bad {
+    background: #ffd9d9;
+}
+
+.hs-sheet .hs-table td.auto {
+    background: #e3f4e8;
+}
+
+.hs-sheet .hs-table td.diff {
+    background: #ffedc2;
+}
+
+#acct .ac-bar {
+    margin-bottom: 8px;
+}
+
+#acBody {
+    overflow-x: auto;
+}
+
+/* আলাদা অংশ: বেতন শিটের মতো */
+#acct .ac-tabs {
+    order: 9;
+    display: flex;
+    flex: 1 0 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+#acct .ac-tabs button {
+    flex: 1 1 auto;
+    min-width: max-content;
+    padding: .4rem .55rem;
+    font-size: .92rem;
+    white-space: nowrap;
+}
+
+.ac-seg {
+    max-width: 1100px;
+    margin: 0 auto;
+    overflow: clip;
+    border: 1px solid #b6c4bc;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 8px 24px -12px rgba(15, 23, 42, .35);
+    color: #172033;
+    font-family: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
+}
+
+.ac-seg .seg-title {
+    padding: .6rem 1rem;
+    border-bottom: 1px solid #b6c4bc;
+    background: #f1f7f3;
+    text-align: center;
+}
+
+.ac-seg .seg-title h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    line-height: 1.4;
+}
+
+.ac-seg .seg-title span {
+    font-size: .85rem;
+    color: #52605a;
+}
+
+.ac-seg .seg-scroll {
+    max-height: calc(100vh - 270px);
+    max-height: calc(100dvh - 270px);
+    min-height: 220px;
+    overflow: auto;
+}
+
+.ac-seg table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.ac-seg th,
+.ac-seg td {
+    padding: .45rem .7rem;
+    border: 0;
+    border-right: 1px solid #cfd8d3;
+    border-bottom: 1px solid #cfd8d3;
+    font-size: .95rem;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.ac-seg tr> :last-child {
+    border-right: 0;
+}
+
+.ac-seg thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding: .7rem .6rem;
+    background: #1d6f42;
+    color: #fff;
+    font-weight: 600;
+    text-align: center;
+}
+
+.ac-seg thead th.g-pay {
+    background: #1f5f8b;
+}
+
+.ac-seg tbody tr {
+    background: #fff;
+}
+
+.ac-seg tbody tr:nth-child(even) {
+    background: #f4f9f6;
+}
+
+.ac-seg tbody td {
+    background: transparent;
+}
+
+.ac-seg td.sl {
+    text-align: center;
+}
+
+.ac-seg td.l {
+    font-weight: 600;
+}
+
+.ac-seg td.a {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.ac-seg tbody td.a {
+    background: #fffbe6;
+}
+
+.ac-seg tbody td.a.auto {
+    background: #e3f4e8;
+}
+
+.ac-seg tbody td.a.diff {
+    background: #ffedc2;
+}
+
+.ac-seg tbody tr.sub td {
+    background: #fff1c7;
+    color: #6b4300;
+    font-weight: 700;
+}
+
+.ac-seg input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: .3rem .6rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+}
+
+.ac-seg td.a input {
+    border-color: #e3d79a;
+    background: #fff;
+    text-align: right;
+}
+
+.ac-seg input:hover {
+    border-color: #cbd5e1;
+}
+
+.ac-seg input:focus {
+    border-color: #1d6f42;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(29, 111, 66, .2);
+}
+
+.ac-seg input.bad {
+    background: #ffd9d9;
+}
+
+.ac-seg tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    height: 44px;
+    background: #1d6f42;
+    color: #fff;
+    border-color: rgba(255, 255, 255, .2);
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.ac-seg tfoot tr:nth-last-child(2) td {
+    bottom: 44px;
+}
+
+.ac-seg tfoot td.neg {
+    color: #ffd6d6;
+}
+
+.ac-seg tfoot tr:has(td.neg) td {
+    background: #a32626;
+}
+
+.ac-seg tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+@media (max-width: 560px) {
+    .ac-seg {
+        border-radius: 8px;
+    }
+
+    .ac-seg .seg-title h3 {
+        font-size: 1.05rem;
+    }
+
+    .ac-seg th,
+    .ac-seg td {
+        padding: .4rem .45rem;
+        font-size: .88rem;
+    }
+
+    .ac-seg thead th {
+        padding: .55rem .4rem;
+    }
+
+    .ac-seg tfoot td {
+        height: 40px;
+        font-size: .95rem;
+    }
+
+    .ac-seg tfoot tr:nth-last-child(2) td {
+        bottom: 40px;
+    }
+
+    .ac-seg input {
+        padding: .25rem .4rem;
+    }
+
+    .ac-seg .seg-scroll {
+        max-height: calc(100dvh - 330px);
+    }
+}
+
+/* একাধিক অংশ পাশাপাশি (আয়, ফাউন্ডেশন ও রানিং) */
+.ac-seg:has(.seg-cols) {
+    max-width: 1280px;
+}
+
+.ac-seg:has(.seg-cols) .seg-title {
+    padding: .4rem 1rem;
+}
+
+.ac-seg:has(.seg-cols) .seg-title h3 {
+    font-size: 1.1rem;
+}
+
+.ac-seg:has(.seg-cols) .seg-scroll {
+    max-height: calc(100vh - 285px);
+    max-height: calc(100dvh - 285px);
+}
+
+.seg-cols {
+    display: grid;
+    grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+}
+
+.seg-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-right: 1px solid #b6c4bc;
+    border-bottom: 1px solid #b6c4bc;
+}
+
+.seg-col.wide {
+    grid-column: span 2;
+}
+
+.seg-cols>.seg-col:nth-child(3n) {
+    border-right: 0;
+}
+
+.seg-cols[style*="--n:2"]>.seg-col:nth-child(3n) {
+    border-right: 1px solid #b6c4bc;
+}
+
+.seg-cols[style*="--n:2"]>.seg-col:nth-child(2n) {
+    border-right: 0;
+}
+
+.seg-band {
+    padding: .5rem .5rem;
+    background: #1d6f42;
+    color: #fff;
+    font-weight: 600;
+    font-size: 1rem;
+    text-align: center;
+}
+
+.seg-halves {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.seg-halves>table+table {
+    border-left: 1px solid #b6c4bc;
+}
+
+.seg-cols table {
+    flex: none;
+}
+
+.seg-cols thead th {
+    position: static;
+}
+
+.seg-cols thead th.sub {
+    background: #2b7f52;
+    font-size: .88rem;
+    padding: .3rem .5rem;
+}
+
+.seg-cols thead th.g-pay {
+    font-size: .88rem;
+    padding: .3rem .5rem;
+}
+
+.seg-cols td {
+    padding: .2rem .5rem;
+    font-size: .92rem;
+}
+
+.seg-cols input {
+    padding: .12rem .45rem;
+}
+
+.seg-sub {
+    display: flex;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-top: auto;
+    padding: .5rem .7rem;
+    border-top: 1px solid #cfd8d3;
+    background: #fff1c7;
+    color: #6b4300;
+    font-weight: 700;
+}
+
+.seg-grand {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 46px;
+    padding: 0 1rem;
+    background: #1d6f42;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 860px) {
+    .seg-cols {
+        grid-template-columns: 1fr !important;
+    }
+
+    .seg-col,
+    .seg-col.wide {
+        grid-column: auto;
+        border-right: 0 !important;
+    }
+}
+
+@media (max-width: 560px) {
+    .seg-halves {
+        grid-template-columns: 1fr;
+    }
+
+    .seg-halves>table+table {
+        border-left: 0;
+        border-top: 1px solid #b6c4bc;
+    }
+}
+
+body.hs-print .seg-cols {
+    grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)) !important;
+}
+
+body.hs-print .seg-col.wide {
+    grid-column: span 2;
+}
+
+body.hs-print .ac-seg {
+    max-width: none;
+    box-shadow: none;
+}
+
+body.hs-print .ac-seg .seg-scroll {
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+}
+
+body.hs-print .ac-seg th,
+body.hs-print .ac-seg td {
+    padding: .3rem .6rem;
+    font-size: 13px;
+}
+
+body.hs-print .ac-seg thead th,
+body.hs-print .ac-seg tfoot td {
+    position: static;
+}
+
+body.hs-print .ac-seg tbody td.a {
+    background: transparent;
+}
+
+@page {
+    size: A4 portrait;
+    margin: 7mm;
+}
+
+body.hs-print {
+    margin: 0;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+body.hs-print .hs-sheet {
+    padding: 0;
+    box-shadow: none;
+}
+
+body.hs-print .hs-sheet .hs-table td.a:not(.shade) {
+    background: transparent;
+}
