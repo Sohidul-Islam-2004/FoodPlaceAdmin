@@ -1018,7 +1018,7 @@ const loadAcOpen = () => {
 };
 const saveAcOpen = () => { try { localStorage.setItem(AC_OPEN_KEY, JSON.stringify(ac.open)); } catch { } };
 const emptyAcCashier = () => ({ slots: { breakfast: {}, lunch: {}, dinner: {}, chinese: {} }, totals: { bangla: 0, chinese: 0, total: 0 }, counts: { bangla: 0, chinese: 0, total: 0 } });
-const ac = { date: today, view: 'front', data: {}, cashier: emptyAcCashier(), loadedDate: null, saved: false, dirty: false, timer: null, month: today.slice(0, 7), open: loadAcOpen() };
+const ac = { date: today, view: 'front', data: {}, cashier: emptyAcCashier(), loadedDate: null, saved: false, dirty: false, timer: null, month: today.slice(0, 7), monthRows: [], open: loadAcOpen() };
 let acSaving = null, acLoadId = 0;
 const acNum = v => { const t = String(v ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,\s৳]/g, ''); return t === '' ? 0 : Number(t); };
 const acSum = rows => (rows || []).reduce((a, r) => a + (+r.amount || 0), 0);
@@ -1415,9 +1415,119 @@ function acSyncBar() {
   $$('.ac-tabs button').forEach(b => b.classList.toggle('on', b.dataset.ac === ac.view));
   $('#acDateBox').hidden = !day; $('#acSave').hidden = !day; $('#acStatus').hidden = !day;
 }
+function acPrintWindow(title, body) {
+  const w = window.open('', '_blank');
+  if (!w) return toast('প্রিন্ট করতে পপ-আপ চালু করুন');
+  w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
+<style>
+@page{size:A4 portrait;margin:12mm}
+*{box-sizing:border-box}
+body{margin:0;color:#172033;font:12px/1.55 'Noto Sans Bengali','Nirmala UI',sans-serif}
+.report{max-width:190mm;margin:auto}
+.brand{padding-bottom:12px;border-bottom:3px solid #176b52;text-align:center}
+.brand small{color:#607166;font-size:10px;font-weight:700;letter-spacing:.08em}
+h1{margin:3px 0 0;color:#153f35;font-size:23px}
+.subtitle{margin:2px 0 0;color:#607166;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stat{padding:9px 11px;border:1px solid #dce7e1;border-radius:8px;background:#f7faf8}
+.stat span{display:block;color:#607166;font-size:10px}
+.stat b{font-size:15px}
+.stat.sell b{color:#14734d}.stat.cost b{color:#b43e3e}
+.stat.balance{border-color:#b9daca;background:#eff8f2}.stat.balance b{color:#176b52}
+.stat.balance.neg{border-color:#edc6c6;background:#fff5f5}.stat.balance.neg b{color:#b43e3e}
+h2{margin:14px 0 6px;padding:5px 8px;border-left:3px solid #176b52;background:#f2f7f4;color:#244b3e;font-size:14px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:5px 7px;border:1px solid #dce3df;text-align:left;vertical-align:top}
+th{background:#f4f7f5;font-size:10px}
+td.amount,th.amount{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.monthly-table{font-size:9px}
+.monthly-table th,.monthly-table td{padding:4px 3px}
+tr.group td{padding-top:7px;padding-bottom:4px;background:#f7faf8;color:#244b3e;font-weight:700}
+tr.total td{background:#f4f7f5;font-weight:700}
+.empty{padding:9px;border:1px dashed #cbd6d0;border-radius:6px;color:#68756d;text-align:center}
+.signatures{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:30px}
+.signatures span{padding-top:6px;border-top:1px solid #78847e;text-align:center;font-size:10px}
+.foot{margin-top:12px;color:#77827c;text-align:center;font-size:9px}
+tr{break-inside:avoid}
+@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head><body>${body}<script>onload = () => document.fonts.ready.then(() => print())<\/script></body></html>`);
+  w.document.close();
+}
+const acPrintAmount = amount => '৳ ' + bnNum(amount, { maximumFractionDigits: 2 });
+function acPrintEntries(groups) {
+  const shown = groups.map(group => ({
+    ...group,
+    rows: (group.rows || []).filter(row => String(row.label || '').trim() || (+row.amount || 0) > 0)
+  })).filter(group => group.rows.length);
+  if (!shown.length) return '<p class="empty">কোনো এন্ট্রি নেই</p>';
+  return `<table><thead><tr><th>বিবরণ</th><th class="amount">টাকা</th></tr></thead><tbody>${shown.map(group => `
+    <tr class="group"><td colspan="2">${esc(group.title)}</td></tr>
+    ${group.rows.map(row => `<tr><td>${esc(row.label || 'বিবরণ নেই')}</td><td class="amount">${acPrintAmount(+row.amount || 0)}</td></tr>`).join('')}
+    <tr class="total"><td>মোট ${esc(group.title)}</td><td class="amount">${acPrintAmount(group.rows.reduce((sum, row) => sum + (+row.amount || 0), 0))}</td></tr>`).join('')}</tbody></table>`;
+}
+function printDailyAccounts() {
+  const totals = acTotals(ac.data);
+  const balanceClass = totals.balance < 0 ? ' neg' : '';
+  const chineseRows = (ac.data.chinese || []).length
+    ? ac.data.chinese
+    : (ac.data.other || []).filter(isChineseSellRow);
+  const otherRows = (ac.data.other || []).filter(row => !isChineseSellRow(row));
+  const income = [
+    { title: 'সকালের নাস্তা', rows: ac.data.breakfast },
+    { title: 'দুপুরের লাঞ্চ', rows: ac.data.lunch },
+    { title: 'সন্ধ্যা ও রাত', rows: ac.data.dinner },
+    { title: 'চাইনিজ বিক্রি', rows: chineseRows },
+    { title: 'অন্যান্য বিক্রি', rows: otherRows }
+  ];
+  const expenses = [
+    { title: 'দৈনিক ফাউন্ডেশন', rows: ac.data.foundation },
+    { title: 'রানিং কস্ট', rows: ac.data.running },
+    { title: 'পার্টি খরচ / বিল', rows: ac.data.party },
+    { title: 'নতুন ক্রয়', rows: ac.data.purchase },
+    { title: 'স্টাফ খরচ / বেতন / অগ্রিম', rows: ac.data.staffCost }
+  ];
+  const title = `দৈনিক হিসাব — ${acDayName(ac.date)}`;
+  const body = `<main class="report">
+    <header class="brand"><small>ফুড প্লেস</small><h1>দৈনিক হিসাব</h1><p class="subtitle">${esc(acDayName(ac.date))}</p></header>
+    <section class="stats">
+      <div class="stat sell"><span>মোট বিক্রি</span><b>${acPrintAmount(totals.totalSell)}</b></div>
+      <div class="stat cost"><span>মোট খরচ</span><b>${acPrintAmount(totals.totalCost)}</b></div>
+      <div class="stat balance${balanceClass}"><span>${totals.balance < 0 ? 'ঘাটতি' : 'অবশিষ্ট ব্যালেন্স'}</span><b>${acPrintAmount(totals.balance)}</b></div>
+    </section>
+    <section><h2>আয় ও বিক্রির হিসাব</h2>${acPrintEntries(income)}</section>
+    <section><h2>খরচের হিসাব</h2>${acPrintEntries(expenses)}</section>
+    <div class="signatures"><span>প্রস্তুতকারক</span><span>যাচাইকারী</span><span>অনুমোদনকারী</span></div>
+    <p class="foot">ফুড প্লেস · দৈনিক হিসাব প্রতিবেদন</p>
+  </main>`;
+  acPrintWindow(title, body);
+}
+function printMonthlyAccounts() {
+  const rows = ac.monthRows;
+  if (!rows.length) return toast('প্রিন্ট করার মতো হিসাব নেই');
+  const sum = key => rows.reduce((total, row) => total + (+row[key] || 0), 0);
+  const balance = sum('balance'), balanceClass = balance < 0 ? ' neg' : '';
+  const title = `মাসিক হিসাব — ${monthName(ac.month)}`;
+  const body = `<main class="report">
+    <header class="brand"><small>ফুড প্লেস</small><h1>মাসিক হিসাব</h1><p class="subtitle">${esc(monthName(ac.month))}</p></header>
+    <section class="stats">
+      <div class="stat sell"><span>মোট বিক্রি</span><b>${acPrintAmount(sum('totalSell'))}</b></div>
+      <div class="stat cost"><span>মোট খরচ</span><b>${acPrintAmount(sum('totalCost'))}</b></div>
+      <div class="stat balance${balanceClass}"><span>${balance < 0 ? 'মাসে মোট ঘাটতি' : 'মাসে মোট অবশিষ্ট'}</span><b>${acPrintAmount(balance)}</b></div>
+    </section>
+    <table class="monthly-table"><thead><tr><th>তারিখ</th><th class="amount">বাংলা</th><th class="amount">চাইনিজ</th><th class="amount">মোট বিক্রি</th><th class="amount">মোট খরচ</th><th class="amount">অবশিষ্ট</th></tr></thead>
+      <tbody>${rows.map(row => `<tr><td>${esc(new Date(row.date + 'T00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', weekday: 'short' }))}${row.saved === false ? ' · ক্যাশিয়ার' : ''}</td><td class="amount">${acPrintAmount(row.bangla)}</td><td class="amount">${acPrintAmount(row.chinese)}</td><td class="amount"><b>${acPrintAmount(row.totalSell)}</b></td><td class="amount">${acPrintAmount(row.totalCost)}</td><td class="amount"><b>${acPrintAmount(row.balance)}</b></td></tr>`).join('')}</tbody>
+      <tfoot><tr class="total"><td>মোট (${bnNum(rows.length)} দিন)</td><td class="amount">${acPrintAmount(sum('bangla'))}</td><td class="amount">${acPrintAmount(sum('chinese'))}</td><td class="amount">${acPrintAmount(sum('totalSell'))}</td><td class="amount">${acPrintAmount(sum('totalCost'))}</td><td class="amount">${acPrintAmount(sum('balance'))}</td></tr></tfoot>
+    </table>
+    <div class="signatures"><span>প্রস্তুতকারক</span><span>যাচাইকারী</span><span>অনুমোদনকারী</span></div>
+    <p class="foot">ফুড প্লেস · মাসিক হিসাব প্রতিবেদন</p>
+  </main>`;
+  acPrintWindow(title, body);
+}
 async function acMonthView(id) {
+  if (id === acLoadId) ac.monthRows = [];
   const rows = await api('/daily/month?month=' + ac.month);
   if (id !== acLoadId) return;
+  ac.monthRows = rows;
   const sum = k => rows.reduce((a, r) => a + (+r[k] || 0), 0), cls = v => v < 0 ? 'neg' : 'pos';
   $('#acBody').innerHTML = `<div class="ac-mbar"><button type="button" class="mn" data-mm="-1" aria-label="আগের মাস">‹</button><input type="month" id="acMonth" value="${ac.month}" max="${today.slice(0, 7)}" aria-label="মাস বাছুন"><button type="button" class="mn" data-mm="1" aria-label="পরের মাস" ${ac.month >= today.slice(0, 7) ? 'disabled' : ''}>›</button><b>${monthName(ac.month)}</b></div>`
     + (rows.length ? `<div class="ac-tablewrap"><table class="ac-table"><thead><tr><th>তারিখ</th><th>বাংলা</th><th>চাইনিজ</th><th>মোট বিক্রি</th><th>মোট খরচ</th><th>অবশিষ্ট</th></tr></thead><tbody>${rows.map(r => `<tr data-open="${r.date}"><td>${new Date(r.date + 'T00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', weekday: 'short' })}${r.saved === false ? ' <span class="ac-draft-tag">ক্যাশিয়ার</span>' : ''}</td><td>৳ ${money(r.bangla || 0)}</td><td>৳ ${money(r.chinese || 0)}</td><td><b>৳ ${money(r.totalSell)}</b></td><td>৳ ${money(r.totalCost)}</td><td class="${cls(r.balance)}"><b>৳ ${money(r.balance)}</b></td></tr>`).join('')}</tbody><tfoot><tr><th>মোট (${bnNum(rows.length)} দিন)</th><th>৳ ${money(sum('bangla'))}</th><th>৳ ${money(sum('chinese'))}</th><th>৳ ${money(sum('totalSell'))}</th><th>৳ ${money(sum('totalCost'))}</th><th class="${cls(sum('balance'))}">৳ ${money(sum('balance'))}</th></tr></tfoot></table></div><p class="ac-hint">কোনো দিনে চাপ দিলে সেই দিনের শিট খুলবে।</p>`
@@ -1450,6 +1560,7 @@ $('#acPrev').onclick = () => acGoDate(acShift(ac.date, -1));
 $('#acNext').onclick = () => acGoDate(acShift(ac.date, 1));
 $('#acDate').onchange = () => acGoDate($('#acDate').value);
 document.querySelector('.ac-tabs').onclick = e => { const b = e.target.closest('[data-ac]'); if (b) acGoView(b.dataset.ac); };
+$('#acPrint').onclick = () => ac.view === 'month' ? printMonthlyAccounts() : printDailyAccounts();
 $('#acSave').onclick = safe(async () => { if (ac.loadedDate !== ac.date) return; ac.dirty = true; await flushAc(); toast('শিট সংরক্ষিত হয়েছে'); });
 $('#acBody').addEventListener('input', e => {
   const inp = e.target.closest('.ac-l, .ac-a'); if (!inp) return;
