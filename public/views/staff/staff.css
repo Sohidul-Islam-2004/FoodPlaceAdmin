@@ -5918,7 +5918,6 @@ dialog form {
         margin-bottom: 1.2rem;
     }
 
-    #pageToolbar.sheet-layout #dashToolbar,
     #pageToolbar.sheet-layout #staffToolbar,
     #pageToolbar.sheet-layout #loginsToolbar {
         display: flex;
@@ -5974,10 +5973,6 @@ dialog form {
 }
 
 @media (max-width: 800px) {
-    #dashToolbar {
-        display: none !important;
-    }
-
     #staffToolbar {
         display: grid;
         grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
@@ -6658,7 +6653,6 @@ dialog form {
     }
 
     #pageToolbar.sheet-layout #attToolbar,
-    #pageToolbar.sheet-layout #dashToolbar,
     #pageToolbar.sheet-layout #staffToolbar,
     #pageToolbar.sheet-layout #loginsToolbar {
         flex: 1 1 auto;

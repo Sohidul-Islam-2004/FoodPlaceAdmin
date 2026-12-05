@@ -15,7 +15,6 @@
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.8.0",
-    "nodemon": "^3.1.14",
-    "web-push": "^3.6.7"
+    "nodemon": "^3.1.14"
   }
 }

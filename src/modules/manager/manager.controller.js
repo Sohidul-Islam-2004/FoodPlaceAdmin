@@ -46,7 +46,6 @@ const wrap = f => (q, s) => f(q, s).catch(e => s.status(400).json({ error: e.cod
 // ---------- PAYROLL LOGIC ----------
 const FREE_OFF = 2; // প্রতি মাসে ২টি ফ্রি ছুটি
 const SECTIONS = ['বাংলা রেস্টুরেন্ট', 'চাইনিজ রেস্টুরেন্ট']; // দুটি বিভাগ
-const pickSec = v => SECTIONS.includes(v) ? v : null;
 const sectionValues = value => Array.isArray(value) ? value : value ? [value] : [];
 const validSections = value => sectionValues(value).every(section => SECTIONS.includes(section));
 const normalizeSections = value => [...new Set(sectionValues(value))];
@@ -68,7 +67,6 @@ const hasSection = (staff, sec) => { // নির্দিষ্ট এক ব�
   const sections = sectionValues(staff.section);
   return isOfficeWideRole(staff.role) || sections.length !== 1 || sections[0] === sec;
 };
-const bySec = (rows, sec) => sec ? rows.filter(r => hasSection(r, sec)) : rows;
 async function calculatePayroll(ym) {
   const [Y, M] = ym.split('-').map(Number), days = new Date(Y, M, 0).getDate();
   const staff = await Staff.find({ status: 'active' }).sort('staffId');
@@ -240,17 +238,12 @@ app.put('/api/portal/profile', staffOnly(async (q, s, st) => {
   await Staff.findByIdAndUpdate(st._id, { $set: set });
   s.json({ ok: true });
 }));
-// নোটিশ ও পুশ নোটিফিকেশন: কর্মীর দিক (লগইন ছাড়া শুধু /api/push/key)
-require('../notice/notice.routes').mountPortal(app, { staffOnly });
 app.use('/api/portal', (q, s) => s.status(404).json({ error: 'পাওয়া যায়নি' }));
 
 // Auth Middleware for all routes below
 app.use('/api', createManagerAuth(SECRET));
 
 app.get('/api/auth/session', (q, s) => s.json({ authenticated: true }));
-
-// নোটিশ: ম্যানেজারের দিক (লেখা, সম্পাদনা, মোছা)
-require('../notice/notice.routes').mountManager(app, { wrap });
 
 app.get('/api/staff', wrap(async (q, s) => s.json(await Staff.find(q.query.status ? { status: q.query.status } : {}).sort('name'))));
 
@@ -404,33 +397,6 @@ app.post('/api/adjust/copy', wrap(async (q, s) => {   // আগের মাস�
     await Adjust.findOneAndUpdate({ staff: a.staff, month: to }, { bonus: a.bonus, loan: a.loan }, { upsert: true }); n++;
   }
   s.json({ count: n });
-}));
-
-const sumPay = (rows, month) => {
-  const r = rows.filter(x => x.inMonth), s = k => r.reduce((a, x) => a + (+x[k] || 0), 0);
-  return {
-    month, count: r.length, gross: s('base') + s('deduction'), base: s('base'), deduction: s('deduction'), bonus: s('bonus'), loan: s('loan'), advance: s('advance'), net: s('net')
-  };
-};
-app.get('/api/dashboard', wrap(async (q, s) => {
-  const now = bdNow(), today = now.toISOString().slice(0, 10), ym = today.slice(0, 7), Y = now.getUTCFullYear(), M = now.getUTCMonth();
-  const ymOf = (y, m) => new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
-  const prev = ymOf(Y, M - 1);
-  const sec = pickSec(q.query.section);
-  const staff = (await Staff.find({ status: 'active' })).filter(x => !sec || hasSection(x, sec));
-  const offToday = await Attendance.find({ date: today, status: { $ne: 'present' } }).populate('staff', 'name role status section');
-  const [prevRows, curRows] = await Promise.all([calculatePayroll(prev), calculatePayroll(ym)]);
-  s.json({
-    total: staff.length,
-    off: offToday.filter(o => o.staff?.status === 'active' && (!sec || hasSection(o.staff, sec))).map(o => o.staff),
-    // আগের মাস ও চলতি মাসের বেতনের সারসংক্ষেপ
-    pay: { prev: sumPay(bySec(prevRows, sec), prev), cur: sumPay(bySec(curRows, sec), ym) }
-  });
-}));
-
-app.get('/api/summary', wrap(async (q, s) => { // যেকোনো মাসের বেতনের সারসংক্ষেপ
-  const m = q.query.month; if (!validYm(m)) throw new Error('মাস সঠিক নয়');
-  s.json(sumPay(bySec(await calculatePayroll(m), pickSec(q.query.section)), m));
 }));
 
 // ---------- দৈনিক হিসাব শিট (শুধু ম্যানেজার) ----------

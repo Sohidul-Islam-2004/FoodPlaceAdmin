@@ -5,7 +5,7 @@ const money = n => bnNum(n, { maximumFractionDigits: 0 });
 const pad = n => String(n).padStart(2, '0');
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = localDate(new Date());
-const OWNER_NAME = 'মিজানুর রহমান ফুলমিয়া'; // সাইডবার ও সারসংক্ষেপে যে নাম দেখাবে
+const OWNER_NAME = 'মিজানুর রহমান ফুলমিয়া'; // সাইডবারে যে নাম দেখাবে
 let staff = [], editId = null, payRows = [], plRows = [], plVisible = false, poProfile = {};
 let photos = {}, poPhotoUrl = null, photoTarget = null, viewId = null, fullUrl = null; // photos: কর্মীর আইডি → ছোট ছবির data URL
 
@@ -13,7 +13,7 @@ let photos = {}, poPhotoUrl = null, photoTarget = null, viewId = null, fullUrl =
 let roleSel = 'all';
 const CATS = ['বাংলা রেস্টুরেন্ট', 'চাইনিজ রেস্টুরেন্ট']; // দুটি বিভাগ
 const HEAD_OFFICE = 'হেড অফিস', ALL_DEPARTMENTS = 'সব বিভাগ';
-let catSel = CATS.includes(localStorage.cat) ? localStorage.cat : 'all', curTab = 'dash';
+let catSel = CATS.includes(localStorage.cat) ? localStorage.cat : 'all', curTab = 'staff';
 const sectionList = value => (Array.isArray(value) ? value : value ? [value] : []).filter(section => CATS.includes(section));
 const sectionText = value => {
   const sections = sectionList(value);
@@ -236,7 +236,7 @@ const removePhoto = safe(async id => {
 
 // ---- auth ----
 function logout() { localStorage.removeItem('token'); localStorage.removeItem('ptoken'); location.replace('/'); }
-function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('dash'); requestPostLoginInstallPrompt(); }
+function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff'); requestPostLoginInstallPrompt(); }
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
   const btn = e.target.querySelector('.login-btn');
@@ -252,13 +252,13 @@ $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 // ---- tabs ----
 function show(tab) {
   curTab = tab; renderCats();
-  ['dash', 'staff', 'att', 'logins'].forEach(t => $('#' + t + 'Toolbar').hidden = t !== tab); // সব পাতায় একই রকম উপরের বার
+  ['staff', 'att', 'logins'].forEach(t => $('#' + t + 'Toolbar').hidden = t !== tab); // সব পাতায় একই রকম উপরের বার
   $('#pageToolbar').hidden = tab === 'acct' || tab === 'menu'; // দৈনিক হিসাব ও মেনুর নিজস্ব উপরের বার আছে
   $('#pageToolbar').classList.add('sheet-layout');
   $('#app main').classList.toggle('sheet-active', tab === 'att' && attView === 'sheet');
   $$('aside nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab && (!b.dataset.view || b.dataset.view === attView)));
-  ['dash', 'staff', 'att', 'logins', 'acct', 'menu'].forEach(id => $('#' + id).hidden = id !== tab);
-  ({ dash: loadDash, staff: loadStaff, att: loadAtt, logins: loadLogins, acct: loadAcct, menu: loadMenu })[tab]();
+  ['staff', 'att', 'logins', 'acct', 'menu'].forEach(id => $('#' + id).hidden = id !== tab);
+  ({ staff: loadStaff, att: loadAtt, logins: loadLogins, acct: loadAcct, menu: loadMenu })[tab]();
 }
 $$('aside nav button').forEach(b => b.onclick = () => {
   if (b.dataset.view) {
@@ -282,71 +282,6 @@ const monthOptions = (sel, min) => { // নতুন মাস আগে; min �
   for (let m = today.slice(0, 7); m >= from; m = shiftYm(m, -1)) html += `<option value="${m}" ${m === sel ? 'selected' : ''}>${monthName(m)}</option>`;
   return html;
 };
-
-// ---- dashboard ----
-function gotoSalarySheet(m) { $('#attMonth').value = m; attView = 'sheet'; show('att'); }
-function gotoAttendance() { $('#attMonth').value = today.slice(0, 7); attView = 'day'; show('att'); }
-let dashD = null, dashP = null;
-async function dashGo(m) { try { dashP = await api('/summary?month=' + m + (catQ() ? '&' + catQ() : '')); renderDash(); } catch (e) { toast(e.message); } }
-const loadDash = async () => {
-  try { dashD = await api('/dashboard' + (catQ() ? '?' + catQ() : '')); dashP = dashD.pay.prev.count ? dashD.pay.prev : dashD.pay.cur; renderDash(); }
-  catch (e) { $('#dash').innerHTML = `<div class="panel"><h3>সারসংক্ষেপ দেখানো যাচ্ছে না</h3><p class="bad">${esc(e.message)}</p><button class="btn" onclick="window.loadDash()">আবার চেষ্টা করুন</button></div>`; }
-};
-function renderDash() {
-  const d = dashD, p = dashP, hr = new Date().getHours(), hi = hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ বিকেল' : 'শুভ সন্ধ্যা';
-  const present = d.total - d.off.length;
-  const date = new Date().toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
-  const department = catSel === 'all' ? 'সব বিভাগ' : catSel;
-  const actions = [
-    ['attendance', 'দিনের হাজিরা', '<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"></path></svg>'],
-    ['staff', 'কর্মী তালিকা', '<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20M16 4.8a3.5 3.5 0 0 1 0 6.4M18 13.4a5.3 5.3 0 0 1 3.5 5V20"></path></svg>'],
-    ['salary', 'বেতন শিট', '<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"></rect><path d="M3 10h18M16 15h2"></path></svg>']
-  ].map(([action, label, icon]) => `<button type="button" class="btn ghost" data-dash-action="${action}">${icon}<span>${label}</span></button>`).join('');
-  const absent = d.off.length
-    ? `<div class="absent-line"><i class="dot bad"></i><span>অনুপস্থিত:</span><div class="abs-names">${[...d.off].sort(byRank).map(s => `<span class="abs-chip">${esc(s.name)}</span>`).join('')}</div></div>`
-    : `<div class="absent-line ${d.total ? 'all-present' : 'no-staff'}"><i class="dot"></i><span>${d.total ? 'সব কর্মী উপস্থিত' : 'এখনো কোনো কর্মী যোগ করা হয়নি'}</span></div>`;
-  const salary = `<section class="dsec dash-salary"><h3 class="dsec-t">বেতন</h3>
-    <div class="pay-card">
-      <div class="pay-top">
-        <div class="mpick"><button class="mn" onclick="dashGo('${shiftYm(p.month, -1)}')" ${p.count ? '' : 'disabled'} aria-label="আগের মাস">‹</button><select aria-label="মাস বাছুন" onchange="dashGo(this.value)">${monthOptions(p.month)}</select><button class="mn" onclick="dashGo('${shiftYm(p.month, 1)}')" ${p.month >= today.slice(0, 7) ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
-        ${p.count ? `<button class="btn" onclick="gotoSalarySheet('${p.month}')">বেতন শিট দেখুন</button>` : ''}
-      </div>
-      ${p.count ? `<div class="pay-body">
-        <div class="pay-hero"><span>প্রদেয় বেতন</span><b>৳ ${money(p.net)}</b><small>${bnNum(p.count)} জন কর্মী${p.month === today.slice(0, 7) ? ' · চলতি মাস, হিসাব বদলাতে পারে' : ''}</small></div>
-        <dl class="pay-lines">
-          <div><dt>মোট বেতন</dt><dd>৳ ${money(p.base)}</dd></div>
-          <div><dt>ভাতা</dt><dd class="plus">+ ৳ ${money(p.bonus)}</dd></div>
-          <div><dt>লোন কর্তন</dt><dd class="minus">− ৳ ${money(p.loan)}</dd></div>
-          <div><dt>অগ্রিম প্রদান</dt><dd class="minus">− ৳ ${money(p.advance)}</dd></div>
-        </dl>
-      </div>` : '<p class="empty-sal">এই মাসের কোনো হিসাব নেই।</p>'}
-    </div>
-  </section>`;
-  $('#dashDate').textContent = date;
-  $('#dash').innerHTML = `  <section class="dash-mobile-hero"><h2>${hi}, ${esc(OWNER_NAME)}</h2><p>${date}</p><span class="dash-dept">${esc(department)}</span></section>
-  <div class="dashboard-grid">
-    <div class="dash-left">
-      <section class="dsec dash-attendance"><h3 class="dsec-t">আজকের হাজিরা</h3>
-        <div class="stat3">
-          <div class="stat s-blue"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20M16 4.8a3.5 3.5 0 0 1 0 6.4"></path></svg></span><div class="stat-copy"><span>মোট কর্মী</span><b>${bnNum(d.total)}</b></div></div>
-          <div class="stat s-green"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></span><div class="stat-copy"><span>উপস্থিত</span><b>${bnNum(present)}</b></div></div>
-          <div class="stat s-red"><span class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2L12 3zM12 9v5m0 3h.01"></path></svg></span><div class="stat-copy"><span>অনুপস্থিত</span><b>${bnNum(d.off.length)}</b></div></div>
-        </div>
-        ${absent}
-      </section>
-      <section class="dashboard-actions"><div class="action-heading"><h3>দ্রুত কাজ</h3></div><div class="qa">${actions}</div></section>
-    </div>
-    ${salary}
-  </div>
-  <section class="dash-mobile-actions"><h3>দ্রুত কাজ</h3><div class="qa">${actions}</div></section>`;
-}
-$('#dash').addEventListener('click', e => {
-  const button = e.target.closest('[data-dash-action]');
-  if (!button) return;
-  if (button.dataset.dashAction === 'attendance') gotoAttendance();
-  else if (button.dataset.dashAction === 'staff') show('staff');
-  else if (button.dataset.dashAction === 'salary') gotoSalarySheet(dashP.month);
-});
 
 // ---- staff ----
 const loadStaff = safe(async () => { [staff] = await Promise.all([api('/staff?status=active'), loadPhotos()]); fillRoles(staff); renderStaff(); });
@@ -1960,7 +1895,6 @@ $$('[data-logout]').forEach(b => b.onclick = async () => {
 
 // Expose functions for inline onclick
 window.$ = $;
-window.loadDash = loadDash;
 window.logout = logout;
 
 // ---- start app ----
@@ -2315,7 +2249,6 @@ async function syncOfflineQueue() {
   if (remaining.length === 0) {
     toast('অফলাইনের সব হাজিরা সার্ভারে সিঙ্ক হয়েছে ✅');
     if (curTab === 'att') loadAtt();
-    else if (curTab === 'dash') loadDash();
   }
 }
 
