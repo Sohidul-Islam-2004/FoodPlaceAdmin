@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-place-pwa-v11';
+const CACHE_NAME = 'food-place-pwa-v12';
 const CACHE_PREFIX = 'food-place-pwa-';
 const LEGACY_CACHE_PREFIXES = ['food-place-root-', 'food-place-manager-', 'food-place-staff-', 'food-place-cashier-', 'karmi-hisab-staff-'];
 const SHELL_FILES = [
@@ -21,6 +21,7 @@ const SHELL_FILES = [
   '/shared/js/api.js',
   '/shared/js/utils.js',
   '/shared/js/notice-push.js',
+  '/shared/js/staff-pos.js',
   '/shared/css/notice.css',
   '/manager/notice-admin.js',
   '/staff/notice-staff.js',

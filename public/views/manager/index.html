@@ -179,6 +179,7 @@
         <label class="wide">পুরো নাম<input name="name" placeholder="যেমন: রহিম উদ্দিন" required></label>
         <fieldset class="department-picker wide"><legend>রেস্টুরেন্ট বিভাগ</legend><div class="department-options"><label class="department-option"><input name="section" type="checkbox" value="বাংলা রেস্টুরেন্ট"><span>বাংলা রেস্টুরেন্ট</span></label><label class="department-option"><input name="section" type="checkbox" value="চাইনিজ রেস্টুরেন্ট"><span>চাইনিজ রেস্টুরেন্ট</span></label></div><small class="field-hint">কিছু না বাছলে হেড অফিস।</small></fieldset>
         <label>পদ<select id="roleChoice" required><option value="">পদ বাছুন</option></select></label><label id="customRoleWrap" hidden>নতুন পদের নাম<input id="customRole" name="role" placeholder="পদের নাম লিখুন" disabled></label>
+        <label class="wide pos-toggle" id="posWrap" hidden><input type="checkbox" id="showInPos"><span class="pos-sw" aria-hidden="true"></span><span class="pos-txt"><b>বিলিং/ক্যাশিয়ার পোর্টালে যুক্ত করবেন?</b><small>Show in Cashier/POS Billing List</small></span></label>
         <label>বয়স<input name="age" type="number" inputmode="numeric" min="14" max="90"></label>
       </div></section>
       <section class="sec"><h4>কাজ ও বেতন</h4><div class="fields">
@@ -241,6 +242,7 @@
 <script src="/shared/js/api.js"></script>
 <script src="/shared/js/utils.js"></script>
 <script src="manager.js"></script>
+<script src="/shared/js/staff-pos.js"></script>
 <script src="/shared/js/notice-push.js"></script>
 <script src="notice-admin.js"></script>
 </body>

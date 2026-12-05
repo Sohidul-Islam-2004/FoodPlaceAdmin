@@ -109,17 +109,11 @@ const ah = fn => (req, res) => fn(req, res).catch(e => res.status(500).json({ er
 const STAFF_SECRET = crypto.createHmac('sha256', process.env.JWT_SECRET || 'dev-secret-change-me')
   .update('staff-portal').digest('hex');
 
-const normalizeRoleKey = role =>
-  String(role || '').normalize('NFC').replace(/[\u200c\u200d\s._()\-]/g, '').toLowerCase();
+const { normalizeRoleKey, isWaiterRole } = require('../../utils/roles');
 
 const isCashierRole = role => {
   const key = normalizeRoleKey(role);
   return key.includes('cashier') || key.includes('ক্যাশ');
-};
-
-const isWaiterRole = role => {
-  const key = normalizeRoleKey(role);
-  return key.includes('waiter') || key.includes('ওয়েটার') || key.includes('ওয়েটার') || key.includes('পরিবেশন');
 };
 
 async function readStaffSession(req) {
@@ -279,7 +273,8 @@ app.delete('/api/categories', managerOnlyMenuError);
 // Waiters — ম্যানেজারের কর্মী তালিকা (Staff) থেকে লগইন করা ক্যাশিয়ারের সেকশন অনুযায়ী অটো লোড
 app.get('/api/waiters', ah(async (req, res) => {
   const userSecs = Array.isArray(req.user && req.user.section) ? req.user.section : [];
-  const filter = { status: 'active' };
+  // শুধু সক্রিয় কর্মী, যার পদ ওয়েটার এবং ম্যানেজার "বিলিং/ক্যাশিয়ার পোর্টালে যুক্ত করবেন?" চালু করেছেন
+  const filter = { status: 'active', show_in_pos: true };
   if (userSecs.length > 0) filter.section = { $in: userSecs };
 
   const staffList = await Staff.find(filter).sort('name').select('staffId name role section').lean();
@@ -385,3 +380,6 @@ app.get('/api/reports/waiters', ah(async (req, res) => {
 }));
 
 module.exports = app;
+
+
+

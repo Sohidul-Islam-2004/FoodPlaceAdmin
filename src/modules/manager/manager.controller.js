@@ -14,6 +14,7 @@ const path = require('path');
 const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS } = require('../../config/schema');
 const { BANGLA_BREAKFAST_SLOTS, BANGLA_LUNCH_SLOTS, BANGLA_DINNER_SLOTS, CHINESE_SLOTS, isChineseSellRow, emptyCashierDay, getCashierDaySales, getCashierMonthSales, mergeCashierIntoSheet, sheetTotals } = require('./dailyHisab.service');
 const { createManagerAuth } = require('../../middlewares/auth.middleware');
+const { isWaiterRole, isTruthyFlag } = require('../../utils/roles');
 
 const app = express();
 app.set('trust proxy', 1); // Render proxy-এর আসল ক্লায়েন্ট IP চেনার জন্য
@@ -259,6 +260,7 @@ app.post('/api/staff', wrap(async (q, s) => {
   if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
   q.body.section = normalizeSections(q.body.section);
   if (!String(q.body.role || '').trim()) throw new Error('পদবী লিখুন'); // নাম, পদবী ও বেতন বাধ্যতামূলক, বাকি সব ঐচ্ছিক
+  q.body.show_in_pos = isWaiterRole(q.body.role) && isTruthyFlag(q.body.show_in_pos); // ওয়েটার না হলে সবসময় false
   if (!q.body.trackFrom) { // আগে যোগ দেওয়া কর্মীর হিসাব চলতি মাস থেকে শুরু
     const jm = new Date(q.body.joinDate || Date.now()).toISOString().slice(0, 7), cm = bdNow().toISOString().slice(0, 7);
     q.body.trackFrom = jm > cm ? jm : cm;
@@ -283,6 +285,13 @@ app.put('/api/staff/:id', wrap(async (q, s) => {
   if (q.body.section !== undefined) {
     if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
     q.body.section = normalizeSections(q.body.section);
+  }
+  if (q.body.role !== undefined || q.body.show_in_pos !== undefined) {
+    const current = await Staff.findById(q.params.id).select('role show_in_pos');
+    if (!current) throw new Error('কর্মী পাওয়া যায়নি');
+    const role = q.body.role !== undefined ? q.body.role : current.role;
+    const wanted = q.body.show_in_pos !== undefined ? isTruthyFlag(q.body.show_in_pos) : !!current.show_in_pos;
+    q.body.show_in_pos = isWaiterRole(role) && wanted; // পদ ওয়েটার থেকে বদলে গেলে আপনাআপনি false হয়ে যায়
   }
   const updated = await Staff.findByIdAndUpdate(q.params.id, q.body, { new: true, runValidators: true });
   if (!updated) throw new Error('কর্মী পাওয়া যায়নি');
