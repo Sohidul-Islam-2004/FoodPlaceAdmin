@@ -929,9 +929,8 @@ $('#poForm').onsubmit = safe(async e => {
 const AC_KEYS = ['breakfast', 'lunch', 'dinner', 'chinese', 'other', 'foundation', 'running', 'party', 'purchase', 'staffCost'];
 const AC_AUTO_KEYS = new Set(['breakfast', 'lunch', 'dinner', 'chinese']);
 const AC_CHINESE_SLOTS = [
-  'দুপুর ১২টা – ১টা', 'দুপুর ১টা – ২টা', 'দুপুর ২টা – ৩টা', 'বিকাল ৩টা – ৪টা', 'বিকাল ৪টা – ৫টা',
-  'সন্ধ্যা ৫টা – ৬টা', 'সন্ধ্যা ৬টা – ৭টা', 'সন্ধ্যা ৭টা – ৮টা', 'রাত ৮টা – ৯টা', 'রাত ৯টা – ১০টা',
-  'রাত ১০টা – ১১টা', 'রাত ১১টা – ১২টা', 'ক্লোজিং সেল'
+  'সকাল ৬টা – দুপুর ১২টা', 'দুপুর ১২টা – বিকাল ৫টা', 'বিকাল ৫টা – সন্ধ্যা ৬টা', 'সন্ধ্যা ৬টা – রাত ৮টা',
+  'রাত ৮টা – রাত ১০টা', 'রাত ১০টা – রাত ১১টা', 'ক্লোজিং সেল'
 ];
 const emptyAcCashier = () => ({ slots: { breakfast: {}, lunch: {}, dinner: {}, chinese: {} }, totals: { bangla: 0, chinese: 0, total: 0 }, counts: { bangla: 0, chinese: 0, total: 0 } });
 const ac = { date: today, view: 'income', data: {}, cashier: emptyAcCashier(), loadedDate: null, saved: false, dirty: false, timer: null, month: today.slice(0, 7), monthRows: [] };
@@ -1124,12 +1123,12 @@ function acBackSheet(print) {
 // ----- আলাদা আলাদা অংশ: বেতন শিটের মতো ডিজাইন -----
 const AC_SEGMENTS = {
   income: {
-    title: 'আয় — বাংলা + চাইনিজ + অন্যান্য বিক্রি', grid: 3, cards: [
+    title: 'আয় — বাংলা + চাইনিজ + অন্যান্য বিক্রি', grid: 4, cards: [
       { k: 'breakfast', name: 'সকালের নাস্তা', slots: AC_SLOT_BN.breakfast },
       { k: 'lunch', name: 'দুপুরের লাঞ্চ', slots: AC_SLOT_BN.lunch },
       { k: 'dinner', name: 'সন্ধ্যা ও রাত', slots: AC_SLOT_BN.dinner },
-      { k: 'chinese', name: 'চাইনিজ আয়', slots: AC_SLOT_BN.chinese, split: true },
-      { k: 'other', name: 'অন্যান্য বিক্রি' }
+      { k: 'chinese', name: 'চাইনিজ আয়', slots: AC_SLOT_BN.chinese, lw: 62 },
+      { k: 'other', name: 'অন্যান্য বিক্রি', split: 2 }
     ], foot: [['সর্বমোট বিক্রি', 'totalSell']]
   },
   fr: {
@@ -1144,14 +1143,18 @@ const AC_SEGMENTS = {
   final: { title: 'ফাইনাল হিসাব', col: 'বিবরণ', stat: [['পার্টি খরচ / বিল', 'partyCost'], ['নতুন ক্রয়', 'purchase'], ['রানিং + ফাউন্ডেশন', 'fr'], ['স্টাফ খরচ + বেতন + অগ্রিম', 'staffCost'], ['মোট বিক্রি', 'totalSell'], ['মোট খরচ', 'totalCost']], foot: [['অবশিষ্ট ব্যালেন্স', 'balance']] }
 };
 // একটি কার্ড = একটি অংশ (সময়ের সারি বা নিজে লেখা সারি) + নিজের মোট
-function acCard({ k, name, slots, split }, print) {
+function acCard({ k, name, slots, split, lw }, print) {
   const rows = ac.data[k] || [];
   const count = slots ? Math.max(rows.length, slots.length) : rows.length + (print ? 0 : 3);
   const tr = i => `<tr>${acCells(k, i, print, { fixed: slots ? slots[i] ?? null : null, bn: true })}</tr>`;
-  const head = `<thead><tr><th class="sub">${slots ? 'সময়' : 'বিবরণ'}</th><th class="g-pay">টাকা</th></tr></thead>`;
-  const table = (from, to) => `<table><colgroup><col style="width:56%"><col style="width:44%"></colgroup>${head}<tbody>${Array.from({ length: to - from }, (_, j) => tr(from + j)).join('')}</tbody></table>`;
-  const half = Math.ceil(count / 2);
-  const body = split ? `<div class="seg-halves">${table(0, half)}${table(half, count)}</div>` : table(0, count);
+  const lp = lw || (slots ? 55 : 60), cols = `<col style="width:${lp}%"><col style="width:${100 - lp}%">`;
+  const table = (from, to) => `<table><colgroup>${cols}</colgroup><tbody>${Array.from({ length: to - from }, (_, j) => tr(from + j)).join('')}</tbody></table>`;
+  let body;
+  if (split) {
+    const per = Math.ceil(count / split), parts = [];
+    for (let from = 0; from < count; from += per) parts.push(table(from, Math.min(count, from + per)));
+    body = `<div class="seg-halves" style="--p:${parts.length}">${parts.join('')}</div>`;
+  } else body = table(0, count);
   return `<div class="seg-col${split ? ' wide' : ''}"><div class="seg-band">${name}</div>${body}<div class="seg-sub"><span>মোট ${name}</span><b data-t="${k}"></b></div></div>`;
 }
 function acSegment(print) {
@@ -1321,7 +1324,11 @@ const loadAcct = safe(async () => {
   ac.data = Object.fromEntries(AC_KEYS.map(k => [k, ((r.sheet || {})[k] || []).map(x => ({ label: x.label || '', amount: +x.amount || 0, source: x.source || '' }))]));
   ac.cashier = r.cashier || emptyAcCashier();
   ['breakfast', 'lunch', 'dinner'].forEach(acEnsureSlots);
-  if (ac.data.chinese.length) acEnsureSlots('chinese');
+  if (ac.data.chinese.length) {
+    acEnsureSlots('chinese');
+    // আগের ঘণ্টাভিত্তিক সারি (টাকা ছাড়া) আর দেখানো হবে না; টাকা থাকলে থেকে যাবে
+    ac.data.chinese = ac.data.chinese.filter((r, i) => i < AC_CHINESE_SLOTS.length || r.amount > 0);
+  }
   ac.loadedDate = ac.date; ac.saved = !!r.saved; ac.dirty = false;
   acStatus(ac.saved ? 'saved' : 'draft');
   acRender();

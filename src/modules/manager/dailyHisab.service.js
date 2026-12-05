@@ -29,20 +29,16 @@ const BANGLA_DINNER_SLOTS = [
   'ক্লোজিং সেল'
 ];
 const CHINESE_SLOTS = [
-  'দুপুর ১২টা – ১টা',
-  'দুপুর ১টা – ২টা',
-  'দুপুর ২টা – ৩টা',
-  'বিকাল ৩টা – ৪টা',
-  'বিকাল ৪টা – ৫টা',
-  'সন্ধ্যা ৫টা – ৬টা',
-  'সন্ধ্যা ৬টা – ৭টা',
-  'সন্ধ্যা ৭টা – ৮টা',
-  'রাত ৮টা – ৯টা',
-  'রাত ৯টা – ১০টা',
-  'রাত ১০টা – ১১টা',
-  'রাত ১১টা – ১২টা',
+  'সকাল ৬টা – দুপুর ১২টা',
+  'দুপুর ১২টা – বিকাল ৫টা',
+  'বিকাল ৫টা – সন্ধ্যা ৬টা',
+  'সন্ধ্যা ৬টা – রাত ৮টা',
+  'রাত ৮টা – রাত ১০টা',
+  'রাত ১০টা – রাত ১১টা',
   'ক্লোজিং সেল'
 ];
+// [শুরু, শেষ) ঘণ্টা (বাংলাদেশ সময়) — CHINESE_SLOTS-এর একই ক্রমে; এর বাইরে (রাত ১১টার পর) ক্লোজিং সেল
+const CHINESE_HOURS = [[6, 12], [12, 17], [17, 18], [18, 20], [20, 22], [22, 23]];
 
 const round2 = n => Math.round((+n || 0) * 100) / 100;
 const normLabel = s => String(s || '').trim().replace(/\s*[-–—]\s*/g, '–').replace(/\s+/g, ' ');
@@ -59,7 +55,8 @@ function slotForBill(section, createdAt) {
   const hour = bd.getUTCHours();
   const sec = section === 'chinese' ? 'chinese' : 'bangla';
   if (sec === 'chinese') {
-    const label = hour >= 12 && hour <= 23 ? CHINESE_SLOTS[hour - 12] : 'ক্লোজিং সেল';
+    const i = CHINESE_HOURS.findIndex(([from, to]) => hour >= from && hour < to);
+    const label = i >= 0 ? CHINESE_SLOTS[i] : 'ক্লোজিং সেল';
     return { key: 'chinese', label, section: 'chinese' };
   }
   if (hour >= 6 && hour <= 11) return { key: 'breakfast', label: BANGLA_BREAKFAST_SLOTS[hour - 6], section: 'bangla' };
