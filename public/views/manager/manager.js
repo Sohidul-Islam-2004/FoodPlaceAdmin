@@ -966,14 +966,23 @@ function acSyncChinese() {
   if (inp) { inp.value = total ? acFmt(total) : ''; inp.readOnly = true; }
 }
 
+const isStaffSalaryRow = r => {
+  const s = String((r && r.label) || '').trim().normalize('NFC');
+  return s === 'স্টাফ বেতন'.normalize('NFC') || s === 'Staff Salary';
+};
 function acTotals(d) { // সার্ভারের হিসাবের সঙ্গে হুবহু এক
   const breakfast = acSum(d.breakfast), lunch = acSum(d.lunch), dinner = acSum(d.dinner);
   const chineseRows = d.chinese || [], otherRows = d.other || [];
   const chinese = chineseRows.length ? acSum(chineseRows) : acSum(otherRows.filter(isChineseSellRow));
   const other = acSum(otherRows.filter(r => !isChineseSellRow(r))) + chinese;
-  const foundation = acSum(d.foundation), running = acSum(d.running), partyCost = acSum(d.party), purchase = acSum(d.purchase), staffCost = acSum(d.staffCost);
+  const foundationRaw = acSum(d.foundation), running = acSum(d.running), partyCost = acSum(d.party), purchase = acSum(d.purchase), staffCost = acSum(d.staffCost);
+  // ফাউন্ডেশনের 'স্টাফ বেতন' থেকে স্টাফ খরচ + বেতন + অগ্রিমের যোগফল বাদ (সার্ভারেও একই নিয়ম)
+  const salaryRow = (d.foundation || []).find(isStaffSalaryRow);
+  const staffDeduct = salaryRow ? Math.round(Math.min(staffCost, Math.max(+salaryRow.amount || 0, 0)) * 100) / 100 : 0;
+  const foundation = Math.round((foundationRaw - staffDeduct) * 100) / 100;
+  const otherOnly = acSum(otherRows.filter(r => !isChineseSellRow(r))); // চাইনিজ সেল ওপরে চাইনিজ আয়ে গোনা, তাই এখানে আলাদা
   const bangla = breakfast + lunch + dinner, totalSell = bangla + other, backCost = partyCost + purchase + staffCost, totalCost = backCost + foundation + running;
-  return { breakfast, lunch, dinner, bangla, chinese, other, totalSell, foundation, running, fr: foundation + running, partyCost, purchase, staffCost, backCost, totalCost, balance: totalSell - totalCost };
+  return { breakfast, lunch, dinner, bangla, chinese, other, otherOnly, totalSell, foundation, foundationRaw, staffDeduct, running, fr: foundation + running, partyCost, purchase, staffCost, purchaseStaff: purchase + staffCost, backCost, totalCost, balance: totalSell - totalCost };
 }
 
 const acDayName = date => new Date(date + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -1138,15 +1147,23 @@ const AC_SEGMENTS = {
     ], foot: [['রানিং + ফাউন্ডেশন', 'fr']]
   },
   party: { title: 'পার্টি খরচ / বিল', col: 'বিবরণ', groups: [['party']], foot: [['মোট পার্টি খরচ', 'partyCost']] },
-  purchase: { title: 'নতুন ক্রয়', col: 'বিবরণ', groups: [['purchase']], foot: [['মোট টাকা', 'purchase']] },
+  purchase: {
+    title: 'নতুন ক্রয় ও স্টাফ খরচ', grid: 2, cards: [
+      { k: 'purchase', name: 'নতুন ক্রয়' },
+      { k: 'staffCost', name: 'স্টাফ খরচ + বেতন + অগ্রিম' }
+    ], foot: [['নতুন ক্রয় + স্টাফ খরচ', 'purchaseStaff']]
+  },
   staffCost: { title: 'স্টাফ খরচ + বেতন + অগ্রিম', col: 'কর্মীর নাম ও পদবী / বিবরণ', groups: [['staffCost']], foot: [['মোট টাকা', 'staffCost']] },
   final: { title: 'ফাইনাল হিসাব', col: 'বিবরণ', stat: [['পার্টি খরচ / বিল', 'partyCost'], ['নতুন ক্রয়', 'purchase'], ['রানিং + ফাউন্ডেশন', 'fr'], ['স্টাফ খরচ + বেতন + অগ্রিম', 'staffCost'], ['মোট বিক্রি', 'totalSell'], ['মোট খরচ', 'totalCost']], foot: [['অবশিষ্ট ব্যালেন্স', 'balance']] }
 };
 // একটি কার্ড = একটি অংশ (সময়ের সারি বা নিজে লেখা সারি) + নিজের মোট
 function acCard({ k, name, slots, split, lw }, print) {
   const rows = ac.data[k] || [];
-  const count = slots ? Math.max(rows.length, slots.length) : rows.length; // নিজে লেখা অংশে আগে থেকে ফাঁকা সারি নেই; "+ সারি যোগ" দিয়ে বাড়ে
-  const tr = i => `<tr>${acCells(k, i, print, { fixed: slots ? slots[i] ?? null : null, bn: true, del: !slots && !print })}</tr>`;
+  // 'অন্যান্য বিক্রি'-তে চাইনিজ সেল সারি দেখানো হয় না — চাইনিজ আয় ওপরে আলাদা গোনা হচ্ছে (মোটে ঠিকই ধরা থাকে)
+  const order = slots ? Array.from({ length: Math.max(rows.length, slots.length) }, (_, i) => i) // নিজে লেখা অংশে আগে থেকে ফাঁকা সারি নেই; "+ সারি যোগ" দিয়ে বাড়ে
+    : rows.map((_, i) => i).filter(i => !(k === 'other' && isChineseSellRow(rows[i])));
+  const count = order.length;
+  const tr = j => { const i = order[j]; return `<tr>${acCells(k, i, print, { fixed: slots ? slots[i] ?? null : null, bn: true, del: !slots && !print })}</tr>`; };
   const lp = lw || (slots ? 55 : 60), cols = `<col style="width:${lp}%"><col style="width:${100 - lp}%">`;
   const table = (from, to) => `<table><colgroup>${cols}</colgroup><tbody>${Array.from({ length: to - from }, (_, j) => tr(from + j)).join('')}</tbody></table>`;
   let body;
@@ -1156,7 +1173,9 @@ function acCard({ k, name, slots, split, lw }, print) {
     body = `<div class="seg-halves" style="--p:${parts.length}">${parts.join('')}</div>`;
   } else body = table(0, count);
   const addBar = !slots && !print ? `<div class="ac-addbar"><button type="button" class="ac-add" data-add="${k}">+ সারি যোগ</button></div>` : '';
-  return `<div class="seg-col${split ? ' wide' : ''}"><div class="seg-band">${name}</div>${body}${addBar}<div class="seg-sub"><span>মোট ${name}</span><b data-t="${k}"></b></div></div>`;
+  // ফাউন্ডেশনে: স্টাফ খরচ + বেতন + অগ্রিমের যোগফল 'স্টাফ বেতন' থেকে কাটা যায়
+  const ded = k === 'foundation' ? '<div class="seg-ded" style="display:none;align-items:center;justify-content:space-between;gap:.5rem;padding:.6rem 1rem;border-top:1px dashed var(--hk-out-line);background:#fff;color:var(--hk-out-ink);font-size:.88rem;font-weight:600"><span>− স্টাফ খরচ + বেতন + অগ্রিম (স্টাফ বেতন থেকে বাদ)</span><b data-t="staffDeduct"></b></div>' : '';
+  return `<div class="seg-col${split ? ' wide' : ''}"><div class="seg-band">${name}</div>${body}${addBar}${ded}<div class="seg-sub"><span>মোট ${name}</span><b data-t="${k === 'other' ? 'otherOnly' : k}"></b></div></div>`;
 }
 function acSegment(print) {
   const cfg = AC_SEGMENTS[ac.view];
@@ -1190,6 +1209,7 @@ function acTotalsInto(root) {
     el.textContent = acFmt(t[el.dataset.t]);
     if (el.dataset.t === 'balance') el.classList.toggle('neg', t.balance < 0);
   });
+  root.querySelectorAll('.seg-ded').forEach(el => { el.style.display = t.staffDeduct > 0 ? 'flex' : 'none'; });
 }
 function acUpdate() { acSyncChinese(); acTotalsInto($('#acBody')); }
 
@@ -1227,7 +1247,7 @@ function acSyncBar() {
   const day = ac.view !== 'month';
   $('#acDate').value = ac.date; $('#acDate').max = today; $('#acNext').disabled = ac.date >= today;
   $$('.ac-tabs button').forEach(b => b.classList.toggle('on', b.dataset.ac === ac.view));
-  ['#acDateBox', '#acSave', '#acStatus', '#acSync'].forEach(s => { $(s).hidden = !day; });
+  ['#acDateBox', '#acSave', '#acStatus', '#acSync', '#acPrintAll'].forEach(s => { $(s).hidden = !day; });
 }
 function acPrintWindow(title, body) {
   const w = window.open('', '_blank');
@@ -1268,31 +1288,125 @@ tr{break-inside:avoid}
   w.document.close();
 }
 const acPrintAmount = amount => '৳ ' + bnNum(amount, { maximumFractionDigits: 2 });
-function printDailyAccounts() {
+// ---------- প্রিন্ট: প্রতিটি পাতা আলাদা সুন্দর A4 ছকে; "সব প্রিন্ট" = সব কিছু ২ পাতায় ----------
+const PR_TITLE = { income: 'আয় — বিক্রির হিসাব', fr: 'ফাউন্ডেশন ও রানিং কস্ট', party: 'পার্টি খরচ / বিল', purchase: 'নতুন ক্রয় ও স্টাফ খরচ', final: 'ফাইনাল হিসাব' };
+const PR_CSS = `
+@page{size:A4 portrait;margin:10mm}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff}
+body{color:#0f172a;font:12.5px/1.45 'Noto Sans Bengali','Nirmala UI',sans-serif;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:190mm;height:277mm;margin:0 auto;overflow:hidden;break-after:page;page-break-after:always}
+.page:last-child{break-after:auto;page-break-after:auto}
+@media screen{body{background:#e2e8f0;padding:12px}.page{background:#fff;padding:0;margin:0 auto 14px;box-shadow:0 4px 18px rgba(15,23,42,.15)}}
+.hd{padding-bottom:7px;border-bottom:2.5px solid #0f172a;text-align:center}
+.hd b{display:block;font-size:19px;letter-spacing:.2px}
+.hd small{display:block;color:#64748b;font-size:11px}
+.ttl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0 11px;padding:7px 13px;border-radius:9px;background:#0f172a;color:#fff}
+.ttl h2{margin:0;font-size:15px}
+.ttl span{font-size:11.5px;opacity:.88}
+.g2,.g3{display:grid;gap:10px;margin-bottom:10px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr;gap:8px}
+.blk{display:flex;flex-direction:column;overflow:hidden;border:1px solid #e2e8f0;border-radius:9px;break-inside:avoid}
+.blk.in{--c:#059669;--soft:#ecfdf5;--line:#a7f3d0;--ink:#047857}
+.blk.out{--c:#e11d48;--soft:#fff1f2;--line:#fecdd3;--ink:#be123c}
+.blk h3{display:flex;align-items:center;gap:7px;margin:0;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12.5px}
+.blk h3::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+table{width:100%;border-collapse:collapse}
+td{padding:3.5px 8px;border-bottom:1px solid #f1f5f9;font-size:11.5px;vertical-align:middle}
+tr:nth-child(even) td{background:#fafcfd}
+td.n{width:24px;padding:3.5px 2px 3.5px 6px;color:#94a3b8;font-size:10px;text-align:center}
+td.a{text-align:right;font-weight:600;white-space:nowrap}
+td.a.z{color:#cbd5e1;font-weight:400}
+td.none{padding:10px;color:#94a3b8;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr}
+.two table+table{border-left:1px solid #f1f5f9}
+.tot{display:flex;justify-content:space-between;gap:6px;margin-top:auto;padding:6px 10px;border-top:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:700}
+.ded{display:flex;justify-content:space-between;gap:6px;padding:5px 10px;border-top:1px dashed #fda4af;background:#fff;color:#be123c;font-size:11px;font-weight:600}
+.sum{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:8px;margin:2px 0 10px}
+.sum div{padding:7px 10px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc}
+.sum span{display:block;color:#64748b;font-size:10.5px}
+.sum b{font-size:14px}
+.sum .grand{border-color:#0f172a;background:#0f172a;color:#fff}
+.sum .grand span{color:#cbd5e1}
+.bal{display:flex;align-items:center;justify-content:space-between;margin-top:2px;padding:12px 16px;border-radius:10px;background:#059669;color:#fff;font-size:16px;font-weight:700}
+.bal.neg{background:#e11d48}
+.sign{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:26px}
+.sign span{padding-top:4px;border-top:1px solid #64748b;color:#475569;text-align:center;font-size:10.5px}
+.pf{display:flex;justify-content:space-between;margin-top:9px;color:#94a3b8;font-size:10px}
+`;
+const prTk = n => '৳ ' + acFmt(n);
+const prHead = (title, day) => `<header class="hd"><b>Food Place Restora Chinese &amp; Party Center</b><small>Konapara (Pradan Sarak), Demra, Dhaka-1362</small></header><div class="ttl"><h2>${title}</h2><span>${esc(day)}</span></div>`;
+
+// প্রিন্টে যে সারিগুলো যাবে: সময়ের সারি সবসময়; নিজে লেখা সারি শুধু নাম/টাকা থাকলে; চাইনিজ সেল সারি বাদ (চাইনিজ আয়ে আলাদা গোনা হয়)
+function prRows(k) {
+  const rows = ac.data[k] || [], slots = AC_SLOT_BN[k];
+  if (slots) return rows.map((r, i) => ({ l: i < slots.length ? slots[i] : (acBn(r.label) || '—'), a: +r.amount || 0 })).filter((r, i) => i < slots.length || r.a > 0);
+  return rows.filter(r => (String(r.label || '').trim() || +r.amount > 0) && !(k === 'other' && isChineseSellRow(r)))
+    .map(r => ({ l: acBn(r.label) || '—', a: +r.amount || 0 }));
+}
+const prTable = (list, from = 0) => `<table><tbody>${list.map((r, i) => `<tr><td class="n">${bnNum(from + i + 1)}</td><td class="l">${esc(r.l)}</td><td class="a${r.a ? '' : ' z'}">${r.a ? acFmt(r.a) : '–'}</td></tr>`).join('')}</tbody></table>`;
+function prBlock(title, k, totalLabel, total, { tone = 'in', split = false, extra = '' } = {}) {
+  const rows = prRows(k);
+  let body;
+  if (!rows.length) body = '<table><tbody><tr><td class="none">কোনো এন্ট্রি নেই</td></tr></tbody></table>';
+  else if (split && rows.length > 8) {
+    const half = Math.ceil(rows.length / 2);
+    body = `<div class="two">${prTable(rows.slice(0, half))}${prTable(rows.slice(half), half)}</div>`;
+  } else body = prTable(rows);
+  return `<section class="blk ${tone}"><h3>${title}</h3>${body}${extra}<div class="tot"><span>${totalLabel}</span><b>${prTk(total)}</b></div></section>`;
+}
+const prSum = items => `<div class="sum" style="--cols:${items.length}">${items.map(([l, v, cls]) => `<div class="${cls || ''}"><span>${l}</span><b>${prTk(v)}</b></div>`).join('')}</div>`;
+const prDeduct = t => t.staffDeduct > 0 ? `<div class="ded"><span>− স্টাফ খরচ + বেতন + অগ্রিম থেকে বাদ</span><b>${prTk(t.staffDeduct)}</b></div>` : '';
+function prFinal(t) {
+  const tbl = rows => `<table><tbody>${rows.map(([l, a], i) => `<tr><td class="n">${bnNum(i + 1)}</td><td class="l">${l}</td><td class="a${a ? '' : ' z'}">${a ? acFmt(a) : '–'}</td></tr>`).join('')}</tbody></table>`;
+  const cost = [['পার্টি খরচ / বিল', t.partyCost], ['নতুন ক্রয়', t.purchase], ['রানিং + ফাউন্ডেশন', t.fr], ['স্টাফ খরচ + বেতন + অগ্রিম', t.staffCost]];
+  const sell = [['বাংলা বিক্রি', t.bangla], ['চাইনিজ বিক্রি', t.chinese], ['অন্যান্য বিক্রি', t.otherOnly]];
+  const note = t.staffDeduct > 0 ? `<div class="ded"><span>ফাউন্ডেশনের স্টাফ বেতন থেকে বাদ</span><b>${prTk(t.staffDeduct)}</b></div>` : '';
+  return `<div class="g2"><section class="blk out"><h3>খরচের হিসাব</h3>${tbl(cost)}${note}<div class="tot"><span>মোট খরচ</span><b>${prTk(t.totalCost)}</b></div></section>`
+    + `<section class="blk in"><h3>বিক্রির হিসাব</h3>${tbl(sell)}<div class="tot"><span>মোট বিক্রি</span><b>${prTk(t.totalSell)}</b></div></section></div>`
+    + `<div class="bal${t.balance < 0 ? ' neg' : ''}"><span>${t.balance < 0 ? 'ঘাটতি' : 'অবশিষ্ট ব্যালেন্স'}</span><b>${prTk(t.balance)}</b></div>`;
+}
+const prFr = t => `<div class="g2">${prBlock('দৈনিক ফাউন্ডেশন', 'foundation', 'মোট ফাউন্ডেশন', t.foundation, { tone: 'out', extra: prDeduct(t) })}${prBlock('রানিং কস্ট', 'running', 'মোট রানিং', t.running, { tone: 'out' })}</div>`;
+const prPurchase = t => `<div class="g2">${prBlock('নতুন ক্রয়', 'purchase', 'মোট নতুন ক্রয়', t.purchase, { tone: 'out' })}${prBlock('স্টাফ খরচ + বেতন + অগ্রিম', 'staffCost', 'মোট স্টাফ খরচ', t.staffCost, { tone: 'out' })}</div>`;
+const PR_BODY = {
+  income: t => `<div class="g3">${prBlock('সকালের নাস্তা', 'breakfast', 'মোট সকাল', t.breakfast)}${prBlock('দুপুরের লাঞ্চ', 'lunch', 'মোট দুপুর', t.lunch)}${prBlock('সন্ধ্যা ও রাত', 'dinner', 'মোট সন্ধ্যা-রাত', t.dinner)}</div>`
+    + `<div class="g2">${prBlock('চাইনিজ আয়', 'chinese', 'মোট চাইনিজ', t.chinese)}${prBlock('অন্যান্য বিক্রি', 'other', 'মোট অন্যান্য', t.otherOnly)}</div>`
+    + prSum([['বাংলা বিক্রি', t.bangla], ['চাইনিজ বিক্রি', t.chinese], ['অন্যান্য বিক্রি', t.otherOnly], ['সর্বমোট বিক্রি', t.totalSell, 'grand']]),
+  fr: t => prFr(t) + prSum([['ফাউন্ডেশন', t.foundation], ['রানিং কস্ট', t.running], ['রানিং + ফাউন্ডেশন', t.fr, 'grand']]),
+  party: t => `<div class="g2" style="grid-template-columns:1fr">${prBlock('পার্টি খরচ / বিল', 'party', 'মোট পার্টি খরচ', t.partyCost, { tone: 'out', split: true })}</div>`,
+  purchase: t => prPurchase(t) + prSum([['নতুন ক্রয়', t.purchase], ['স্টাফ খরচ + বেতন + অগ্রিম', t.staffCost], ['মোট', t.purchase + t.staffCost, 'grand']]),
+  final: t => prFinal(t),
+  // "সব প্রিন্ট"-এর ২য় পাতা: সব খরচ + ফাইনাল হিসাব
+  expense: t => prFr(t)
+    + `<div class="g3">${prBlock('পার্টি খরচ / বিল', 'party', 'মোট পার্টি খরচ', t.partyCost, { tone: 'out' })}${prBlock('নতুন ক্রয়', 'purchase', 'মোট নতুন ক্রয়', t.purchase, { tone: 'out' })}${prBlock('স্টাফ খরচ + বেতন + অগ্রিম', 'staffCost', 'মোট স্টাফ খরচ', t.staffCost, { tone: 'out' })}</div>`
+    + prFinal(t)
+};
+function printAccounts(mode) {
+  const all = mode === 'all';
+  if (!all && !PR_BODY[ac.view]) return toast('এই পাতা প্রিন্ট করা যায় না');
   acSyncChinese();
-  const holder = document.createElement('div');
-  holder.innerHTML = acSheetHtml(true);
-  acTotalsInto(holder);
-  const sheetCss = [...document.styleSheets].find(x => x.href && x.href.includes('hisab-sheet.css'));
-  const css = sheetCss ? [...sheetCss.cssRules].map(rule => rule.cssText).join('') : '';
+  const t = acTotals(ac.data), day = acDayName(ac.date);
+  const list = all ? [['income', 'আয় ও বিক্রি'], ['expense', 'খরচ ও ফাইনাল হিসাব']] : [[ac.view, PR_TITLE[ac.view]]];
+  const sign = '<div class="sign"><span>প্রস্তুতকারক</span><span>ম্যানেজার</span><span>মালিক</span></div>';
+  const pages = list.map(([key, title], i) => `<div class="page"><div class="pin">${prHead(title, day)}${PR_BODY[key](t)}${i === list.length - 1 ? sign : ''}<div class="pf"><span>ফুড প্লেস · দৈনিক হিসাব</span><span>পাতা ${bnNum(i + 1)} / ${bnNum(list.length)}</span></div></div></div>`).join('');
   const w = window.open('', '_blank');
   if (!w) return toast('প্রিন্ট করতে পপ-আপ চালু করুন');
-  w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>Daily Sheet ${acDateText()}</title><style>${css}</style></head><body class="hs-print">${holder.innerHTML}<script>
+  w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Daily Sheet ${acDateText()}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>${PR_CSS}</style></head><body>${pages}<script>
 onload = () => document.fonts.ready.then(() => {
-  const el = document.querySelector('.hs-sheet');
-  if (!el) {
-    const seg = document.querySelector('.ac-seg');
-    seg.style.zoom = Math.min(1, 1040 / seg.offsetHeight);
-    return print();
-  }
-  const zoom = Math.min(1, 740 / el.offsetWidth, 1040 / el.offsetHeight);
-  const table = el.querySelector('table'), head = el.offsetHeight - table.offsetHeight;
-  table.style.height = Math.floor(1040 / zoom - head) + 'px'; // কাগজের মতো পুরো A4 পাতা জুড়ে
-  el.style.zoom = zoom;
-  print();
+  document.querySelectorAll('.page').forEach(p => { // কন্টেন্ট বড় হলে ছোট করে পাতায় ধরায়, ছোট হলে একটু বড় করে ভরে দেয়
+    const el = p.firstElementChild; el.style.zoom = 1;
+    el.style.zoom = Math.min(1.3, p.clientHeight / el.offsetHeight);
+  });
+  setTimeout(() => print(), 200);
 });<\/script></body></html>`);
   w.document.close();
 }
+const printDailyAccounts = () => printAccounts('view');
+
 function printMonthlyAccounts() {
   const rows = ac.monthRows;
   if (!rows.length) return toast('প্রিন্ট করার মতো হিসাব নেই');
@@ -1358,7 +1472,8 @@ $('#acPrev').onclick = () => acGoDate(acShift(ac.date, -1));
 $('#acNext').onclick = () => acGoDate(acShift(ac.date, 1));
 $('#acDate').onchange = () => acGoDate($('#acDate').value);
 document.querySelector('.ac-tabs').onclick = e => { const b = e.target.closest('[data-ac]'); if (b) acGoView(b.dataset.ac); };
-$('#acPrint').onclick = () => ac.view === 'month' ? printMonthlyAccounts() : printDailyAccounts();
+$('#acPrint').onclick = () => ac.view === 'month' ? printMonthlyAccounts() : printAccounts('view');
+$('#acPrintAll').onclick = () => printAccounts('all');
 $('#acSave').onclick = safe(async () => { if (ac.loadedDate !== ac.date) return; ac.dirty = true; await flushAc(); toast('শিট সংরক্ষিত হয়েছে'); });
 $('#acBody').addEventListener('input', e => {
   const inp = e.target.closest('input[data-k]'); if (!inp) return;

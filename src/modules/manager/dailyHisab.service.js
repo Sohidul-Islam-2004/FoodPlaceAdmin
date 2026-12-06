@@ -200,6 +200,17 @@ function mergeCashierIntoSheet(sheet, cashier, { saved = false, force = false } 
   return out;
 }
 
+// ফাউন্ডেশনের 'স্টাফ বেতন' সারিতে মাসের/দিনের স্টাফ বেতন আগেই ধরা থাকে; তাই 'স্টাফ খরচ + বেতন + অগ্রিম'-এর যোগফল সেখান থেকে বাদ যায় (দুবার গোনা এড়াতে)
+const isStaffSalaryRow = row => {
+  const s = String((row && row.label) || '').trim().normalize('NFC');
+  return s === 'স্টাফ বেতন'.normalize('NFC') || s === 'Staff Salary';
+};
+function staffDeduction(sheet) {
+  const row = (sheet.foundation || []).find(isStaffSalaryRow);
+  if (!row) return 0;
+  return round2(Math.min(sumRows(sheet.staffCost), Math.max(+row.amount || 0, 0)));
+}
+
 function sheetTotals(sheet) {
   const breakfast = sumRows(sheet.breakfast);
   const lunch = sumRows(sheet.lunch);
@@ -211,7 +222,9 @@ function sheetTotals(sheet) {
     : sumRows(otherRows.filter(isChineseSellRow));
   const otherManual = sumRows(otherRows.filter(r => !isChineseSellRow(r)));
   const other = otherManual + chinese;
-  const foundation = sumRows(sheet.foundation);
+  const foundationRaw = sumRows(sheet.foundation);
+  const staffDeduct = staffDeduction(sheet);
+  const foundation = round2(foundationRaw - staffDeduct);
   const running = sumRows(sheet.running);
   const partyCost = sumRows(sheet.party);
   const purchase = sumRows(sheet.purchase);
@@ -229,6 +242,8 @@ function sheetTotals(sheet) {
     other,
     totalSell,
     foundation,
+    foundationRaw,
+    staffDeduct,
     running,
     fr: foundation + running,
     partyCost,
@@ -246,6 +261,8 @@ module.exports = {
   CHINESE_SLOTS,
   AUTO_KEYS,
   isChineseSellRow,
+  isStaffSalaryRow,
+  staffDeduction,
   normLabel,
   slotForBill,
   emptyCashierDay,
