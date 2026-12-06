@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1e3a8a">
+<meta name="theme-color" content="#0F172A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 
@@ -16,6 +16,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/shared/css/theme.css">
 <link rel="stylesheet" href="manager.css">
 <link rel="stylesheet" href="hisab-sheet.css">
@@ -74,8 +75,8 @@
 </dialog>
 
 <div id="app" hidden>
-  <aside>
-    <div class="brand"><span class="brand-mark"><img src="/shared/images/logo.jpg" alt="ফুড প্লেস"></span><span class="brand-name"><b>কর্মী হিসাব</b><small>হাজিরা ও বেতন</small></span></div>
+  <aside id="appNav" aria-label="প্রধান মেনু">
+    <div class="brand"><span class="brand-mark"><img src="/shared/images/logo.jpg" alt="ফুড প্লেস"></span><span class="brand-name"><b>কর্মী হিসাব</b><small>হাজিরা ও বেতন</small></span><button type="button" class="nav-close" id="navClose" aria-label="মেনু বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <nav>
       <button data-tab="staff" class="on"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13h2.4a5.3 5.3 0 0 1 5.3 5.3V20"></path><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 13.4a5.3 5.3 0 0 1 3.5 5V20"></path></svg><span>কর্মী</span></button>
       <button data-tab="att" data-view="day"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"></path></svg><span class="lg">দিনের হাজিরা</span><span class="sm">হাজিরা</span></button>
@@ -92,7 +93,7 @@
   </aside>
   <main>
     <div class="m-top">
-      <span class="m-brand"><img class="m-brand-mark" src="/shared/images/logo.jpg" alt=""><span class="m-brand-text"><b>ফুড প্লেস</b><small>কর্মী হিসাব</small></span></span>
+      <span class="m-brand"><button type="button" class="nav-burger" id="navToggle" aria-label="মেনু খুলুন" aria-controls="appNav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><img class="m-brand-mark" src="/shared/images/logo.jpg" alt=""><span class="m-brand-text"><b>ফুড প্লেস</b><small>কর্মী হিসাব</small></span></span>
       <div class="m-top-actions">
         <button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button>
       </div>
@@ -125,14 +126,15 @@
       <div id="plList" class="pl-list"></div>
     </section>
     <section id="acct" hidden>
-      <div class="ac-bar">
+      <div class="ac-bar" role="toolbar" aria-label="দৈনিক হিসাবের কাজ">
         <div class="ac-date" id="acDateBox"><button type="button" class="mn" id="acPrev" aria-label="আগের দিন">‹</button><input type="date" id="acDate" aria-label="তারিখ বাছুন"><button type="button" class="mn" id="acNext" aria-label="পরের দিন">›</button></div>
-        <div class="ac-tabs" role="group" aria-label="শিটের পাতা"><button type="button" data-ac="income">আয় (বাংলা + চাইনিজ + অন্যান্য)</button><button type="button" data-ac="fr">ফাউন্ডেশন ও রানিং কস্ট</button><button type="button" data-ac="party">পার্টি খরচ</button><button type="button" data-ac="purchase">নতুন ক্রয়</button><button type="button" data-ac="staffCost">স্টাফ খরচ</button><button type="button" data-ac="final">ফাইনাল হিসাব</button><button type="button" data-ac="month">মাসের তালিকা</button></div>
         <span class="ac-status" id="acStatus" role="status"></span>
         <button type="button" class="btn ghost sm" id="acSync">↻ ক্যাশিয়ার সিঙ্ক</button>
         <button type="button" class="btn sm" id="acPrint">প্রিন্ট করুন</button>
         <button type="button" class="btn sm" id="acSave">সংরক্ষণ করুন</button>
       </div>
+      <div class="ac-tabs" role="group" aria-label="শিটের পাতা"><button type="button" data-ac="income" title="আয় (বাংলা + চাইনিজ + অন্যান্য)">আয়</button><button type="button" data-ac="fr">ফাউন্ডেশন ও রানিং কস্ট</button><button type="button" data-ac="party">পার্টি খরচ</button><button type="button" data-ac="purchase">নতুন ক্রয়</button><button type="button" data-ac="staffCost">স্টাফ খরচ</button><button type="button" data-ac="final">ফাইনাল হিসাব</button><button type="button" data-ac="month">মাসের তালিকা</button></div>
+      <div id="acKpi" hidden></div>
       <div id="acBody"></div>
     </section>
     <section id="menu" hidden>
@@ -143,8 +145,8 @@
           <button type="button" data-ms="chinese">চাইনিজ</button>
         </div>
         <span class="mn-grow"></span>
-        <span id="mnCount" class="count-pill"></span>
-        <input id="mnQ" type="search" class="mn-search" placeholder="কোড, নাম বা ক্যাটাগরি খুঁজুন" aria-label="মেনু খুঁজুন">
+        <span id="mnCount" class="count-pill" role="status" aria-live="polite"></span>
+        <label class="mn-search-wrap"><svg class="mn-search-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="mnQ" type="search" class="mn-search" placeholder="কোড, নাম বা ক্যাটাগরি খুঁজুন" aria-label="মেনু খুঁজুন"></label>
         <button type="button" class="btn" id="mnAddBtn">+ নতুন আইটেম</button>
       </div>
       <div id="mnMissing" class="mn-alert" hidden></div>
@@ -168,6 +170,7 @@
       </div>
     </section>
   </main>
+  <div class="nav-scrim" id="navScrim"></div>
 </div>
 
 <dialog id="dlg">
@@ -242,5 +245,97 @@
 <script src="/shared/js/utils.js"></script>
 <script src="manager.js"></script>
 <script src="/shared/js/staff-pos.js"></script>
+<script>
+/* UI-only enhancements. Nothing here edits manager.js state or its handlers. */
+(function () {
+  'use strict';
+
+  /* 1 · slide-over drawer below 1024px */
+  var body = document.body;
+  var mq = window.matchMedia('(max-width: 1023.98px)');
+  var burger = document.getElementById('navToggle');
+  var side = document.getElementById('appNav');
+  var scrim = document.getElementById('navScrim');
+  var closeBtn = document.getElementById('navClose');
+  function syncDrawer() {
+    var open = body.classList.contains('nav-open');
+    if (!mq.matches) { body.classList.remove('nav-open'); open = false; }
+    if (side) side.inert = mq.matches && !open;
+    if (burger) burger.setAttribute('aria-expanded', String(open));
+  }
+  function setOpen(open) {
+    body.classList.toggle('nav-open', open);
+    syncDrawer();
+    if (open && closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+  if (burger && side) {
+    burger.addEventListener('click', function () { setOpen(!body.classList.contains('nav-open')); });
+    if (scrim) scrim.addEventListener('click', function () { setOpen(false); });
+    if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); burger.focus(); });
+    side.addEventListener('click', function (e) { if (mq.matches && e.target.closest('nav button')) setOpen(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && body.classList.contains('nav-open')) { setOpen(false); burger.focus(); }
+    });
+    if (mq.addEventListener) mq.addEventListener('change', syncDrawer); else mq.addListener(syncDrawer);
+    syncDrawer();
+  }
+
+  /* 2 · keep the active hisab pill in view on small screens */
+  var tabs = document.querySelector('.ac-tabs');
+  if (tabs) tabs.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(function () { b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' }); });
+  });
+
+  /* 3 · KPI strip above Final Hisab and Monthly list (reads manager.js data, never writes it) */
+  var kpi = document.getElementById('acKpi');
+  var acBody = document.getElementById('acBody');
+  if (kpi && acBody && window.MutationObserver) {
+    var queued = 0;
+    var money = function (n) {
+      var v = Number(n) || 0;
+      try { return '\u09F3\u00A0' + acFmt(v); } catch (e) { return '\u09F3\u00A0' + v.toLocaleString('bn-BD'); }
+    };
+    var card = function (cls, label, value) {
+      return '<div class="hk-kpi ' + cls + '"><span class="hk-kpi-label">' + label + '</span><b class="hk-kpi-val">' + value + '</b></div>';
+    };
+    var figures = function (view) {
+      try {
+        if (view === 'final' && ac.data && ac.loadedDate === ac.date) {
+          var t = acTotals(ac.data);
+          return { bn: t.bangla, cn: t.chinese, cost: t.totalCost, net: t.balance, netLabel: 'অবশিষ্ট ব্যালেন্স', lossLabel: 'ঘাটতি' };
+        }
+        if (view === 'month' && ac.monthRows && ac.monthRows.length) {
+          var s = function (k) { return ac.monthRows.reduce(function (a, r) { return a + (+r[k] || 0); }, 0); };
+          return { bn: s('bangla'), cn: s('chinese'), cost: s('totalCost'), net: s('balance'), netLabel: 'মাসে মোট অবশিষ্ট', lossLabel: 'মাসে মোট ঘাটতি' };
+        }
+      } catch (e) { /* manager.js not ready yet — stay hidden */ }
+      return null;
+    };
+    var paint = function () {
+      queued = 0;
+      var on = document.querySelector('.ac-tabs button.on');
+      var view = on ? on.dataset.ac : '';
+      var f = (view === 'final' || view === 'month') ? figures(view) : null;
+      if (!f) { kpi.hidden = true; return; }
+      var loss = f.net < 0;
+      kpi.dataset.view = view;
+      kpi.innerHTML = '<div class="hk-kpi-grid">'
+        + card('is-bn', 'মোট বাংলা বিক্রি', money(f.bn))
+        + card('is-cn', 'মোট চাইনিজ বিক্রি', money(f.cn))
+        + card('is-out', 'মোট খরচ', money(f.cost))
+        + card('is-net' + (loss ? ' neg' : ''), loss ? f.lossLabel : f.netLabel, money(f.net))
+        + '</div>';
+      kpi.hidden = false;
+    };
+    var schedule = function () { if (!queued) queued = requestAnimationFrame(paint); };
+    new MutationObserver(schedule).observe(acBody, { childList: true, subtree: true, characterData: true });
+    if (tabs) tabs.addEventListener('click', schedule);
+    schedule();
+  }
+})();
+</script>
 </body>
 </html>

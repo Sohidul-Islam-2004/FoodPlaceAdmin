@@ -7755,11 +7755,25 @@ dialog.install-modal {
     border-left: 4px solid var(--accent);
 }
 
-.ac-card.tone-income { border-left-color: var(--ok); }
-.ac-card.tone-chinese { border-left-color: #0d9488; }
-.ac-card.tone-other { border-left-color: var(--accent); }
-.ac-card.tone-foundation { border-left-color: #d97706; }
-.ac-card.tone-expense { border-left-color: var(--bad); }
+.ac-card.tone-income {
+    border-left-color: var(--ok);
+}
+
+.ac-card.tone-chinese {
+    border-left-color: #0d9488;
+}
+
+.ac-card.tone-other {
+    border-left-color: var(--accent);
+}
+
+.ac-card.tone-foundation {
+    border-left-color: #d97706;
+}
+
+.ac-card.tone-expense {
+    border-left-color: var(--bad);
+}
 
 .ac-card.ac-acc.is-open {
     box-shadow: 0 6px 20px rgba(20, 38, 70, .07);
@@ -7783,7 +7797,7 @@ dialog.install-modal {
     background: var(--soft);
 }
 
-.ac-card.is-open > .ac-card-hd {
+.ac-card.is-open>.ac-card-hd {
     border-bottom: 1px solid var(--line);
     background: #fafcff;
 }
@@ -7851,8 +7865,8 @@ dialog.install-modal {
     transition: transform .2s ease;
 }
 
-.ac-acc.is-open > .ac-card-hd .ac-chev,
-.ac-grp.is-open > .ac-grp-hd .ac-chev {
+.ac-acc.is-open>.ac-card-hd .ac-chev,
+.ac-grp.is-open>.ac-grp-hd .ac-chev {
     transform: rotate(180deg);
 }
 
@@ -7915,7 +7929,7 @@ dialog.install-modal {
     background: rgba(49, 95, 232, .05);
 }
 
-.ac-grp.is-open > .ac-grp-hd {
+.ac-grp.is-open>.ac-grp-hd {
     border-bottom: 1px dashed var(--line);
     background: #f8fafc;
 }
@@ -8307,6 +8321,7 @@ dialog.install-modal {
 }
 
 @media (max-width: 960px) {
+
     .ac-grid,
     .ac-final-grid {
         grid-template-columns: 1fr;
@@ -8360,7 +8375,7 @@ dialog.install-modal {
         grid-template-columns: minmax(0, 1fr) 6.3rem 32px;
     }
 
-    .ac-cols > span:first-child,
+    .ac-cols>span:first-child,
     .ac-idx {
         display: none;
     }
@@ -8537,6 +8552,7 @@ dialog.install-modal {
     border-radius: var(--r);
     box-shadow: var(--sh);
 }
+
 .mn-seg {
     display: inline-flex;
     padding: 3px;
@@ -8545,6 +8561,7 @@ dialog.install-modal {
     border: 1px solid var(--line);
     gap: 2px;
 }
+
 .mn-seg button {
     border: 0;
     background: transparent;
@@ -8556,12 +8573,19 @@ dialog.install-modal {
     cursor: pointer;
     transition: background .15s, color .15s;
 }
+
 .mn-seg button.on {
     background: var(--accent);
     color: #fff;
 }
-.mn-grow { flex: 1 1 auto; }
-.mn-search { width: min(260px, 100%); }
+
+.mn-grow {
+    flex: 1 1 auto;
+}
+
+.mn-search {
+    width: min(260px, 100%);
+}
 
 .mn-alert {
     margin-bottom: 1rem;
@@ -8573,11 +8597,13 @@ dialog.install-modal {
     display: grid;
     gap: .5rem;
 }
+
 .mn-miss-list {
     display: flex;
     flex-wrap: wrap;
     gap: .4rem;
 }
+
 .mn-miss-list button {
     border: 1px solid #e6b85c;
     background: #fff;
@@ -8588,6 +8614,7 @@ dialog.install-modal {
     font-weight: 600;
     cursor: pointer;
 }
+
 .mn-miss-list button span {
     margin-left: .35rem;
     color: var(--accent);
@@ -8599,6 +8626,7 @@ dialog.install-modal {
     gap: 1rem;
     align-items: start;
 }
+
 .mn-side {
     background: var(--card);
     border: 1px solid var(--line);
@@ -8608,23 +8636,30 @@ dialog.install-modal {
     position: sticky;
     top: 1rem;
 }
+
 .mn-side h3 {
     margin: 0 0 .75rem;
     font-size: 1rem;
 }
+
 .mn-cat-add {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: .45rem;
     margin-bottom: .85rem;
 }
-.mn-cat-add input { grid-column: 1 / -1; }
+
+.mn-cat-add input {
+    grid-column: 1 / -1;
+}
+
 .mn-cat-list {
     display: grid;
     gap: .25rem;
     max-height: 62vh;
     overflow-y: auto;
 }
+
 .mn-sec-hd {
     margin: .65rem 0 .2rem;
     padding: 0 .45rem;
@@ -8633,6 +8668,7 @@ dialog.install-modal {
     color: var(--mute);
     text-transform: uppercase;
 }
+
 .mn-cat-list button {
     display: flex;
     align-items: center;
@@ -8649,12 +8685,17 @@ dialog.install-modal {
     color: var(--ink);
     cursor: pointer;
 }
-.mn-cat-list button:hover { background: var(--soft); }
+
+.mn-cat-list button:hover {
+    background: var(--soft);
+}
+
 .mn-cat-list button.on {
     background: var(--accent-bg);
     border-color: #c7d6ff;
     color: var(--accent-h);
 }
+
 .mn-cat-list button small {
     padding: .08rem .45rem;
     border-radius: 999px;
@@ -8662,6 +8703,7 @@ dialog.install-modal {
     color: var(--mute);
     font-size: .76rem;
 }
+
 .mn-cat-list button.on small {
     background: #fff;
     color: var(--accent-h);
@@ -8674,8 +8716,16 @@ dialog.install-modal {
     gap: .75rem;
     margin-bottom: .85rem;
 }
-.mn-head h3 { margin: 0; font-size: 1.15rem; }
-.mn-group { margin-bottom: 1.25rem; }
+
+.mn-head h3 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.mn-group {
+    margin-bottom: 1.25rem;
+}
+
 .mn-group-hd {
     display: flex;
     align-items: center;
@@ -8684,8 +8734,21 @@ dialog.install-modal {
     padding-bottom: .35rem;
     border-bottom: 1px solid var(--line);
 }
-.mn-group-hd h4 { margin: 0; font-size: .98rem; display: flex; align-items: center; gap: .45rem; }
-.mn-group-hd > span { font-size: .8rem; color: var(--mute); font-weight: 600; }
+
+.mn-group-hd h4 {
+    margin: 0;
+    font-size: .98rem;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.mn-group-hd>span {
+    font-size: .8rem;
+    color: var(--mute);
+    font-weight: 600;
+}
+
 .mn-pill {
     display: inline-block;
     padding: .08rem .5rem;
@@ -8701,6 +8764,7 @@ dialog.install-modal {
     grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
     gap: .75rem;
 }
+
 .mn-card {
     background: var(--card);
     border: 1px solid var(--line);
@@ -8711,11 +8775,13 @@ dialog.install-modal {
     flex-direction: column;
     gap: .6rem;
 }
+
 .mn-card-top {
     display: flex;
     align-items: flex-start;
     gap: .6rem;
 }
+
 .mn-code {
     flex: none;
     min-width: 38px;
@@ -8730,15 +8796,28 @@ dialog.install-modal {
     font-size: .8rem;
     font-weight: 700;
 }
+
 .mn-card-name {
     flex: 1 1 auto;
     min-width: 0;
     display: grid;
     gap: .1rem;
 }
-.mn-card-name b { font-size: .95rem; line-height: 1.3; }
-.mn-card-name small { color: var(--mute); font-size: .78rem; }
-.mn-card-name .mn-note { color: var(--accent-h); }
+
+.mn-card-name b {
+    font-size: .95rem;
+    line-height: 1.3;
+}
+
+.mn-card-name small {
+    color: var(--mute);
+    font-size: .78rem;
+}
+
+.mn-card-name .mn-note {
+    color: var(--accent-h);
+}
+
 .mn-star {
     flex: none;
     width: 32px;
@@ -8753,24 +8832,31 @@ dialog.install-modal {
     align-items: center;
     justify-content: center;
 }
+
 .mn-star.on {
     background: #fef3c7;
     border-color: #f59e0b;
     color: #d97706;
 }
+
 .mn-prices {
     display: grid;
     gap: .28rem;
     padding-top: .4rem;
     border-top: 1px dashed var(--line);
 }
+
 .mn-price-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-size: .88rem;
 }
-.mn-price-row.is-missing b { color: var(--bad); }
+
+.mn-price-row.is-missing b {
+    color: var(--bad);
+}
+
 .mn-card-acts {
     display: flex;
     justify-content: flex-end;
@@ -8778,9 +8864,22 @@ dialog.install-modal {
     margin-top: auto;
     padding-top: .3rem;
 }
-.mn-danger { color: var(--bad) !important; border-color: #f4c7c7 !important; }
-.mn-danger:hover { background: var(--bad-bg) !important; }
-.mn-danger-solid { background: var(--bad) !important; border-color: var(--bad) !important; color: #fff !important; }
+
+.mn-danger {
+    color: var(--bad) !important;
+    border-color: #f4c7c7 !important;
+}
+
+.mn-danger:hover {
+    background: var(--bad-bg) !important;
+}
+
+.mn-danger-solid {
+    background: var(--bad) !important;
+    border-color: var(--bad) !important;
+    color: #fff !important;
+}
+
 .mn-empty {
     padding: 1rem;
     border-radius: 12px;
@@ -8790,7 +8889,11 @@ dialog.install-modal {
     font-size: .9rem;
 }
 
-.mn-vwrap { display: grid; gap: .5rem; }
+.mn-vwrap {
+    display: grid;
+    gap: .5rem;
+}
+
 .mn-vhead {
     display: flex;
     align-items: center;
@@ -8798,13 +8901,19 @@ dialog.install-modal {
     font-weight: 600;
     font-size: .9rem;
 }
-.mn-vars { display: grid; gap: .45rem; }
+
+.mn-vars {
+    display: grid;
+    gap: .45rem;
+}
+
 .mn-vrow {
     display: grid;
     grid-template-columns: 1fr 120px 36px;
     gap: .45rem;
     align-items: center;
 }
+
 .mn-vx {
     width: 36px;
     height: 36px;
@@ -8815,6 +8924,7 @@ dialog.install-modal {
     font-size: 1.15rem;
     cursor: pointer;
 }
+
 .mn-chk {
     display: flex !important;
     flex-direction: row !important;
@@ -8826,10 +8936,1108 @@ dialog.install-modal {
     background: var(--soft);
     cursor: pointer;
 }
-.mn-chk input { width: auto; }
+
+.mn-chk input {
+    width: auto;
+}
 
 @media (max-width: 860px) {
-    .mn-layout { grid-template-columns: 1fr; }
-    .mn-side { position: static; }
-    .mn-cat-list { max-height: 220px; }
+    .mn-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .mn-side {
+        position: static;
+    }
+
+    .mn-cat-list {
+        max-height: 220px;
+    }
+}
+
+
+/* =====================================================================
+   PREMIUM SAAS LAYER  —  design tokens · responsive shell · রেস্টুরেন্ট মেনু
+   ---------------------------------------------------------------------
+   Everything above this line is the original stylesheet and is untouched,
+   so staff / attendance / cashier-login screens keep working. This block
+   only re-themes through the existing variables and adds new rules; it is
+   written last (and with #app / #menu prefixes where needed) so it wins.
+   No id, name, data-* or JS-bound class is renamed anywhere.
+   The Daily Hisab sheet itself lives in hisab-sheet.css.
+   ===================================================================== */
+
+/* ---------- A. Global design tokens ---------- */
+:root {
+    --font: 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
+    --font-num: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+    --bg: #F8FAFC;
+    /* page canvas */
+    --card: #FFFFFF;
+    --ink: #0F172A;
+    --mute: #64748B;
+    --line: #E2E8F0;
+    --soft: #F8FAFC;
+
+    --accent: #2563EB;
+    /* primary action */
+    --accent-h: #1D4ED8;
+    --accent-bg: #EFF6FF;
+    --navy: #0F172A;
+    /* primary dark / sidebar */
+
+    --ok: #059669;
+    /* income / profit */
+    --ok-bg: #ECFDF5;
+    --warn: #92400E;
+    --warn-bg: #FFFBEB;
+    --bad: #E11D48;
+    /* expense / danger */
+    --bad-bg: #FFF1F2;
+
+    --ring: rgba(37, 99, 235, .22);
+    --r: 16px;
+    --sh: 0 2px 8px rgba(15, 23, 42, .04);
+    --sh-lg: 0 24px 70px rgba(15, 23, 42, .2);
+
+    /* shell */
+    --mx-pad: clamp(1.25rem, 3vw, 2.8rem);
+    --mx-top: 0px;
+    /* height of the sticky mobile app bar (set < 1024px) */
+}
+
+body {
+    background: var(--bg);
+}
+
+#app aside nav button.on {
+    background: var(--accent);
+}
+
+/* numbers line up in columns everywhere money is shown */
+.count-pill,
+.mn-pill,
+.mn-code,
+.mn-price-row b,
+.mn-cat-list small {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- B. Responsive app shell: slide-over drawer below 1024px ---------- */
+.nav-burger,
+.nav-close,
+.nav-scrim {
+    display: none;
+}
+
+@media (max-width: 1023.98px) {
+    body.nav-open {
+        overflow: hidden;
+    }
+
+    #app {
+        display: block;
+        padding-bottom: 0;
+    }
+
+    /* the former bottom tab-bar becomes an off-canvas drawer */
+    #app>aside {
+        position: fixed;
+        z-index: 80;
+        inset: 0 auto 0 0;
+        display: flex;
+        width: min(86vw, 300px);
+        height: 100vh;
+        height: 100dvh;
+        flex: none;
+        flex-direction: column;
+        padding: 1.1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: 0;
+        background: var(--navy);
+        box-shadow: none;
+        transform: translateX(-104%);
+        visibility: hidden;
+        transition: transform .28s cubic-bezier(.22, .8, .3, 1), visibility 0s linear .28s, box-shadow .28s;
+    }
+
+    body.nav-open #app>aside {
+        transform: none;
+        visibility: visible;
+        box-shadow: 24px 0 60px rgba(15, 23, 42, .35);
+        transition-delay: 0s;
+    }
+
+    #app>aside .brand {
+        display: flex;
+        margin-bottom: 1.2rem;
+    }
+
+    #app>aside .side-foot {
+        display: flex;
+    }
+
+    #app>aside nav {
+        width: auto;
+        height: auto;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: .3rem;
+    }
+
+    #app>aside nav button {
+        min-height: 48px;
+        flex: none;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: .7rem;
+        padding: .65rem .85rem;
+        border-radius: 11px;
+        font-size: .96rem;
+        line-height: 1.4;
+        text-align: left;
+    }
+
+    #app>aside nav .lg {
+        display: inline;
+    }
+
+    #app>aside nav .sm {
+        display: none;
+    }
+
+    .nav-close {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        flex: none;
+        margin-left: auto;
+        place-items: center;
+        border: 1px solid rgba(255, 255, 255, .16);
+        border-radius: 10px;
+        background: transparent;
+        color: #CBD5E1;
+        cursor: pointer;
+    }
+
+    .nav-close:hover {
+        background: rgba(255, 255, 255, .08);
+        color: #fff;
+    }
+
+    .nav-close svg,
+    .nav-burger svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .nav-scrim {
+        position: fixed;
+        z-index: 70;
+        inset: 0;
+        display: block;
+        background: rgba(15, 23, 42, .5);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity .25s ease, visibility 0s linear .25s;
+        -webkit-backdrop-filter: blur(2px);
+        backdrop-filter: blur(2px);
+    }
+
+    body.nav-open .nav-scrim {
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
+    }
+
+    /* sticky top app bar with the hamburger */
+    #app main {
+        --mx-pad: 1.25rem;
+        --mx-top: calc(56px + env(safe-area-inset-top, 0px));
+        padding: 0 var(--mx-pad) 1.75rem;
+    }
+
+    #app .m-top {
+        position: sticky;
+        z-index: 40;
+        top: 0;
+        display: flex;
+        height: var(--mx-top);
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        margin: 0 calc(-1 * var(--mx-pad)) 1rem;
+        padding: env(safe-area-inset-top, 0px) var(--mx-pad) 0;
+        border-bottom: 1px solid var(--line);
+        background: rgba(255, 255, 255, .94);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+    }
+
+    #app .m-top .m-brand {
+        gap: .6rem;
+    }
+
+    #app .m-top .m-brand b {
+        font-size: 1.08rem;
+    }
+
+    #app .m-top .m-brand-text small {
+        display: none;
+    }
+
+    .nav-burger {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        flex: none;
+        margin-left: -.45rem;
+        place-items: center;
+        border: 0;
+        border-radius: 11px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+    }
+
+    .nav-burger:hover {
+        background: var(--soft);
+    }
+
+    .nav-burger:focus-visible,
+    .nav-close:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    #app .m-top .m-top-actions .out-btn {
+        min-height: 40px;
+        margin: 0;
+        padding: .35rem .75rem;
+        border-color: #FECDD3;
+        background: #fff;
+        color: var(--bad);
+        font-size: .86rem;
+    }
+}
+
+@media (max-width: 800px) {
+    #app main {
+        --mx-pad: .9rem;
+    }
+}
+
+@media (max-width: 560px) {
+    #app main {
+        --mx-pad: .7rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    #app>aside,
+    .nav-scrim {
+        transition-duration: 0s;
+    }
+}
+
+@media print {
+
+    .nav-burger,
+    .nav-close,
+    .nav-scrim {
+        display: none !important;
+    }
+}
+
+/* ---------- C. রেস্টুরেন্ট মেনু ---------- */
+#menu {
+    --mn-sticky: 1rem;
+    font-family: var(--font);
+}
+
+/* C1 · unified header bar: dept pills · count · search · add */
+#menu .mn-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem .85rem;
+    margin: 0 0 1rem;
+    padding: .7rem;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--sh);
+}
+
+#menu .mn-seg {
+    order: 1;
+    gap: .25rem;
+    padding: .25rem;
+    border: 0;
+    border-radius: 999px;
+    background: #F1F5F9;
+}
+
+#menu .mn-seg button {
+    min-height: 38px;
+    padding: .35rem 1rem;
+    border-radius: 999px;
+    color: #475569;
+    font-size: .92rem;
+    white-space: nowrap;
+}
+
+#menu .mn-seg button:hover:not(.on) {
+    background: rgba(15, 23, 42, .05);
+    color: var(--ink);
+}
+
+#menu .mn-seg button.on {
+    background: var(--navy);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .2);
+    color: #fff;
+}
+
+#menu .mn-grow {
+    order: 2;
+    flex: 1 1 0;
+}
+
+#menu .mn-bar .count-pill {
+    order: 3;
+    padding: .3rem .8rem;
+    border: 1px solid var(--line);
+    background: var(--soft);
+    color: #334155;
+    font-size: .86rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+#menu .mn-search-wrap {
+    position: relative;
+    order: 4;
+    display: block;
+    flex: 0 1 300px;
+    min-width: 0;
+}
+
+#menu .mn-search-ic {
+    position: absolute;
+    top: 50%;
+    left: .85rem;
+    width: 18px;
+    height: 18px;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: #94A3B8;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+#menu .mn-search {
+    width: 100%;
+    min-height: 44px;
+    padding: .55rem .9rem .55rem 2.6rem;
+    border-radius: 12px;
+    background: var(--soft);
+}
+
+#menu .mn-search:focus {
+    background: #fff;
+}
+
+#menu #mnAddBtn {
+    order: 5;
+    white-space: nowrap;
+}
+
+/* C2 · missing-price alert strip */
+#menu .mn-alert {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .55rem .9rem;
+    margin: 0 0 1rem;
+    padding: .7rem 1rem;
+    border: 1px solid #FDE68A;
+    border-left: 4px solid #F59E0B;
+    border-radius: 14px;
+    background: #FFFBEB;
+    color: #92400E;
+}
+
+#menu .mn-alert>b {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .94rem;
+    font-weight: 700;
+}
+
+#menu .mn-alert>b::before {
+    content: "";
+    width: 20px;
+    height: 20px;
+    flex: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D97706' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+#menu .mn-miss-list {
+    display: flex;
+    flex: 1 1 18rem;
+    flex-wrap: wrap;
+    gap: .4rem;
+    max-height: 7.2rem;
+    overflow-y: auto;
+}
+
+#menu .mn-miss-list button {
+    display: inline-flex;
+    min-height: 34px;
+    align-items: center;
+    gap: .4rem;
+    padding: .2rem .35rem .2rem .8rem;
+    border: 1px solid #FCD34D;
+    border-radius: 999px;
+    background: #fff;
+    color: #78350F;
+    font-size: .84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+#menu .mn-miss-list button:hover {
+    border-color: #F59E0B;
+    box-shadow: 0 2px 8px rgba(217, 119, 6, .18);
+}
+
+#menu .mn-miss-list button span {
+    margin: 0;
+    padding: .12rem .6rem;
+    border-radius: 999px;
+    background: var(--accent-bg);
+    color: var(--accent-h);
+    font-size: .76rem;
+    font-weight: 700;
+}
+
+/* C3 · layout: category column + item grid */
+#menu .mn-layout {
+    display: grid;
+    grid-template-columns: 272px minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+/* the category column is an <aside>: undo the sidebar's global aside styles */
+#menu aside.mn-side {
+    position: sticky;
+    z-index: 1;
+    top: var(--mn-sticky);
+    display: flex;
+    width: auto;
+    height: auto;
+    max-height: calc(100dvh - 2rem);
+    flex: none;
+    flex-direction: column;
+    gap: .8rem;
+    padding: 1rem;
+    overflow: hidden auto;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--sh);
+    color: var(--ink);
+}
+
+#menu .mn-side h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+#menu .mn-cat-add {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .45rem;
+    margin: 0;
+    padding-bottom: .85rem;
+    border-bottom: 1px solid var(--line);
+}
+
+#menu .mn-cat-add input {
+    grid-column: 1 / -1;
+}
+
+#menu .mn-cat-add select {
+    min-width: 0;
+}
+
+#menu .mn-cat-list {
+    display: flex;
+    max-height: none;
+    flex-direction: column;
+    gap: .15rem;
+    overflow: visible;
+}
+
+#menu .mn-sec-hd {
+    margin: .8rem 0 .2rem;
+    padding: 0 .7rem;
+    color: var(--mute);
+    font-size: .78rem;
+    font-weight: 700;
+    text-transform: none;
+}
+
+#menu .mn-cat-list button {
+    display: flex;
+    min-height: 42px;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .45rem .7rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #334155;
+    font-size: .93rem;
+    font-weight: 600;
+    text-align: left;
+    transition: background .14s, color .14s;
+}
+
+#menu .mn-cat-list button:hover {
+    background: var(--soft);
+    color: var(--ink);
+}
+
+#menu .mn-cat-list button.on {
+    background: var(--accent-bg);
+    box-shadow: inset 3px 0 0 var(--accent);
+    color: var(--accent-h);
+}
+
+#menu .mn-cat-list button small {
+    min-width: 1.7rem;
+    padding: .06rem .5rem;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: var(--mute);
+    font-size: .76rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+#menu .mn-cat-list button.on small {
+    background: #fff;
+    color: var(--accent-h);
+}
+
+#menu .mn-cat-list button:focus-visible,
+#menu .mn-seg button:focus-visible,
+#menu .mn-card button:focus-visible,
+#menu .mn-miss-list button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* C4 · main column */
+#menu .mn-main {
+    min-width: 0;
+    container-type: inline-size;
+}
+
+#menu .mn-head {
+    margin-bottom: 1rem;
+}
+
+#menu .mn-head h3 {
+    color: var(--ink);
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+#menu .mn-group {
+    margin-bottom: 1.6rem;
+}
+
+#menu .mn-group-hd {
+    gap: .75rem;
+    margin-bottom: .8rem;
+    padding-bottom: .55rem;
+    border-bottom: 1px solid var(--line);
+}
+
+#menu .mn-group-hd h4 {
+    gap: .55rem;
+    color: var(--ink);
+    font-size: 1.02rem;
+    font-weight: 700;
+}
+
+#menu .mn-pill {
+    padding: .05rem .55rem;
+    background: #F1F5F9;
+    color: #475569;
+    font-size: .78rem;
+}
+
+#menu .mn-group-hd>span {
+    padding: .15rem .65rem;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: #475569;
+    font-size: .76rem;
+    font-weight: 600;
+}
+
+/* C5 · item grid (container queries: follows real free width, not the viewport) */
+#menu .mn-cards {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: .9rem;
+}
+
+@container (min-width: 330px) {
+    #menu .mn-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 680px) {
+    #menu .mn-cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 920px) {
+    #menu .mn-cards {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* C6 · item card */
+#menu .mn-card {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: .8rem;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: var(--sh);
+    transition: border-color .15s, box-shadow .15s;
+}
+
+#menu .mn-card:hover {
+    border-color: #CBD5E1;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, .07);
+}
+
+#menu .mn-card:has(.is-missing) {
+    border-color: #FCD34D;
+    background: linear-gradient(180deg, #FFFDF5 0, #fff 3.5rem);
+}
+
+#menu .mn-card-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: .6rem;
+}
+
+#menu .mn-code {
+    min-width: 2.6rem;
+    height: 30px;
+    padding: 0 .55rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #F1F5F9;
+    color: #334155;
+    font-family: var(--font-mono);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+#menu .mn-card-name {
+    gap: .15rem;
+}
+
+#menu .mn-card-name b {
+    color: var(--ink);
+    font-size: 1.04rem;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+#menu .mn-card-name small {
+    color: var(--mute);
+    font-size: .8rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+#menu .mn-card-name .mn-note {
+    color: var(--accent-h);
+}
+
+#menu .mn-star {
+    width: 36px;
+    height: 36px;
+    margin: -.2rem -.25rem 0 0;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: #CBD5E1;
+    font-size: 1.15rem;
+    line-height: 1;
+    transition: background .14s, color .14s, border-color .14s;
+}
+
+#menu .mn-star:hover {
+    border-color: #FDE68A;
+    background: #FFFBEB;
+    color: #F59E0B;
+}
+
+#menu .mn-star.on {
+    border-color: #FDE68A;
+    background: #FEF3C7;
+    color: #D97706;
+}
+
+#menu .mn-prices {
+    display: grid;
+    gap: .35rem;
+    padding: .75rem 0 0;
+    border-top: 1px solid var(--line-soft, #F1F5F9);
+}
+
+#menu .mn-price-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem;
+    color: var(--mute);
+    font-size: .84rem;
+}
+
+#menu .mn-price-row b {
+    color: var(--ink);
+    font-family: var(--font-num);
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
+#menu .mn-price-row:only-child b {
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+#menu .mn-price-row.is-missing b {
+    padding: .1rem .65rem;
+    border-radius: 999px;
+    background: var(--bad-bg);
+    color: #BE123C;
+    font-family: var(--font);
+    font-size: .88rem;
+    font-weight: 700;
+}
+
+#menu .mn-card-acts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem;
+    margin-top: auto;
+    padding: 0;
+}
+
+#menu .mn-card-acts .btn {
+    min-height: 40px;
+    padding: .35rem .6rem;
+    border-radius: 10px;
+    box-shadow: none;
+    font-size: .88rem;
+}
+
+#menu .mn-card-acts .btn.ghost:hover {
+    border-color: #CBD5E1;
+}
+
+#menu .mn-card-acts .mn-danger {
+    border-color: #FECDD3 !important;
+    color: #BE123C !important;
+}
+
+#menu .mn-card-acts .mn-danger:hover {
+    border-color: var(--bad) !important;
+    background: var(--bad-bg) !important;
+}
+
+#menu .mn-empty {
+    padding: 1.25rem;
+    border: 1px dashed #CBD5E1;
+    border-radius: 14px;
+    background: var(--soft);
+}
+
+/* narrow cards (2-up on phones): keep everything legible */
+@container (max-width: 479px) {
+    #menu .mn-card {
+        gap: .65rem;
+        padding: .8rem;
+    }
+
+    #menu .mn-card-top {
+        grid-template-columns: auto 1fr;
+        row-gap: .5rem;
+    }
+
+    #menu .mn-card-top .mn-star {
+        position: absolute;
+        top: .55rem;
+        right: .55rem;
+        margin: 0;
+    }
+
+    #menu .mn-card-name {
+        grid-column: 1 / -1;
+    }
+
+    #menu .mn-card-name b {
+        font-size: .98rem;
+    }
+
+    #menu .mn-price-row:only-child b {
+        font-size: 1.35rem;
+    }
+
+    #menu .mn-card-acts .btn {
+        min-height: 40px;
+        padding-inline: .3rem;
+    }
+}
+
+/* C7 · tablet / mobile: category column → sticky horizontal chip bar */
+@media (max-width: 1023.98px) {
+    #menu {
+        --mn-sticky: var(--mx-top);
+    }
+
+    #menu .mn-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .6rem;
+    }
+
+    /* the aside itself disappears; its children join the grid */
+    #menu aside.mn-side {
+        display: contents;
+    }
+
+    #menu .mn-side h3 {
+        display: none;
+    }
+
+    #menu .mn-cat-list {
+        position: sticky;
+        z-index: 25;
+        top: var(--mx-top);
+        order: 1;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: .45rem;
+        margin: 0 calc(-1 * var(--mx-pad));
+        padding: .55rem var(--mx-pad);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        border-bottom: 1px solid var(--line);
+        background: rgba(248, 250, 252, .94);
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #menu .mn-cat-list::-webkit-scrollbar {
+        display: none;
+    }
+
+    #menu .mn-cat-list button {
+        width: auto;
+        min-height: 40px;
+        flex: 0 0 auto;
+        gap: .5rem;
+        padding: .35rem .5rem .35rem .95rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #fff;
+        white-space: nowrap;
+        scroll-snap-align: start;
+    }
+
+    #menu .mn-cat-list button.on {
+        border-color: var(--navy);
+        background: var(--navy);
+        box-shadow: 0 3px 10px rgba(15, 23, 42, .2);
+        color: #fff;
+    }
+
+    #menu .mn-cat-list button.on small {
+        background: rgba(255, 255, 255, .18);
+        color: #fff;
+    }
+
+    #menu .mn-sec-hd {
+        flex: 0 0 auto;
+        margin: 0 0 0 .35rem;
+        padding: 0 .35rem 0 .85rem;
+        border-left: 1px solid #CBD5E1;
+        color: var(--mute);
+        font-size: .76rem;
+        white-space: nowrap;
+    }
+
+    #menu .mn-cat-add {
+        order: 2;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+        padding: .6rem;
+        border: 1px dashed #CBD5E1;
+        border-radius: 14px;
+        background: var(--card);
+    }
+
+    #menu .mn-cat-add input {
+        grid-column: auto;
+    }
+
+    #menu .mn-main {
+        order: 3;
+        margin-top: .4rem;
+    }
+}
+
+@media (max-width: 900px) {
+    #menu .mn-search-wrap {
+        order: 6;
+        flex: 1 1 100%;
+    }
+}
+
+@media (max-width: 560px) {
+    #menu .mn-bar {
+        padding: .6rem;
+        border-radius: 14px;
+    }
+
+    #menu .mn-seg {
+        flex: 1 1 100%;
+    }
+
+    #menu .mn-seg button {
+        flex: 1 1 0;
+        padding-inline: .4rem;
+        font-size: .88rem;
+    }
+
+    #menu .mn-grow {
+        display: none;
+    }
+
+    #menu .mn-bar .count-pill {
+        order: 7;
+        flex: 1 1 auto;
+        text-align: left;
+    }
+
+    #menu #mnAddBtn {
+        order: 8;
+    }
+
+    #menu .mn-cat-add {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    #menu .mn-cat-add input {
+        grid-column: 1 / -1;
+    }
+
+    #menu .mn-alert {
+        padding: .65rem .8rem;
+    }
+
+    #menu .mn-head h3 {
+        font-size: 1.1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    #menu .mn-card,
+    #menu .mn-star,
+    #menu .mn-cat-list button {
+        transition: none;
+    }
+}
+
+@media print {
+
+    #menu .mn-bar,
+    #menu .mn-alert,
+    #menu .mn-cat-add,
+    #menu .mn-cat-list,
+    #menu .mn-card-acts,
+    #menu .mn-star {
+        display: none !important;
+    }
+
+    #menu .mn-layout {
+        display: block;
+    }
+
+    #menu .mn-cards {
+        grid-template-columns: repeat(3, 1fr) !important;
+    }
+
+    #menu .mn-card {
+        break-inside: avoid;
+        box-shadow: none;
+    }
+}
+
+/* items with no size/price rows at all */
+#menu .mn-prices:empty {
+    border-top: 1px solid #F1F5F9;
+    padding-top: .75rem;
+}
+
+#menu .mn-prices:empty::before {
+    content: "দাম নেই";
+    justify-self: start;
+    padding: .1rem .65rem;
+    border-radius: 999px;
+    background: var(--bad-bg);
+    color: #BE123C;
+    font-size: .88rem;
+    font-weight: 700;
 }
