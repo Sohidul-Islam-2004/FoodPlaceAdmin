@@ -9919,7 +9919,7 @@ body {
     }
 
     #menu .mn-cat-add {
-        order: 2;
+        order: 4;
         grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
         padding: .6rem;
         border: 1px dashed #CBD5E1;
@@ -10040,4 +10040,208 @@ body {
     color: #BE123C;
     font-size: .88rem;
     font-weight: 700;
+}
+
+/* =====================================================================
+   মেনু: compact list rows (like the cashier screen) — replaces the big cards
+   one line per item: code · name · ★ · size/price chips · এডিট / মুছুন
+   Same markup and JS hooks; only presentation changes.
+   ===================================================================== */
+#menu .mn-cards {
+    grid-template-columns: 1fr;
+    gap: .4rem;
+}
+
+@container (min-width: 1060px) {
+    #menu .mn-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+#menu .mn-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "code name star prices acts";
+    align-items: center;
+    gap: .35rem .75rem;
+    padding: .55rem .75rem;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+#menu .mn-card:hover {
+    border-color: #BFDBFE;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, .06);
+}
+
+#menu .mn-card:has(.is-missing),
+#menu .mn-card:has(.mn-prices:empty) {
+    background: #FFFDF5;
+}
+
+/* flatten the old header wrapper so its children join the row */
+#menu .mn-card-top {
+    display: contents;
+}
+
+#menu .mn-card .mn-code {
+    grid-area: code;
+    min-width: 2.8rem;
+    height: 32px;
+    justify-content: center;
+    border-color: #DBEAFE;
+    background: #EFF6FF;
+    color: #1D4ED8;
+}
+
+#menu .mn-card .mn-card-name {
+    grid-area: name;
+    grid-column: auto;
+    gap: 0;
+}
+
+#menu .mn-card .mn-card-name b {
+    font-size: .98rem;
+    line-height: 1.35;
+}
+
+#menu .mn-card .mn-card-name small {
+    font-size: .78rem;
+    line-height: 1.3;
+}
+
+#menu .mn-card-top .mn-star {
+    position: static;
+    grid-area: star;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+/* sizes / prices as chips */
+#menu .mn-card .mn-prices {
+    display: flex;
+    grid-area: prices;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .35rem;
+    padding: 0;
+    border: 0;
+}
+
+#menu .mn-card .mn-price-row {
+    min-width: 3.7rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: .2rem .6rem;
+    border: 1px solid #DBEAFE;
+    border-radius: 10px;
+    background: #fff;
+    line-height: 1.2;
+}
+
+#menu .mn-card .mn-price-row span {
+    color: var(--mute);
+    font-size: .7rem;
+    font-weight: 600;
+}
+
+/* single price: no label, just the amount */
+#menu .mn-card .mn-price-row:only-child span {
+    display: none;
+}
+
+#menu .mn-card .mn-prices .mn-price-row b,
+#menu .mn-card .mn-prices .mn-price-row:only-child b {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+#menu .mn-card .mn-price-row.is-missing {
+    border-color: #FECDD3;
+    background: var(--bad-bg);
+}
+
+#menu .mn-card .mn-price-row.is-missing b {
+    padding: 0;
+    background: transparent;
+    font-size: .82rem;
+}
+
+#menu .mn-card .mn-prices:empty::before {
+    content: "দাম নেই";
+    padding: .25rem .65rem;
+    border: 1px solid #FECDD3;
+    border-radius: 10px;
+    background: var(--bad-bg);
+    color: #BE123C;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+#menu .mn-card .mn-prices:empty {
+    padding-top: 0;
+    border-top: 0;
+}
+
+/* compact actions on one line */
+#menu .mn-card .mn-card-acts {
+    display: flex;
+    grid-area: acts;
+    gap: .35rem;
+    margin: 0;
+}
+
+#menu .mn-card .mn-card-acts .btn {
+    min-height: 36px;
+    padding: .25rem .75rem;
+    font-size: .84rem;
+}
+
+/* narrow column (phones, split screens): two lines per item */
+@container (max-width: 639px) {
+    #menu .mn-card {
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "code name  star star"
+            "prices prices prices acts";
+        padding: .6rem .7rem;
+    }
+
+    #menu .mn-card .mn-prices {
+        justify-content: flex-start;
+    }
+
+    #menu .mn-card .mn-prices:empty {
+        align-self: center;
+    }
+}
+
+@container (max-width: 380px) {
+    #menu .mn-card .mn-card-acts .btn {
+        padding-inline: .55rem;
+    }
+
+    #menu .mn-card .mn-price-row {
+        min-width: 3.2rem;
+        padding-inline: .45rem;
+    }
+}
+
+/* two-column mode: tighter so both columns stay readable */
+@container (min-width: 1060px) {
+    #menu .mn-card {
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "code name star acts"
+            "code prices prices prices";
+    }
+
+    #menu .mn-card .mn-prices {
+        justify-content: flex-start;
+    }
 }

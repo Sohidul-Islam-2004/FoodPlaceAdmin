@@ -6,19 +6,19 @@
     --ink-2: #1e293b;
     --ink-3: #475569;
     --mu: #64748b;
-    --navy: #111d35;
-    --navy-2: #1a2a4a;
-    --blue: #315fe8;
-    --blue-d: #244bc4;
-    --blue-soft: #edf2ff;
+    --navy: #0f172a;
+    --navy-2: #1e293b;
+    --blue: #2563eb;
+    --blue-d: #1d4ed8;
+    --blue-soft: #eff6ff;
     --blue-line: #cfdbfa;
     --gold: #c98614;
     --gold-bg: #fff6e0;
-    --ok: #16834b;
-    --ok-bg: #e8f7ee;
-    --danger: #c93737;
-    --danger-bg: #fff0ef;
-    --bg: #f4f7fb;
+    --ok: #059669;
+    --ok-bg: #ecfdf5;
+    --danger: #e11d48;
+    --danger-bg: #fff1f2;
+    --bg: #f8fafc;
     --card: #ffffff;
     --soft: #f8fafc;
     --line: #e2e8f0;
@@ -27,7 +27,7 @@
     --sh: 0 2px 8px rgba(20, 38, 70, .05), 0 1px 2px rgba(20, 38, 70, .04);
     --sh-hover: 0 10px 26px rgba(17, 29, 53, .09);
     --sh-lg: 0 24px 70px rgba(15, 29, 53, .2);
-    --focus: 0 0 0 3px rgba(49, 95, 232, .2);
+    --focus: 0 0 0 3px rgba(37, 99, 235, .2);
     --side: 256px;
     --tabs: 44px;
     --hh: 60px;
@@ -166,7 +166,7 @@ button:focus-visible,
     background: var(--blue);
     border-color: var(--blue);
     color: #fff;
-    box-shadow: 0 6px 16px rgba(49, 95, 232, .26);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, .26);
 }
 
 .btn-primary:hover {
@@ -436,7 +436,7 @@ button:focus-visible,
 .nv.on {
     background: var(--blue);
     color: #fff;
-    box-shadow: 0 6px 18px rgba(49, 95, 232, .38);
+    box-shadow: 0 6px 18px rgba(37, 99, 235, .38);
 }
 
 .nv .nav-icon {
@@ -931,7 +931,7 @@ body.has-tabs #app-header {
 .secs button.on:hover {
     background: var(--blue);
     color: #fff;
-    box-shadow: 0 4px 12px rgba(49, 95, 232, .28);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, .28);
 }
 
 .secs button.on small {
@@ -1117,7 +1117,7 @@ body.has-tabs #app-header {
     background: var(--blue);
     border-color: var(--blue);
     color: #fff;
-    box-shadow: 0 4px 12px rgba(49, 95, 232, .25);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, .25);
 }
 
 /* বাছাই করা দামেও হোভার করলে লেখা যেন দেখা যায় */
@@ -1670,7 +1670,7 @@ body.has-tabs #app-header {
 
 button.pc.active {
     border-color: var(--blue);
-    box-shadow: 0 0 0 2px rgba(49, 95, 232, .22), var(--sh-hover);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, .22), var(--sh-hover);
     background: #fbfdff;
 }
 
@@ -2404,7 +2404,7 @@ select {
 }
 
 .btn-primary {
-    box-shadow: 0 2px 5px rgba(49, 95, 232, .18);
+    box-shadow: 0 2px 5px rgba(37, 99, 235, .18);
 }
 
 .page-head h1 {
@@ -2519,7 +2519,7 @@ select {
     .user-avatar {
         width: 38px;
         height: 38px;
-        background: linear-gradient(135deg, #315fe8, #32a6cf);
+        background: linear-gradient(135deg, #2563eb, #32a6cf);
     }
 
     .user-foot {
