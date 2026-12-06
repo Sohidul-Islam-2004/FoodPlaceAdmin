@@ -12,7 +12,7 @@
      inside the print popup.
    ===================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
 
 /* ---------- 1. Tokens ---------- */
 :root {
@@ -47,8 +47,8 @@
     --hk-amber-ink: #92400E;
 
     --hk-shadow: 0 2px 8px rgba(15, 23, 42, .04);
-    --hk-text: 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
-    --hk-num: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+    --hk-text: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
+    --hk-num: 'Noto Sans Bengali', system-ui, sans-serif;
 
     /* height of whatever is stuck above the toolbar (mobile top bar) */
     --hk-top: 0px;
@@ -445,6 +445,7 @@
 
 /* expense pages get the rose tone */
 .ac-seg:has(.seg-grand [data-t="fr"]),
+.ac-seg:has(.seg-sub [data-t="purchase"]),
 .ac-seg:has(tfoot [data-t="partyCost"]),
 .ac-seg:has(tfoot [data-t="purchase"]),
 .ac-seg:has(tfoot [data-t="staffCost"]) {
@@ -492,6 +493,36 @@
     min-height: 0;
     max-height: none;
     overflow: visible;
+}
+
+/* pages without a grand-total line (নতুন ক্রয় ও স্টাফ খরচ) */
+.seg-grand:empty {
+    display: none;
+}
+
+/* "চাইনিজ সেল" is auto-filled from the separate Chinese sheet: not shown as a row here */
+.seg-halves tr:has(td.a input[readonly]) {
+    display: none;
+}
+
+/* hand-edited cashier row: cashier amount and +/- difference */
+.hk-diff {
+    display: block;
+    margin: .15rem 0 .1rem;
+    color: var(--hk-amber-ink);
+    font-size: .74rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: right;
+    white-space: pre-line;
+}
+
+.hk-diff[data-dir="up"]::before {
+    content: "▲ ";
+}
+
+.hk-diff[data-dir="down"]::before {
+    content: "▼ ";
 }
 
 /* totals are always prefixed with the taka sign */
@@ -740,7 +771,7 @@
 .ac-seg td.a:has(> input)::before {
     content: "৳";
     position: absolute;
-    top: 50%;
+    top: calc(.2rem + 21px);
     left: calc(.45rem + .75rem);
     z-index: 1;
     transform: translateY(-50%);
@@ -879,6 +910,10 @@
 .ac-seg .seg-scroll>table td.l {
     color: var(--hk-ink);
     font-weight: 500;
+}
+
+.ac-seg .seg-scroll>table td.a:has(> input)::before {
+    top: 21px;
 }
 
 .ac-seg .seg-scroll>table td.a:not(:has(> input)) {

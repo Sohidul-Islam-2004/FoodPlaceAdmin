@@ -8969,8 +8969,8 @@ dialog.install-modal {
 
 /* ---------- A. Global design tokens ---------- */
 :root {
-    --font: 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
-    --font-num: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+    --font: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
+    --font-num: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
     --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
     --bg: #F8FAFC;

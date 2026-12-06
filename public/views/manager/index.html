@@ -16,7 +16,6 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/shared/css/theme.css">
 <link rel="stylesheet" href="manager.css">
 <link rel="stylesheet" href="hisab-sheet.css">
@@ -133,7 +132,7 @@
         <button type="button" class="btn sm" id="acPrint">প্রিন্ট করুন</button>
         <button type="button" class="btn sm" id="acSave">সংরক্ষণ করুন</button>
       </div>
-      <div class="ac-tabs" role="group" aria-label="শিটের পাতা"><button type="button" data-ac="income" title="আয় (বাংলা + চাইনিজ + অন্যান্য)">আয়</button><button type="button" data-ac="fr">ফাউন্ডেশন ও রানিং কস্ট</button><button type="button" data-ac="party">পার্টি খরচ</button><button type="button" data-ac="purchase">নতুন ক্রয়</button><button type="button" data-ac="staffCost">স্টাফ খরচ</button><button type="button" data-ac="final">ফাইনাল হিসাব</button><button type="button" data-ac="month">মাসের তালিকা</button></div>
+      <div class="ac-tabs" role="group" aria-label="শিটের পাতা"><button type="button" data-ac="income" title="আয় (বাংলা + চাইনিজ + অন্যান্য)">আয়</button><button type="button" data-ac="fr">ফাউন্ডেশন ও রানিং কস্ট</button><button type="button" data-ac="party">পার্টি খরচ</button><button type="button" data-ac="purchase">নতুন ক্রয় ও স্টাফ খরচ</button><button type="button" data-ac="final">ফাইনাল হিসাব</button><button type="button" data-ac="month">মাসের তালিকা</button></div>
       <div id="acKpi" hidden></div>
       <div id="acBody"></div>
     </section>
@@ -334,6 +333,37 @@
     new MutationObserver(schedule).observe(acBody, { childList: true, subtree: true, characterData: true });
     if (tabs) tabs.addEventListener('click', schedule);
     schedule();
+  }
+  /* 4 · নতুন ক্রয় + স্টাফ খরচ share one page (two cards). Same renderer, same data keys. */
+  try {
+    AC_SEGMENTS.purchase = {
+      title: 'নতুন ক্রয় ও স্টাফ খরচ', grid: 2,
+      cards: [{ k: 'purchase', name: 'নতুন ক্রয়' }, { k: 'staffCost', name: 'স্টাফ খরচ + বেতন + অগ্রিম' }],
+      foot: []
+    };
+  } catch (e) { /* manager.js not loaded: keep the original tabs */ }
+
+  /* 5 · hand-edited cashier rows: show cashier amount and the +/- difference in the row */
+  if (acBody) {
+    var noteTd = function (td) {
+      var inp = td.querySelector('input[data-k]'), note = td.querySelector('.hk-diff'), r, hit;
+      try {
+        r = inp && td.classList.contains('diff') && ac.data[inp.dataset.k] && ac.data[inp.dataset.k][+inp.dataset.i];
+        hit = r && acCashierHit(inp.dataset.k, r.label);
+      } catch (e) { r = hit = null; }
+      if (!hit) { if (note) note.remove(); return; }
+      var cash = +hit.amount || 0, d = (+r.amount || 0) - cash;
+      var sign = d > 0 ? '+' : '\u2212';
+      var text = '\u0995\u09CD\u09AF\u09BE\u09B6\u09BF\u09AF\u09BC\u09BE\u09B0 ' + fmtTk(cash) + '\n\u09B9\u09BE\u09A4\u09C7 ' + sign + fmtTk(Math.abs(d));
+      if (!note) { note = document.createElement('small'); note.className = 'hk-diff'; td.appendChild(note); }
+      note.dataset.dir = d > 0 ? 'up' : 'down';
+      if (note.textContent !== text) note.textContent = text;
+    };
+    var fmtTk = function (n) { try { return '\u09F3' + acFmt(n); } catch (e) { return '\u09F3' + n; } };
+    var sweep = function () { acBody.querySelectorAll('td.a').forEach(noteTd); };
+    new MutationObserver(sweep).observe(acBody, { childList: true, subtree: true });
+    acBody.addEventListener('input', function (e) { var td = e.target.closest && e.target.closest('td.a'); if (td) noteTd(td); });
+    sweep();
   }
 })();
 </script>
