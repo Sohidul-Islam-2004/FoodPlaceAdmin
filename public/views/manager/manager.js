@@ -1291,52 +1291,52 @@ const acPrintAmount = amount => '৳ ' + bnNum(amount, { maximumFractionDigits: 
 // ---------- প্রিন্ট: প্রতিটি পাতা আলাদা সুন্দর A4 ছকে; "সব প্রিন্ট" = সব কিছু ২ পাতায় ----------
 const PR_TITLE = { income: 'আয় — বিক্রির হিসাব', fr: 'ফাউন্ডেশন ও রানিং কস্ট', party: 'পার্টি খরচ / বিল', purchase: 'নতুন ক্রয় ও স্টাফ খরচ', final: 'ফাইনাল হিসাব' };
 const PR_CSS = `
-@page{size:A4 portrait;margin:10mm}
+@page{size:A4 portrait;margin:0}
 *{box-sizing:border-box}
 html,body{margin:0;background:#fff}
-body{color:#0f172a;font:12.5px/1.45 'Noto Sans Bengali','Nirmala UI',sans-serif;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.page{width:190mm;height:277mm;margin:0 auto;overflow:hidden;break-after:page;page-break-after:always}
+body{color:#000;font:500 12.5px/1.45 'Noto Sans Bengali','Nirmala UI',sans-serif;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;margin:0 auto;padding:9mm 10mm;overflow:hidden;break-after:page;page-break-after:always}
 .page:last-child{break-after:auto;page-break-after:auto}
-@media screen{body{background:#e2e8f0;padding:12px}.page{background:#fff;padding:0;margin:0 auto 14px;box-shadow:0 4px 18px rgba(15,23,42,.15)}}
-.hd{padding-bottom:7px;border-bottom:2.5px solid #0f172a;text-align:center}
-.hd b{display:block;font-size:19px;letter-spacing:.2px}
-.hd small{display:block;color:#64748b;font-size:11px}
-.ttl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0 11px;padding:7px 13px;border-radius:9px;background:#0f172a;color:#fff}
-.ttl h2{margin:0;font-size:15px}
-.ttl span{font-size:11.5px;opacity:.88}
-.g2,.g3{display:grid;gap:10px;margin-bottom:10px}
+@media screen{body{background:#d4d4d4;padding:12px}.page{background:#fff;margin:0 auto 14px;box-shadow:0 4px 18px rgba(0,0,0,.25)}}
+.hd{padding-bottom:6px;border-bottom:4px double #000;text-align:center}
+.hd b{display:block;font-size:22px;font-weight:800;letter-spacing:.2px}
+.hd small{display:block;font-size:12px;font-weight:600}
+.ttl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 10px;padding:5px 12px;border:1.6px solid #000;background:#e4e4e4}
+.ttl h2{margin:0;font-size:16px;font-weight:800}
+.ttl span{font-size:12px;font-weight:700}
+.g2,.g3{display:grid;gap:9px;margin-bottom:9px}
 .g2{grid-template-columns:1fr 1fr}
 .g3{grid-template-columns:1fr 1fr 1fr;gap:8px}
-.blk{display:flex;flex-direction:column;overflow:hidden;border:1px solid #e2e8f0;border-radius:9px;break-inside:avoid}
-.blk.in{--c:#059669;--soft:#ecfdf5;--line:#a7f3d0;--ink:#047857}
-.blk.out{--c:#e11d48;--soft:#fff1f2;--line:#fecdd3;--ink:#be123c}
-.blk h3{display:flex;align-items:center;gap:7px;margin:0;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12.5px}
-.blk h3::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.g2.st{align-items:start}
+.blk{display:flex;flex-direction:column;overflow:hidden;border:1.3px solid #000;break-inside:avoid}
+.blk h3{margin:0;padding:5px 10px;border-bottom:1.3px solid #000;background:#e4e4e4;font-size:12.5px;font-weight:800;text-align:center}
 table{width:100%;border-collapse:collapse}
-td{padding:3.5px 8px;border-bottom:1px solid #f1f5f9;font-size:11.5px;vertical-align:middle}
-tr:nth-child(even) td{background:#fafcfd}
-td.n{width:24px;padding:3.5px 2px 3.5px 6px;color:#94a3b8;font-size:10px;text-align:center}
-td.a{text-align:right;font-weight:600;white-space:nowrap}
-td.a.z{color:#cbd5e1;font-weight:400}
-td.none{padding:10px;color:#94a3b8;text-align:center}
+td{padding:3.2px 8px;border-bottom:1px solid #8a8a8a;font-size:11.5px;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n{width:26px;padding:3.2px 2px;border-right:1px solid #8a8a8a;font-size:10px;font-weight:600;text-align:center}
+td.a{text-align:right;font-weight:800;white-space:nowrap;border-left:1px solid #8a8a8a}
+td.a.z{color:#555;font-weight:400}
+td.none{padding:10px;color:#444;text-align:center}
 .two{display:grid;grid-template-columns:1fr 1fr}
-.two table+table{border-left:1px solid #f1f5f9}
-.tot{display:flex;justify-content:space-between;gap:6px;margin-top:auto;padding:6px 10px;border-top:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:700}
-.ded{display:flex;justify-content:space-between;gap:6px;padding:5px 10px;border-top:1px dashed #fda4af;background:#fff;color:#be123c;font-size:11px;font-weight:600}
-.sum{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:8px;margin:2px 0 10px}
-.sum div{padding:7px 10px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc}
-.sum span{display:block;color:#64748b;font-size:10.5px}
-.sum b{font-size:14px}
-.sum .grand{border-color:#0f172a;background:#0f172a;color:#fff}
-.sum .grand span{color:#cbd5e1}
-.bal{display:flex;align-items:center;justify-content:space-between;margin-top:2px;padding:12px 16px;border-radius:10px;background:#059669;color:#fff;font-size:16px;font-weight:700}
-.bal.neg{background:#e11d48}
-.sign{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:26px}
-.sign span{padding-top:4px;border-top:1px solid #64748b;color:#475569;text-align:center;font-size:10.5px}
-.pf{display:flex;justify-content:space-between;margin-top:9px;color:#94a3b8;font-size:10px}
+.two table+table{border-left:1.3px solid #000}
+.tot{display:flex;justify-content:space-between;gap:6px;margin-top:auto;padding:5px 10px;border-top:1.6px solid #000;background:#d2d2d2;font-size:12.5px;font-weight:800}
+.ded{display:flex;justify-content:space-between;gap:6px;padding:4px 10px;border-top:1.3px dashed #000;font-size:11px;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:8px;margin:2px 0 9px}
+.sum div{padding:6px 10px;border:1.3px solid #000;text-align:center}
+.sum span{display:block;font-size:11px;font-weight:600}
+.sum b{font-size:15px;font-weight:800}
+.sum .grand{border:3px double #000;background:#e4e4e4}
+.ovh{margin:10px 0 5px;padding-bottom:2px;border-bottom:1.3px solid #000;font-size:13px;font-weight:800}
+.stm{margin-top:2px}
+.stm tr.em td{background:#eee;font-weight:800}
+.bal{display:flex;align-items:center;justify-content:space-between;margin-top:2px;padding:10px 16px;border:3px double #000;background:#e4e4e4;font-size:17px;font-weight:800}
+.sign{display:grid;grid-template-columns:repeat(3,1fr);gap:34px;margin-top:30px}
+.sign span{padding-top:4px;border-top:1.3px solid #000;text-align:center;font-size:11px;font-weight:700}
+.pf{display:flex;justify-content:space-between;margin-top:8px;padding-top:3px;border-top:1px solid #000;font-size:10px;font-weight:600}
 `;
 const prTk = n => '৳ ' + acFmt(n);
-const prHead = (title, day) => `<header class="hd"><b>Food Place Restora Chinese &amp; Party Center</b><small>Konapara (Pradan Sarak), Demra, Dhaka-1362</small></header><div class="ttl"><h2>${title}</h2><span>${esc(day)}</span></div>`;
+const PR_ORG = 'ফুড প্লেস রেস্তোঁরা চাইনিজ ও পার্টি সেন্টার', PR_ADDR = 'প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২';
+const prHead = (title, day) => `<header class="hd"><b>${PR_ORG}</b><small>${PR_ADDR}</small></header><div class="ttl"><h2>${title}</h2><span>${esc(day)}</span></div>`;
 
 // প্রিন্টে যে সারিগুলো যাবে: সময়ের সারি সবসময়; নিজে লেখা সারি শুধু নাম/টাকা থাকলে; চাইনিজ সেল সারি বাদ (চাইনিজ আয়ে আলাদা গোনা হয়)
 function prRows(k) {
@@ -1358,6 +1358,12 @@ function prBlock(title, k, totalLabel, total, { tone = 'in', split = false, extr
 }
 const prSum = items => `<div class="sum" style="--cols:${items.length}">${items.map(([l, v, cls]) => `<div class="${cls || ''}"><span>${l}</span><b>${prTk(v)}</b></div>`).join('')}</div>`;
 const prDeduct = t => t.staffDeduct > 0 ? `<div class="ded"><span>− স্টাফ খরচ + বেতন + অগ্রিম থেকে বাদ</span><b>${prTk(t.staffDeduct)}</b></div>` : '';
+function prStatement(t) { // পাতা ১-এর ফাইনাল হিসাব (হাতে লেখা Final Statement-এর মতো)
+  const rows = [['পার্টি খরচ / বিল', t.partyCost], ['নতুন ক্রয়', t.purchase], ['রানিং + ফাউন্ডেশন', t.fr], ['স্টাফ খরচ + বেতন + অগ্রিম', t.staffCost], ['মোট বিক্রি', t.totalSell, 1], ['মোট খরচ', t.totalCost, 1]];
+  const body = rows.map(([l, a, b]) => `<tr${b ? ' class="em"' : ''}><td class="l">${l}</td><td class="a${a ? '' : ' z'}">${a ? acFmt(a) : '–'}</td></tr>`).join('');
+  const note = t.staffDeduct > 0 ? `<div class="ded"><span>ফাউন্ডেশনের স্টাফ বেতন থেকে বাদ</span><b>${prTk(t.staffDeduct)}</b></div>` : '';
+  return `<section class="blk out stm"><h3>ফাইনাল হিসাব</h3><table><tbody>${body}</tbody></table>${note}<div class="tot"><span>${t.balance < 0 ? 'ঘাটতি' : 'অবশিষ্ট ব্যালেন্স'}</span><b>${prTk(t.balance)}</b></div></section>`;
+}
 function prFinal(t) {
   const tbl = rows => `<table><tbody>${rows.map(([l, a], i) => `<tr><td class="n">${bnNum(i + 1)}</td><td class="l">${l}</td><td class="a${a ? '' : ' z'}">${a ? acFmt(a) : '–'}</td></tr>`).join('')}</tbody></table>`;
   const cost = [['পার্টি খরচ / বিল', t.partyCost], ['নতুন ক্রয়', t.purchase], ['রানিং + ফাউন্ডেশন', t.fr], ['স্টাফ খরচ + বেতন + অগ্রিম', t.staffCost]];
@@ -1378,18 +1384,20 @@ const PR_BODY = {
   purchase: t => prPurchase(t) + prSum([['নতুন ক্রয়', t.purchase], ['স্টাফ খরচ + বেতন + অগ্রিম', t.staffCost], ['মোট', t.purchase + t.staffCost, 'grand']]),
   final: t => prFinal(t),
   // "সব প্রিন্ট"-এর ২য় পাতা: সব খরচ + ফাইনাল হিসাব
-  expense: t => prFr(t)
-    + `<div class="g3">${prBlock('পার্টি খরচ / বিল', 'party', 'মোট পার্টি খরচ', t.partyCost, { tone: 'out' })}${prBlock('নতুন ক্রয়', 'purchase', 'মোট নতুন ক্রয়', t.purchase, { tone: 'out' })}${prBlock('স্টাফ খরচ + বেতন + অগ্রিম', 'staffCost', 'মোট স্টাফ খরচ', t.staffCost, { tone: 'out' })}</div>`
-    + prFinal(t)
+  expense: t => prFr(t).replace('class="g2"', 'class="g2 st"')
+    + `<div class="g2" style="grid-template-columns:1fr">${prBlock('পার্টি খরচ / বিল', 'party', 'মোট পার্টি খরচ', t.partyCost, { tone: 'out', split: true })}</div>`
+    + `<div class="g2 st">${prBlock('নতুন ক্রয়', 'purchase', 'মোট নতুন ক্রয়', t.purchase, { tone: 'out' })}${prBlock('স্টাফ খরচ + বেতন + অগ্রিম', 'staffCost', 'মোট স্টাফ খরচ', t.staffCost, { tone: 'out' })}</div>`
+    + prSum([['সর্বমোট খরচ (ফাউন্ডেশন + রানিং + পার্টি + ক্রয় + স্টাফ)', t.totalCost, 'grand']])
 };
 function printAccounts(mode) {
   const all = mode === 'all';
   if (!all && !PR_BODY[ac.view]) return toast('এই পাতা প্রিন্ট করা যায় না');
   acSyncChinese();
   const t = acTotals(ac.data), day = acDayName(ac.date);
-  const list = all ? [['income', 'আয় ও বিক্রি'], ['expense', 'খরচ ও ফাইনাল হিসাব']] : [[ac.view, PR_TITLE[ac.view]]];
+  const list = all ? [['income', 'আয় ও ফাইনাল হিসাব'], ['expense', 'খরচের তালিকা']] : [[ac.view, PR_TITLE[ac.view]]];
+  const overview = prStatement(t);
   const sign = '<div class="sign"><span>প্রস্তুতকারক</span><span>ম্যানেজার</span><span>মালিক</span></div>';
-  const pages = list.map(([key, title], i) => `<div class="page"><div class="pin">${prHead(title, day)}${PR_BODY[key](t)}${i === list.length - 1 ? sign : ''}<div class="pf"><span>ফুড প্লেস · দৈনিক হিসাব</span><span>পাতা ${bnNum(i + 1)} / ${bnNum(list.length)}</span></div></div></div>`).join('');
+  const pages = list.map(([key, title], i) => `<div class="page"><div class="pin">${prHead(title, day)}${PR_BODY[key](t)}${all && key === 'income' ? overview : ''}${i === list.length - 1 ? sign : ''}<div class="pf"><span>ফুড প্লেস · দৈনিক হিসাব</span><span>পাতা ${bnNum(i + 1)} / ${bnNum(list.length)}</span></div></div></div>`).join('');
   const w = window.open('', '_blank');
   if (!w) return toast('প্রিন্ট করতে পপ-আপ চালু করুন');
   w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Daily Sheet ${acDateText()}</title>
@@ -1397,9 +1405,11 @@ function printAccounts(mode) {
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>${PR_CSS}</style></head><body>${pages}<script>
 onload = () => document.fonts.ready.then(() => {
-  document.querySelectorAll('.page').forEach(p => { // কন্টেন্ট বড় হলে ছোট করে পাতায় ধরায়, ছোট হলে একটু বড় করে ভরে দেয়
-    const el = p.firstElementChild; el.style.zoom = 1;
-    el.style.zoom = Math.min(1.3, p.clientHeight / el.offsetHeight);
+  document.querySelectorAll('.page').forEach(p => { // কন্টেন্ট পাতায় না ধরলে ধাপে ধাপে ছোট করে (ফিট না হওয়া পর্যন্ত); ছোট হলে একটু বড় করে ভরে দেয়
+    const el = p.firstElementChild, cs = getComputedStyle(p);
+    const room = p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2;
+    let z = 1.25; el.style.zoom = z;
+    while (z > 0.5 && el.getBoundingClientRect().height > room) { z = Math.round((z - 0.02) * 100) / 100; el.style.zoom = z; }
   });
   setTimeout(() => print(), 200);
 });<\/script></body></html>`);

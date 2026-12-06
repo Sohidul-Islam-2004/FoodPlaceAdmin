@@ -458,10 +458,14 @@ const cleanSheet = body => {
 app.get('/api/daily/month', wrap(async (q, s) => {
   if (!validYm(q.query.month)) throw new Error('মাস সঠিক নয়');
   const m = q.query.month.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const [docs, cashierByDate] = await Promise.all([
+  const [docs, cashierByDate, beforeMonth] = await Promise.all([
     DailySheet.find({ date: new RegExp('^' + m + '-') }).sort('date'),
-    getCashierMonthSales(q.query.month)
+    getCashierMonthSales(q.query.month),
+    DailySheet.findOne({ date: { $lt: q.query.month + '-01' } }).sort('-date') // আগের মাসের শেষ সেভ করা শিট
   ]);
+  // সেভ না হওয়া দিনের জন্য ঠিক সেই দিনের আগের সেভ করা শিট (ফাউন্ডেশন সারি ও টাকা সহ)
+  const chain = [...(beforeMonth ? [beforeMonth] : []), ...docs];
+  const prevSaved = date => { let p = null; for (const d of chain) { if (d.date < date) p = d; else break; } return p; };
   const byDate = new Map();
   for (const d of docs) {
     const plain = Object.fromEntries(SHEET_KEYS.map(k => [k, plainRows(d[k])]));
@@ -472,7 +476,7 @@ app.get('/api/daily/month', wrap(async (q, s) => {
   // যেদিন শিট এখনো সেভ হয়নি কিন্তু ক্যাশিয়ারে বিক্রি আছে, সেগুলোও তালিকায় দেখাবে
   for (const [date, cashier] of cashierByDate.entries()) {
     if (byDate.has(date) || !(cashier.totals.total > 0)) continue;
-    const merged = mergeCashierIntoSheet(DEFAULT_SHEET(), cashier, { saved: false });
+    const merged = mergeCashierIntoSheet(draftFor(prevSaved(date)), cashier, { saved: false });
     byDate.set(date, { date, saved: false, ...sheetTotals(merged) });
   }
   s.json([...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)));
@@ -633,7 +637,3 @@ app.delete('/api/menu/categories', wrap(async (q, s) => {
 }));
 
 module.exports = app;
-
-
-
-
