@@ -1047,7 +1047,7 @@ function acCellState(k, r) {
 }
 
 // একটি অংশের i-তম সারির নাম ও টাকার ঘর (print হলে শুধু লেখা)
-function acCells(k, i, print, { fixed = null, bn = false } = {}) {
+function acCells(k, i, print, { fixed = null, bn = false, del = false } = {}) {
   const r = (ac.data[k] || [])[i];
   const chineseAuto = k === 'other' && r && isChineseSellRow(r);
   const label = fixed ?? (bn ? acBn(r && r.label) : acShow(r && r.label));
@@ -1057,7 +1057,7 @@ function acCells(k, i, print, { fixed = null, bn = false } = {}) {
   if (print) return `<td class="l">${esc(label)}</td><td class="a">${amount}</td>`;
   const lab = fixed != null || chineseAuto
     ? `<td class="l">${esc(label)}</td>`
-    : `<td class="l"><input data-k="${k}" data-i="${i}" data-f="label" value="${esc(label)}" maxlength="120" aria-label="বিবরণ"></td>`;
+    : `<td class="l"><input data-k="${k}" data-i="${i}" data-f="label" value="${esc(label)}" maxlength="120" aria-label="বিবরণ">${del ? `<button type="button" class="ac-del" data-del="${k}" data-i="${i}" aria-label="সারিটি মুছুন" title="সারিটি মুছুন">×</button>` : ''}</td>`;
   return `${lab}<td class="a ${state.cls}" title="${esc(state.title)}"><input data-k="${k}" data-i="${i}" data-f="amount" value="${amount}" inputmode="decimal" autocomplete="off" aria-label="${esc(label || 'টাকা')}"${readAmt ? ' readonly tabindex="-1" title="চাইনিজ শিট থেকে অটো"' : ''}></td>`;
 }
 
@@ -1145,17 +1145,18 @@ const AC_SEGMENTS = {
 // একটি কার্ড = একটি অংশ (সময়ের সারি বা নিজে লেখা সারি) + নিজের মোট
 function acCard({ k, name, slots, split, lw }, print) {
   const rows = ac.data[k] || [];
-  const count = slots ? Math.max(rows.length, slots.length) : rows.length + (print ? 0 : 3);
-  const tr = i => `<tr>${acCells(k, i, print, { fixed: slots ? slots[i] ?? null : null, bn: true })}</tr>`;
+  const count = slots ? Math.max(rows.length, slots.length) : rows.length; // নিজে লেখা অংশে আগে থেকে ফাঁকা সারি নেই; "+ সারি যোগ" দিয়ে বাড়ে
+  const tr = i => `<tr>${acCells(k, i, print, { fixed: slots ? slots[i] ?? null : null, bn: true, del: !slots && !print })}</tr>`;
   const lp = lw || (slots ? 55 : 60), cols = `<col style="width:${lp}%"><col style="width:${100 - lp}%">`;
   const table = (from, to) => `<table><colgroup>${cols}</colgroup><tbody>${Array.from({ length: to - from }, (_, j) => tr(from + j)).join('')}</tbody></table>`;
   let body;
-  if (split) {
+  if (split && count >= 6) { // সারি কম থাকলে এক কলামেই; বেশি হলে দুই ভাগে
     const per = Math.ceil(count / split), parts = [];
     for (let from = 0; from < count; from += per) parts.push(table(from, Math.min(count, from + per)));
     body = `<div class="seg-halves" style="--p:${parts.length}">${parts.join('')}</div>`;
   } else body = table(0, count);
-  return `<div class="seg-col${split ? ' wide' : ''}"><div class="seg-band">${name}</div>${body}<div class="seg-sub"><span>মোট ${name}</span><b data-t="${k}"></b></div></div>`;
+  const addBar = !slots && !print ? `<div class="ac-addbar"><button type="button" class="ac-add" data-add="${k}">+ সারি যোগ</button></div>` : '';
+  return `<div class="seg-col${split ? ' wide' : ''}"><div class="seg-band">${name}</div>${body}${addBar}<div class="seg-sub"><span>মোট ${name}</span><b data-t="${k}"></b></div></div>`;
 }
 function acSegment(print) {
   const cfg = AC_SEGMENTS[ac.view];
@@ -1168,9 +1169,10 @@ function acSegment(print) {
   if (cfg.stat) body = cfg.stat.map(([label, key], i) => `<tr><td class="sl">${bnNum(i + 1)}</td><td class="l">${label}</td><td class="a" data-t="${key}"></td></tr>`).join('');
   for (const [k, subtotal] of cfg.groups || []) {
     const rows = ac.data[k] || [], slots = AC_SLOT_BN[k];
-    // সময়ের অংশে নির্দিষ্ট সারি; খরচের অংশে নিচে নতুন লেখার জন্য ৩টি ফাঁকা সারি
-    const count = slots ? Math.max(rows.length, slots.length) : rows.length + (print ? 0 : 3);
-    for (let i = 0; i < count; i++) body += `<tr><td class="sl">${bnNum(++sl)}</td>${acCells(k, i, print, { fixed: slots ? slots[i] ?? null : null, bn: true })}</tr>`;
+    // সময়ের অংশে নির্দিষ্ট সারি; খরচের অংশে শুধু লেখা সারি, নতুনের জন্য "+ সারি যোগ"
+    const count = slots ? Math.max(rows.length, slots.length) : rows.length;
+    for (let i = 0; i < count; i++) body += `<tr><td class="sl">${bnNum(++sl)}</td>${acCells(k, i, print, { fixed: slots ? slots[i] ?? null : null, bn: true, del: !slots && !print })}</tr>`;
+    if (!slots && !print) body += `<tr class="ac-addrow"><td class="ac-addcell"><button type="button" class="ac-add" data-add="${k}">+ সারি যোগ</button></td></tr>`;
     if (subtotal) body += `<tr class="sub"><td></td><td>${subtotal}</td><td class="a" data-t="${k}"></td></tr>`;
   }
   const foot = cfg.foot.map(([label, key]) => `<tr><td colspan="2">${label}</td><td class="a" data-t="${key}"></td></tr>`).join('');
@@ -1203,7 +1205,16 @@ function acFit() {
 }
 window.addEventListener('resize', acFit);
 
-function acRender() {
+// খালি পড়ে থাকা সারি (নাম ও টাকা কিছুই নেই) দেখানো হয় না; এইমাত্র যোগ করা অংশটি বাদে
+const AC_FREE_KEYS = ['other', 'foundation', 'running', 'party', 'purchase', 'staffCost'];
+function acPrune(keep) {
+  AC_FREE_KEYS.forEach(k => {
+    if (k === keep || !Array.isArray(ac.data[k])) return;
+    ac.data[k] = ac.data[k].filter(r => String(r.label || '').trim() || +r.amount > 0 || r.source);
+  });
+}
+function acRender(keep) {
+  acPrune(typeof keep === 'string' ? keep : '');
   acSyncChinese();
   $('#acBody').innerHTML = acSheetHtml(false)
     + (ac.saved ? '<div class="ac-foot-bar"><button type="button" class="ac-reset" data-reset>এই দিনের শিট মুছে ফেলুন</button></div>' : '');
@@ -1372,6 +1383,26 @@ $('#acBody').addEventListener('input', e => {
   }
   acUpdate(); acQueue();
 });
+$('#acBody').addEventListener('click', safe(async e => { // সারি যোগ / মুছুন
+  const add = e.target.closest('[data-add]');
+  if (add) {
+    const k = add.dataset.add;
+    if (ac.loadedDate !== ac.date || !AC_FREE_KEYS.includes(k)) return;
+    const list = ac.data[k] || (ac.data[k] = []);
+    list.push(acBlank());
+    acRender(k);
+    const box = $(`#acBody input[data-k="${k}"][data-i="${list.length - 1}"][data-f="label"]`);
+    if (box) { box.focus({ preventScroll: true }); box.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    return;
+  }
+  const del = e.target.closest('[data-del]');
+  if (!del) return;
+  const k = del.dataset.del, i = +del.dataset.i, r = (ac.data[k] || [])[i];
+  if (!r) return;
+  if ((+r.amount > 0 || String(r.label || '').trim()) && !await askConfirm('সারিটি মুছবেন?', `${acBn(r.label) || 'নামহীন সারি'}${r.amount ? ' — ৳ ' + acFmt(r.amount) : ''} মুছে যাবে।`, 'মুছে ফেলুন')) return;
+  ac.data[k].splice(i, 1);
+  acRender(k); acQueue();
+}));
 $('#acBody').addEventListener('focusout', e => { // ঘর ছাড়লে কাগজের মতো কমা বসে
   const inp = e.target.closest('input[data-f="amount"]');
   if (!inp || inp.classList.contains('bad')) return;

@@ -454,7 +454,9 @@ function closeTab(k) {
   if (d.cart.length && !saved(d) && !confirm(`“${draftName(d)}” ট্যাবে ${T(sum(d.cart))} টাকার আইটেম আছে। বন্ধ করবেন?`)) return;
   dropDraft(k);
 }
-const draftName = d => d.ws.join(', ') || (d.parcel ? 'পার্সেল' : 'নতুন বিল');
+const isEditBill = b => !!b && b.status !== 'open';
+const draftName = d => isEditBill(d.bill) ? `বিল #${d.bill.no} সংশোধন` : (d.ws.join(', ') || (d.parcel ? 'পার্সেল' : 'নতুন বিল'));
+const printLabel = () => isEditBill(bill) ? 'সংশোধন সেভ করুন' : 'সেভ ও প্রিন্ট';
 
 function renderDesk() {
   const now = curDraft(); if (!now) return;
@@ -631,6 +633,11 @@ function ri(d = true) {
     }
   });
 
+  if (!printing) ['print-btn', 'print-btn-m'].forEach(id => {
+    const span = $(id) && $(id).querySelector('span');
+    if (span) span.textContent = printLabel();
+  });
+
   $('slip-trigger-cnt').textContent = n;
   $('slip-trigger-text').textContent = n ? 'অর্ডার স্লিপ দেখুন' : 'বিল দেখুন';
   $('slip-trigger-total').textContent = T(k.t);
@@ -672,7 +679,7 @@ function setPrintBusy(busy) {
     if (!btn) return;
     btn.disabled = busy;
     const span = btn.querySelector('span');
-    if (span) span.textContent = busy ? 'সেভ হচ্ছে…' : 'সেভ ও প্রিন্ট';
+    if (span) span.textContent = busy ? 'সেভ হচ্ছে…' : printLabel();
   });
 }
 
@@ -683,6 +690,12 @@ async function pr() {
   if (free.length && !confirm('দাম ছাড়া আইটেম আছে: ' + free.map(x => x.n).join(', ') + '। তবুও সেভ করবেন?')) return;
   const allAreParcel = cart.every(x => x.pr);
   if (!sel.size && !allAreParcel && !confirm('কোনো ওয়েটার বাছা হয়নি। তবুও সেভ করবেন?')) return;
+
+  const editing = isEditBill(bill);
+  if (editing) {
+    const before = bill.total, after = calc().t;
+    if (!confirm(`বিল #${bill.no} সংশোধন করবেন?\nআগের মোট ${T(before)} → নতুন মোট ${T(after)}\nসংশোধনকারী হিসেবে আপনার নাম বিলে লেখা থাকবে।`)) return;
+  }
 
   printing = true;
   setPrintBusy(true);
@@ -696,6 +709,13 @@ async function pr() {
     };
     const savedBill = await api(bill ? '/bills/' + bill._id : '/bills', bill ? 'PUT' : 'POST', body);
     bill = savedBill;
+    if (editing) {
+      toast('বিল #' + savedBill.no + ' সংশোধন হয়েছে');
+      dropDraft(CUR);
+      closeSlipSheet();
+      go('hist', false);
+      return;
+    }
     toast('বিল #' + savedBill.no + ' সেভ হয়েছে');
     $('inv').innerHTML = buildInvoiceHtml({
       no: savedBill.no,
@@ -762,6 +782,36 @@ function byDay(rows, at) {
   });
   return [...days];
 }
+const editLabel = n => (n > 0 ? '+' : n < 0 ? '−' : '') + T(Math.abs(n));
+const editTime = d => new Date(d).toLocaleDateString('en-GB') + ' ' + clockTime(d);
+function editNote(x) {
+  const eds = Array.isArray(x.edits) ? x.edits : [];
+  if (!eds.length) return '';
+  const last = eds[eds.length - 1];
+  const net = eds.reduce((s, ed) => s + (+ed.diff || 0), 0);
+  return `<details class="sr-edit"><summary>✎ সংশোধিত${eds.length > 1 ? ' (' + eds.length + ' বার)' : ''} · ${editLabel(net)} · ${e(last.by || 'Admin')}</summary>` +
+    eds.map(ed => `<div class="sr-edit-row">
+      <b>${T(ed.oldTotal)} → ${T(ed.newTotal)}</b> <span class="${ed.diff < 0 ? 'dn' : 'up'}">(${editLabel(ed.diff)})</span>
+      <span class="mu">সংশোধন করেছেন <b>${e(ed.by || 'Admin')}</b> · ${editTime(ed.at)}</span>
+      <div class="bc-items"><span class="mu">আগে:</span>${itemChips(ed.oldLines || [])}</div>
+    </div>`).join('') + '</details>';
+}
+
+function startEdit(i) {
+  const b = H[i];
+  if (!b || !(CURRENT_USER && CURRENT_USER.isAdmin)) return;
+  let d = DR.find(x => x.bill && x.bill._id === b._id);
+  if (!d) {
+    d = newDraft((b.waiters || []).slice(), {
+      bill: b,
+      parcel: false,
+      cart: b.lines.map(l => ({ n: l.name, b: l.name, p: l.price, q: l.qty, sp: !!l.special, pr: !!l.parcel }))
+    });
+  }
+  go('bill', false);
+  openDraft(d);
+}
+
 function rh() {
   const q = $('hq').value.trim().toLowerCase().replace(/^#/, '');
   const list = H.map((x, i) => [x, i]).filter(([x]) => !q || String(x.no) === q || (x.waiters || []).join(' ').toLowerCase().includes(q));
@@ -774,9 +824,9 @@ function rh() {
     rows.map(([x, i]) => `<div class="sr">
         <span class="sr-no"><span class="bno">#${x.no}</span><small>${clockTime(x.createdAt)}</small></span>
         <b class="sr-who">${e((x.waiters || []).join(', ') || 'কাউন্টার / পার্সেল')}</b>
-        <span class="bc-items">${itemChips(x.lines)}</span>
+        <div class="sr-body"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}</div>
         <b class="sr-amt">${T(x.total)}</b>
-        <button type="button" class="btn btn-sm sr-print" onclick="reprintBill(${i})">প্রিন্ট</button>
+        <span class="sr-acts">${CURRENT_USER && CURRENT_USER.isAdmin ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm sr-print" onclick="reprintBill(${i})">প্রিন্ট</button></span>
       </div>`).join('') + '</div>'
   ).join('') || '<div class="blank">এই সময়ে কোনো বিল পাওয়া যায়নি</div>';
 }
@@ -860,3 +910,5 @@ function wd(i) {
 }
 
 boot();
+
+

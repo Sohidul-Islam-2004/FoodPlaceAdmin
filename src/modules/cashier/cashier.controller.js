@@ -37,6 +37,17 @@ const billSchema = new Schema({
   section: { type: String, enum: SECTIONS, default: 'bangla' }, // বাংলা নাকি চাইনিজ রেস্টুরেন্টের বিক্রি
   cashierId: { type: String, default: '' },
   cashierName: { type: String, default: '' },
+  // অ্যাডমিনের করা সংশোধনের তালিকা: কে, কখন, আগের/পরের মোট ও কত টাকা বদলেছে
+  edits: [{
+    at: { type: Date, default: Date.now },
+    by: String,
+    oldTotal: Number,
+    newTotal: Number,
+    diff: Number,
+    oldWaiters: [String],
+    oldLines: [{ name: String, price: Number, qty: Number, special: Boolean, parcel: Boolean, _id: false }],
+    _id: false
+  }],
   claimBy: String, // cashier who opened this running table (soft lock)
   claimAt: Date,
   createdAt: { type: Date, default: Date.now }
@@ -314,12 +325,47 @@ app.post('/api/bills', ah(async (req, res) => {
   }));
 }));
 
+// সেভ হওয়া বিলের ভুল শুধু অ্যাডমিন সংশোধন করতে পারবেন; প্রতিটি সংশোধন (কে, কত টাকা) বিলের ভেতরেই লেখা থাকে
+const lineKey = l => [String(l.name), +l.price || 0, +l.qty || 0, !!l.special, !!l.parcel].join('|');
+const linesKey = lines => (lines || []).map(lineKey).sort().join('\n');
+
+async function editPaidBill(req, res, existing) {
+  if (!req.user || !req.user.isAdmin) {
+    return res.status(403).json({ error: 'সেভ ও প্রিন্ট হওয়া বিল শুধু অ্যাডমিন সংশোধন করতে পারবেন।' });
+  }
+  const d = clean({ ...req.body, status: 'paid' });
+  if (!d.lines.length) return res.status(400).json({ error: 'বিলে কোনো আইটেম নেই' });
+
+  const old = existing.toObject();
+  const sameLines = linesKey(old.lines) === linesKey(d.lines);
+  const sameWaiters = [...(old.waiters || [])].sort().join('|') === [...d.waiters].sort().join('|');
+  if (sameLines && sameWaiters) return res.status(400).json({ error: 'কোনো পরিবর্তন করা হয়নি।' });
+
+  const rev = old.rev || 0;
+  const stale = { error: 'বিলটি এর মধ্যে বদলে গেছে। "সব বিক্রি" পাতা নতুন করে খুলে আবার চেষ্টা করুন।' };
+  if (req.body.rev !== undefined && +req.body.rev !== rev) return res.status(409).json(stale);
+
+  const entry = {
+    at: new Date(),
+    by: (req.user && req.user.name) || 'Admin',
+    oldTotal: old.total,
+    newTotal: d.total,
+    diff: Math.round((d.total - old.total) * 100) / 100,
+    oldWaiters: old.waiters || [],
+    oldLines: (old.lines || []).map(l => ({ name: l.name, price: l.price, qty: l.qty, special: !!l.special, parcel: !!l.parcel }))
+  };
+  const saved = await Bill.findOneAndUpdate(
+    { _id: req.params.id, status: { $ne: 'open' }, rev: rev || { $in: [0, null] } },
+    { $set: { lines: d.lines, waiters: d.waiters, total: d.total, bonus: d.bonus, rev: rev + 1 }, $push: { edits: entry } },
+    { new: true }
+  );
+  saved ? res.json(saved) : res.status(409).json(stale);
+}
+
 app.put('/api/bills/:id', ah(async (req, res) => {
   const existing = await Bill.findById(req.params.id);
   if (!existing) return res.status(404).json({ error: 'বিল পাওয়া যায়নি' });
-  if (existing.status !== 'open') {
-    return res.status(403).json({ error: 'সেভ ও প্রিন্ট হওয়া বিল আর পরিবর্তন করা যাবে না।' });
-  }
+  if (existing.status !== 'open') return editPaidBill(req, res, existing);
   const d = clean({ ...req.body, status: req.body.status || 'paid' });
   const rev = existing.rev || 0;
   const stale = {
@@ -380,3 +426,5 @@ app.get('/api/reports/waiters', ah(async (req, res) => {
 }));
 
 module.exports = app;
+
+

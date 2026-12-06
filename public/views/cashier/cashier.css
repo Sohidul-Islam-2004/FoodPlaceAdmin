@@ -2687,3 +2687,64 @@ select {
         font-weight: 600;
     }
 }
+
+
+/* ---------- অ্যাডমিনের বিল সংশোধন ও সংশোধনের তালিকা ---------- */
+.sr-body {
+    grid-area: items;
+    min-width: 0;
+}
+
+.sr .sr-body .bc-items {
+    grid-area: auto;
+}
+
+.sr-acts {
+    grid-area: print;
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+@media (min-width: 801px) {
+    .sr {
+        grid-template-columns: 130px minmax(110px, 180px) minmax(0, 1fr) 100px auto;
+    }
+}
+
+.sr-edit {
+    margin-top: 6px;
+    font-size: 12.5px;
+}
+
+.sr-edit summary {
+    cursor: pointer;
+    color: #925c07;
+    font-weight: 700;
+}
+
+.sr-edit-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin-top: 6px;
+    padding: 8px 10px;
+    border: 1px solid #f3d796;
+    border-radius: 10px;
+    background: var(--gold-bg);
+}
+
+.sr-edit-row .bc-items {
+    flex: 1 1 100%;
+}
+
+.sr-edit-row .up {
+    color: var(--ok);
+    font-weight: 700;
+}
+
+.sr-edit-row .dn {
+    color: var(--danger);
+    font-weight: 700;
+}

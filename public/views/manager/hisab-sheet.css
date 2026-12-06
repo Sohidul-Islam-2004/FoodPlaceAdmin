@@ -1668,3 +1668,91 @@ body.hs-print .hs-sheet {
 body.hs-print .hs-sheet .hs-table td.a:not(.shade) {
     background: transparent;
 }
+/* ---------- সারি যোগ / মুছুন ---------- */
+.ac-seg td.l:has(> .ac-del) {
+    position: relative;
+}
+
+.ac-seg td.l:has(> .ac-del) input {
+    padding-right: 2.2rem;
+}
+
+.ac-del {
+    position: absolute;
+    top: 50%;
+    right: .45rem;
+    display: grid;
+    width: 1.9rem;
+    height: 1.9rem;
+    min-height: 0;
+    padding: 0;
+    transform: translateY(-50%);
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #94A3B8;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background .12s, color .12s;
+}
+
+.ac-del:hover,
+.ac-del:focus-visible {
+    background: var(--hk-out-soft);
+    color: var(--hk-out-ink);
+}
+
+.ac-add {
+    display: flex;
+    width: 100%;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    padding: .4rem 1rem;
+    border: 1.5px dashed #BFDBFE;
+    border-radius: 10px;
+    background: var(--hk-cta-soft);
+    color: var(--hk-cta);
+    font-family: inherit;
+    font-size: .92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .12s, border-color .12s;
+}
+
+.ac-add:hover,
+.ac-add:focus-visible {
+    border-color: var(--hk-cta);
+    background: #DBEAFE;
+}
+
+.ac-addbar {
+    padding: .6rem .7rem .7rem;
+}
+
+.ac-seg .seg-scroll>table tr.ac-addrow {
+    display: block;
+    padding: .55rem 1rem .65rem;
+}
+
+.ac-seg .seg-scroll>table td.ac-addcell {
+    grid-column: 1 / -1;
+}
+
+@media print {
+
+    .ac-del,
+    .ac-addbar,
+    .ac-addrow {
+        display: none !important;
+    }
+}
+
+body.hs-print .ac-del,
+body.hs-print .ac-addbar,
+body.hs-print .ac-addrow {
+    display: none !important;
+}
