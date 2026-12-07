@@ -1333,6 +1333,48 @@ td.none{padding:10px;color:#444;text-align:center}
 .sign{display:grid;grid-template-columns:repeat(3,1fr);gap:34px;margin-top:30px}
 .sign span{padding-top:4px;border-top:1.3px solid #000;text-align:center;font-size:11px;font-weight:700}
 .pf{display:flex;justify-content:space-between;margin-top:8px;padding-top:3px;border-top:1px solid #000;font-size:10px;font-weight:600}
+/* ---- v2: সাদা-কালো (কালি-সাশ্রয়ী) ২ পাতার ছক; সারি বাড়লে-কমলে নিজে মাপ ঠিক করে ---- */
+.v2{display:flex;flex-direction:column;padding:9mm 10mm 7mm}
+.v2body{flex:0 0 auto}
+.v2 .pf{margin-top:auto}
+.v2hd{text-align:center;padding:1mm 0 2.5mm}
+.v2hd b{display:block;font-size:25px;font-weight:800;line-height:1.3}
+.v2hd small{display:block;font-size:12px;font-weight:500;margin-top:1px}
+.v2dl{border-top:1.1pt solid #000;border-bottom:1.1pt solid #000;height:1.6mm}
+.v2trow{display:flex;justify-content:space-between;align-items:baseline;padding:2mm 1mm 3mm;font-weight:800}
+.v2trow h2{margin:0;font-size:15px;font-weight:800}
+.v2trow span{font-size:14px;font-weight:800}
+.v2trow.t2{border-bottom:1.1pt solid #000;margin-bottom:4mm;padding:1mm 1mm 2mm}
+.v2strip{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:2.5mm;margin-bottom:4mm}
+.v2card{border:1pt solid #2b2b2b;border-radius:2.2mm;padding:2.6mm 4.5mm}
+.v2card small{display:block;font-size:11px;color:#555;font-weight:600}
+.v2card b{font-size:22px;font-weight:800}
+.v2card.def{border:2.2pt double #000}
+.v2op{font-size:26px;font-weight:700;width:7mm;text-align:center;line-height:1}
+.v2sec{border:1pt solid #2b2b2b;border-radius:2mm;overflow:hidden;break-inside:avoid}
+.v2sh{font-weight:800;font-size:12.5px;background:#ececec;padding:1.2mm 3mm;border-bottom:1pt solid #2b2b2b}
+.v2 table{width:100%;border-collapse:collapse}
+.v2 td{padding:0 2.3mm;border-bottom:.5pt solid #8a8a8a;height:var(--rh,6mm);line-height:1.2;font-size:11.5px;vertical-align:middle}
+.v2 tr:last-child td{border-bottom:0}
+.v2 td.n{width:7mm;padding:0;text-align:center;color:#555;font-size:10px;font-weight:600}
+.v2 td.a{text-align:right;font-weight:800;white-space:nowrap;width:30mm;border-left:.5pt solid #8a8a8a}
+.v2 td.a.z{color:#666;font-weight:400}
+.v2 tr.tt td{background:#f4f4f4;font-weight:800;border-top:1pt solid #000;border-bottom:0;height:auto;padding-top:1.4mm;padding-bottom:1.4mm}
+.v2 .nn{padding:2mm 3mm;color:#555;font-size:11px;font-style:italic}
+.v2 .ded{display:flex;justify-content:space-between;gap:6px;padding:4px 10px;border-top:1.3px dashed #000;font-size:11px;font-weight:700}
+.v2tri{table-layout:fixed}
+.v2tri th{background:#f4f4f4;font-weight:800;font-size:12px;text-align:left;padding:1mm 2.5mm;height:6.5mm;border-bottom:.8pt solid #2b2b2b}
+.v2tri td.a{width:auto}
+.v2tri td{padding:0 1.8mm}
+.v2tri td.n{padding:0}
+.v2tri .gs{border-left:1.2pt solid #000}
+.v2tri td.void{background:repeating-linear-gradient(135deg,#fff,#fff 1.3mm,#d6d6d6 1.3mm,#d6d6d6 1.5mm)}
+.v2tri tr.tt td{height:auto}
+.v2cols{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-bottom:4mm}
+.v2cols>div{display:flex;flex-direction:column;gap:4mm;min-width:0}
+.v2bar{display:flex;justify-content:space-between;align-items:center;border:1.8pt solid #000;border-radius:2.5mm;padding:2.6mm 6mm;font-weight:800;font-size:15px}
+.v2bar small{font-weight:500;font-size:10.5px;color:#444;margin-left:2mm}
+.v2bar b{font-size:21px;font-weight:800}
 `;
 const prTk = n => '৳ ' + acFmt(n);
 const PR_ORG = 'ফুড প্লেস রেস্তোঁরা চাইনিজ ও পার্টি সেন্টার', PR_ADDR = 'প্রধান সড়ক, কোনাপাড়া, পাড়াডগাইর, ডেমরা, ঢাকা-১৩৬২';
@@ -1389,30 +1431,120 @@ const PR_BODY = {
     + `<div class="g2 st">${prBlock('নতুন ক্রয়', 'purchase', 'মোট নতুন ক্রয়', t.purchase, { tone: 'out' })}${prBlock('স্টাফ খরচ + বেতন + অগ্রিম', 'staffCost', 'মোট স্টাফ খরচ', t.staffCost, { tone: 'out' })}</div>`
     + prSum([['সর্বমোট খরচ (ফাউন্ডেশন + রানিং + পার্টি + ক্রয় + স্টাফ)', t.totalCost, 'grand']])
 };
+// ---------- v2 প্রিন্ট ছক: বাংলা বিক্রি এক সারিতে ৩ ভাগ, ২ পাতা, সারি বাড়লে নিজে মাপ ঠিক করে ----------
+const v2Amt = r => `<td class="a${r.a ? '' : ' z'}">${r.a ? acFmt(r.a) : '–'}</td>`;
+function v2Block(title, k, totalLabel, total, extra = '') {
+  const rows = prRows(k);
+  const body = rows.length
+    ? `<table><tbody>${rows.map((r, i) => `<tr><td class="n">${bnNum(i + 1)}</td><td class="l">${esc(r.l)}</td>${v2Amt(r)}</tr>`).join('')}</tbody></table>`
+    : '<div class="nn">কোনো এন্ট্রি নেই</div>';
+  return `<section class="v2sec"><div class="v2sh">${title}</div>${body}${extra}<table><tbody><tr class="tt"><td>${totalLabel}</td><td class="a">${prTk(total)}</td></tr></tbody></table></section>`;
+}
+function v2Tri(t) { // সকাল | দুপুর | সন্ধ্যা-রাত — এক ব্লকে পাশাপাশি, মাঝে ফাঁক নেই
+  const G = [['সকাল', 'breakfast', 'মোট সকাল', t.breakfast], ['দুপুর', 'lunch', 'মোট দুপুর', t.lunch], ['সন্ধ্যা ও রাত', 'dinner', 'মোট সন্ধ্যা-রাত', t.dinner]]
+    .map(([name, k, tl, tot]) => ({ name, tl, tot, rows: prRows(k) }));
+  const n = Math.max(1, ...G.map(g => g.rows.length)), gs = k => k ? ' gs' : '';
+  let body = '';
+  for (let i = 0; i < n; i++) {
+    body += '<tr>' + G.map((g, k) => {
+      const r = g.rows[i];
+      return r ? `<td class="n${gs(k)}">${bnNum(i + 1)}</td><td class="l">${esc(r.l)}</td>${v2Amt(r)}`
+        : `<td class="void${gs(k)}"></td><td class="void"></td><td class="void"></td>`;
+    }).join('') + '</tr>';
+  }
+  const cg = '<colgroup>' + '<col style="width:3.2%"><col style="width:19%"><col style="width:11.13%">'.repeat(3) + '</colgroup>';
+  const head = '<tr>' + G.map((g, k) => `<th colspan="3" class="${k ? 'gs' : ''}">${g.name}</th>`).join('') + '</tr>';
+  const foot = '<tr class="tt">' + G.map((g, k) => `<td colspan="2" class="${k ? 'gs' : ''}">${g.tl}</td><td class="a">${prTk(g.tot)}</td>`).join('') + '</tr>';
+  return `<section class="v2sec" style="margin-bottom:4mm"><div class="v2sh">বাংলা বিক্রি</div><table class="v2tri">${cg}<thead>${head}</thead><tbody>${body}${foot}</tbody></table></section>`;
+}
+const v2Bar = (label, note, v) => `<div class="v2bar"><span>${label}<small>${note}</small></span><b>${prTk(v)}</b></div>`;
+function v2Income(t) {
+  const res = t.balance < 0 ? 'ঘাটতি' : 'অবশিষ্ট ব্যালেন্স';
+  return `<div class="v2strip"><div class="v2card"><small>সর্বমোট বিক্রি</small><b>${prTk(t.totalSell)}</b></div><div class="v2op">−</div>`
+    + `<div class="v2card"><small>মোট খরচ</small><b>${prTk(t.totalCost)}</b></div><div class="v2op">=</div>`
+    + `<div class="v2card def"><small>${res}</small><b>${prTk(t.balance)}</b></div></div>`
+    + v2Tri(t)
+    + `<div class="v2cols"><div>${v2Block('চাইনিজ আয়', 'chinese', 'মোট চাইনিজ', t.chinese)}</div><div>${v2Block('অন্যান্য বিক্রি', 'other', 'মোট অন্যান্য', t.otherOnly)}</div></div>`
+    + v2Bar('সর্বমোট বিক্রি', '(বাংলা + চাইনিজ + অন্যান্য)', t.totalSell);
+}
+function v2Expense(t) { // সারির সংখ্যা দেখে দুই কলাম প্রায় সমান ভাগ করে
+  const items = [['foundation', v2Block('দৈনিক ফাউন্ডেশন', 'foundation', 'মোট ফাউন্ডেশন', t.foundation, prDeduct(t).replace('class="ded"', 'class="ded"'))],
+    ['running', v2Block('রানিং কস্ট', 'running', 'মোট রানিং', t.running)],
+    ['party', v2Block('পার্টি খরচ / বিল', 'party', 'মোট পার্টি খরচ', t.partyCost)],
+    ['purchase', v2Block('নতুন ক্রয়', 'purchase', 'মোট নতুন ক্রয়', t.purchase)],
+    ['staffCost', v2Block('স্টাফ খরচ + বেতন + অগ্রিম', 'staffCost', 'মোট স্টাফ খরচ', t.staffCost)]];
+  const w = items.map(([k]) => prRows(k).length + 3);
+  let cut = 1, best = Infinity;
+  for (let s = 1; s < items.length; s++) {
+    const a = w.slice(0, s).reduce((x, y) => x + y, 0), b = w.slice(s).reduce((x, y) => x + y, 0);
+    if (Math.abs(a - b) < best) { best = Math.abs(a - b); cut = s; }
+  }
+  const col = list => `<div>${list.map(i => i[1]).join('')}</div>`;
+  return `<div class="v2cols">${col(items.slice(0, cut))}${col(items.slice(cut))}</div>`
+    + v2Bar('সর্বমোট খরচ', '(ফাউন্ডেশন + রানিং + পার্টি + ক্রয় + স্টাফ)', t.totalCost);
+}
+const v2Head = day => `<header class="v2hd"><b>${PR_ORG}</b><small>${PR_ADDR}</small></header><div class="v2dl"></div><div class="v2trow"><h2>আয় ও ফাইনাল হিসাব</h2><span>${esc(day)}</span></div>`;
+const v2Head2 = day => `<div class="v2trow t2"><h2>খরচের তালিকা</h2><span>${esc(day)}</span></div>`;
+
+// প্রিন্ট উইন্ডোর ভেতরে চলে: সারির উচ্চতা মেপে পাতা ভরে; সারি বেশি হলে নিজে ছোট হয়; দুই কলাম সমান করে
+function prFitPages() {
+  const mm = v => v * 96 / 25.4;
+  const equalize = body => body.querySelectorAll('.v2cols').forEach(c => {
+    const cols = [...c.children], H = cols.map(x => { const k = [...x.children]; return k.length ? k[k.length - 1].getBoundingClientRect().bottom - k[0].getBoundingClientRect().top : 0; });
+    const a = H[0] >= H[1] ? 1 : 0, diff = Math.abs(H[0] - H[1]);
+    if (diff < 1) return;
+    const nn = [...cols[a].querySelectorAll('.nn')];
+    if (nn.length) { const hs = nn.map(e => e.getBoundingClientRect().height); nn.forEach((e, i) => { e.style.height = (hs[i] + diff / nn.length) + 'px'; e.style.display = 'flex'; e.style.alignItems = 'center'; }); return; }
+    let best = null, bn = 0;
+    [...cols[a].children].forEach(s => { const n = s.querySelectorAll('tr:not(.tt)').length; if (n > bn) { bn = n; best = s; } });
+    if (!best) return;
+    const trs = [...best.querySelectorAll('tr:not(.tt)')];
+    trs.forEach(tr => { const cur = tr.getBoundingClientRect().height; tr.querySelectorAll('td').forEach(t => { t.style.height = (cur + diff / trs.length) + 'px'; }); });
+  });
+  document.querySelectorAll('.page').forEach(p => {
+    const body = p.querySelector('.v2body');
+    if (!body) { // আগের ধরনের পাতা: ধাপে ধাপে ছোট করে ফিট করে
+      const el = p.firstElementChild, cs = getComputedStyle(p);
+      const room = p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2;
+      let z = 1.25; el.style.zoom = z;
+      while (z > 0.5 && el.getBoundingClientRect().height > room) { z = Math.round((z - 0.02) * 100) / 100; el.style.zoom = z; }
+      return;
+    }
+    const cs = getComputedStyle(p), pf = p.querySelector('.pf');
+    const avail = p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - pf.offsetHeight - 8;
+    const setRh = v => p.style.setProperty('--rh', v + 'px');
+    const h = () => body.getBoundingClientRect().height;
+    let lo = mm(3.2), hi = mm(16);
+    setRh(lo);
+    if (h() > avail) { // সারি এত বেশি যে সবচেয়ে ছোট উচ্চতায়ও ধরে না → পুরো লেখা-সহ ছোট করে
+      let z = 1; while (z > 0.45 && h() > avail) { z = Math.round((z - 0.02) * 100) / 100; body.style.zoom = z; }
+    } else {
+      for (let i = 0; i < 16; i++) { const mid = (lo + hi) / 2; setRh(mid); if (h() > avail) hi = mid; else lo = mid; }
+      setRh(lo); equalize(body);
+    }
+  });
+}
 function printAccounts(mode) {
   const all = mode === 'all';
   if (!all && !PR_BODY[ac.view]) return toast('এই পাতা প্রিন্ট করা যায় না');
   acSyncChinese();
   const t = acTotals(ac.data), day = acDayName(ac.date);
-  const list = all ? [['income', 'আয় ও ফাইনাল হিসাব'], ['expense', 'খরচের তালিকা']] : [[ac.view, PR_TITLE[ac.view]]];
-  const overview = prStatement(t);
-  const sign = '<div class="sign"><span>প্রস্তুতকারক</span><span>ম্যানেজার</span><span>মালিক</span></div>';
-  const pages = list.map(([key, title], i) => `<div class="page"><div class="pin">${prHead(title, day)}${PR_BODY[key](t)}${all && key === 'income' ? overview : ''}${i === list.length - 1 ? sign : ''}<div class="pf"><span>ফুড প্লেস · দৈনিক হিসাব</span><span>পাতা ${bnNum(i + 1)} / ${bnNum(list.length)}</span></div></div></div>`).join('');
+  const foot = (i, n) => `<div class="pf"><span>ফুড প্লেস · দৈনিক হিসাব</span><span>পাতা ${bnNum(i + 1)} / ${bnNum(n)}</span></div>`;
+  const v2Page = (head, body, i, n) => `<div class="page v2"><div class="v2body">${head}${body}</div>${foot(i, n)}</div>`;
+  let pages;
+  if (all) pages = v2Page(v2Head(day), v2Income(t), 0, 2) + v2Page(v2Head2(day), v2Expense(t), 1, 2);
+  else if (ac.view === 'income') pages = v2Page(v2Head(day), v2Income(t), 0, 1);
+  else {
+    const sign = '<div class="sign"><span>প্রস্তুতকারক</span><span>ম্যানেজার</span><span>মালিক</span></div>';
+    pages = `<div class="page"><div class="pin">${prHead(PR_TITLE[ac.view], day)}${PR_BODY[ac.view](t)}${sign}<div class="pf"><span>ফুড প্লেস · দৈনিক হিসাব</span><span>পাতা ${bnNum(1)} / ${bnNum(1)}</span></div></div></div>`;
+  }
   const w = window.open('', '_blank');
   if (!w) return toast('প্রিন্ট করতে পপ-আপ চালু করুন');
   w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Daily Sheet ${acDateText()}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>${PR_CSS}</style></head><body>${pages}<script>
-onload = () => document.fonts.ready.then(() => {
-  document.querySelectorAll('.page').forEach(p => { // কন্টেন্ট পাতায় না ধরলে ধাপে ধাপে ছোট করে (ফিট না হওয়া পর্যন্ত); ছোট হলে একটু বড় করে ভরে দেয়
-    const el = p.firstElementChild, cs = getComputedStyle(p);
-    const room = p.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2;
-    let z = 1.25; el.style.zoom = z;
-    while (z > 0.5 && el.getBoundingClientRect().height > room) { z = Math.round((z - 0.02) * 100) / 100; el.style.zoom = z; }
-  });
-  setTimeout(() => print(), 200);
-});<\/script></body></html>`);
+onload = () => document.fonts.ready.then(() => { (${prFitPages.toString()})(); setTimeout(() => print(), 200); });<\/script></body></html>`);
   w.document.close();
 }
 const printDailyAccounts = () => printAccounts('view');
