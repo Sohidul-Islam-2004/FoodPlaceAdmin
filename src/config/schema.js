@@ -23,6 +23,7 @@ const staffSchema = new Schema({
   openLeave: { type: Number, default: 0, min: 0 }, // হিসাব শুরুর আগে থেকে জমা ছুটি
   status: { type: String, enum: ['active', 'archived'], default: 'active' },
   hasPhoto: { type: Boolean, default: false }, // ছবি আছে কি না (ছবি নিজে StaffPhoto-তে থাকে)
+  sheetAccess: { type: [{ type: String, enum: ['purchase', 'party', 'running'] }], default: [] }, // স্টাফ পোর্টাল থেকে দৈনিক শিটের যে তালিকাগুলো সে দেখতে ও লিখতে পারবে
   show_in_pos: { type: Boolean, default: false } // শুধু ওয়েটারের জন্য: true হলে ক্যাশিয়ার/বিলিং পোর্টালের ওয়েটার তালিকায় আসে
 }, { timestamps: true });
 
@@ -92,7 +93,9 @@ const dailySheetSchema = new Schema({
   running: { type: [sheetRow], default: [] },    // রানিং কস্ট
   party: { type: [sheetRow], default: [] },      // পেছনের পাতা: পার্টি খরচ/বিল
   purchase: { type: [sheetRow], default: [] },   // পেছনের পাতা: নতুন ক্রয়
-  staffCost: { type: [sheetRow], default: [] }   // পেছনের পাতা: স্টাফ খরচ + বেতন + অগ্রিম
+  staffCost: { type: [sheetRow], default: [] },  // পেছনের পাতা: স্টাফ খরচ + বেতন + অগ্রিম
+  // স্টাফ ও ম্যানেজার একই শিটে লেখেন; এই তিন তালিকার প্রতিটির সংস্করণ নম্বর, যাতে একে অপরের বদল মুছে না ফেলে
+  kv: { running: { type: Number, default: 0 }, party: { type: Number, default: 0 }, purchase: { type: Number, default: 0 } }
 }, { timestamps: true });
 const DailySheet = mongoose.model('DailySheet', dailySheetSchema);
 

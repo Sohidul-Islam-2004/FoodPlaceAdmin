@@ -287,7 +287,7 @@ const monthOptions = (sel, min) => { // নতুন মাস আগে; min �
 };
 
 // ---- staff ----
-const loadStaff = safe(async () => { if (staff.length) renderStaff(); [staff] = await Promise.all([api('/staff?status=active'), loadPhotos()]); fillRoles(staff); renderStaff(); });
+const loadStaff = safe(async () => { if (staff.length) renderStaff();[staff] = await Promise.all([api('/staff?status=active'), loadPhotos()]); fillRoles(staff); renderStaff(); });
 const fmtD = d => {
   if (d == null || !String(d).trim()) return '';
   const date = new Date(d);
@@ -373,6 +373,7 @@ window.openForm = id => {
   const s = staff.find(x => x._id === id) || {};
   [...f.elements].forEach(el => {
     if (el.name === 'section' && el.type === 'checkbox') el.checked = sectionList(s.section).includes(el.value);
+    else if (el.name === 'sheetAccess' && el.type === 'checkbox') el.checked = (s.sheetAccess || []).includes(el.value);
     else if (el.id !== 'customRole' && el.name) el.value = el.name === 'joinDate' ? String(s.joinDate || today).slice(0, 10) : (s[el.name] ?? '');
   });
   const knownRole = [...roleChoice.options].some(option => option.value === s.role);
@@ -390,6 +391,7 @@ window.openForm = id => {
 $('#form').onsubmit = safe(async e => {
   e.preventDefault(); const formData = new FormData(e.target), d = Object.fromEntries(formData);
   d.section = formData.getAll('section');
+  d.sheetAccess = formData.getAll('sheetAccess');
   d.role = roleChoice.value === '__custom__' ? customRole.value.trim() : roleChoice.value;
   if (!d.role) { toast('পদ বাছুন'); return; }
   ['age', 'dutyHour'].forEach(k => d[k] = d[k] === '' ? null : +d[k]);
@@ -936,10 +938,14 @@ const AC_CHINESE_SLOTS = [
   'রাত ৮টা – রাত ১০টা', 'রাত ১০টা – রাত ১১টা', 'ক্লোজিং সেল'
 ];
 const emptyAcCashier = () => ({ slots: { breakfast: {}, lunch: {}, dinner: {}, chinese: {} }, totals: { bangla: 0, chinese: 0, total: 0 }, counts: { bangla: 0, chinese: 0, total: 0 } });
-const ac = { date: today, view: 'income', data: {}, cashier: emptyAcCashier(), loadedDate: null, saved: false, dirty: false, timer: null, month: today.slice(0, 7), monthRows: [] };
+const ac = { date: today, view: 'income', data: {}, kv: {}, cashier: emptyAcCashier(), loadedDate: null, saved: false, dirty: false, timer: null, month: today.slice(0, 7), monthRows: [] };
 let acSaving = null, acLoadId = 0;
-const acNum = v => { const t = String(v ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,\s৳]/g, ''); return t === '' ? 0 : Number(t); };
+const acNum = v => window.FPCalc ? FPCalc.value(v) : Number(String(v ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,\s৳]/g, '') || 0); // 1400-400 লিখলে ১০০০ (ইনলাইন হিসাব)
 const acSum = rows => (rows || []).reduce((a, r) => a + (+r.amount || 0), 0);
+// 'স্টাফ বেতন' সারির আসল (base) টাকা সেভ থাকে, পরের দিনও সেটাই আসে; কিন্তু সেদিনের স্টাফ খরচ + বেতন + অগ্রিম থাকলে সারিতে তা বাদ দিয়ে দেখানো হয় (২৭,৫০০ − ৫০০ = ২৭,০০০)
+const acIsSalary = (k, r) => k === 'foundation' && !!r && isStaffSalaryRow(r);
+const acShownAmt = (k, r) => acIsSalary(k, r) ? Math.max(Math.round(((+r.amount || 0) - acSum(ac.data.staffCost)) * 100) / 100, 0) : (+r.amount || 0);
+const acBaseFrom = (k, r, shown) => acIsSalary(k, r) ? Math.round((shown + acSum(ac.data.staffCost)) * 100) / 100 : shown; // ব্যবহারকারীর লেখা (দেখানো) টাকা থেকে আসল টাকা
 const acNorm = s => String(s || '').trim().replace(/\s*[-–—]\s*/g, '–').replace(/\s+/g, ' ');
 const isChineseSellRow = r => String((r && r.label) || '').trim() === 'চাইনিজ সেল';
 
@@ -1007,8 +1013,13 @@ async function flushAc() { // বদলানো তথ্য সার্ভা
   if (!ac.dirty || ac.loadedDate !== ac.date) return;
   const date = ac.date, snap = JSON.stringify(ac.data);
   ac.dirty = false; acStatus('saving');
-  acSaving = api('/daily/day/' + date, 'PUT', JSON.parse(snap));
-  try { await acSaving; ac.saved = true; acStatus(ac.dirty ? 'saving' : 'saved'); }
+  acSaving = api('/daily/day/' + date, 'PUT', { ...JSON.parse(snap), _kv: ac.kv });
+  try {
+    const res = await acSaving; ac.saved = true; acStatus(ac.dirty ? 'saving' : 'saved');
+    // স্টাফের সঙ্গে সংযুক্ত তিন তালিকার সংস্করণ নম্বর; স্টাফ এর মধ্যে বদলালে ওই তালিকার নম্বর পুরনো থাকে, তাই পরের মিলানোয় নতুন তথ্য আসে
+    if (res && res.kv && ac.loadedDate === date) AC_SHARED.forEach(k => { if (!(res.stale || []).includes(k)) ac.kv[k] = res.kv[k]; });
+    if (res && (res.stale || []).length) setTimeout(() => acSyncShared().catch(() => { }), 400);
+  }
   catch (e) { ac.dirty = true; acStatus('error'); throw e; }
   finally { acSaving = null; }
   if (ac.dirty) return flushAc();
@@ -1063,7 +1074,7 @@ function acCells(k, i, print, { fixed = null, bn = false, del = false } = {}) {
   const r = (ac.data[k] || [])[i];
   const chineseAuto = k === 'other' && r && isChineseSellRow(r);
   const label = fixed ?? (bn ? acBn(r && r.label) : acShow(r && r.label));
-  const amount = r && r.amount ? acFmt(r.amount) : '';
+  const shownAmt = r ? acShownAmt(k, r) : 0, amount = shownAmt ? acFmt(shownAmt) : '';
   const readAmt = chineseAuto && (ac.data.chinese || []).length > 0;
   const state = acCellState(k, r);
   if (print) return `<td class="l">${esc(label)}</td><td class="a">${amount}</td>`;
@@ -1212,9 +1223,16 @@ function acTotalsInto(root) {
     el.textContent = acFmt(t[el.dataset.t]);
     if (el.dataset.t === 'balance') el.classList.toggle('neg', t.balance < 0);
   });
-  root.querySelectorAll('.seg-ded').forEach(el => { el.style.display = t.staffDeduct > 0 ? 'flex' : 'none'; });
+  root.querySelectorAll('.seg-ded').forEach(el => { el.style.display = 'none'; }); // সারিতেই কমানো টাকা দেখায়, আলাদা বাদের লাইন লাগে না
 }
-function acUpdate() { acSyncChinese(); acTotalsInto($('#acBody')); }
+function acSyncSalary() { // স্টাফ খরচ/অগ্রিম বদলালে স্টাফ বেতন সারি সঙ্গে সঙ্গে নতুন টাকা দেখায়
+  (ac.data.foundation || []).forEach((r, i) => {
+    if (!acIsSalary('foundation', r)) return;
+    const inp = $(`#acBody input[data-k="foundation"][data-i="${i}"][data-f="amount"]`);
+    if (inp && document.activeElement !== inp) { const v = acShownAmt('foundation', r); inp.value = v ? acFmt(v) : ''; }
+  });
+}
+function acUpdate() { acSyncChinese(); acTotalsInto($('#acBody')); acSyncSalary(); }
 
 // পুরো পাতা যেন একবারে দেখা যায়, তাই স্ক্রিন অনুযায়ী ছোট-বড় হয়
 function acFit() {
@@ -1387,8 +1405,8 @@ const prHead = (title, day) => `<header class="hd"><b>${PR_ORG}</b><small>${PR_A
 function prRows(k) {
   const rows = ac.data[k] || [], slots = AC_SLOT_BN[k];
   if (slots) return rows.map((r, i) => ({ l: i < slots.length ? slots[i] : (acBn(r.label) || '—'), a: +r.amount || 0 })).filter((r, i) => i < slots.length || r.a > 0);
-  return rows.filter(r => (String(r.label || '').trim() || +r.amount > 0) && !(k === 'other' && isChineseSellRow(r)))
-    .map(r => ({ l: acBn(r.label) || '—', a: +r.amount || 0 }));
+  return rows.map(r => ({ r, a: acShownAmt(k, r) })).filter(({ r, a }) => (String(r.label || '').trim() || a > 0) && !(k === 'other' && isChineseSellRow(r)))
+    .map(({ r, a }) => ({ l: acBn(r.label) || '—', a }));
 }
 const prTable = (list, from = 0) => `<table><tbody>${list.map((r, i) => `<tr><td class="n">${bnNum(from + i + 1)}</td><td class="l">${esc(r.l)}</td><td class="a${r.a ? '' : ' z'}">${r.a ? acFmt(r.a) : '–'}</td></tr>`).join('')}</tbody></table>`;
 function prBlock(title, k, totalLabel, total, { tone = 'in', split = false, extra = '' } = {}) {
@@ -1402,18 +1420,18 @@ function prBlock(title, k, totalLabel, total, { tone = 'in', split = false, extr
   return `<section class="blk ${tone}"><h3>${title}</h3>${body}${extra}<div class="tot"><span>${totalLabel}</span><b>${prTk(total)}</b></div></section>`;
 }
 const prSum = items => `<div class="sum" style="--cols:${items.length}">${items.map(([l, v, cls]) => `<div class="${cls || ''}"><span>${l}</span><b>${prTk(v)}</b></div>`).join('')}</div>`;
-const prDeduct = t => t.staffDeduct > 0 ? `<div class="ded"><span>− স্টাফ খরচ + বেতন + অগ্রিম থেকে বাদ</span><b>${prTk(t.staffDeduct)}</b></div>` : '';
+const prDeduct = t => false ? `<div class="ded"><span>− স্টাফ খরচ + বেতন + অগ্রিম থেকে বাদ</span><b>${prTk(t.staffDeduct)}</b></div>` : '';
 function prStatement(t) { // পাতা ১-এর ফাইনাল হিসাব (হাতে লেখা Final Statement-এর মতো)
   const rows = [['পার্টি খরচ / বিল', t.partyCost], ['নতুন ক্রয়', t.purchase], ['রানিং + ফাউন্ডেশন', t.fr], ['স্টাফ খরচ + বেতন + অগ্রিম', t.staffCost], ['মোট বিক্রি', t.totalSell, 1], ['মোট খরচ', t.totalCost, 1]];
   const body = rows.map(([l, a, b]) => `<tr${b ? ' class="em"' : ''}><td class="l">${l}</td><td class="a${a ? '' : ' z'}">${a ? acFmt(a) : '–'}</td></tr>`).join('');
-  const note = t.staffDeduct > 0 ? `<div class="ded"><span>ফাউন্ডেশনের স্টাফ বেতন থেকে বাদ</span><b>${prTk(t.staffDeduct)}</b></div>` : '';
+  const note = '';
   return `<section class="blk out stm"><h3>ফাইনাল হিসাব</h3><table><tbody>${body}</tbody></table>${note}<div class="tot"><span>${t.balance < 0 ? 'ঘাটতি' : 'অবশিষ্ট ব্যালেন্স'}</span><b>${prTk(t.balance)}</b></div></section>`;
 }
 function prFinal(t) {
   const tbl = rows => `<table><tbody>${rows.map(([l, a], i) => `<tr><td class="n">${bnNum(i + 1)}</td><td class="l">${l}</td><td class="a${a ? '' : ' z'}">${a ? acFmt(a) : '–'}</td></tr>`).join('')}</tbody></table>`;
   const cost = [['পার্টি খরচ / বিল', t.partyCost], ['নতুন ক্রয়', t.purchase], ['রানিং + ফাউন্ডেশন', t.fr], ['স্টাফ খরচ + বেতন + অগ্রিম', t.staffCost]];
   const sell = [['বাংলা বিক্রি', t.bangla], ['চাইনিজ বিক্রি', t.chinese], ['অন্যান্য বিক্রি', t.otherOnly]];
-  const note = t.staffDeduct > 0 ? `<div class="ded"><span>ফাউন্ডেশনের স্টাফ বেতন থেকে বাদ</span><b>${prTk(t.staffDeduct)}</b></div>` : '';
+  const note = '';
   return `<div class="g2"><section class="blk out"><h3>খরচের হিসাব</h3>${tbl(cost)}${note}<div class="tot"><span>মোট খরচ</span><b>${prTk(t.totalCost)}</b></div></section>`
     + `<section class="blk in"><h3>বিক্রির হিসাব</h3>${tbl(sell)}<div class="tot"><span>মোট বিক্রি</span><b>${prTk(t.totalSell)}</b></div></section></div>`
     + `<div class="bal${t.balance < 0 ? ' neg' : ''}"><span>${t.balance < 0 ? 'ঘাটতি' : 'অবশিষ্ট ব্যালেন্স'}</span><b>${prTk(t.balance)}</b></div>`;
@@ -1472,10 +1490,10 @@ function v2Income(t) {
 }
 function v2Expense(t) { // সারির সংখ্যা দেখে দুই কলাম প্রায় সমান ভাগ করে
   const items = [['foundation', v2Block('দৈনিক ফাউন্ডেশন', 'foundation', 'মোট ফাউন্ডেশন', t.foundation, prDeduct(t).replace('class="ded"', 'class="ded"'))],
-    ['running', v2Block('রানিং কস্ট', 'running', 'মোট রানিং', t.running)],
-    ['party', v2Block('পার্টি খরচ / বিল', 'party', 'মোট পার্টি খরচ', t.partyCost)],
-    ['purchase', v2Block('নতুন ক্রয়', 'purchase', 'মোট নতুন ক্রয়', t.purchase)],
-    ['staffCost', v2Block('স্টাফ খরচ + বেতন + অগ্রিম', 'staffCost', 'মোট স্টাফ খরচ', t.staffCost)]];
+  ['running', v2Block('রানিং কস্ট', 'running', 'মোট রানিং', t.running)],
+  ['party', v2Block('পার্টি খরচ / বিল', 'party', 'মোট পার্টি খরচ', t.partyCost)],
+  ['purchase', v2Block('নতুন ক্রয়', 'purchase', 'মোট নতুন ক্রয়', t.purchase)],
+  ['staffCost', v2Block('স্টাফ খরচ + বেতন + অগ্রিম', 'staffCost', 'মোট স্টাফ খরচ', t.staffCost)]];
   const w = items.map(([k]) => prRows(k).length + 3);
   let cut = 1, best = Infinity;
   for (let s = 1; s < items.length; s++) {
@@ -1584,6 +1602,31 @@ async function acMonthView(id) {
     + (rows.length ? `<div class="ac-tablewrap"><table class="ac-table"><thead><tr><th>তারিখ</th><th>বাংলা</th><th>চাইনিজ</th><th>মোট বিক্রি</th><th>মোট খরচ</th><th>অবশিষ্ট</th></tr></thead><tbody>${rows.map(r => `<tr data-open="${r.date}"><td>${new Date(r.date + 'T00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', weekday: 'short' })}${r.saved === false ? ' <span class="ac-draft-tag">ক্যাশিয়ার</span>' : ''}</td><td>৳ ${money(r.bangla || 0)}</td><td>৳ ${money(r.chinese || 0)}</td><td><b>৳ ${money(r.totalSell)}</b></td><td>৳ ${money(r.totalCost)}</td><td class="${cls(r.balance)}"><b>৳ ${money(r.balance)}</b></td></tr>`).join('')}</tbody><tfoot><tr><th>মোট (${bnNum(rows.length)} দিন)</th><th>৳ ${money(sum('bangla'))}</th><th>৳ ${money(sum('chinese'))}</th><th>৳ ${money(sum('totalSell'))}</th><th>৳ ${money(sum('totalCost'))}</th><th class="${cls(sum('balance'))}">৳ ${money(sum('balance'))}</th></tr></tfoot></table></div><p class="ac-hint">কোনো দিনে চাপ দিলে সেই দিনের শিট খুলবে।</p>`
       : '<div class="panel empty" style="padding:2rem">এই মাসে কোনো শিট সংরক্ষিত নেই।</div>');
 }
+// স্টাফ পোর্টালের সঙ্গে সংযোগ: নতুন ক্রয় / পার্টি খরচ / রানিং কস্ট — স্টাফ বদলালে এখানে নিজে থেকে আসে (ঘর ছেড়ে না গিয়েই)
+const AC_SHARED = ['running', 'party', 'purchase'];
+async function acSyncShared() {
+  if (ac.view === 'month' || ac.loadedDate !== ac.date || acSaving) return;
+  const date = ac.date, r = await api('/daily/day/' + date);
+  if (date !== ac.date || acSaving || !r || !r.kv) return;
+  const changed = AC_SHARED.filter(k => (+r.kv[k] || 0) !== (+ac.kv[k] || 0));
+  if (!changed.length) return;
+  const sendLater = ac.dirty; // লেখার মাঝখানে বদল এলে ম্যানেজারের অন্য ঘরের লেখা হারায় না
+  const act = document.activeElement, keep = act && act.closest && act.closest('#acBody') && act.dataset && act.dataset.k ? { k: act.dataset.k, i: act.dataset.i, f: act.dataset.f, a: act.selectionStart, b: act.selectionEnd } : null;
+  changed.forEach(k => {
+    ac.data[k] = ((r.sheet || {})[k] || []).map(x => ({ label: x.label || '', amount: +x.amount || 0, source: x.source || '' }));
+    ac.kv[k] = +r.kv[k] || 0;
+  });
+  acRender();
+  if (keep) { const el = $('#acBody').querySelector(`input[data-k="${keep.k}"][data-i="${keep.i}"][data-f="${keep.f}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.a, keep.b); } catch { } } }
+  if (sendLater) acQueue();
+  toast('স্টাফ পোর্টাল থেকে নতুন তথ্য এসেছে');
+}
+setInterval(() => {
+  if (document.hidden || !$('#acBody') || !$('#acBody').offsetParent) return;
+  acSyncShared().catch(() => { });
+}, 8000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#acBody') && $('#acBody').offsetParent) acSyncShared().catch(() => { }); });
+
 const loadAcct = safe(async () => {
   const id = ++acLoadId;
   await flushAc(); // আগের বদল সংরক্ষণ না হওয়া পর্যন্ত নতুন করে আনা হয় না
@@ -1593,6 +1636,7 @@ const loadAcct = safe(async () => {
   if (id !== acLoadId) return;
   ac.data = Object.fromEntries(AC_KEYS.map(k => [k, ((r.sheet || {})[k] || []).map(x => ({ label: x.label || '', amount: +x.amount || 0, source: x.source || '' }))]));
   ac.cashier = r.cashier || emptyAcCashier();
+  ac.kv = { ...(r.kv || {}) };
   ['breakfast', 'lunch', 'dinner'].forEach(acEnsureSlots);
   if (ac.data.chinese.length) {
     acEnsureSlots('chinese');
@@ -1631,9 +1675,10 @@ $('#acBody').addEventListener('input', e => {
   const r = list[i];
   if (inp.dataset.f === 'label') r.label = inp.value;
   else {
+    if (window.FPCalc && FPCalc.pending(inp.value)) { inp.classList.remove('bad'); return; } // "1400-" লেখা চলছে, শেষ হলে হিসাব হবে
     const n = acNum(inp.value), ok = Number.isFinite(n) && n >= 0;
     inp.classList.toggle('bad', !ok);
-    r.amount = ok ? n : 0;
+    r.amount = ok ? acBaseFrom(k, r, n) : 0;
     if (AC_AUTO_KEYS.has(k)) {
       const hit = acCashierHit(k, r.label), cash = hit ? +hit.amount || 0 : 0;
       r.source = cash > 0 && Math.abs(r.amount - cash) < 0.01 ? 'cashier' : 'manual';
@@ -1666,8 +1711,10 @@ $('#acBody').addEventListener('click', safe(async e => { // সারি যো�
 $('#acBody').addEventListener('focusout', e => { // ঘর ছাড়লে কাগজের মতো কমা বসে
   const inp = e.target.closest('input[data-f="amount"]');
   if (!inp || inp.classList.contains('bad')) return;
-  const n = acNum(inp.value);
+  let n = acNum(inp.value);
+  if (!Number.isFinite(n) && window.FPCalc) { n = FPCalc.value(inp.value, true); if (Number.isFinite(n)) { const r = (ac.data[inp.dataset.k] || [])[+inp.dataset.i]; if (r) { r.amount = acBaseFrom(inp.dataset.k, r, n); acUpdate(); acQueue(); } } } // শেষে চিহ্ন রেখে ছাড়লে বাদ দিয়ে হিসাব
   inp.value = n ? acFmt(n) : '';
+  inp.classList.remove('bad');
 });
 $('#acBody').addEventListener('dblclick', e => { // হাতে বদলানো ঘরে ডাবল-ক্লিক করলে ক্যাশিয়ারের টাকা ফিরে আসে
   const inp = e.target.closest('td.diff input'); if (!inp) return;

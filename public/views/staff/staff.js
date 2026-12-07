@@ -369,6 +369,7 @@ window.openForm = id => {
   const s = staff.find(x => x._id === id) || {};
   [...f.elements].forEach(el => {
     if (el.name === 'section' && el.type === 'checkbox') el.checked = sectionList(s.section).includes(el.value);
+    else if (el.name === 'sheetAccess' && el.type === 'checkbox') el.checked = (s.sheetAccess || []).includes(el.value);
     else if (el.id !== 'customRole' && el.name) el.value = el.name === 'joinDate' ? String(s.joinDate || today).slice(0, 10) : (s[el.name] ?? '');
   });
   const knownRole = [...roleChoice.options].some(option => option.value === s.role);
@@ -386,6 +387,7 @@ window.openForm = id => {
 $('#form').onsubmit = safe(async e => {
   e.preventDefault(); const formData = new FormData(e.target), d = Object.fromEntries(formData);
   d.section = formData.getAll('section');
+  d.sheetAccess = formData.getAll('sheetAccess');
   d.role = roleChoice.value === '__custom__' ? customRole.value.trim() : roleChoice.value;
   if (!d.role) { toast('পদ বাছুন'); return; }
   ['age', 'dutyHour'].forEach(k => d[k] = d[k] === '' ? null : +d[k]);
@@ -839,7 +841,7 @@ async function portalApi(url, method = 'GET', body) {
   const r = await fetch('/manager/api/portal' + url, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.ptoken || '') }, body: body && JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && url !== '/login') { portalOut(); $('#staffErr').textContent = 'আবার প্রবেশ করুন'; }
-  if (!r.ok) throw new Error(d.error || 'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।');
+  if (!r.ok) throw Object.assign(new Error(d.error || 'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।'), { status: r.status, data: d });
   return d;
 }
 function portalOut() {

@@ -178,6 +178,66 @@ const staffOnly = f => wrap(async (q, s) => {
 app.get('/api/portal/session', staffOnly((q, s) => s.json({ authenticated: true })));
 const SELF_FIELDS = ['phonePersonal', 'phoneFamily', 'presentAddress', 'permanentAddress']; // কর্মী শুধু এগুলো বদলাতে পারবে
 
+// ---------- স্টাফ পোর্টাল: দৈনিক শিটের নতুন ক্রয় / পার্টি খরচ-বিল / রানিং কস্ট ----------
+// ম্যানেজারের শিটের সেই একই তালিকা: স্টাফ লিখলে ম্যানেজার দেখেন, ম্যানেজার লিখলে স্টাফ দেখে।
+// অনুমতি ম্যানেজার ঠিক করেন (Staff.sheetAccess); পরিচয় টোকেন থেকে
+const SHARED_KINDS = ['running', 'party', 'purchase'];
+const KIND_LABELS = { purchase: 'নতুন ক্রয়', party: 'পার্টি খরচ / বিল', running: 'রানিং কস্ট' };
+const normalizeSheetKinds = value => [...new Set((Array.isArray(value) ? value : value ? [value] : []).filter(k => SHARED_KINDS.includes(k)))];
+const sheetKindsOf = st => SHARED_KINDS.filter(k => (st.sheetAccess || []).includes(k));
+const kvOf = doc => Object.fromEntries(SHARED_KINDS.map(k => [k, (doc && doc.kv && +doc.kv[k]) || 0]));
+const rowsSig = rows => JSON.stringify((rows || []).map(r => [String(r.label || '').trim(), +r.amount || 0]));
+const sheetDays = () => { const t = bdNow(), y = new Date(t.getTime() - 86400e3); return { today: t.toISOString().slice(0, 10), yesterday: y.toISOString().slice(0, 10) }; };
+const cleanRows = rows => {
+  if (!Array.isArray(rows)) throw new Error('তথ্য সঠিক নয়');
+  if (rows.length > 200) throw new Error('অনেক বেশি সারি');
+  return rows.map(r => {
+    const label = String((r && r.label) ?? '').trim().slice(0, 120), n = r && r.amount !== '' && r.amount != null ? Number(r.amount) : 0;
+    if (!Number.isFinite(n) || n < 0 || n > 1e9) throw new Error('টাকার পরিমাণ সঠিক নয়');
+    return { label, amount: Math.round(n * 100) / 100, source: '' };
+  }).filter(r => r.label || r.amount);
+};
+const sheetAccess = f => staffOnly(async (q, s, st) => {
+  const kinds = sheetKindsOf(st);
+  if (!kinds.length) return s.status(403).json({ error: 'এই অংশে এন্ট্রি দেওয়ার অনুমতি নেই' });
+  const { today, yesterday } = sheetDays(), date = today; // স্টাফ শুধু আজকের দিনের এন্ট্রি দিতে পারবে
+  return f(q, s, st, kinds, { date, today, yesterday });
+});
+const portalSheetJson = async (date, kinds, d) => {
+  const doc = await DailySheet.findOne({ date });
+  const src = doc || draftFor(await DailySheet.findOne({ date: { $lt: date } }).sort('-date')); // ম্যানেজারের মতোই: সেভ না থাকলে আগের দিনের সারির নাম
+  return {
+    ...d, saved: !!doc, kv: kvOf(doc),
+    kinds: kinds.map(k => ({ key: k, label: KIND_LABELS[k] })),
+    sheet: Object.fromEntries(kinds.map(k => [k, plainRows(src[k])]))
+  };
+};
+app.get('/api/portal/sheet', sheetAccess(async (q, s, st, kinds, d) => {
+  s.set('Cache-Control', 'no-store');
+  s.json(await portalSheetJson(d.date, kinds, d));
+}));
+app.put('/api/portal/sheet', sheetAccess(async (q, s, st, kinds, d) => {
+  const kind = String(q.body.kind || '');
+  if (!kinds.includes(kind)) throw new Error('এই তালিকায় এন্ট্রি দেওয়ার অনুমতি নেই');
+  const rows = cleanRows(q.body.rows), base = +(q.body.base || 0) || 0;
+  const conflict = async () => s.status(409).json({ error: 'ম্যানেজার বা অন্য কেউ এর মধ্যে বদলেছে — নতুন তথ্য এনে দেওয়া হলো', ...(await portalSheetJson(d.date, kinds, d)) });
+  let doc = await DailySheet.findOne({ date: d.date });
+  if (!doc) { // এই দিনের শিট এখনো নেই: ম্যানেজারের মতো আগের দিনের কাঠামো নিয়ে তৈরি
+    const draft = draftFor(await DailySheet.findOne({ date: { $lt: d.date } }).sort('-date'));
+    try { await DailySheet.create({ ...cleanSheet(draft), date: d.date, [kind]: rows, kv: { ...kvOf(null), [kind]: 1 } }); }
+    catch (e) { if (e.code === 11000) return conflict(); throw e; }
+    return s.json({ ok: true, kv: { ...kvOf(null), [kind]: 1 } });
+  }
+  const cur = kvOf(doc)[kind];
+  if (base !== cur) return conflict();
+  if (rowsSig(doc[kind]) === rowsSig(rows)) return s.json({ ok: true, kv: kvOf(doc) }); // কিছু বদলায়নি
+  const upd = await DailySheet.findOneAndUpdate(
+    { date: d.date, ['kv.' + kind]: cur === 0 ? { $in: [0, null] } : cur }, // শুধু তখনই লেখা হবে যখন কেউ এর মধ্যে বদলায়নি
+    { $set: { [kind]: rows }, $inc: { ['kv.' + kind]: 1 } }, { new: true });
+  if (!upd) return conflict();
+  s.json({ ok: true, kv: kvOf(upd) });
+}));
+
 // ---------- কর্মীর ছবি ----------
 // ব্রাউজার ছবি ছোট করে JPEG বানিয়ে পাঠায় (full ৪০০×৪০০ + thumb ৯৬×৯৬); সার্ভার শুধু যাচাই করে সংরক্ষণ করে
 const MAX_FULL = 150 * 1024, MAX_THUMB = 20 * 1024;
@@ -216,6 +276,7 @@ app.get('/api/portal/me', staffOnly(async (q, s, st) => {
   s.json({
     pay,
     profile: { name: st.name, hasPhoto: !!st.hasPhoto, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, age: st.age || '', ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },
+    sheetAccess: sheetKindsOf(st),
     today, month, start, days: row.days, inMonth: row.inMonth, used: row.used, carry: row.carry, unpaid: row.unpaid,
     offs: recs.filter(r => r.status !== 'present').map(r => ({ date: r.date, approx: r.note === 'excel' }))
   });
@@ -254,6 +315,7 @@ app.post('/api/staff', wrap(async (q, s) => {
   q.body.section = normalizeSections(q.body.section);
   if (!String(q.body.role || '').trim()) throw new Error('পদবী লিখুন'); // নাম, পদবী ও বেতন বাধ্যতামূলক, বাকি সব ঐচ্ছিক
   q.body.show_in_pos = isWaiterRole(q.body.role) && isTruthyFlag(q.body.show_in_pos); // ওয়েটার না হলে সবসময় false
+  q.body.sheetAccess = normalizeSheetKinds(q.body.sheetAccess);
   if (!q.body.trackFrom) { // আগে যোগ দেওয়া কর্মীর হিসাব চলতি মাস থেকে শুরু
     const jm = new Date(q.body.joinDate || Date.now()).toISOString().slice(0, 7), cm = bdNow().toISOString().slice(0, 7);
     q.body.trackFrom = jm > cm ? jm : cm;
@@ -279,6 +341,7 @@ app.put('/api/staff/:id', wrap(async (q, s) => {
     if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
     q.body.section = normalizeSections(q.body.section);
   }
+  if (q.body.sheetAccess !== undefined) q.body.sheetAccess = normalizeSheetKinds(q.body.sheetAccess);
   if (q.body.role !== undefined || q.body.show_in_pos !== undefined) {
     const current = await Staff.findById(q.params.id).select('role show_in_pos');
     if (!current) throw new Error('কর্মী পাওয়া যায়নি');
@@ -492,18 +555,23 @@ app.get('/api/daily/day/:date', wrap(async (q, s) => {
   if (doc) {
     const plain = Object.fromEntries(SHEET_KEYS.map(k => [k, plainRows(doc[k])]));
     const sheet = mergeCashierIntoSheet(plain, cashier, { saved: true, force });
-    return s.json({ saved: true, sheet, cashier });
+    return s.json({ saved: true, sheet, cashier, kv: kvOf(doc) });
   }
   const prev = await DailySheet.findOne({ date: { $lt: q.params.date } }).sort('-date');
   const sheet = mergeCashierIntoSheet(draftFor(prev), cashier, { saved: false, force });
-  s.json({ saved: false, sheet, cashier });
+  s.json({ saved: false, sheet, cashier, kv: kvOf(null) });
 }));
 
 app.put('/api/daily/day/:date', wrap(async (q, s) => {
   if (!validDate(q.params.date)) throw new Error('তারিখ সঠিক নয়');
-  const data = cleanSheet(q.body || {});
-  const doc = await DailySheet.findOneAndUpdate({ date: q.params.date }, { $set: data }, { upsert: true, new: true, runValidators: true });
-  s.json({ ok: true, totals: sheetTotals(doc) });
+  const data = cleanSheet(q.body || {}), base = q.body && q.body._kv, old = await DailySheet.findOne({ date: q.params.date });
+  const cur = kvOf(old), stale = [], inc = {};
+  for (const k of SHARED_KINDS) {
+    if (old && base && (+base[k] || 0) !== cur[k]) { data[k] = plainRows(old[k]); stale.push(k); } // স্টাফ এর মধ্যে বদলেছে: তার বদল রেখে দেওয়া হয়, ম্যানেজারের পাতা পরে নতুন তথ্য আনবে
+    else if (rowsSig(old ? old[k] : []) !== rowsSig(data[k])) inc['kv.' + k] = 1;
+  }
+  const doc = await DailySheet.findOneAndUpdate({ date: q.params.date }, { $set: data, ...(Object.keys(inc).length ? { $inc: inc } : {}) }, { upsert: true, new: true, runValidators: true });
+  s.json({ ok: true, totals: sheetTotals(doc), kv: kvOf(doc), stale });
 }));
 
 app.delete('/api/daily/day/:date', wrap(async (q, s) => {
