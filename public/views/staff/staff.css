@@ -7439,3 +7439,101 @@ dialog.install-modal {
 .update-banner button:active {
     transform: scale(.96);
 }
+/* ============================================================
+   ফোনে কর্মী পোর্টাল v4
+   - ছোট স্ক্রিনে কিছু কেটে যাবে না: জায়গা কম হলে স্ক্রল করা যাবে,
+     জায়গা থাকলে আগের মতোই এক স্ক্রিনে ফিট থাকবে
+   - ট্যাব বদলের স্লাইড অ্যানিমেশন, নিচের বারের স্পষ্ট চিহ্ন
+   ============================================================ */
+@media (max-width: 859px) {
+    .po-main {
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .po-main::-webkit-scrollbar {
+        display: none;
+    }
+
+    #poInfo:not([hidden]),
+    #poAtt:not([hidden]),
+    #poAttCard:not([hidden]) {
+        flex: 1 0 auto;
+        min-height: auto;
+    }
+
+    .po-cal-card,
+    .po-full-card:not([hidden]),
+    #poInfo .po-info-card {
+        flex: 1 0 auto;
+        min-height: auto;
+        gap: .5rem;
+    }
+
+    .po-pay-dl {
+        flex: 1 0 auto;
+    }
+
+    #poInfo .po-info-list,
+    #poInfo .po-info-grid {
+        flex: 1 0 auto;
+    }
+
+    /* ছোট ফোনে লেজেন্ড কম জায়গা নেয় */
+    .po-cal-card .legend {
+        gap: .3rem .75rem;
+        padding: .4rem .55rem;
+        font-size: .76rem;
+    }
+
+    .po-cal-card .cal .day {
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform .1s ease;
+    }
+
+    .po-cal-card .cal .day:active {
+        transform: scale(.92);
+    }
+
+    /* নিচের নেভিগেশন: ধরার জায়গা বড়, সক্রিয় ট্যাবে উপরে দাগ */
+    .po-nav {
+        touch-action: manipulation;
+    }
+
+    .po-nav button {
+        position: relative;
+        min-height: 56px;
+        -webkit-tap-highlight-color: transparent;
+        transition: background .16s ease, color .16s ease, transform .1s ease;
+    }
+
+    .po-nav button:active {
+        transform: scale(.96);
+    }
+
+    .po-nav button.on::before {
+        content: "";
+        position: absolute;
+        top: -5px;
+        left: 28%;
+        right: 28%;
+        height: 3px;
+        border-radius: 0 0 3px 3px;
+        background: var(--brand-red, #a6192e);
+    }
+
+    /* ট্যাব বদলালে পাশ থেকে স্লাইড */
+    @keyframes po-in-r { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+    @keyframes po-in-l { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
+
+    .po-in-r { animation: po-in-r .24s cubic-bezier(.2, .7, .2, 1) backwards; }
+    .po-in-l { animation: po-in-l .24s cubic-bezier(.2, .7, .2, 1) backwards; }
+}
+
+@media (max-width: 859px) and (prefers-reduced-motion: reduce) {
+    .po-in-r, .po-in-l { animation: none; }
+}

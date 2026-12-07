@@ -1,5 +1,171 @@
+/* ==========================================================================
+   ফুড প্লেস — shared brand theme
+   --------------------------------------------------------------------------
+   Loaded AFTER each page's own stylesheet (login, manager, staff, cashier),
+   so these tokens win everywhere and the four screens stay in one palette.
+   Palette comes from the logo: deep navy + crimson. Crimson is used only as
+   a small accent (never for buttons), so it is not confused with errors.
+   No class, id or JS hook is renamed here — only variables and a few polish
+   rules.
+   ========================================================================== */
+
 :root {
-  --food-place-primary: #1e3a8a;
+  /* ---- brand ---- */
+  --brand-navy: #0b2447;
+  --brand-blue: #1d4ba8;
+  --brand-blue-dark: #163a85;
+  --brand-blue-soft: #eaf0fb;
+  --brand-blue-line: #c7d6f3;
+  --brand-red: #a6192e;
+  --brand-red-soft: #fbeaed;
+
+  /* ---- legacy names kept for compatibility ---- */
+  --food-place-primary: var(--brand-navy);
   --food-place-surface: #ffffff;
-  --food-place-text: #111d35;
+  --food-place-text: #0f1b33;
+
+  /* ---- manager / staff / login tokens ---- */
+  --font: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --ink: #0f1b33;
+  --mute: #5b6b82;
+  --line: #e1e7f0;
+  --soft: #f6f8fc;
+  --accent: var(--brand-blue);
+  --accent-h: var(--brand-blue-dark);
+  --accent-bg: var(--brand-blue-soft);
+  --navy: var(--brand-navy);
+  --ring: rgba(29, 75, 168, .24);
+
+  --ok: #0f7a4d;
+  --ok-bg: #e7f6ee;
+  --warn: #92400e;
+  --warn-bg: #fff6df;
+  --bad: #c81e3a;
+  --bad-bg: #fff0f2;
+
+  --r: 16px;
+  --sh: 0 1px 2px rgba(11, 36, 71, .05), 0 4px 14px rgba(11, 36, 71, .05);
+  --sh-lg: 0 24px 70px rgba(11, 36, 71, .22);
+
+  /* ---- cashier tokens ---- */
+  --ink-2: #1b2a46;
+  --ink-3: #46566f;
+  --mu: var(--mute);
+  --navy-2: #16315c;
+  --blue: var(--brand-blue);
+  --blue-d: var(--brand-blue-dark);
+  --blue-soft: var(--brand-blue-soft);
+  --blue-line: var(--brand-blue-line);
+  --danger: var(--bad);
+  --danger-bg: var(--bad-bg);
+  --focus: 0 0 0 3px var(--ring);
+  --sh-hover: 0 10px 26px rgba(11, 36, 71, .1);
+}
+
+/* ---- global polish ---- */
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  accent-color: var(--brand-blue);
+}
+
+::selection { background: var(--brand-blue-soft); color: var(--brand-navy); }
+
+/* app-update banner follows the brand navy */
+.update-banner {
+  background: var(--brand-navy);
+}
+
+/* ==========================================================================
+   Smooth feel — section transitions, top progress bar, skeleton loaders
+   ========================================================================== */
+
+/* a section that becomes visible fades/slides in instead of popping */
+@keyframes fp-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+main > section:not([hidden]),
+[id^="pg-"]:not([hidden]),
+#portal:not([hidden]) {
+  animation: fp-enter .24s cubic-bezier(.2, .7, .2, 1) backwards;
+}
+
+/* thin progress bar while the server is being waited on */
+.fp-progress {
+  position: fixed;
+  z-index: 3000;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+.fp-progress.on { opacity: 1; }
+.fp-progress i {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(90deg, var(--brand-blue), var(--brand-red));
+  animation: fp-slide 1.1s ease-in-out infinite;
+}
+.fp-progress.done i { width: 100%; animation: none; transition: width .2s ease-out; }
+@keyframes fp-slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+
+/* skeleton placeholders */
+@keyframes fp-shimmer {
+  0%   { background-position: 130% 0; }
+  100% { background-position: -30% 0; }
+}
+.fp-skel b, .fp-skel span, .fp-skel em {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(100deg, #e9eef6 30%, #f6f8fc 50%, #e9eef6 70%) 0 0 / 220% 100%;
+  animation: fp-shimmer 1.3s linear infinite;
+}
+.fp-skel-card {
+  display: grid;
+  gap: .6rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+}
+.fp-skel-card b { width: 46px; height: 46px; border-radius: 50%; }
+.fp-skel-card span { width: 62%; height: 14px; }
+.fp-skel-card em { width: 38%; height: 12px; }
+.fp-skel-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 90px;
+  align-items: center;
+  gap: .8rem;
+  padding: .8rem 1rem;
+  margin-bottom: .55rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.fp-skel-row b { width: 44px; height: 44px; border-radius: 12px; }
+.fp-skel-row span { height: 14px; }
+.fp-skel-row em { height: 30px; border-radius: 9px; }
+/* skeleton cards fill the same grid the real cards use */
+
+/* a little life on interactive things */
+button, .btn, a { -webkit-tap-highlight-color: transparent; }
+.btn:active, button:active { transition-duration: .06s; }
+
+@media (prefers-reduced-motion: reduce) {
+  main > section:not([hidden]), [id^="pg-"]:not([hidden]), #portal:not([hidden]) { animation: none; }
+  .fp-progress i, .fp-skel b, .fp-skel span, .fp-skel em { animation-duration: 2.4s; }
 }

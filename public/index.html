@@ -3,74 +3,438 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="theme-color" content="#0b2447" />
   <meta name="apple-mobile-web-app-title" content="ফুড প্লেস">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/jpeg" href="/shared/images/logo.jpg">
   <link rel="apple-touch-icon" href="/shared/images/icons/icon-192.png">
-  <title>ফুড প্লেস</title>
+  <title>ফুড প্লেস — প্রবেশ</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/shared/css/theme.css">
-  <link rel="stylesheet" href="/manager/manager.css">
+  <script src="/shared/js/smooth.js" defer></script>
   <style>
-    .auth-tabs.roles { grid-template-columns: repeat(3, 1fr); }
-    .auth #credentials, .auth #staffCredentials { display: grid; gap: .95rem; }
-    .auth-mode-link {
-      background: none;
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.55 var(--font);
+    }
+    button, input { font: inherit; color: inherit; }
+
+    /* ---------- page shell: brand panel + form panel ---------- */
+    .lp {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    /* ---------- brand panel ---------- */
+    .lp-brand {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.6rem;
+      overflow: hidden;
+      padding: calc(1.5rem + env(safe-area-inset-top)) 1.5rem 3.4rem;
+      background:
+        radial-gradient(420px 320px at 100% 0, rgba(166, 25, 46, .55) 0, transparent 70%),
+        radial-gradient(520px 420px at -10% 110%, rgba(45, 98, 200, .45) 0, transparent 70%),
+        linear-gradient(160deg, #0b2447 0%, #12305f 100%);
+      color: #fff;
+    }
+    .lp-id { display: flex; align-items: center; gap: .9rem; }
+    .lp-logo {
+      display: grid;
+      flex: none;
+      width: 56px;
+      height: 56px;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+    }
+    .lp-logo img { width: 100%; height: 100%; object-fit: contain; transform: scale(1.3); }
+    .lp-name { margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.3; }
+    .lp-tag { margin: .1rem 0 0; color: rgba(255, 255, 255, .72); font-size: .88rem; }
+    .lp-points { display: none; margin: 0; padding: 0; list-style: none; gap: 1rem; }
+    .lp-points li { display: flex; align-items: center; gap: .85rem; color: rgba(255, 255, 255, .9); font-weight: 500; }
+    .lp-points .ic {
+      display: grid;
+      flex: none;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, .1);
+      border: 1px solid rgba(255, 255, 255, .14);
+    }
+    .lp-points svg { width: 19px; height: 19px; }
+    .lp-foot { display: none; margin: 0; color: rgba(255, 255, 255, .5); font-size: .8rem; }
+
+    /* ---------- form panel ---------- */
+    .lp-panel {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 0 1rem calc(1.5rem + env(safe-area-inset-bottom));
+    }
+    .lp-card {
+      position: relative;
+      width: min(440px, 100%);
+      margin-top: -2.2rem;
+      padding: 1.6rem 1.35rem 1.3rem;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: #fff;
+      box-shadow: var(--sh-lg);
+    }
+    .lp-title { margin: 0; font-size: 1.55rem; font-weight: 700; line-height: 1.4; color: var(--brand-navy); }
+    .lp-sub { margin: .15rem 0 1.25rem; min-height: 1.5em; color: var(--mute); font-size: .95rem; }
+
+    /* role selector */
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin: 0 0 1.25rem;
+      padding: 4px;
+      border-radius: 14px;
+      background: #eef2f8;
+    }
+    .auth-tabs button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: .2rem;
+      min-height: 60px;
+      padding: .45rem .25rem;
       border: 0;
-      padding: .25rem 0;
-      margin-top: .2rem;
-      color: var(--accent, #315fe8);
-      font: inherit;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--mute);
       font-size: .86rem;
       font-weight: 600;
       cursor: pointer;
-      text-decoration: underline;
-      justify-self: center;
+      transition: background .16s, color .16s, box-shadow .16s;
     }
-    [hidden] { display: none !important; }
+    .auth-tabs button svg { width: 20px; height: 20px; }
+    .auth-tabs button:hover:not(.on):not(:disabled) { color: var(--ink); background: rgba(255, 255, 255, .55); }
+    .auth-tabs button.on {
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(11, 36, 71, .08), 0 3px 10px rgba(11, 36, 71, .1);
+      color: var(--brand-blue);
+    }
+    .auth-tabs button:disabled { cursor: wait; opacity: .7; }
+    .auth-tabs button:focus-visible,
+    .pw-toggle:focus-visible,
+    .auth-mode-link:focus-visible,
+    .login-btn:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+
+    /* fields */
+    #loginForm { display: grid; gap: 1rem; }
+    #credentials, #staffCredentials { display: grid; gap: 1rem; }
+    .lf { display: grid; gap: .38rem; color: #2c3b55; font-size: .92rem; font-weight: 600; }
+    .lf-box { position: relative; display: block; }
+    .lf-box > svg {
+      position: absolute;
+      top: 50%;
+      left: .9rem;
+      width: 19px;
+      height: 19px;
+      transform: translateY(-50%);
+      color: #8a98ad;
+      pointer-events: none;
+    }
+    .lf input {
+      width: 100%;
+      height: 52px;
+      padding: 0 .95rem 0 2.75rem;
+      border: 1px solid #d5deea;
+      border-radius: 12px;
+      background: #f8fafd;
+      font-size: 1rem;
+      font-weight: 400;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    .lf input::placeholder { color: #9aa7ba; }
+    .lf input:hover { border-color: #b9c6d9; }
+    .lf input:focus {
+      outline: none;
+      border-color: var(--brand-blue);
+      background: #fff;
+      box-shadow: 0 0 0 4px var(--ring);
+    }
+    .lf .has-toggle input { padding-right: 4.7rem; }
+    .pw-toggle {
+      position: absolute;
+      top: 50%;
+      right: .35rem;
+      min-width: 56px;
+      min-height: 42px;
+      transform: translateY(-50%);
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--brand-blue);
+      font-size: .84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pw-toggle:hover { background: var(--brand-blue-soft); }
+
+    /* submit + helpers */
+    .login-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      width: 100%;
+      min-height: 52px;
+      margin-top: .15rem;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #2457b8 0%, var(--brand-blue) 100%);
+      box-shadow: 0 6px 16px rgba(29, 75, 168, .3);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .12s, box-shadow .16s, filter .16s;
+    }
+    .login-btn:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 8px 20px rgba(29, 75, 168, .36); }
+    .login-btn:active:not(:disabled) { transform: translateY(1px); }
+    .login-btn:disabled { opacity: .72; cursor: wait; }
+    .login-btn.busy::before {
+      content: "";
+      width: 17px;
+      height: 17px;
+      border: 2px solid rgba(255, 255, 255, .45);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: lp-spin .7s linear infinite;
+    }
+    @keyframes lp-spin { to { transform: rotate(360deg); } }
+
+    .auth-mode-link {
+      justify-self: center;
+      padding: .3rem .5rem;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      color: var(--brand-blue);
+      font-size: .88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-mode-link:hover { background: var(--brand-blue-soft); }
+
+    .auth-err { display: block; margin: 0; font-size: .9rem; line-height: 1.45; }
+    .auth-err:empty { display: none; }
+    .auth-err:not(:empty) {
+      padding: .65rem .85rem;
+      border: 1px solid #f6c7cf;
+      border-radius: 10px;
+      background: var(--bad-bg);
+      color: var(--bad);
+      font-weight: 500;
+    }
+
+    .lp-note { margin: 1.1rem 0 0; color: #8492a6; font-size: .8rem; text-align: center; }
+
+    /* saved-login check */
+    .lp-checking { display: flex; align-items: center; justify-content: center; gap: .7rem; padding: 1.6rem 0 1.2rem; color: var(--mute); }
+    .lp-checking::before {
+      content: "";
+      width: 20px;
+      height: 20px;
+      border: 3px solid var(--brand-blue-line);
+      border-top-color: var(--brand-blue);
+      border-radius: 50%;
+      animation: lp-spin .8s linear infinite;
+    }
+
+    /* update banner (was in manager.css; the login page no longer loads it) */
+    .update-banner {
+      position: fixed;
+      z-index: 1100;
+      bottom: calc(1rem + env(safe-area-inset-bottom));
+      left: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      width: min(400px, calc(100vw - 1.5rem));
+      padding: .75rem 1rem;
+      border-radius: 14px;
+      background: var(--brand-navy);
+      color: #fff;
+      font-size: .88rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(11, 36, 71, .35);
+      transform: translateX(-50%);
+    }
+    .update-banner button {
+      flex: none;
+      padding: .42rem .85rem;
+      border: 0;
+      border-radius: 9px;
+      background: #10b981;
+      color: #fff;
+      font-size: .84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ---------- tablet / desktop: side by side ---------- */
+    /* entrance + role-switch motion */
+    @keyframes lp-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @keyframes lp-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .lp-card { animation: lp-rise .45s cubic-bezier(.2, .7, .2, 1) backwards; }
+    .lp-brand .lp-id { animation: lp-fade .5s .1s ease-out backwards; }
+    .lp-points li { animation: lp-fade .5s ease-out backwards; }
+    .lp-points li:nth-child(1) { animation-delay: .2s; }
+    .lp-points li:nth-child(2) { animation-delay: .28s; }
+    .lp-points li:nth-child(3) { animation-delay: .36s; }
+    #credentials:not([hidden]), #staffCredentials:not([hidden]) { animation: lp-fade .25s ease-out; }
+    .lp-brand::before, .lp-brand::after {
+      content: "";
+      position: absolute;
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .lp-brand::before { width: 520px; height: 520px; right: -220px; bottom: -200px; }
+    .lp-brand::after { width: 340px; height: 340px; right: -120px; bottom: -110px; border-color: rgba(255, 255, 255, .06); }
+    .lp-id, .lp-points, .lp-foot { position: relative; z-index: 1; }
+
+    @media (min-width: 900px) {
+      .lp { grid-template-columns: minmax(380px, 5fr) minmax(0, 6fr); }
+      .lp-brand { justify-content: space-between; padding: 3rem 3rem 2.2rem; gap: 2rem; }
+      .lp-id { flex-direction: column; align-items: flex-start; gap: 1.3rem; margin-top: auto; }
+      .lp-logo { width: 84px; height: 84px; border-radius: 24px; }
+      .lp-name { font-size: 2.1rem; }
+      .lp-tag { font-size: 1rem; }
+      .lp-points { display: grid; margin-bottom: auto; gap: 1.15rem; }
+      .lp-foot { display: block; }
+      .lp-panel { align-items: center; padding: 2rem; background: var(--bg); }
+      .lp-card { margin-top: 0; padding: 2.1rem 2rem 1.6rem; box-shadow: 0 20px 55px rgba(11, 36, 71, .12), var(--sh); }
+      .lp-title { font-size: 1.75rem; }
+    }
+    @media (min-width: 1400px) {
+      .lp-card { width: min(500px, 100%); padding: 2.6rem 2.4rem 2rem; }
+      .lp-title { font-size: 2rem; }
+      .lp-sub { font-size: 1.02rem; margin-bottom: 1.6rem; }
+      .auth-tabs button { min-height: 68px; font-size: .92rem; }
+      .lf input { height: 56px; }
+      .login-btn { min-height: 56px; font-size: 1.05rem; }
+      .lp-brand { padding: 4rem 4.5rem 2.6rem; }
+      .lp-logo { width: 104px; height: 104px; border-radius: 28px; }
+      .lp-name { font-size: 2.6rem; }
+      .lp-tag { font-size: 1.12rem; }
+      .lp-points li { font-size: 1.08rem; }
+      .lp-points .ic { width: 44px; height: 44px; }
+    }
+    @media (max-width: 380px) {
+      .lp-card { padding: 1.35rem 1rem 1.1rem; }
+      .auth-tabs button { font-size: .8rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <section class="auth">
-    <main class="auth-card">
-      <div class="auth-mark"><img src="/shared/images/logo.jpg" alt="ফুড প্লেসের লোগো"></div>
-      <p class="auth-eyebrow">Food Place</p>
-      <h1>প্রবেশ করুন</h1>
-      <p class="auth-sub" id="authSub">আপনার পরিচয় বেছে নিয়ে প্রবেশ করুন</p>
-
-      <div class="auth-tabs roles" role="group" aria-label="প্রবেশের ধরন নির্বাচন">
-        <button type="button" class="on" data-role="manager" aria-pressed="true">ব্যবস্থাপক</button>
-        <button type="button" data-role="staff" aria-pressed="false">কর্মী</button>
-        <button type="button" data-role="cashier" aria-pressed="false">ক্যাশিয়ার</button>
+  <div class="lp">
+    <aside class="lp-brand">
+      <div class="lp-id">
+        <div class="lp-logo"><img src="/shared/images/logo.jpg" alt="ফুড প্লেসের লোগো"></div>
+        <div>
+          <h2 class="lp-name">ফুড প্লেস</h2>
+          <p class="lp-tag">রেস্টুরেন্ট অ্যান্ড পার্টি সেন্টার</p>
+        </div>
       </div>
+      <ul class="lp-points" aria-hidden="true">
+        <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 3.5-4"/></svg></span>হাজিরা ও বেতন</li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>অর্ডার ও বিল</li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>দৈনিক হিসাব</li>
+      </ul>
+      <p class="lp-foot">Food Place Restaurant and Party Center</p>
+    </aside>
 
-      <form id="loginForm">
-        <div id="credentials">
-          <label class="lf" for="username">ব্যবহারকারীর নাম
-            <input id="username" name="username" placeholder="ব্যবহারকারীর নাম লিখুন" autocomplete="username" required />
-          </label>
-          <label class="lf" for="password">পাসওয়ার্ড
-            <input id="password" name="password" type="password" placeholder="পাসওয়ার্ড লিখুন" autocomplete="current-password" required />
-          </label>
+    <section class="lp-panel">
+      <main class="lp-card">
+        <h1 class="lp-title">প্রবেশ করুন</h1>
+        <p class="lp-sub" id="authSub">আপনার পরিচয় বেছে নিয়ে প্রবেশ করুন</p>
+
+        <div class="auth-tabs roles" role="group" aria-label="প্রবেশের ধরন নির্বাচন">
+          <button type="button" class="on" data-role="manager" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>
+            ব্যবস্থাপক
+          </button>
+          <button type="button" data-role="staff" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg>
+            কর্মী
+          </button>
+          <button type="button" data-role="cashier" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="6" rx="1.5"/><path d="M4 21v-8a2 2 0 012-2h12a2 2 0 012 2v8z"/><path d="M8 15h2M12 15h2M8 18h2M12 18h2"/></svg>
+            ক্যাশিয়ার
+          </button>
         </div>
-        <div id="staffCredentials" hidden>
-          <label class="lf" for="staffId">কর্মী আইডি
-            <input id="staffId" name="staffId" inputmode="numeric" placeholder="কর্মী আইডি লিখুন" autocomplete="username" />
-          </label>
-          <label class="lf" for="pin">পিন
-            <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="৬ অঙ্কের পিন লিখুন" autocomplete="current-password" />
-          </label>
-        </div>
-        <button class="btn login-btn" id="submitButton" type="submit">ব্যবস্থাপক হিসেবে প্রবেশ</button>
-        <button type="button" class="auth-mode-link" id="cashierModeToggle" hidden>অ্যাডমিন অ্যাকাউন্ট দিয়ে প্রবেশ</button>
-        <small class="auth-err" id="error" role="alert"></small>
-      </form>
-    </main>
-  </section>
+
+        <form id="loginForm">
+          <div id="credentials">
+            <label class="lf" for="username">ব্যবহারকারীর নাম
+              <span class="lf-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg>
+                <input id="username" name="username" placeholder="ব্যবহারকারীর নাম লিখুন" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+              </span>
+            </label>
+            <label class="lf" for="password">পাসওয়ার্ড
+              <span class="lf-box has-toggle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>
+                <input id="password" name="password" type="password" placeholder="পাসওয়ার্ড লিখুন" autocomplete="current-password" required />
+                <button type="button" class="pw-toggle" data-toggle="password" aria-label="পাসওয়ার্ড দেখান">দেখান</button>
+              </span>
+            </label>
+          </div>
+
+          <div id="staffCredentials" hidden>
+            <label class="lf" for="staffId">কর্মী আইডি
+              <span class="lf-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.1"/><path d="M5.8 16c.5-1.7 1.8-2.5 3.2-2.5s2.7.8 3.2 2.5M15 10h3M15 13.5h3"/></svg>
+                <input id="staffId" name="staffId" inputmode="numeric" placeholder="কর্মী আইডি লিখুন" autocomplete="username" />
+              </span>
+            </label>
+            <label class="lf" for="pin">পিন
+              <span class="lf-box has-toggle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>
+                <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="৬ অঙ্কের পিন লিখুন" autocomplete="current-password" />
+                <button type="button" class="pw-toggle" data-toggle="pin" aria-label="পিন দেখান">দেখান</button>
+              </span>
+            </label>
+          </div>
+
+          <small class="auth-err" id="error" role="alert"></small>
+          <button class="login-btn" id="submitButton" type="submit">ব্যবস্থাপক হিসেবে প্রবেশ</button>
+          <button type="button" class="auth-mode-link" id="cashierModeToggle" hidden>অ্যাডমিন অ্যাকাউন্ট দিয়ে প্রবেশ</button>
+        </form>
+        <p class="lp-note">পিন ভুলে গেলে ব্যবস্থাপকের সঙ্গে যোগাযোগ করুন</p>
+      </main>
+    </section>
+  </div>
   <script>
-    let selectedRole = 'manager';
+    const savedRole = (() => { try { return localStorage.getItem('lastRole'); } catch { return null; } })();
+    let selectedRole = ['manager', 'staff', 'cashier'].includes(savedRole) ? savedRole : 'manager';
     let cashierAdminMode = false;
 
     if ('serviceWorker' in navigator) {
@@ -150,16 +514,37 @@
             ? 'ক্যাশিয়ার অ্যাডমিনের ইউজারনেম ও পাসওয়ার্ড দিন'
             : 'ক্যাশিয়ারের কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন';
       submitButton.textContent = submitText(role);
+      try { localStorage.setItem('lastRole', role); } catch {}
     }
 
     function submitText(role) {
       return role === 'manager' ? 'ব্যবস্থাপক হিসেবে প্রবেশ' : role === 'staff' ? 'কর্মী হিসেবে প্রবেশ' : 'ক্যাশিয়ার হিসেবে প্রবেশ';
     }
 
-    roleButtons.forEach(button => button.addEventListener('click', () => selectRole(button.dataset.role)));
+    function focusFirstField() {
+      const target = [username, staffId].find(input => input.offsetParent !== null);
+      if (target) target.focus();
+    }
+
+    roleButtons.forEach(button => button.addEventListener('click', () => {
+      selectRole(button.dataset.role);
+      focusFirstField();
+    }));
+
+    document.querySelectorAll('.pw-toggle').forEach(toggle => {
+      toggle.addEventListener('click', () => {
+        const input = document.getElementById(toggle.dataset.toggle);
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        toggle.textContent = show ? 'লুকান' : 'দেখান';
+        toggle.setAttribute('aria-label', (input.id === 'pin' ? 'পিন ' : 'পাসওয়ার্ড ') + (show ? 'লুকান' : 'দেখান'));
+        input.focus();
+      });
+    });
     cashierModeToggle.addEventListener('click', () => {
       cashierAdminMode = !cashierAdminMode;
       selectRole('cashier');
+      focusFirstField();
     });
 
     async function resumeSavedLogin() {
@@ -168,6 +553,7 @@
       if (!portalToken && !managerToken) return;
 
       authSub.textContent = 'আগের লগইন যাচাই করা হচ্ছে…';
+      authSub.classList.add('lp-checking');
       roleTabs.hidden = true;
       form.hidden = true;
       let redirected = false;
@@ -218,6 +604,7 @@
       } catch {
         authSub.textContent = 'আগের লগইন যাচাই করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
       } finally {
+        authSub.classList.remove('lp-checking');
         if (!redirected) {
           roleTabs.hidden = false;
           form.hidden = false;
@@ -231,6 +618,7 @@
       const role = selectedRole;
       error.textContent = '';
       submitButton.disabled = true;
+      submitButton.classList.add('busy');
       submitButton.textContent = 'অপেক্ষা করুন…';
       roleButtons.forEach(button => { button.disabled = true; });
 
@@ -296,6 +684,7 @@
           : loginError.message || 'প্রবেশ করা যায়নি। আবার চেষ্টা করুন।';
       } finally {
         submitButton.disabled = false;
+        submitButton.classList.remove('busy');
         roleButtons.forEach(button => { button.disabled = false; });
         submitButton.textContent = submitText(selectedRole);
       }

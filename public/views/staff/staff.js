@@ -1424,3 +1424,73 @@ if ('serviceWorker' in navigator) {
     console.error('Service worker registration failed:', error);
   }));
 }
+
+// ============================================================
+// ফোনে কর্মী পোর্টাল v4: স্লাইড, সোয়াইপ, দিনে ট্যাপ, ফিরে এলে নতুন তথ্য
+// ============================================================
+(function () {
+  const portal = $('#portal');
+  if (!portal) return;
+  const ORDER = ['att', 'pay', 'profile'];
+  const isPhone = () => window.innerWidth < 860;
+  const paneOf = tab => ({ att: '#poAttCard', pay: '#poPayCard', profile: '#poInfo' })[tab];
+
+  // ১) ট্যাব বদলের সময় যেদিকে যাচ্ছে সেদিক থেকে স্লাইড
+  const baseSetPoTab = window.setPoTab;
+  window.setPoTab = function (tab) {
+    const prev = poTab;
+    baseSetPoTab(tab);
+    if (prev === tab || !isPhone()) return;
+    const pane = $(paneOf(tab));
+    if (!pane) return;
+    const cls = ORDER.indexOf(tab) > ORDER.indexOf(prev) ? 'po-in-r' : 'po-in-l';
+    pane.classList.remove('po-in-r', 'po-in-l');
+    void pane.offsetWidth;
+    pane.classList.add(cls);
+    const main = $('.po-main');
+    if (main) main.scrollTop = 0;
+  };
+
+  // ২) বাঁ/ডান সোয়াইপে পরের/আগের ট্যাব
+  let sx = 0, sy = 0, st = 0, tracking = false;
+  const main = $('.po-main');
+  if (main) {
+    main.addEventListener('touchstart', e => {
+      tracking = e.touches.length === 1 && !e.target.closest('select, input, textarea, dialog');
+      if (!tracking) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+    }, { passive: true });
+    main.addEventListener('touchend', e => {
+      if (!tracking || !isPhone() || $('dialog[open]')) return;
+      tracking = false;
+      const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Date.now() - st > 600 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+      const next = ORDER[ORDER.indexOf(poTab) + (dx < 0 ? 1 : -1)];
+      if (next) { setPoTab(next); if (navigator.vibrate) navigator.vibrate(6); }
+    }, { passive: true });
+  }
+
+  // ৩) নিচের বারে চাপলে হালকা কম্পন (যে ফোনে সাপোর্ট করে)
+  document.addEventListener('click', e => {
+    if (e.target.closest('.po-nav button') && navigator.vibrate) navigator.vibrate(6);
+  });
+
+  // ৪) ক্যালেন্ডারের দিনে ট্যাপ করলে ওই দিনের অবস্থা লেখা আসবে
+  $('#poAtt').addEventListener('click', e => {
+    const day = e.target.closest('.cal .day');
+    if (day && day.getAttribute('aria-label')) toast(day.getAttribute('aria-label'));
+  });
+
+  // ৫) অ্যাপ আবার খুললে (১ মিনিটের বেশি পরে) নতুন তথ্য নিয়ে আসা
+  let shownMonth = null, loadedAt = Date.now();
+  const baseRender = renderPortalMonth;
+  renderPortalMonth = function (d) { shownMonth = d.month; loadedAt = Date.now(); return baseRender(d); };
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || portal.hidden || !localStorage.ptoken) return;
+    if (!navigator.onLine || Date.now() - loadedAt < 60000 || $('dialog[open]')) return;
+    try {
+      const d = await portalApi('/me' + (shownMonth ? '?month=' + shownMonth : ''));
+      poProfile = d.profile; renderPoHero(); renderPortalMonth(d);
+    } catch (_) { /* নেট না থাকলে আগের তথ্যই থাকবে */ }
+  });
+})();

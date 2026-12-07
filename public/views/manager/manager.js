@@ -258,6 +258,9 @@ function show(tab) {
   $('#app main').classList.toggle('sheet-active', tab === 'att' && attView === 'sheet');
   $$('aside nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab && (!b.dataset.view || b.dataset.view === attView)));
   ['staff', 'att', 'logins', 'acct', 'menu'].forEach(id => $('#' + id).hidden = id !== tab);
+  const skel = { staff: '#staffGrid', logins: '#plList' }[tab], skelBox = skel && $(skel);
+  if (skelBox && !skelBox.children.length && window.FPSmooth) skelBox.innerHTML = FPSmooth.skeleton('rows');
+  window.scrollTo(0, 0);
   ({ staff: loadStaff, att: loadAtt, logins: loadLogins, acct: loadAcct, menu: loadMenu })[tab]();
 }
 $$('aside nav button').forEach(b => b.onclick = () => {
@@ -284,7 +287,7 @@ const monthOptions = (sel, min) => { // নতুন মাস আগে; min �
 };
 
 // ---- staff ----
-const loadStaff = safe(async () => { [staff] = await Promise.all([api('/staff?status=active'), loadPhotos()]); fillRoles(staff); renderStaff(); });
+const loadStaff = safe(async () => { if (staff.length) renderStaff(); [staff] = await Promise.all([api('/staff?status=active'), loadPhotos()]); fillRoles(staff); renderStaff(); });
 const fmtD = d => {
   if (d == null || !String(d).trim()) return '';
   const date = new Date(d);
