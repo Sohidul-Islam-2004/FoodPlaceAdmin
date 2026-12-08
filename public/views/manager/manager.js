@@ -373,7 +373,6 @@ window.openForm = id => {
   const s = staff.find(x => x._id === id) || {};
   [...f.elements].forEach(el => {
     if (el.name === 'section' && el.type === 'checkbox') el.checked = sectionList(s.section).includes(el.value);
-    else if (el.name === 'sheetAccess' && el.type === 'checkbox') el.checked = (s.sheetAccess || []).includes(el.value);
     else if (el.id !== 'customRole' && el.name) el.value = el.name === 'joinDate' ? String(s.joinDate || today).slice(0, 10) : (s[el.name] ?? '');
   });
   const knownRole = [...roleChoice.options].some(option => option.value === s.role);
@@ -391,7 +390,6 @@ window.openForm = id => {
 $('#form').onsubmit = safe(async e => {
   e.preventDefault(); const formData = new FormData(e.target), d = Object.fromEntries(formData);
   d.section = formData.getAll('section');
-  d.sheetAccess = formData.getAll('sheetAccess');
   d.role = roleChoice.value === '__custom__' ? customRole.value.trim() : roleChoice.value;
   if (!d.role) { toast('পদ বাছুন'); return; }
   ['age', 'dutyHour'].forEach(k => d[k] = d[k] === '' ? null : +d[k]);
@@ -938,7 +936,7 @@ const AC_CHINESE_SLOTS = [
   'রাত ৮টা – রাত ১০টা', 'রাত ১০টা – রাত ১১টা', 'ক্লোজিং সেল'
 ];
 const emptyAcCashier = () => ({ slots: { breakfast: {}, lunch: {}, dinner: {}, chinese: {} }, totals: { bangla: 0, chinese: 0, total: 0 }, counts: { bangla: 0, chinese: 0, total: 0 } });
-const ac = { date: today, view: 'income', data: {}, kv: {}, cashier: emptyAcCashier(), loadedDate: null, saved: false, dirty: false, timer: null, month: today.slice(0, 7), monthRows: [] };
+const ac = { date: today, view: 'income', data: {}, cashier: emptyAcCashier(), loadedDate: null, saved: false, dirty: false, timer: null, month: today.slice(0, 7), monthRows: [] };
 let acSaving = null, acLoadId = 0;
 const acNum = v => window.FPCalc ? FPCalc.value(v) : Number(String(v ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,\s৳]/g, '') || 0); // 1400-400 লিখলে ১০০০ (ইনলাইন হিসাব)
 const acSum = rows => (rows || []).reduce((a, r) => a + (+r.amount || 0), 0);
@@ -1013,12 +1011,9 @@ async function flushAc() { // বদলানো তথ্য সার্ভা
   if (!ac.dirty || ac.loadedDate !== ac.date) return;
   const date = ac.date, snap = JSON.stringify(ac.data);
   ac.dirty = false; acStatus('saving');
-  acSaving = api('/daily/day/' + date, 'PUT', { ...JSON.parse(snap), _kv: ac.kv });
+  acSaving = api('/daily/day/' + date, 'PUT', JSON.parse(snap));
   try {
-    const res = await acSaving; ac.saved = true; acStatus(ac.dirty ? 'saving' : 'saved');
-    // স্টাফের সঙ্গে সংযুক্ত তিন তালিকার সংস্করণ নম্বর; স্টাফ এর মধ্যে বদলালে ওই তালিকার নম্বর পুরনো থাকে, তাই পরের মিলানোয় নতুন তথ্য আসে
-    if (res && res.kv && ac.loadedDate === date) AC_SHARED.forEach(k => { if (!(res.stale || []).includes(k)) ac.kv[k] = res.kv[k]; });
-    if (res && (res.stale || []).length) setTimeout(() => acSyncShared().catch(() => { }), 400);
+    await acSaving; ac.saved = true; acStatus(ac.dirty ? 'saving' : 'saved');
   }
   catch (e) { ac.dirty = true; acStatus('error'); throw e; }
   finally { acSaving = null; }
@@ -1603,30 +1598,6 @@ async function acMonthView(id) {
       : '<div class="panel empty" style="padding:2rem">এই মাসে কোনো শিট সংরক্ষিত নেই।</div>');
 }
 // স্টাফ পোর্টালের সঙ্গে সংযোগ: নতুন ক্রয় / পার্টি খরচ / রানিং কস্ট — স্টাফ বদলালে এখানে নিজে থেকে আসে (ঘর ছেড়ে না গিয়েই)
-const AC_SHARED = ['running', 'party', 'purchase'];
-async function acSyncShared() {
-  if (ac.view === 'month' || ac.loadedDate !== ac.date || acSaving) return;
-  const date = ac.date, r = await api('/daily/day/' + date);
-  if (date !== ac.date || acSaving || !r || !r.kv) return;
-  const changed = AC_SHARED.filter(k => (+r.kv[k] || 0) !== (+ac.kv[k] || 0));
-  if (!changed.length) return;
-  const sendLater = ac.dirty; // লেখার মাঝখানে বদল এলে ম্যানেজারের অন্য ঘরের লেখা হারায় না
-  const act = document.activeElement, keep = act && act.closest && act.closest('#acBody') && act.dataset && act.dataset.k ? { k: act.dataset.k, i: act.dataset.i, f: act.dataset.f, a: act.selectionStart, b: act.selectionEnd } : null;
-  changed.forEach(k => {
-    ac.data[k] = ((r.sheet || {})[k] || []).map(x => ({ label: x.label || '', amount: +x.amount || 0, source: x.source || '' }));
-    ac.kv[k] = +r.kv[k] || 0;
-  });
-  acRender();
-  if (keep) { const el = $('#acBody').querySelector(`input[data-k="${keep.k}"][data-i="${keep.i}"][data-f="${keep.f}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.a, keep.b); } catch { } } }
-  if (sendLater) acQueue();
-  toast('স্টাফ পোর্টাল থেকে নতুন তথ্য এসেছে');
-}
-setInterval(() => {
-  if (document.hidden || !$('#acBody') || !$('#acBody').offsetParent) return;
-  acSyncShared().catch(() => { });
-}, 8000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && $('#acBody') && $('#acBody').offsetParent) acSyncShared().catch(() => { }); });
-
 const loadAcct = safe(async () => {
   const id = ++acLoadId;
   await flushAc(); // আগের বদল সংরক্ষণ না হওয়া পর্যন্ত নতুন করে আনা হয় না
@@ -1636,7 +1607,6 @@ const loadAcct = safe(async () => {
   if (id !== acLoadId) return;
   ac.data = Object.fromEntries(AC_KEYS.map(k => [k, ((r.sheet || {})[k] || []).map(x => ({ label: x.label || '', amount: +x.amount || 0, source: x.source || '' }))]));
   ac.cashier = r.cashier || emptyAcCashier();
-  ac.kv = { ...(r.kv || {}) };
   ['breakfast', 'lunch', 'dinner'].forEach(acEnsureSlots);
   if (ac.data.chinese.length) {
     acEnsureSlots('chinese');

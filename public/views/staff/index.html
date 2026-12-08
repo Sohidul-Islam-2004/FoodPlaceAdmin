@@ -17,7 +17,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="staff.css">
-<link rel="stylesheet" href="staff-entry.css">
 <link rel="stylesheet" href="/shared/css/theme.css">
 </head>
 <body>
@@ -136,10 +135,6 @@
         <label class="wide pos-toggle" id="posWrap" hidden><input type="checkbox" id="showInPos"><span class="pos-sw" aria-hidden="true"></span><span class="pos-txt"><b>বিলিং/ক্যাশিয়ার পোর্টালে যুক্ত করবেন?</b><small>Show in Cashier/POS Billing List</small></span></label>
         <label>বয়স<input name="age" type="number" inputmode="numeric" min="14" max="90"></label>
       </div></section>
-      <section class="sec"><h4>হিসাব এন্ট্রির অনুমতি</h4><div class="fields">
-        <fieldset class="department-picker wide"><legend>স্টাফ পোর্টাল থেকে যেসব খরচ এন্ট্রি দিতে পারবে</legend><div class="department-options"><label class="department-option"><input name="sheetAccess" type="checkbox" value="purchase"><span>নতুন ক্রয়</span></label><label class="department-option"><input name="sheetAccess" type="checkbox" value="party"><span>পার্টি খরচ / বিল</span></label><label class="department-option"><input name="sheetAccess" type="checkbox" value="running"><span>রানিং কস্ট</span></label></div></fieldset>
-        <p class="field-hint">টিক দিলে ওই কর্মী নিজের পোর্টালে "খরচ এন্ট্রি" ট্যাব পাবে। তার দেওয়া এন্ট্রি ম্যানেজারের দৈনিক হিসাব শিটে নিজে থেকে চলে আসবে।</p>
-      </div></section>
       <section class="sec"><h4>কাজ ও বেতন</h4><div class="fields">
         <label class="wide">মাসিক বেতন (৳)<input name="salary" type="number" inputmode="numeric" min="0" required></label>
         <label>দৈনিক কাজের সময় (ঘণ্টা)<input name="dutyHour" type="number" inputmode="numeric" min="1" max="24"></label>
@@ -170,7 +165,6 @@
 <script src="staff.js"></script>
 <script src="/shared/js/staff-pos.js"></script>
 <script src="/shared/js/calc.js"></script>
-<script src="staff-entry.js"></script>
 </body>
 </html>
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-place-pwa-v23';
+const CACHE_NAME = 'food-place-pwa-v25';
 const CACHE_PREFIX = 'food-place-pwa-';
 const LEGACY_CACHE_PREFIXES = ['food-place-root-', 'food-place-manager-', 'food-place-staff-', 'food-place-cashier-', 'karmi-hisab-staff-'];
 const SHELL_FILES = [
@@ -14,8 +14,6 @@ const SHELL_FILES = [
   '/staff/index.html',
   '/staff/staff.css',
   '/staff/staff.js',
-  '/staff/staff-entry.js',
-  '/staff/staff-entry.css',
   '/cashier/',
   '/cashier/index.html',
   '/cashier/cashier.css',
