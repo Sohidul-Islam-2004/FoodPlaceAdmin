@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="manager.css">
 <link rel="stylesheet" href="hisab-sheet.css">
 <link rel="stylesheet" href="/shared/css/theme.css">
+<link rel="stylesheet" href="/shared/css/inventory.css">
 </head>
 <body>
 <section id="login" class="auth" hidden>
@@ -183,6 +184,9 @@
         <label>পদ<select id="roleChoice" required><option value="">পদ বাছুন</option></select></label><label id="customRoleWrap" hidden>নতুন পদের নাম<input id="customRole" name="role" placeholder="পদের নাম লিখুন" disabled></label>
         <label class="wide pos-toggle" id="posWrap" hidden><input type="checkbox" id="showInPos"><span class="pos-sw" aria-hidden="true"></span><span class="pos-txt"><b>বিলিং/ক্যাশিয়ার পোর্টালে যুক্ত করবেন?</b><small>Show in Cashier/POS Billing List</small></span></label>
         <label>বয়স<input name="age" type="number" inputmode="numeric" min="14" max="90"></label>
+      </div></section>
+      <section class="sec"><h4>ইনভেন্টরির অনুমতি</h4><div class="fields">
+        <fieldset class="department-picker wide"><legend>স্টাফ পোর্টাল থেকে যেসব সেকশনের ইনভেন্টরি দিতে পারবে</legend><div class="department-options"><label class="department-option"><input name="invAccess" type="checkbox" value="bangla"><span>বাংলা সেকশন</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="kabab"><span>কাবাব সেকশন</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="chinese"><span>চাইনিজ কিচেন</span></label></div></fieldset>
       </div></section>
       <section class="sec"><h4>কাজ ও বেতন</h4><div class="fields">
         <label class="wide">মাসিক বেতন (৳)<input name="salary" type="number" inputmode="numeric" min="0" required></label>
@@ -370,5 +374,6 @@
   }
 })();
 </script>
+<script src="/shared/js/inventory.js"></script>
 </body>
 </html>

@@ -23,6 +23,7 @@ const staffSchema = new Schema({
   openLeave: { type: Number, default: 0, min: 0 }, // হিসাব শুরুর আগে থেকে জমা ছুটি
   status: { type: String, enum: ['active', 'archived'], default: 'active' },
   hasPhoto: { type: Boolean, default: false }, // ছবি আছে কি না (ছবি নিজে StaffPhoto-তে থাকে)
+  invAccess: { type: [String], default: [] }, // যেসব ইনভেন্টরি সেকশনে স্টাফের অনুমতি
   show_in_pos: { type: Boolean, default: false } // শুধু ওয়েটারের জন্য: true হলে ক্যাশিয়ার/বিলিং পোর্টালের ওয়েটার তালিকায় আসে
 }, { timestamps: true });
 

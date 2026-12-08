@@ -238,10 +238,36 @@ app.put('/api/portal/profile', staffOnly(async (q, s, st) => {
   await Staff.findByIdAndUpdate(st._id, { $set: set });
   s.json({ ok: true });
 }));
+const inventory = require('../inventory/inventory');
+const invStaff = f => staffOnly(async (q, s, st) => {
+  const keys = inventory.allowed(st.invAccess);
+  if (!keys.length) return s.status(403).json({ error: 'ইনভেন্টরির অনুমতি নেই' });
+  s.set('Cache-Control', 'no-store');
+  return f(q, s, keys);
+});
+const invSection = (keys, k) => { if (!keys.includes(k)) throw new Error('এই সেকশনের অনুমতি নেই'); return k; };
+const invToday = () => bdNow().toISOString().slice(0, 10); // স্টাফ শুধু আজকের দিন
+app.get('/api/portal/inventory/sections', invStaff(async (q, s, keys) => s.json({ sections: inventory.sectionList(keys) })));
+app.get('/api/portal/inventory', invStaff(async (q, s, keys) => s.json(await inventory.read(invToday(), invSection(keys, q.query.section)))));
+app.put('/api/portal/inventory', invStaff(async (q, s, keys) => {
+  invSection(keys, q.body.section);
+  if (q.body.date !== invToday()) throw new Error('তারিখ বদলে গেছে, ইনভেন্টরি আবার খুলুন');
+  await inventory.save(invToday(), q.body);
+  s.json({ ok: true });
+}));
+
 app.use('/api/portal', (q, s) => s.status(404).json({ error: 'পাওয়া যায়নি' }));
 
 // Auth Middleware for all routes below
 app.use('/api', createManagerAuth(SECRET));
+const invDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
+app.get('/api/inventory/sections', wrap(async (q, s) => s.json({ sections: inventory.sectionList(inventory.KEYS) })));
+app.get('/api/inventory', wrap(async (q, s) => {
+  if (!inventory.KEYS.includes(q.query.section)) throw new Error('সেকশন সঠিক নয়');
+  s.json(await inventory.read(invDate(q.query.date), q.query.section));
+}));
+app.put('/api/inventory', wrap(async (q, s) => { await inventory.save(invDate(q.body.date), q.body); s.json({ ok: true }); }));
+
 
 app.get('/api/auth/session', (q, s) => s.json({ authenticated: true }));
 
@@ -254,6 +280,7 @@ app.post('/api/staff', wrap(async (q, s) => {
   q.body.section = normalizeSections(q.body.section);
   if (!String(q.body.role || '').trim()) throw new Error('পদবী লিখুন'); // নাম, পদবী ও বেতন বাধ্যতামূলক, বাকি সব ঐচ্ছিক
   q.body.show_in_pos = isWaiterRole(q.body.role) && isTruthyFlag(q.body.show_in_pos); // ওয়েটার না হলে সবসময় false
+  q.body.invAccess = inventory.allowed([].concat(q.body.invAccess || []));
   if (!q.body.trackFrom) { // আগে যোগ দেওয়া কর্মীর হিসাব চলতি মাস থেকে শুরু
     const jm = new Date(q.body.joinDate || Date.now()).toISOString().slice(0, 7), cm = bdNow().toISOString().slice(0, 7);
     q.body.trackFrom = jm > cm ? jm : cm;
@@ -279,6 +306,7 @@ app.put('/api/staff/:id', wrap(async (q, s) => {
     if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
     q.body.section = normalizeSections(q.body.section);
   }
+  if (q.body.invAccess !== undefined) q.body.invAccess = inventory.allowed([].concat(q.body.invAccess));
   if (q.body.role !== undefined || q.body.show_in_pos !== undefined) {
     const current = await Staff.findById(q.params.id).select('role show_in_pos');
     if (!current) throw new Error('কর্মী পাওয়া যায়নি');

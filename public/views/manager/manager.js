@@ -373,6 +373,7 @@ window.openForm = id => {
   const s = staff.find(x => x._id === id) || {};
   [...f.elements].forEach(el => {
     if (el.name === 'section' && el.type === 'checkbox') el.checked = sectionList(s.section).includes(el.value);
+    else if (el.name === 'invAccess') el.checked = (s.invAccess || []).includes(el.value);
     else if (el.id !== 'customRole' && el.name) el.value = el.name === 'joinDate' ? String(s.joinDate || today).slice(0, 10) : (s[el.name] ?? '');
   });
   const knownRole = [...roleChoice.options].some(option => option.value === s.role);
@@ -390,6 +391,7 @@ window.openForm = id => {
 $('#form').onsubmit = safe(async e => {
   e.preventDefault(); const formData = new FormData(e.target), d = Object.fromEntries(formData);
   d.section = formData.getAll('section');
+  d.invAccess = formData.getAll('invAccess');
   d.role = roleChoice.value === '__custom__' ? customRole.value.trim() : roleChoice.value;
   if (!d.role) { toast('পদ বাছুন'); return; }
   ['age', 'dutyHour'].forEach(k => d[k] = d[k] === '' ? null : +d[k]);
