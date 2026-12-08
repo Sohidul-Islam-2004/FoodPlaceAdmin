@@ -148,6 +148,8 @@
         <span class="mn-grow"></span>
         <span id="mnCount" class="count-pill" role="status" aria-live="polite"></span>
         <label class="mn-search-wrap"><svg class="mn-search-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="mnQ" type="search" class="mn-search" placeholder="কোড, নাম বা ক্যাটাগরি খুঁজুন" aria-label="মেনু খুঁজুন"></label>
+        <button type="button" class="btn ghost" data-mn-print="bangla">🖨 বাংলা মেনু PDF</button>
+        <button type="button" class="btn ghost" data-mn-print="chinese">🖨 চাইনিজ মেনু PDF</button>
         <button type="button" class="btn" id="mnAddBtn">+ নতুন আইটেম</button>
       </div>
       <div id="mnMissing" class="mn-alert" hidden></div>
@@ -250,6 +252,7 @@
 <script src="/shared/js/utils.js"></script>
 <script src="/shared/js/calc.js"></script>
 <script src="manager.js"></script>
+<script src="menu-print.js"></script>
 <script src="/shared/js/staff-pos.js"></script>
 <script>
 /* UI-only enhancements. Nothing here edits manager.js state or its handlers. */
