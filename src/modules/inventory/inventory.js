@@ -20,31 +20,51 @@ const num = v => {
   return n;
 };
 
-// পূর্বের স্টক ও দর আগের দিনগুলো থেকে আসে
+// ডিফল্ট নামের ওপর ম্যানেজারের বদলানো নাম ও নতুন আইটেম
+const Item = mongoose.models.InventoryItem || mongoose.model('InventoryItem', new mongoose.Schema({ section: String, id: Number, name: String }));
+async function items(section) {
+  const map = new Map(SECTIONS[section].items.map(i => [i.id, i.name]));
+  const saved = await Item.find({ section }).sort('id').lean();
+  saved.forEach(x => map.set(x.id, x.name));
+  return [...map].map(([id, name]) => ({ id, name }));
+}
+
+// id থাকলে নাম বদলায়, না থাকলে নতুন সারি
+async function saveItem(body) {
+  const { section } = body, name = String(body.name || '').trim().slice(0, 80);
+  if (!KEYS.includes(section) || !name) throw new Error('আইটেমের নাম দিন');
+  if (body.id != null && !(await items(section)).some(i => i.id === body.id)) throw new Error('আইটেম সঠিক নয়');
+  await Item.updateOne({ section, id: body.id ?? Date.now() }, { $set: { name } }, { upsert: true });
+}
+
+// পূর্বের স্টক = আগের দিনের অবশিষ্ট স্টক; দরও আগের দিন থেকে আসে
 async function read(date, section) {
   const docs = await Inventory.find({ section, date: { $lte: date } }).sort('date').lean();
-  const rows = SECTIONS[section].items.map(item => {
-    let stock = 0, rate = 0, today = {};
+  const first = SECTIONS[section].items[0].id;
+  const rows = (await items(section)).map((item, index) => {
+    let stock = 0, rate = 0, history = false, today = {};
     for (const d of docs) {
       const x = (d.rows || {})['i' + item.id];
       if (d.date === date) { today = x || {}; continue; }
       if (!x) continue;
-      stock = round((x.p ?? stock) + (x.n || 0) - (x.u || 0));
+      const total = (history ? stock : x.p || 0) + (x.n || 0);
+      stock = round(x.l ?? total - (x.u || 0));
       rate = x.r ?? rate;
+      history = true;
     }
-    return { ...item, carry: stock, p: today.p ?? null, n: today.n ?? null, u: today.u ?? null, r: today.r ?? rate };
+    return { ...item, no: first + index, history, p: history ? stock : today.p ?? null, n: today.n ?? null, l: today.l ?? null, r: today.r ?? rate };
   });
   return { date, section, rows };
 }
 
 async function save(date, body) {
   const { section, id } = body;
-  if (!KEYS.includes(section) || !SECTIONS[section].items.some(i => i.id === id)) throw new Error('আইটেম সঠিক নয়');
-  const row = { p: num(body.p), n: num(body.n), u: num(body.u), r: num(body.r) };
+  if (!KEYS.includes(section) || !(await items(section)).some(i => i.id === id)) throw new Error('আইটেম সঠিক নয়');
+  const row = { p: num(body.p), n: num(body.n), l: num(body.l), r: num(body.r) };
   await Inventory.updateOne({ date, section }, { $set: { ['rows.i' + id]: row } }, { upsert: true });
 }
 
 const allowed = list => KEYS.filter(k => (list || []).includes(k));
 const sectionList = keys => keys.map(key => ({ key, label: SECTIONS[key].label }));
 
-module.exports = { KEYS, read, save, allowed, sectionList };
+module.exports = { KEYS, read, save, saveItem, allowed, sectionList };

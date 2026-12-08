@@ -274,7 +274,7 @@ function findMenu(raw) {
   if (!q) return null;
   const all = M.map((m, i) => [m, i]);
   const ex = all.filter(([m]) => (m.code || '').toLowerCase() === q);
-  if (ex.length) return { exact: true, list: ex };
+  if (ex.length) return { exact: true, list: ex.filter(([m]) => secOf(m) === SEC) };
   return {
     exact: false,
     list: all.filter(([m]) => {
@@ -784,6 +784,26 @@ function byDay(rows, at) {
 }
 const editLabel = n => (n > 0 ? '+' : n < 0 ? '−' : '') + T(Math.abs(n));
 const editTime = d => new Date(d).toLocaleDateString('en-GB') + ' ' + clockTime(d);
+function cashierMeta(x) {
+  const id = String(x.cashierId || '').trim();
+  const name = String(x.cashierName || '').trim();
+  return {
+    key: id ? 'id:' + id : name ? 'name:' + name : 'unknown',
+    id,
+    name: name || (id ? 'ক্যাশিয়ার' : 'পুরোনো বিল')
+  };
+}
+function cashierSummary(rows) {
+  const grouped = new Map();
+  rows.forEach(x => {
+    const meta = cashierMeta(x);
+    const g = grouped.get(meta.key) || { ...meta, bills: 0, sales: 0 };
+    g.bills += 1;
+    g.sales += +x.total || 0;
+    grouped.set(meta.key, g);
+  });
+  return [...grouped.values()];
+}
 function editNote(x) {
   const eds = Array.isArray(x.edits) ? x.edits : [];
   if (!eds.length) return '';
@@ -814,15 +834,44 @@ function startEdit(i) {
 
 function rh() {
   const q = $('hq').value.trim().toLowerCase().replace(/^#/, '');
-  const list = H.map((x, i) => [x, i]).filter(([x]) => !q || String(x.no) === q || (x.waiters || []).join(' ').toLowerCase().includes(q));
+  const selectedCashier = $('hcashier').value;
+  const groups = cashierSummary(H);
+  $('hcashier').innerHTML = '<option value="">সব ক্যাশিয়ার</option>' +
+    groups.slice().sort((a, b) => a.name.localeCompare(b.name, 'bn'))
+      .map(g => `<option value="${e(g.key)}">${e(g.name)}${g.id ? ' · ' + e(g.id) : ''}</option>`).join('');
+  if (groups.some(g => g.key === selectedCashier)) $('hcashier').value = selectedCashier;
+  const activeCashier = $('hcashier').value;
+  const list = H.map((x, i) => [x, i]).filter(([x]) => {
+    const cashier = cashierMeta(x);
+    const search = [x.no, cashier.name, cashier.id, ...(x.waiters || [])].join(' ').toLowerCase();
+    return (!q || search.includes(q)) && (!activeCashier || cashier.key === activeCashier);
+  });
   const total = list.reduce((s, [x]) => s + x.total, 0);
   $('hs').innerHTML = stat('মোট বিক্রি', T(total)) + stat('বিল সংখ্যা', list.length) + stat('গড় বিল', T(list.length ? total / list.length : 0));
+  const sortBy = $('hcsort').value;
+  const sortedGroups = cashierSummary(H).sort((a, b) =>
+    (sortBy === 'bills' ? b.bills - a.bills || b.sales - a.sales : b.sales - a.sales || b.bills - a.bills)
+      || a.name.localeCompare(b.name, 'bn')
+  );
+  const maxSales = Math.max(0, ...sortedGroups.map(g => g.sales));
+  $('hc-count').textContent = `${sortedGroups.length} জন`;
+  $('hc-summary').innerHTML = sortedGroups.length
+    ? `<div class="cashier-summary-head"><span>ক্রম</span><span>ক্যাশিয়ার</span><span>বিল</span><span>মোট বিক্রি</span><span>তুলনা</span></div>` +
+      sortedGroups.map((g, i) => `<div class="cashier-summary-row">
+        <span class="cashier-rank">${String(i + 1).padStart(2, '0')}</span>
+        <span class="cashier-person"><b>${e(g.name)}</b><small>${e(g.id || 'আইডি নেই')}</small></span>
+        <b class="cashier-bills">${g.bills}</b>
+        <b class="cashier-sales">${T(g.sales)}</b>
+        <span class="cashier-bar" aria-label="বিক্রির তুলনা"><i style="width:${maxSales ? Math.round(g.sales / maxSales * 100) : 0}%"></i></span>
+      </div>`).join('')
+    : '<div class="cashier-summary-empty">এই সময়ে কোনো বিল পাওয়া যায়নি</div>';
   $('hb').innerHTML = byDay(list, row => row[0].createdAt).map(([k, rows]) =>
     `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + x.total, 0))}</b></div>
     <div class="sales">
-      <div class="sr sr-head"><span>বিল ও সময়</span><span>ওয়েটার</span><span>আইটেম</span><span class="r">টাকা</span><span></span></div>` +
+      <div class="sr sr-head"><span>বিল ও সময়</span><span>ক্যাশিয়ার</span><span>ওয়েটার</span><span>আইটেম</span><span class="r">টাকা</span><span></span></div>` +
     rows.map(([x, i]) => `<div class="sr">
         <span class="sr-no"><span class="bno">#${x.no}</span><small>${clockTime(x.createdAt)}</small></span>
+        <span class="sr-cashier"><b>${e(cashierMeta(x).name)}</b><small>${e(cashierMeta(x).id || 'আইডি নেই')}</small></span>
         <b class="sr-who">${e((x.waiters || []).join(', ') || 'কাউন্টার / পার্সেল')}</b>
         <div class="sr-body"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}</div>
         <b class="sr-amt">${T(x.total)}</b>

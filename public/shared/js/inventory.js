@@ -7,15 +7,19 @@
   const S = { sections: [], section: '', date: '', rows: [] };
   let dlg, queue = Promise.resolve(), loadId = 0;
 
-  const input = (r, f, v) => `<td><input data-f="${f}" value="${v ?? ''}" inputmode="decimal" autocomplete="off" aria-label="${r.name}"></td>`;
+  const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const cell = (r, f, label, v) => `<td><input data-f="${f}" value="${v ?? ''}" inputmode="decimal" autocomplete="off" aria-label="${esc(r.name)} ${label}"></td>`;
   function calc(tr) {
-    const r = S.rows[tr.dataset.i], val = f => { const el = tr.querySelector(`[data-f="${f}"]`); return Number(parse(el.value || el.placeholder)) || 0; };
-    const total = val('p') + val('n'), left = total - val('u');
+    const r = S.rows[tr.dataset.i];
+    const el = f => tr.querySelector(`[data-f="${f}"]`);
+    const val = f => Number(parse(el(f) ? el(f).value : String(r[f] ?? ''))) || 0;
+    const total = val('p') + val('n'), counted = el('l').value.trim() !== '';
+    const used = counted ? total - val('l') : 0;
     tr.querySelector('.t').textContent = fmt(total);
-    tr.querySelector('.l').textContent = fmt(left);
-    tr.querySelector('.l').classList.toggle('neg', left < 0);
-    r.money = left * val('r');
-    tr.querySelector('.m').textContent = fmt(r.money);
+    tr.querySelector('.u').textContent = counted ? fmt(used) : '—';
+    tr.querySelector('.u').classList.toggle('neg', used < 0);
+    r.money = used * val('r');
+    tr.querySelector('.m').textContent = counted ? fmt(r.money) : '—';
     dlg.querySelector('.inv-sum').textContent = '৳ ' + fmt(S.rows.reduce((a, x) => a + (x.money || 0), 0));
   }
   async function load() {
@@ -26,37 +30,80 @@
     if (id !== loadId) return;
     S.rows = d.rows; S.date = d.date;
     dlg.querySelector('[type=date]').value = d.date;
-    body.innerHTML = d.rows.map((r, i) => `<tr data-i="${i}"><th>${r.id.toLocaleString('bn-BD')}. ${r.name}</th><td><input data-f="p" value="${r.p ?? ''}" placeholder="${r.carry}" inputmode="decimal" aria-label="${r.name}"></td>${input(r, 'n', r.n)}<td class="t"></td>${input(r, 'u', r.u)}<td class="l"></td>${input(r, 'r', r.r || '')}<td class="m"></td></tr>`).join('');
+    dlg.querySelector('.inv-head h3').textContent = S.sections.find(x => x.key === S.section).label + ' — ইনভেন্টরি';
+    dlg.querySelector('.inv-head span').textContent = new Date(d.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    body.innerHTML = d.rows.map((r, i) => `<tr data-i="${i}"><th>${r.no.toLocaleString('bn-BD')}</th>
+      <td class="name">${admin ? `<input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম">` : esc(r.name)}</td>
+      ${r.history ? `<td class="auto">${fmt(r.p)}</td>` : cell(r, 'p', 'পূর্বের স্টক', r.p)}
+      ${cell(r, 'n', 'নতুন ক্রয়', r.n)}<td class="auto t"></td>${cell(r, 'l', 'অবশিষ্ট স্টক', r.l)}<td class="auto u"></td>
+      ${cell(r, 'r', 'দর', r.r || '')}<td class="auto m"></td></tr>`).join('');
     [...body.rows].forEach(calc);
   }
   function status(text) { dlg.querySelector('.inv-status').textContent = text; }
   function save(tr) {
     const data = { section: S.section, id: S.rows[tr.dataset.i].id, date: S.date };
-    for (const el of tr.querySelectorAll('input')) {
+    for (const el of tr.querySelectorAll('[data-f]')) {
       const v = parse(el.value), bad = v !== '' && !(Number(v) >= 0);
       el.classList.toggle('bad', bad);
       if (bad) return status('ভুল সংখ্যা, সংরক্ষণ হয়নি');
       data[el.dataset.f] = v;
     }
     status('সংরক্ষণ হচ্ছে…');
-    queue = queue.then(() => call('/inventory', 'PUT', data)).then(() => status('সংরক্ষিত ✓'), e => status('সংরক্ষণ হয়নি: ' + e.message));
+    queue = queue.then(() => call('/inventory', 'PUT', data)).then(() => status(tr.querySelector('.u.neg') ? 'সংরক্ষিত, তবে অবশিষ্ট স্টক মোট স্টকের চেয়ে বেশি' : 'সংরক্ষিত ✓'), e => status('সংরক্ষণ হয়নি: ' + e.message));
   }
   const fail = e => status(e.message);
+  async function saveItem(id, name) {
+    await queue;
+    await call('/inventory/item', 'PUT', { section: S.section, id, name });
+    status('সংরক্ষিত ✓');
+  }
 
   function build() {
-    dlg = document.createElement('dialog');
+    dlg = document.createElement(admin ? 'section' : 'dialog');
     dlg.className = 'inv';
-    dlg.innerHTML = `<header><h2>ইনভেন্টরি</h2><input type="date" aria-label="তারিখ" ${admin ? '' : 'disabled'}><button type="button" class="inv-close">বন্ধ করুন</button></header>
-      <nav></nav><div class="inv-scroll"><table><thead><tr><th>আইটেম</th><th>পূর্বের স্টক</th><th>নতুন ক্রয়</th><th>মোট স্টক</th><th>খরচ</th><th>অবশিষ্ট স্টক</th><th>দর</th><th>মোট টাকা</th></tr></thead><tbody></tbody></table></div>
-      <footer><span class="inv-status" role="status"></span><span>মোট টাকা <b class="inv-sum"></b></span></footer>`;
-    document.body.appendChild(dlg);
+    dlg.innerHTML = `<div class="inv-bar"><div class="inv-date"><button type="button" data-step="-1" aria-label="আগের দিন">‹</button><input type="date" aria-label="তারিখ"><button type="button" data-step="1" aria-label="পরের দিন">›</button></div>
+      <span class="inv-status" role="status"></span>${admin ? '<button type="button" class="inv-print">প্রিন্ট করুন</button>' : '<button type="button" class="inv-close">বন্ধ করুন</button>'}<button type="button" class="inv-save">সংরক্ষণ করুন</button></div>
+      <nav></nav><div class="inv-head"><h3></h3><span></span></div>
+      <div class="inv-card"><div class="inv-scroll"><table><thead><tr><th>নং</th><th>আইটেম</th><th>পূর্বের স্টক</th><th>নতুন ক্রয়</th><th>মোট স্টক</th><th>অবশিষ্ট স্টক</th><th>খরচ</th><th>দর</th><th>মোট টাকা</th></tr></thead><tbody></tbody></table></div>
+      ${admin ? '<form class="inv-add"><input placeholder="নতুন আইটেমের নাম" maxlength="80" required aria-label="নতুন আইটেমের নাম"><button>+ সারি যোগ করুন</button></form>' : ''}</div>
+      <div class="inv-total"><span>সর্বমোট খরচের টাকা</span><b class="inv-sum"></b></div>`;
+    if (admin) {
+      dlg.hidden = true;
+      document.querySelector('#app main').appendChild(dlg);
+      document.querySelectorAll('aside nav button:not(.inv-open)').forEach(b => b.addEventListener('click', hide));
+    } else document.body.appendChild(dlg);
+    if (!admin) dlg.querySelectorAll('[data-step], [type=date]').forEach(el => { el.disabled = true; });
     dlg.addEventListener('input', e => { const tr = e.target.closest('tbody tr'); if (tr) calc(tr); });
     dlg.addEventListener('change', e => {
       if (e.target.type === 'date') { if (e.target.value) { S.date = e.target.value; load().catch(fail); } return; }
-      const tr = e.target.closest('tbody tr'); if (tr) save(tr);
+      const tr = e.target.closest('tbody tr'); if (!tr) return;
+      if (!e.target.matches('.inv-name')) return save(tr);
+      const r = S.rows[tr.dataset.i], name = e.target.value.trim();
+      if (!name) { e.target.value = r.name; return; }
+      saveItem(r.id, name).then(() => { r.name = name; }, fail);
+    });
+    dlg.addEventListener('keydown', e => {
+      const tr = e.target.closest('tbody tr');
+      if (e.key !== 'Enter' || !tr) return;
+      e.preventDefault();
+      const next = tr.nextElementSibling?.querySelector(e.target.dataset.f ? `[data-f="${e.target.dataset.f}"]` : '.inv-name');
+      if (next) next.focus(); else e.target.blur();
+    });
+    dlg.addEventListener('submit', e => {
+      e.preventDefault();
+      const box = e.target.querySelector('input'), name = box.value.trim(), btn = e.target.querySelector('button');
+      if (!name || btn.disabled) return;
+      btn.disabled = true;
+      saveItem(null, name).then(() => { box.value = ''; return load(); })
+        .then(() => { const s = dlg.querySelector('.inv-scroll'); s.scrollTop = s.scrollHeight; }).catch(fail)
+        .finally(() => { btn.disabled = false; });
     });
     dlg.addEventListener('click', e => {
       if (e.target.closest('.inv-close')) return dlg.close();
+      if (e.target.closest('.inv-print')) return window.print();
+      if (e.target.closest('.inv-save')) { queue.then(() => { if (!/হয়নি/.test(dlg.querySelector('.inv-status').textContent)) status('সংরক্ষিত ✓'); }); return; }
+      const step = e.target.closest('[data-step]');
+      if (step) { const day = new Date(S.date + 'T00:00:00Z'); day.setUTCDate(day.getUTCDate() + Number(step.dataset.step)); S.date = day.toISOString().slice(0, 10); load().catch(fail); return; }
       const b = e.target.closest('[data-s]'); if (b) pick(b.dataset.s);
     });
   }
@@ -69,8 +116,19 @@
     if (!dlg) build();
     const d = await call('/inventory/sections');
     S.sections = d.sections; S.date = today();
-    dlg.showModal();
+    if (admin) {
+      dlg.hidden = false;
+      dlg.parentElement.classList.add('inv-on');
+      document.querySelectorAll('aside nav button').forEach(b => b.classList.toggle('on', b.classList.contains('inv-open')));
+      document.getElementById('navClose')?.click();
+      window.scrollTo(0, 0);
+    } else dlg.showModal();
     pick(S.sections.some(x => x.key === S.section) ? S.section : S.sections[0].key);
+  }
+  function hide() {
+    dlg.hidden = true;
+    dlg.parentElement.classList.remove('inv-on');
+    document.querySelector('.inv-open').classList.remove('on');
   }
   function addButton(nav) {
     const b = document.createElement('button');

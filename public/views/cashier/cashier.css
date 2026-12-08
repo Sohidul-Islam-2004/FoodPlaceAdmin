@@ -2748,3 +2748,280 @@ select {
     color: var(--danger);
     font-weight: 700;
 }
+
+/* ---------- Cashier workspace and cashier-wise sales ---------- */
+.workspace-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 0 0 18px;
+    padding: 18px 22px;
+    border: 1px solid var(--blue-line);
+    border-radius: var(--r);
+    background: linear-gradient(110deg, #fff 0%, #f2f7ff 100%);
+    box-shadow: var(--sh);
+}
+
+.workspace-kicker {
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .06em;
+}
+
+.workspace-head h1 {
+    margin-top: 2px;
+    font-size: 22px;
+}
+
+.workspace-head p {
+    margin: 4px 0 0;
+    color: var(--mu);
+    font-size: 13px;
+}
+
+.workspace-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: var(--ink-3);
+    font-size: 12px;
+}
+
+.workspace-shortcuts span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fff;
+    white-space: nowrap;
+}
+
+.workspace-shortcuts kbd {
+    padding: 2px 6px;
+    border: 1px solid var(--blue-line);
+    border-radius: 5px;
+    background: var(--blue-soft);
+    color: var(--blue-d);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.cashier-report {
+    margin: 0 0 20px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    background: #fff;
+    box-shadow: var(--sh);
+}
+
+.cashier-report-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.cashier-report-head h2 {
+    font-size: 17px;
+}
+
+.cashier-report-head p {
+    margin: 3px 0 0;
+    color: var(--mu);
+    font-size: 12.5px;
+}
+
+.cashier-summary-head,
+.cashier-summary-row {
+    display: grid;
+    grid-template-columns: 48px minmax(150px, 1.2fr) minmax(60px, .55fr) minmax(125px, .9fr) minmax(90px, .7fr);
+    align-items: center;
+    gap: 12px;
+}
+
+.cashier-summary-head {
+    padding: 8px 12px;
+    border-radius: 9px 9px 0 0;
+    background: var(--blue-soft);
+    color: var(--navy);
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.cashier-summary-row {
+    min-height: 58px;
+    padding: 8px 12px;
+    border-bottom: 1px solid #eef2f7;
+}
+
+.cashier-summary-row:last-child {
+    border-bottom: 0;
+}
+
+.cashier-rank {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.cashier-person {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.cashier-person b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.cashier-person small {
+    color: var(--mu);
+    font-size: 11px;
+}
+
+.cashier-bills,
+.cashier-sales {
+    font-variant-numeric: tabular-nums;
+}
+
+.cashier-sales {
+    color: var(--blue);
+}
+
+.cashier-bar {
+    display: block;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #edf2fb;
+}
+
+.cashier-bar i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--blue), #22b8cf);
+}
+
+.cashier-summary-empty {
+    padding: 22px 12px;
+    color: var(--mu);
+    text-align: center;
+}
+
+.sr-cashier {
+    grid-area: cashier;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.sr-cashier b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+}
+
+.sr-cashier small {
+    color: var(--mu);
+    font-size: 10.5px;
+}
+
+@media (min-width: 801px) {
+    .sr {
+        grid-template-columns: 125px minmax(105px, 150px) minmax(105px, 160px) minmax(0, 1fr) 95px auto;
+        grid-template-areas: "no cashier who items amt print";
+    }
+}
+
+@media (max-width: 1024px) {
+    .workspace-head {
+        padding: 15px 17px;
+    }
+}
+
+@media (max-width: 800px) {
+    .workspace-head {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 12px;
+        padding: 14px;
+    }
+
+    .workspace-head h1 {
+        font-size: 19px;
+    }
+
+    .workspace-shortcuts {
+        gap: 6px;
+    }
+
+    .cashier-report {
+        padding: 13px;
+    }
+
+    .cashier-summary-head {
+        display: none;
+    }
+
+    .cashier-summary-row {
+        grid-template-columns: 34px minmax(0, 1fr) auto auto;
+        gap: 8px;
+        padding: 10px 4px;
+    }
+
+    .cashier-bar {
+        display: none;
+    }
+
+    .cashier-bills::before {
+        content: "বিল ";
+        color: var(--mu);
+        font-size: 10px;
+        font-weight: 500;
+    }
+
+    .cashier-sales::before {
+        content: "মোট ";
+        color: var(--mu);
+        font-size: 10px;
+        font-weight: 500;
+    }
+
+    .cashier-report-head h2 {
+        font-size: 15px;
+    }
+
+    .sr {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "no amt" "cashier cashier" "who print" "items items";
+        gap: 7px 10px;
+        padding: 12px;
+    }
+}
+
+@media (max-width: 640px) {
+    #hcashier,
+    #hcsort {
+        width: 100%;
+    }
+}

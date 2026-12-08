@@ -481,12 +481,16 @@ function calSumHTML() {
   };
   const cells = Array.from({ length: n }, (_, k) => {
     const date = `${m}-${pad(k + 1)}`, fut = date > today, s = fut ? null : stat(date);
-    return `<button type="button" class="sd ${fut ? 'fut' : ''} ${date === today ? 'today' : ''} ${date === calSumDate ? 'sel' : ''}" data-d="${date}" ${fut ? 'disabled' : ''} aria-label="${date}${s ? `, উপস্থিত ${s.p}, অনুপস্থিত ${s.a}` : ''}"><b>${bnNum(k + 1)}</b>${s ? `<span class="p">${bnNum(s.p)}</span><span class="a">${bnNum(s.a)}</span>` : '<span class="p">–</span><span class="a">–</span>'}</button>`;
+    const marked = s && s.p + s.a > 0;
+    const body = fut ? '' : marked
+      ? `<span class="p">${bnNum(s.p)}</span><span class="a">${bnNum(s.a)}</span>`
+      : '<span class="nil">হাজিরা হয়নি</span>';
+    return `<button type="button" class="sd ${fut ? 'fut' : ''} ${(first + k) % 7 === 5 ? 'fri' : ''} ${date === today ? 'today' : ''} ${date === calSumDate ? 'sel' : ''}" data-d="${date}" ${fut ? 'disabled' : ''} aria-label="${date}${s ? `, উপস্থিত ${s.p}, অনুপস্থিত ${s.a}` : ''}"><b>${bnNum(k + 1)}</b>${body}</button>`;
   }).join('');
   let detail = '';
   if (calSumDate) {
     const s = stat(calSumDate), title = new Date(calSumDate + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long' });
-    detail = `<div class="sd-detail"><h4>${title}</h4><div class="sd-counts"><span class="count ok">উপস্থিত ${bnNum(s.p)}</span><span class="count off">অনুপস্থিত ${bnNum(s.a)}</span>${s.u ? `<span class="count none">চিহ্নহীন ${bnNum(s.u)}</span>` : ''}</div>${s.names.length ? `<p class="sd-names"><b>অনুপস্থিত:</b> ${s.names.map(esc).join(', ')}</p>` : '<p class="sd-names">এই দিনে কেউ অনুপস্থিত নেই।</p>'}</div>`;
+    detail = `<div class="sd-detail"><h4>${title}</h4><div class="sd-counts"><span class="count ok">উপস্থিত ${bnNum(s.p)}</span><span class="count off">অনুপস্থিত ${bnNum(s.a)}</span>${s.u ? `<span class="count none">চিহ্নহীন ${bnNum(s.u)}</span>` : ''}</div>${s.names.length ? `<p class="sd-names"><b>অনুপস্থিত:</b> ${s.names.map(esc).join(', ')}</p>` : `<p class="sd-names">${s.p ? 'এই দিনে কেউ অনুপস্থিত নেই।' : 'এই দিনের হাজিরা এখনো দেওয়া হয়নি।'}</p>`}</div>`;
   }
   return `<div class="panel"><div class="sd-head"><h3>তারিখ অনুযায়ী মোট হাজিরা</h3><small><i class="p">●</i> উপস্থিত &nbsp;<i class="a">●</i> অনুপস্থিত</small></div><div class="cal">${W.map((w, k) => `<i class="dow ${k === 5 ? 'wk' : ''}">${w}</i>`).join('')}${'<span></span>'.repeat(first)}${cells}</div>${detail}</div>`;
 }
@@ -1758,7 +1762,9 @@ function mnNextCode(cat) {
     prefix = '';
   }
   if (prefix === null) return '';
-  const nums = mn.items.map(m => mnCodeKey(m.code)).filter(k => k && k[0] === prefix).map(k => k[1]);
+  const section = mn.catSec[cat] || 'bangla';
+  const nums = mn.items.filter(m => (mn.catSec[m.category] || 'bangla') === section)
+    .map(m => mnCodeKey(m.code)).filter(k => k && k[0] === prefix).map(k => k[1]);
   return prefix + ((nums.length ? Math.max(...nums) : 0) + 1);
 }
 

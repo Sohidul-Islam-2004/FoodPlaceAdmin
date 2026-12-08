@@ -266,6 +266,7 @@ app.get('/api/inventory', wrap(async (q, s) => {
   if (!inventory.KEYS.includes(q.query.section)) throw new Error('সেকশন সঠিক নয়');
   s.json(await inventory.read(invDate(q.query.date), q.query.section));
 }));
+app.put('/api/inventory/item', wrap(async (q, s) => { await inventory.saveItem(q.body); s.json({ ok: true }); }));
 app.put('/api/inventory', wrap(async (q, s) => { await inventory.save(invDate(q.body.date), q.body); s.json({ ok: true }); }));
 
 
@@ -595,13 +596,13 @@ function cleanMenuItem(b) {
 
 async function saveMenuItem(req, res, id) {
   const data = cleanMenuItem(req.body || {});
+  data.section = await menuSectionOf(data.category);
   const dup = await MenuItem.findOne({ name: sameMenuText(data.name), category: data.category });
   if (dup && String(dup._id) !== id) throw new Error('এই ক্যাটাগরিতে এই নামের আইটেম আগেই আছে');
   if (data.code) {
-    const cd = await MenuItem.findOne({ code: sameMenuText(data.code) });
+    const cd = await MenuItem.findOne({ code: sameMenuText(data.code), section: data.section });
     if (cd && String(cd._id) !== id) throw new Error(`কোড ${data.code} আগেই "${cd.name}" আইটেমে ব্যবহার হচ্ছে`);
   }
-  data.section = await menuSectionOf(data.category);
   if (!id) return res.json(await MenuItem.create(data));
   const old = await MenuItem.findById(id);
   if (!old) return res.status(404).json({ error: 'আইটেমটি পাওয়া যায়নি' });
