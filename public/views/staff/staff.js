@@ -922,12 +922,14 @@ $('#poInfo').onclick = e => {
   if (e.target.closest('[data-po-photo]')) return pickPhoto({ portal: true });
   if (!e.target.closest('[data-po-edit]')) return;
   [...$('#poForm').elements].forEach(el => { if (el.name) el.value = poProfile[el.name] || ''; });
+  { const jd = $('#poForm').elements.joinDate; if (jd) jd.max = new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10); }
   $('#poDlg').showModal();
 };
 $('#poCancel').onclick = () => $('#poDlg').close();
 $('#poForm').onsubmit = safe(async e => {
   e.preventDefault(); const data = Object.fromEntries(new FormData(e.target));
   await portalApi('/profile', 'PUT', data); Object.assign(poProfile, data, { age: Number(data.age.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d))) || '' }); renderPoHero(); $('#poDlg').close(); toast('আপনার তথ্য সংরক্ষণ হয়েছে');
+  try { const d = await portalApi('/me'); poProfile = d.profile; renderPoHero(); renderPortalMonth(d); } catch { } // যোগদানের তারিখ বদলালে বেতন/ক্যালেন্ডার নতুন করে আসে
 });
 
 // ম্যানেজারের বের হওয়ার বোতাম: ভুলে চাপ পড়লে যেন বের না হয়ে যায়
@@ -1034,10 +1036,18 @@ renderPoHero = function () {
   
   <div class="po-card po-info-card">
     <div class="po-info-head">
-      <h3>যোগাযোগ ও ঠিকানা</h3>
+      <h3>আমার তথ্য</h3>
       <span class="po-pct-badge ${pct === 100 ? 'done' : ''}">${bnNum(pct)}% পূর্ণ</span>
     </div>
     <div class="po-info-grid" data-po-edit>
+      <div class="po-info-item">
+        <i class="po-ic">🕒</i>
+        <div><span>দৈনিক কাজের সময়</span><b>${val(p.dutyHour ? bnNum(p.dutyHour) + ' ঘণ্টা' : '')}</b></div>
+      </div>
+      <div class="po-info-item">
+        <i class="po-ic">📅</i>
+        <div><span>যোগদানের তারিখ</span><b>${val(p.joinDate ? fmtD(p.joinDate) : '')}</b></div>
+      </div>
       <div class="po-info-item">
         <i class="po-ic">📱</i>
         <div><span>নিজের ফোন</span><b>${val(p.phonePersonal)}</b></div>

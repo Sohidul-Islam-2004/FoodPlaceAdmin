@@ -10245,3 +10245,205 @@ body {
         justify-content: flex-start;
     }
 }
+
+
+/* ===== মোবাইল/কার্ড মোডে বেতন শিটের কার্ড: ঠিক ক্রম + সবুজ হেডার ===== */
+.xl-book.xl-cards .xl tbody tr,
+.xl-book.xl-cards .xl tbody tr:nth-child(even),
+.xl-book.xl-cards .xl tbody tr:hover {
+    gap: .4rem;
+    padding: 0 .9rem .9rem;
+    border: 1px solid #b6c4bc;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 8px 20px -14px rgba(15, 23, 42, .4);
+}
+
+/* নাম = কার্ডের সবুজ হেডার */
+.xl-book.xl-cards .xl tbody td.nm {
+    grid-column: 1 / -1;
+    margin: 0 -.9rem .2rem;
+    padding: .7rem .9rem;
+    background: #1d6f42;
+    color: #fff;
+    font-size: 1.08rem;
+    font-weight: 700;
+    text-align: left;
+}
+
+.xl-book.xl-cards .xl tbody td.role,
+.xl-book.xl-cards .xl tbody td.secn {
+    padding: .4rem 0 .35rem;
+}
+
+/* ক্রম: নাম → হাজিরা → বেতনের হিসাব → ভাতা/লোন/অগ্রিম → প্রদেয় → বেতনপত্র */
+.xl-book.xl-cards .xl tbody td.present,
+.xl-book.xl-cards .xl tbody td.off,
+.xl-book.xl-cards .xl tbody td.paid {
+    order: 1;
+}
+
+.xl-book.xl-cards .xl tbody td.daily,
+.xl-book.xl-cards .xl tbody td.salary-c,
+.xl-book.xl-cards .xl tbody td.base-c {
+    order: 2;
+}
+
+.xl-book.xl-cards .xl tbody td.adj {
+    order: 3;
+    padding: .55rem 0 0;
+}
+
+.xl-book.xl-cards .xl tbody td.adj input.n {
+    border-color: #e3d79a;
+    background: #fffbe6;
+}
+
+.xl-book.xl-cards .xl tbody td.net {
+    order: 4;
+    margin-top: .55rem;
+    border: 1px solid #ecd596;
+    background: #fff1c7;
+}
+
+.xl-book.xl-cards .xl tbody td.act,
+.xl-book.xl-cards .xl tbody tr:nth-child(even) td.act,
+.xl-book.xl-cards .xl tbody tr:hover td.act {
+    order: 5;
+    display: block;
+    padding: .6rem 0 0;
+    background: transparent;
+}
+
+.xl-book.xl-cards .xl tbody td.act button {
+    display: flex;
+    width: 100%;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #1d6f42;
+    border-radius: 10px;
+    background: #fff;
+    color: #1d6f42;
+    font-weight: 700;
+}
+
+@media (max-width: 800px) {
+    .xl-book .xl tbody tr,
+    .xl-book .xl tbody tr:nth-child(even),
+    .xl-book .xl tbody tr:hover {
+    gap: .4rem;
+    padding: 0 .9rem .9rem;
+    border: 1px solid #b6c4bc;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 8px 20px -14px rgba(15, 23, 42, .4);
+    }
+
+    /* নাম = কার্ডের সবুজ হেডার */
+    .xl-book .xl tbody td.nm {
+    grid-column: 1 / -1;
+    margin: 0 -.9rem .2rem;
+    padding: .7rem .9rem;
+    background: #1d6f42;
+    color: #fff;
+    font-size: 1.08rem;
+    font-weight: 700;
+    text-align: left;
+    }
+
+    .xl-book .xl tbody td.role,
+    .xl-book .xl tbody td.secn {
+    padding: .4rem 0 .35rem;
+    }
+
+    /* ক্রম: নাম → হাজিরা → বেতনের হিসাব → ভাতা/লোন/অগ্রিম → প্রদেয় → বেতনপত্র */
+    .xl-book .xl tbody td.present,
+    .xl-book .xl tbody td.off,
+    .xl-book .xl tbody td.paid {
+    order: 1;
+    }
+
+    .xl-book .xl tbody td.daily,
+    .xl-book .xl tbody td.salary-c,
+    .xl-book .xl tbody td.base-c {
+    order: 2;
+    }
+
+    .xl-book .xl tbody td.adj {
+    order: 3;
+    padding: .55rem 0 0;
+    }
+
+    .xl-book .xl tbody td.adj input.n {
+    border-color: #e3d79a;
+    background: #fffbe6;
+    }
+
+    .xl-book .xl tbody td.net {
+    order: 4;
+    margin-top: .55rem;
+    border: 1px solid #ecd596;
+    background: #fff1c7;
+    }
+
+    .xl-book .xl tbody td.act,
+    .xl-book .xl tbody tr:nth-child(even) td.act,
+    .xl-book .xl tbody tr:hover td.act {
+    order: 5;
+    display: block;
+    padding: .6rem 0 0;
+    background: transparent;
+    }
+
+    .xl-book .xl tbody td.act button {
+    display: flex;
+    width: 100%;
+    min-height: 42px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #1d6f42;
+    border-radius: 10px;
+    background: #fff;
+    color: #1d6f42;
+    font-weight: 700;
+    }
+
+}
+
+
+/* ===== মোবাইল কার্ড: ঘরের উচ্চতা আটকানো বন্ধ + বোতামের হোভার ===== */
+.xl-book.xl-cards .xl tbody td {
+    height: auto !important;
+}
+
+.xl-book.xl-cards .xl tbody td.adj {
+    padding-bottom: .1rem;
+}
+
+.xl-book.xl-cards .xl tbody td.act button:hover,
+.xl-book.xl-cards .xl tbody td.act button:focus,
+.xl-book.xl-cards .xl tbody td.act button:active {
+    border-color: #1d6f42;
+    background: #e0efe6;
+    color: #1d6f42;
+}
+
+@media (max-width: 800px) {
+    .xl-book .xl tbody td {
+        height: auto !important;
+    }
+
+    .xl-book .xl tbody td.adj {
+        padding-bottom: .1rem;
+    }
+
+    .xl-book .xl tbody td.act button:hover,
+    .xl-book .xl tbody td.act button:focus,
+    .xl-book .xl tbody td.act button:active {
+        border-color: #1d6f42;
+        background: #e0efe6;
+        color: #1d6f42;
+    }
+
+}

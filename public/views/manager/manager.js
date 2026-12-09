@@ -926,12 +926,14 @@ $('#poInfo').onclick = e => {
   if (e.target.closest('[data-po-photo]')) return pickPhoto({ portal: true });
   if (!e.target.closest('[data-po-edit]')) return;
   [...$('#poForm').elements].forEach(el => { if (el.name) el.value = poProfile[el.name] || ''; });
+  { const jd = $('#poForm').elements.joinDate; if (jd) jd.max = new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10); }
   $('#poDlg').showModal();
 };
 $('#poCancel').onclick = () => $('#poDlg').close();
 $('#poForm').onsubmit = safe(async e => {
   e.preventDefault(); const data = Object.fromEntries(new FormData(e.target));
   await portalApi('/profile', 'PUT', data); Object.assign(poProfile, data, { age: Number(data.age.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d))) || '' }); renderPoHero(); $('#poDlg').close(); toast('আপনার তথ্য সংরক্ষণ হয়েছে');
+  try { const d = await portalApi('/me'); poProfile = d.profile; renderPoHero(); renderPortalMonth(d); } catch { } // যোগদানের তারিখ বদলালে বেতন/ক্যালেন্ডার নতুন করে আসে
 });
 
 // ---------- ম্যানেজার: দৈনিক হিসাব শিট (সামনের পাতা, পেছনের পাতা, মাসের তালিকা) ----------
@@ -995,7 +997,7 @@ function acTotals(d) { // সার্ভারের হিসাবের স�
   const foundation = Math.round((foundationRaw - staffDeduct) * 100) / 100;
   const otherOnly = acSum(otherRows.filter(r => !isChineseSellRow(r))); // চাইনিজ সেল ওপরে চাইনিজ আয়ে গোনা, তাই এখানে আলাদা
   const bangla = breakfast + lunch + dinner, totalSell = bangla + other, backCost = partyCost + purchase + staffCost, totalCost = backCost + foundation + running;
-  return { breakfast, lunch, dinner, bangla, chinese, other, otherOnly, totalSell, foundation, foundationRaw, staffDeduct, running, fr: foundation + running, partyCost, purchase, staffCost, purchaseStaff: purchase + staffCost, backCost, totalCost, balance: totalSell - totalCost };
+  return { breakfast, lunch, dinner, bangla, chinese, other, otherOnly, totalSell, foundation, foundationRaw, staffDeduct, running, fr: foundation + running, partyCost, purchase, staffCost, purchaseStaff: purchase + staffCost, frBuy: foundation + running + purchase + staffCost, backCost, totalCost, balance: totalSell - totalCost };
 }
 
 const acDayName = date => new Date(date + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -1156,10 +1158,12 @@ const AC_SEGMENTS = {
     ], foot: [['সর্বমোট বিক্রি', 'totalSell']]
   },
   fr: {
-    title: 'ফাউন্ডেশন ও রানিং কস্ট', grid: 2, cards: [
+    title: 'ফাউন্ডেশন · রানিং কস্ট · নতুন ক্রয় · স্টাফ খরচ', grid: 4, cards: [
       { k: 'foundation', name: 'দৈনিক ফাউন্ডেশন' },
-      { k: 'running', name: 'রানিং কস্ট' }
-    ], foot: [['রানিং + ফাউন্ডেশন', 'fr']]
+      { k: 'running', name: 'রানিং কস্ট' },
+      { k: 'purchase', name: 'নতুন ক্রয়' },
+      { k: 'staffCost', name: 'স্টাফ খরচ + বেতন + অগ্রিম' }
+    ], foot: [['মোট খরচ (ফাউন্ডেশন + রানিং + ক্রয় + স্টাফ)', 'frBuy']]
   },
   party: { title: 'পার্টি খরচ / বিল', col: 'বিবরণ', groups: [['party']], foot: [['মোট পার্টি খরচ', 'partyCost']] },
   purchase: {
@@ -1187,10 +1191,11 @@ function acCard({ k, name, slots, split, lw }, print) {
     for (let from = 0; from < count; from += per) parts.push(table(from, Math.min(count, from + per)));
     body = `<div class="seg-halves" style="--p:${parts.length}">${parts.join('')}</div>`;
   } else body = table(0, count);
+  const empty = !slots && !count && !print ? '<div class="seg-empty">এখনো কোনো সারি নেই — নিচের বোতামে চাপ দিন</div>' : '';
   const addBar = !slots && !print ? `<div class="ac-addbar"><button type="button" class="ac-add" data-add="${k}">+ সারি যোগ</button></div>` : '';
   // ফাউন্ডেশনে: স্টাফ খরচ + বেতন + অগ্রিমের যোগফল 'স্টাফ বেতন' থেকে কাটা যায়
   const ded = k === 'foundation' ? '<div class="seg-ded" style="display:none;align-items:center;justify-content:space-between;gap:.5rem;padding:.6rem 1rem;border-top:1px dashed var(--hk-out-line);background:#fff;color:var(--hk-out-ink);font-size:.88rem;font-weight:600"><span>− স্টাফ খরচ + বেতন + অগ্রিম (স্টাফ বেতন থেকে বাদ)</span><b data-t="staffDeduct"></b></div>' : '';
-  return `<div class="seg-col${split ? ' wide' : ''}"><div class="seg-band">${name}</div>${body}${addBar}${ded}<div class="seg-sub"><span>মোট ${name}</span><b data-t="${k === 'other' ? 'otherOnly' : k}"></b></div></div>`;
+  return `<div class="seg-col${split ? ' wide' : ''}"><div class="seg-band">${name}</div>${body}${empty}${addBar}${ded}<div class="seg-sub"><span>মোট ${name}</span><b data-t="${k === 'other' ? 'otherOnly' : k}"></b></div></div>`;
 }
 function acSegment(print) {
   const cfg = AC_SEGMENTS[ac.view];
@@ -1212,7 +1217,7 @@ function acSegment(print) {
   const foot = cfg.foot.map(([label, key]) => `<tr><td colspan="2">${label}</td><td class="a" data-t="${key}"></td></tr>`).join('');
   return `<div class="ac-seg"><div class="seg-title"><h3>${cfg.title}</h3><span>${acDayName(ac.date)}</span></div>
     <div class="seg-scroll"><table><colgroup><col style="width:14%"><col style="width:56%"><col style="width:30%"></colgroup>
-    <thead><tr><th>ক্রমিক নং</th><th>${cfg.col}</th><th class="g-pay">টাকা</th></tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div></div>`;
+    <thead><tr><th>নং</th><th>${cfg.col}</th><th class="g-pay">টাকা</th></tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div></div>`;
 }
 
 const acSheetHtml = print => AC_SEGMENTS[ac.view] ? acSegment(print)
@@ -1311,7 +1316,7 @@ tr{break-inside:avoid}
 }
 const acPrintAmount = amount => '৳ ' + bnNum(amount, { maximumFractionDigits: 2 });
 // ---------- প্রিন্ট: প্রতিটি পাতা আলাদা সুন্দর A4 ছকে; "সব প্রিন্ট" = সব কিছু ২ পাতায় ----------
-const PR_TITLE = { income: 'আয় — বিক্রির হিসাব', fr: 'ফাউন্ডেশন ও রানিং কস্ট', party: 'পার্টি খরচ / বিল', purchase: 'নতুন ক্রয় ও স্টাফ খরচ', final: 'ফাইনাল হিসাব' };
+const PR_TITLE = { income: 'আয় — বিক্রির হিসাব', fr: 'ফাউন্ডেশন, রানিং কস্ট ও নতুন ক্রয়', party: 'পার্টি খরচ / বিল', purchase: 'নতুন ক্রয় ও স্টাফ খরচ', final: 'ফাইনাল হিসাব' };
 const PR_CSS = `
 @page{size:A4 portrait;margin:0}
 *{box-sizing:border-box}
@@ -1443,7 +1448,7 @@ const PR_BODY = {
   income: t => `<div class="g3">${prBlock('সকালের নাস্তা', 'breakfast', 'মোট সকাল', t.breakfast)}${prBlock('দুপুরের লাঞ্চ', 'lunch', 'মোট দুপুর', t.lunch)}${prBlock('সন্ধ্যা ও রাত', 'dinner', 'মোট সন্ধ্যা-রাত', t.dinner)}</div>`
     + `<div class="g2">${prBlock('চাইনিজ আয়', 'chinese', 'মোট চাইনিজ', t.chinese)}${prBlock('অন্যান্য বিক্রি', 'other', 'মোট অন্যান্য', t.otherOnly)}</div>`
     + prSum([['বাংলা বিক্রি', t.bangla], ['চাইনিজ বিক্রি', t.chinese], ['অন্যান্য বিক্রি', t.otherOnly], ['সর্বমোট বিক্রি', t.totalSell, 'grand']]),
-  fr: t => prFr(t) + prSum([['ফাউন্ডেশন', t.foundation], ['রানিং কস্ট', t.running], ['রানিং + ফাউন্ডেশন', t.fr, 'grand']]),
+  fr: t => prFr(t) + prPurchase(t) + prSum([['ফাউন্ডেশন', t.foundation], ['রানিং কস্ট', t.running], ['নতুন ক্রয়', t.purchase], ['স্টাফ খরচ + বেতন + অগ্রিম', t.staffCost], ['মোট খরচ', t.frBuy, 'grand']]),
   party: t => `<div class="g2" style="grid-template-columns:1fr">${prBlock('পার্টি খরচ / বিল', 'party', 'মোট পার্টি খরচ', t.partyCost, { tone: 'out', split: true })}</div>`,
   purchase: t => prPurchase(t) + prSum([['নতুন ক্রয়', t.purchase], ['স্টাফ খরচ + বেতন + অগ্রিম', t.staffCost], ['মোট', t.purchase + t.staffCost, 'grand']]),
   final: t => prFinal(t),
@@ -1630,6 +1635,7 @@ const acGoDate = safe(async d => {
   ac.date = d; await loadAcct();
 });
 const acGoView = v => {
+  if (v === 'purchase') v = 'fr'; // নতুন ক্রয় এখন ফাউন্ডেশন পাতায়
   ac.view = v; acSyncBar();
   if (v !== 'month' && ac.loadedDate === ac.date) { acRender(); acStatus(ac.dirty ? 'saving' : ac.saved ? 'saved' : 'draft'); } else loadAcct();
 };
@@ -2109,10 +2115,18 @@ renderPoHero = function () {
   
   <div class="po-card po-info-card">
     <div class="po-info-head">
-      <h3>যোগাযোগ ও ঠিকানা</h3>
+      <h3>আমার তথ্য</h3>
       <span class="po-pct-badge ${pct === 100 ? 'done' : ''}">${bnNum(pct)}% পূর্ণ</span>
     </div>
     <div class="po-info-grid" data-po-edit>
+      <div class="po-info-item">
+        <i class="po-ic">🕒</i>
+        <div><span>দৈনিক কাজের সময়</span><b>${val(p.dutyHour ? bnNum(p.dutyHour) + ' ঘণ্টা' : '')}</b></div>
+      </div>
+      <div class="po-info-item">
+        <i class="po-ic">📅</i>
+        <div><span>যোগদানের তারিখ</span><b>${val(p.joinDate ? fmtD(p.joinDate) : '')}</b></div>
+      </div>
       <div class="po-info-item">
         <i class="po-ic">📱</i>
         <div><span>নিজের ফোন</span><b>${val(p.phonePersonal)}</b></div>

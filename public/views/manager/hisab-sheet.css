@@ -1756,3 +1756,712 @@ body.hs-print .ac-addbar,
 body.hs-print .ac-addrow {
     display: none !important;
 }
+
+
+/* =====================================================================
+   14. বেতন শিটের স্টাইল (Salary-sheet theme)
+   ---------------------------------------------------------------------
+   বেতন শিটের (.xl-book) মতো: সবুজ হেডার, রঙিন কলাম-গ্রুপ, জেব্রা সারি,
+   সোনালি মোট। শুধু রঙ/সীমানা বদলায় — কোনো class/id/JS বদলায়নি।
+   `:is(#acBody, html)` প্রিফিক্স = প্রিন্ট পপআপেও কাজ করে এবং আগের
+   নিয়মগুলোকে ছাপিয়ে যায়।
+   ===================================================================== */
+:root {
+    --sx-green: #1d6f42;
+    --sx-green-soft: #e0efe6;
+    --sx-line: #b6c4bc;
+    --sx-cell: #cfd8d3;
+    --sx-zebra: #f4f9f6;
+    --sx-hover: #e3f1e9;
+    --sx-title: #f1f7f3;
+    --sx-blue: #1f5f8b;
+    --sx-purple: #5b3f8f;
+    --sx-teal: #0f7b78;
+    --sx-red: #a23b3b;
+    --sx-brown: #8a5a06;
+    --sx-input: #fffbe6;
+    --sx-input-line: #e3d79a;
+    --sx-gold: #f3c969;
+    --sx-gold-soft: #fff1c7;
+    --sx-gold-ink: #24402f;
+    --sx-shadow: 0 8px 24px -12px rgba(15, 23, 42, .35);
+}
+
+:is(#acBody, html) .ac-seg {
+    --sx-head: var(--sx-green);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+/* খরচের পাতা = লাল হেডার (বেতনের "কর্তন" কলামের মতো) */
+:is(#acBody, html) .ac-seg:has(.seg-grand [data-t="fr"]),
+:is(#acBody, html) .ac-seg:has(.seg-sub [data-t="purchase"]),
+:is(#acBody, html) .ac-seg:has(tfoot [data-t="partyCost"]),
+:is(#acBody, html) .ac-seg:has(tfoot [data-t="purchase"]),
+:is(#acBody, html) .ac-seg:has(tfoot [data-t="staffCost"]) {
+    --sx-head: var(--sx-red);
+}
+
+/* ---- বাইরের বই + শিরোনাম ---- */
+:is(#acBody, html) .ac-seg:not(:has(.seg-cols)) {
+    overflow: clip;
+    border: 1px solid var(--sx-line);
+    border-radius: 10px;
+    box-shadow: var(--sx-shadow);
+}
+
+:is(#acBody, html) .ac-seg .seg-title {
+    justify-content: center;
+    flex-direction: column;
+    gap: .1rem;
+    padding: 1rem 1rem .9rem;
+    border-bottom: 1px solid var(--sx-line);
+    background: var(--sx-title);
+    text-align: center;
+}
+
+:is(#acBody, html) .ac-seg .seg-title h3 {
+    color: #0f172a;
+    font-size: 1.3rem;
+    text-align: center;
+}
+
+:is(#acBody, html) .ac-seg .seg-title span {
+    color: #475569;
+    font-size: .86rem;
+}
+
+/* কার্ডের পাতায় শিরোনাম আলাদা বক্স */
+:is(#acBody, html) .ac-seg:has(.seg-cols) .seg-title {
+    margin: 0 0 .9rem;
+    padding: 1rem 1rem .9rem;
+    border: 1px solid var(--sx-line);
+    border-radius: 10px;
+    box-shadow: var(--sx-shadow);
+}
+
+/* ---- কার্ড (আয় / ফাউন্ডেশন / ক্রয়) ---- */
+:is(#acBody, html) .seg-col {
+    border: 1px solid var(--sx-line);
+    border-radius: 10px;
+    box-shadow: var(--sx-shadow);
+}
+
+:is(#acBody, html) .seg-band {
+    justify-content: center;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, .25);
+    background: var(--sx-head);
+    color: #fff;
+    font-size: .98rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+:is(#acBody, html) .seg-band::before {
+    display: none;
+}
+
+:is(#acBody, html) .seg-cols td {
+    border-bottom: 1px solid var(--sx-cell);
+    background: transparent;
+}
+
+:is(#acBody, html) .seg-cols td.a {
+    border-left: 1px solid var(--sx-cell);
+    background: var(--sx-input);
+}
+
+:is(#acBody, html) .seg-cols tbody tr {
+    background: #fff;
+}
+
+:is(#acBody, html) .seg-cols tbody tr:nth-child(even) {
+    background: var(--sx-zebra);
+}
+
+:is(#acBody, html) .seg-cols tbody tr:hover {
+    background: var(--sx-hover);
+}
+
+:is(#acBody, html) .seg-cols tbody tr:focus-within {
+    background: var(--sx-gold-soft);
+}
+
+:is(#acBody, html) .seg-cols td.l {
+    color: #0f172a;
+    font-weight: 600;
+}
+
+:is(#acBody, html) .seg-halves>table+table {
+    border-left: 1px solid var(--sx-line);
+}
+
+/* কার্ডের মোট = সবুজ/লাল বার + সোনালি অঙ্ক */
+:is(#acBody, html) .seg-sub {
+    border-top: 2px solid #d8e5dc;
+    background: var(--sx-head);
+    color: #fff;
+}
+
+:is(#acBody, html) .seg-sub b {
+    padding: .2rem .75rem;
+    border-radius: 6px;
+    background: var(--sx-gold);
+    color: var(--sx-gold-ink);
+}
+
+:is(#acBody, html) .seg-sub b::before {
+    opacity: .8;
+}
+
+/* সারির নম্বর ব্যাজ = বেতনের সেকশন ট্যাগের মতো */
+:is(#acBody, html) .seg-col:not(.wide) td.l:has(> input)::before {
+    background: var(--sx-green-soft);
+    color: var(--sx-green);
+}
+
+:is(#acBody, html) .seg-col:not(.wide) tr:focus-within td.l::before {
+    background: var(--sx-green);
+    color: #fff;
+}
+
+/* সর্বমোট ব্যানার */
+:is(#acBody, html) .seg-grand {
+    border-radius: 10px;
+    background: var(--sx-green);
+    box-shadow: var(--sx-shadow);
+}
+
+:is(#acBody, html) .seg-grand b {
+    padding: .2rem .9rem;
+    border-radius: 8px;
+    background: var(--sx-gold);
+    color: var(--sx-gold-ink);
+}
+
+/* ---- ইনপুট: বেতন শিটের "ভাতা/লোন" ঘরের মতো হলদে ---- */
+:is(#acBody, html) .ac-seg td.a input {
+    border-color: var(--sx-input-line);
+    background: #fff;
+}
+
+:is(#acBody, html) .ac-seg td.l input:hover,
+:is(#acBody, html) .ac-seg td.a input:hover {
+    border-color: #c9b95a;
+}
+
+:is(#acBody, html) .ac-seg input:focus {
+    border-color: var(--sx-green);
+    box-shadow: 0 0 0 3px rgba(29, 111, 66, .2);
+}
+
+:is(#acBody, html) .ac-seg td.a.auto input {
+    border-color: #b6d5c4;
+    background: var(--sx-green-soft);
+    color: var(--sx-green);
+}
+
+/* ---- তালিকার পাতা (পার্টি খরচ · স্টাফ খরচ · ফাইনাল হিসাব) ---- */
+:is(#acBody, html) .ac-seg .seg-scroll>table thead tr {
+    padding-top: .7rem;
+    padding-bottom: .7rem;
+    border-bottom: 0;
+    background: var(--sx-head);
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table thead th {
+    color: #fff;
+    font-size: .88rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table thead th:last-child {
+    text-align: center;
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table tbody tr {
+    border-bottom: 1px solid var(--sx-cell);
+    background: #fff;
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table tbody tr:nth-child(even) {
+    background: var(--sx-zebra);
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table tbody tr:hover {
+    background: var(--sx-hover);
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table tbody tr:focus-within {
+    background: var(--sx-gold-soft);
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table td.sl {
+    background: var(--sx-green-soft);
+    color: var(--sx-green);
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table tr:focus-within td.sl {
+    background: var(--sx-green);
+    color: #fff;
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table td.l {
+    font-weight: 600;
+}
+
+/* মোট বার: সবুজ/লাল + সোনালি অঙ্ক */
+:is(#acBody, html) .ac-seg .seg-scroll>table tfoot {
+    border-top: 2px solid #d8e5dc;
+    border-radius: 0;
+    background: var(--sx-head);
+    box-shadow: none;
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table tfoot tr {
+    color: #fff;
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table tfoot td.a {
+    justify-self: end;
+    padding: .25rem .8rem;
+    border-radius: 6px;
+    background: var(--sx-gold);
+    color: var(--sx-gold-ink);
+    font-size: 1.15rem;
+}
+
+/* ফাইনাল হিসাব: নেভি নয়, সবুজ; ঘাটতি হলে লাল */
+:is(#acBody, html) .ac-seg:has(tfoot [data-t="balance"]) {
+    --sx-head: var(--sx-green);
+}
+
+:is(#acBody, html) .ac-seg:has(tfoot [data-t="balance"]) tfoot {
+    border-top-color: #d8e5dc;
+    background: var(--sx-green);
+}
+
+:is(#acBody, html) .ac-seg:has(tfoot [data-t="balance"]) tfoot td.a {
+    color: var(--sx-gold-ink);
+}
+
+:is(#acBody, html) .ac-seg tfoot tr:has(td.neg) {
+    background: var(--sx-red);
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table tfoot td.a.neg {
+    background: #fff;
+    color: var(--sx-red);
+}
+
+/* ---- মাসের হিসাব (তারিখ-ভিত্তিক তালিকা) ---- */
+:is(#acBody, html) .ac-tablewrap {
+    border: 1px solid var(--sx-line);
+    border-radius: 10px;
+    box-shadow: var(--sx-shadow);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+:is(#acBody, html) .ac-table th,
+:is(#acBody, html) .ac-table td {
+    border-right: 1px solid var(--sx-cell);
+    border-bottom: 1px solid var(--sx-cell);
+}
+
+:is(#acBody, html) .ac-table th:last-child,
+:is(#acBody, html) .ac-table td:last-child {
+    border-right: 0;
+}
+
+:is(#acBody, html) .ac-table thead th {
+    background: var(--sx-green);
+    border-right-color: rgba(255, 255, 255, .25);
+    border-bottom: 0;
+    color: #fff;
+    font-size: .88rem;
+    text-align: center;
+}
+
+/* কলাম-গ্রুপের রঙ: তারিখ · বাংলা · চাইনিজ · মোট বিক্রি · মোট খরচ · অবশিষ্ট */
+:is(#acBody, html) .ac-table thead th:nth-child(2) { background: var(--sx-blue); }
+:is(#acBody, html) .ac-table thead th:nth-child(3) { background: var(--sx-teal); }
+:is(#acBody, html) .ac-table thead th:nth-child(4) { background: var(--sx-purple); }
+:is(#acBody, html) .ac-table thead th:nth-child(5) { background: var(--sx-red); }
+:is(#acBody, html) .ac-table thead th:nth-child(6) { background: var(--sx-brown); }
+
+:is(#acBody, html) .ac-table tbody tr {
+    background: #fff;
+}
+
+:is(#acBody, html) .ac-table tbody tr:nth-child(even) {
+    background: var(--sx-zebra);
+}
+
+:is(#acBody, html) .ac-table tbody tr:hover {
+    background: var(--sx-hover);
+}
+
+:is(#acBody, html) .ac-table tbody td,
+:is(#acBody, html) .ac-table tbody tr:hover td {
+    background: inherit;
+}
+
+:is(#acBody, html) .ac-table tbody td:first-child {
+    font-weight: 600;
+}
+
+:is(#acBody, html) .ac-table tbody td:last-child {
+    background: var(--sx-gold-soft);
+}
+
+:is(#acBody, html) .ac-table tfoot th,
+:is(#acBody, html) .ac-table tfoot th:first-child {
+    border-right: 1px solid rgba(255, 255, 255, .18);
+    background: var(--sx-green);
+    color: #fff;
+}
+
+:is(#acBody, html) .ac-table tfoot th:last-child {
+    background: var(--sx-gold);
+    color: var(--sx-gold-ink);
+}
+
+:is(#acBody, html) .ac-table tfoot th.pos,
+:is(#acBody, html) .ac-table tfoot th.neg {
+    color: #fff;
+}
+
+:is(#acBody, html) .ac-table tfoot th:last-child.pos {
+    color: var(--sx-gold-ink);
+}
+
+:is(#acBody, html) .ac-table tfoot th:last-child.neg {
+    color: var(--sx-red);
+}
+
+
+/* =====================================================================
+   15. পালিশ (আরও সুন্দর + গোছানো)
+   ===================================================================== */
+/* শিরোনাম ছোট ও গোছানো */
+:is(#acBody, html) .ac-seg .seg-title {
+    padding: .75rem 1rem .65rem;
+}
+
+:is(#acBody, html) .ac-seg .seg-title h3 {
+    font-size: 1.2rem;
+}
+
+/* ট্যাব ও সংরক্ষণ বোতাম = থিমের সবুজ */
+:is(#acct) .ac-tabs button.on {
+    border-color: var(--sx-green);
+    background: var(--sx-green);
+    box-shadow: 0 4px 12px rgba(29, 111, 66, .28);
+}
+
+#acct #acSave {
+    background: var(--sx-green);
+    box-shadow: 0 2px 6px rgba(29, 111, 66, .3);
+}
+
+#acct #acSave:hover {
+    background: #17583a;
+}
+
+/* সর্বমোট ব্যানার: পাতলা, বইয়ের সঙ্গে লাগানো, সারি কম ঢাকে */
+:is(#acBody, html) .seg-grand {
+    margin-top: .9rem;
+    padding: .6rem 1.1rem;
+    border-radius: 10px;
+    font-size: 1rem;
+}
+
+:is(#acBody, html) .seg-grand b {
+    padding: .1rem .8rem;
+    font-size: clamp(1.15rem, 1.2vw + .7rem, 1.45rem);
+}
+
+/* ঘর ছোট: বেশি সারি এক নজরে */
+:is(#acBody, html) .ac-seg input {
+    min-height: 36px;
+    padding-top: .25rem;
+    padding-bottom: .25rem;
+}
+
+:is(#acBody, html) .seg-cols td {
+    padding-top: .15rem;
+    padding-bottom: .15rem;
+}
+
+:is(#acBody, html) .seg-cols td.a {
+    padding-right: .4rem;
+}
+
+/* ৳ চিহ্ন ইনপুটের ভেতরে ঠিক মাঝখানে */
+:is(#acBody, html) .ac-seg td.a:has(> input)::before {
+    top: 50%;
+    color: #8a7a2a;
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table td.a:has(> input)::before {
+    top: 50%;
+}
+
+/* তালিকার পাতা: হেডার ও ঘর এক লাইনে */
+:is(#acBody, html) .ac-seg .seg-scroll>table thead th:nth-child(2) {
+    text-align: left;
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table thead th:first-child {
+    text-align: center;
+}
+
+:is(#acBody, html) .ac-seg .seg-scroll>table thead th:last-child {
+    text-align: center;
+}
+
+/* সারি যোগ বোতাম = সবুজ ড্যাশ */
+:is(#acBody, html) .ac-add {
+    border: 1.5px dashed #8dbb9f;
+    background: var(--sx-title);
+    color: var(--sx-green);
+}
+
+:is(#acBody, html) .ac-add:hover,
+:is(#acBody, html) .ac-add:focus-visible {
+    border-color: var(--sx-green);
+    background: var(--sx-green-soft);
+}
+
+/* ফাঁকা কার্ড (নতুন ক্রয় / স্টাফ খরচ) */
+:is(#acBody, html) .seg-empty {
+    padding: 1.4rem 1rem .6rem;
+    color: #64748b;
+    font-size: .9rem;
+    text-align: center;
+}
+
+/* ভাঙা ডিজাইন: তারিখ-ভিত্তিক সারাংশ কার্ড (ফাইনাল ও মাসের তালিকা) */
+:is(#acKpi) .hk-kpi {
+    overflow: hidden;
+    border: 1px solid var(--sx-line);
+    border-top: 4px solid var(--c);
+    border-radius: 10px;
+    box-shadow: var(--sx-shadow);
+}
+
+:is(#acKpi) .hk-kpi-label::before {
+    display: none;
+}
+
+:is(#acKpi) .hk-kpi.is-bn {
+    --c: var(--sx-blue);
+}
+
+:is(#acKpi) .hk-kpi.is-cn {
+    --c: var(--sx-teal);
+}
+
+:is(#acKpi) .hk-kpi.is-out {
+    --c: var(--sx-red);
+}
+
+:is(#acKpi) .hk-kpi.is-net {
+    --c: var(--sx-brown);
+    border-color: var(--sx-line);
+    background: var(--sx-gold-soft);
+}
+
+:is(#acKpi) .hk-kpi.is-net .hk-kpi-val {
+    color: #6b4300;
+}
+
+:is(#acKpi) .hk-kpi.is-net.neg {
+    --c: var(--sx-red);
+    background: #fdecec;
+}
+
+:is(#acKpi) .hk-kpi.is-net.neg .hk-kpi-val {
+    color: var(--sx-red);
+}
+
+/* ফাইনাল হিসাবের তালিকা: টাকার ঘর বড় ও পরিষ্কার */
+:is(#acBody, html) .ac-seg:has(tfoot [data-t="balance"]) tbody td.a {
+    font-size: 1.05rem;
+}
+
+
+/* =====================================================================
+   16. ৪ কলামের পাতা (আয় · ফাউন্ডেশন/রানিং/ক্রয়/স্টাফ) — ছোট নাম ও টাকার ঘর
+   ===================================================================== */
+:is(#acBody, html) .seg-cols[style*="--n:4"] {
+    gap: .75rem;
+}
+
+:is(#acBody, html) .seg-cols[style*="--n:4"] .seg-band {
+    padding: .6rem .5rem;
+    font-size: .9rem;
+}
+
+:is(#acBody, html) .seg-cols[style*="--n:4"] td {
+    padding: .1rem .3rem;
+    font-size: .84rem;
+}
+
+:is(#acBody, html) .seg-cols[style*="--n:4"] td.l {
+    padding-left: .5rem;
+}
+
+:is(#acBody, html) .seg-cols[style*="--n:4"] .ac-seg input,
+:is(#acBody, html) .seg-cols[style*="--n:4"] input {
+    min-height: 30px;
+    padding: .15rem .45rem;
+    border-radius: 7px;
+    font-size: .84rem;
+}
+
+:is(#acBody, html) .seg-cols[style*="--n:4"] td.a input {
+    padding-left: 1.4rem;
+}
+
+:is(#acBody, html) .seg-cols[style*="--n:4"] td.a:has(> input)::before {
+    left: calc(.3rem + .55rem);
+    font-size: .8rem;
+}
+
+/* নম্বর ব্যাজ ছোট, নামের জায়গা বেশি */
+:is(#acBody, html) .seg-cols[style*="--n:4"] .seg-col:not(.wide) td.l:has(> input) {
+    padding-left: 2.1rem;
+}
+
+:is(#acBody, html) .seg-cols[style*="--n:4"] .seg-col:not(.wide) td.l:has(> input)::before {
+    left: .4rem;
+    width: 1.35rem;
+    height: 1.35rem;
+    font-size: .66rem;
+}
+
+:is(#acBody, html) .seg-cols[style*="--n:4"] .seg-sub {
+    padding: .55rem .6rem;
+    font-size: .84rem;
+}
+
+:is(#acBody, html) .seg-cols[style*="--n:4"] .seg-sub b {
+    padding: .1rem .5rem;
+    font-size: .92rem;
+}
+
+:is(#acBody, html) .seg-cols[style*="--n:4"] .ac-addbar {
+    padding: .45rem .5rem .5rem;
+}
+
+:is(#acBody, html) .seg-cols[style*="--n:4"] .ac-add {
+    min-height: 32px;
+    font-size: .84rem;
+}
+
+/* ৪ কলাম তখনই যখন জায়গা আছে; না হলে ২, তারপর ১ */
+@container (max-width: 1239px) {
+    :is(#acBody, html) .seg-cols[style*="--n:4"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 599px) {
+    :is(#acBody, html) .seg-cols[style*="--n:4"] {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* =====================================================================
+   17. সব সেকশন = বেতন শিটের মতো ছবহু এক বই (পুরো প্রস্থ, এক বর্ডার, লাগানো শিরোনাম ও মোট)
+   ===================================================================== */
+/* পুরো প্রস্থ: পাশে ফাঁকা জায়গা নেই */
+:is(#acBody, html) .ac-seg,
+:is(#acBody, html) .ac-seg:has(.seg-cols) {
+    max-width: none;
+}
+
+#acKpi[data-view="final"] .hk-kpi-grid,
+#acKpi .hk-kpi-grid {
+    max-width: none;
+}
+
+#acBody .ac-foot-bar,
+#acBody .ac-seg~.ac-foot-bar,
+#acBody .ac-seg:not(:has(.seg-cols))~.ac-foot-bar {
+    max-width: none;
+}
+
+/* কার্ডের পাতাও এক বই */
+:is(#acBody, html) .ac-seg:has(.seg-cols) {
+    overflow: clip;
+    border: 1px solid var(--sx-line);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: var(--sx-shadow);
+}
+
+/* শিরোনাম: বেতন শিটের মতো এক লাইন, পাতলা */
+:is(#acBody, html) .ac-seg .seg-title,
+:is(#acBody, html) .ac-seg:has(.seg-cols) .seg-title {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: .1rem .8rem;
+    margin: 0;
+    padding: .65rem 1rem;
+    border: 0;
+    border-bottom: 1px solid var(--sx-line);
+    border-radius: 0;
+    background: var(--sx-title);
+    box-shadow: none;
+}
+
+:is(#acBody, html) .ac-seg .seg-title h3 {
+    font-size: 1.12rem;
+}
+
+:is(#acBody, html) .ac-seg .seg-title span {
+    font-size: .84rem;
+}
+
+/* কলাম গ্যাপ ছাড়া, মাঝে শুধু সরু রেখা (টেবিলের কলাম-সীমানার মতো) */
+:is(#acBody, html) .seg-cols {
+    gap: 0;
+    margin: 0 -1px -1px 0;
+}
+
+:is(#acBody, html) .seg-col {
+    border: 0;
+    border-right: 1px solid var(--sx-line);
+    border-bottom: 1px solid var(--sx-line);
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* কার্ডের ব্যান্ড = টেবিল হেডার */
+:is(#acBody, html) .seg-band {
+    padding: .65rem .6rem;
+    border-right: 0;
+    font-size: .88rem;
+}
+
+/* সর্বমোট = টেবিলের tfoot, বইয়ের নিচে লাগানো */
+:is(#acBody, html) .seg-grand {
+    margin: 0;
+    border-top: 2px solid #d8e5dc;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* ফাঁকা কার্ডের লেখা ও বোতাম গোছানো */
+:is(#acBody, html) .seg-empty {
+    padding: 1rem .8rem .4rem;
+    font-size: .84rem;
+}

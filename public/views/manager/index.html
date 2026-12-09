@@ -65,6 +65,7 @@
         <label>নিজের ফোন নম্বর<input name="phonePersonal" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
         <label>পরিবারের ফোন নম্বর<input name="phoneFamily" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
       </div></section>
+      <section class="sec"><h4>কাজের তথ্য</h4><div class="fields"><label>দৈনিক কাজের সময় (ঘণ্টা)<input name="dutyHour" type="number" inputmode="numeric" min="1" max="24" placeholder="যেমন: ১০"></label><label>যোগদানের তারিখ<input name="joinDate" type="date"></label></div></section>
       <section class="sec"><h4>ঠিকানা</h4><div class="fields">
         <label class="wide">বর্তমান ঠিকানা<textarea name="presentAddress" rows="2" maxlength="300" placeholder="যেমন: বাসা/রোড, এলাকা, শহর"></textarea></label>
         <label class="wide">স্থায়ী ঠিকানা<textarea name="permanentAddress" rows="2" maxlength="300" placeholder="যেমন: গ্রাম, ডাকঘর, থানা, জেলা"></textarea></label>
@@ -134,7 +135,7 @@
         <button type="button" class="btn sm" id="acPrint">প্রিন্ট করুন</button>
         <button type="button" class="btn sm" id="acSave">সংরক্ষণ করুন</button>
       </div>
-      <div class="ac-tabs" role="group" aria-label="শিটের পাতা"><button type="button" data-ac="income" title="আয় (বাংলা + চাইনিজ + অন্যান্য)">আয়</button><button type="button" data-ac="fr">ফাউন্ডেশন ও রানিং কস্ট</button><button type="button" data-ac="party">পার্টি খরচ</button><button type="button" data-ac="purchase">নতুন ক্রয় ও স্টাফ খরচ</button><button type="button" data-ac="final">ফাইনাল হিসাব</button><button type="button" data-ac="month">মাসের তালিকা</button></div>
+      <div class="ac-tabs" role="group" aria-label="শিটের পাতা"><button type="button" data-ac="income" title="আয় (বাংলা + চাইনিজ + অন্যান্য)">আয়</button><button type="button" data-ac="fr">ফাউন্ডেশন ও রানিং কস্ট</button><button type="button" data-ac="party">পার্টি খরচ</button><button type="button" data-ac="final">ফাইনাল হিসাব</button><button type="button" data-ac="month">মাসের তালিকা</button></div>
       <div id="acKpi" hidden></div>
       <div id="acBody"></div>
     </section>
@@ -344,15 +345,6 @@
     if (tabs) tabs.addEventListener('click', schedule);
     schedule();
   }
-  /* 4 · নতুন ক্রয় + স্টাফ খরচ share one page (two cards). Same renderer, same data keys. */
-  try {
-    AC_SEGMENTS.purchase = {
-      title: 'নতুন ক্রয় ও স্টাফ খরচ', grid: 2,
-      cards: [{ k: 'purchase', name: 'নতুন ক্রয়' }, { k: 'staffCost', name: 'স্টাফ খরচ + বেতন + অগ্রিম' }],
-      foot: []
-    };
-  } catch (e) { /* manager.js not loaded: keep the original tabs */ }
-
   /* 5 · hand-edited cashier rows: show cashier amount and the +/- difference in the row */
   if (acBody) {
     var noteTd = function (td) {

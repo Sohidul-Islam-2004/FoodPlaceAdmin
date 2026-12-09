@@ -215,7 +215,7 @@ app.get('/api/portal/me', staffOnly(async (q, s, st) => {
   const pay = row.inMonth ? { salary: row.salary, daily: row.daily, leaveCut, adjust: row.base - row.salary + leaveCut, pre: row.pre, base: row.base, bonus: row.bonus, loan: row.loan, advance: row.advance, net: row.net } : null;
   s.json({
     pay,
-    profile: { name: st.name, hasPhoto: !!st.hasPhoto, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, age: st.age || '', ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },
+    profile: { name: st.name, hasPhoto: !!st.hasPhoto, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, age: st.age || '', dutyHour: st.dutyHour || '', ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },
     today, month, start, days: row.days, inMonth: row.inMonth, used: row.used, carry: row.carry, unpaid: row.unpaid,
     offs: recs.filter(r => r.status !== 'present').map(r => ({ date: r.date, approx: r.note === 'excel' }))
   });
@@ -234,6 +234,17 @@ app.put('/api/portal/profile', staffOnly(async (q, s, st) => {
     const v = enDigits(q.body.age), age = v === '' ? null : Number(v);
     if (age !== null && !(Number.isInteger(age) && age >= 14 && age <= 90)) throw new Error('বয়স ১৪ থেকে ৯০ এর মধ্যে লিখুন');
     set.age = age;
+  }
+  if (q.body.dutyHour !== undefined) { // দৈনিক কাজের সময় (ঘণ্টা)
+    const v = enDigits(String(q.body.dutyHour)).trim(), h = v === '' ? null : Number(v);
+    if (h !== null && !(Number.isInteger(h) && h >= 1 && h <= 24)) throw new Error('কাজের সময় ১ থেকে ২৪ ঘণ্টার মধ্যে লিখুন');
+    set.dutyHour = h;
+  }
+  if (typeof q.body.joinDate === 'string' && q.body.joinDate.trim() !== '') { // যোগদানের তারিখ (ফাঁকা থাকলে আগেরটাই থাকে)
+    const v = q.body.joinDate.trim(), today = bdNow().toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(new Date(v).getTime()) || v < '2000-01-01') throw new Error('যোগদানের তারিখ সঠিক নয়');
+    if (v > today) throw new Error('যোগদানের তারিখ আজকের পরের হতে পারে না');
+    set.joinDate = new Date(v);
   }
   await Staff.findByIdAndUpdate(st._id, { $set: set });
   s.json({ ok: true });

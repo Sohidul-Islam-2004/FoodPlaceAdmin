@@ -42,3 +42,53 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
   .inv-total{position:static;color:#000;background:#fff}
   .inv-sum{color:#000}
 }
+
+/* ===== বেতন শিটের স্টাইল (সবুজ হেডার · রঙিন কলাম · জেব্রা সারি · সোনালি মোট) ===== */
+.inv{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.inv-head{flex-direction:column;align-items:center;gap:2px;margin:0;padding:.9rem 1rem;border:1px solid #b6c4bc;border-bottom:0;border-radius:10px 10px 0 0;background:#f1f7f3;text-align:center}
+.inv-head h3{font-size:1.3rem;font-weight:700}
+.inv-head span{color:#475569}
+.inv-card{border-color:#b6c4bc;border-radius:0 0 10px 10px;box-shadow:0 8px 24px -12px rgba(15,23,42,.35)}
+.inv th,.inv td{border-right:1px solid #cfd8d3;border-bottom:1px solid #cfd8d3}
+.inv th:last-child,.inv td:last-child{border-right:0}
+.inv thead th{padding:.7rem .6rem;border-right-color:rgba(255,255,255,.25);border-bottom:0;background:#1d6f42;color:#fff;font-weight:600;text-align:center;white-space:normal;line-height:1.25}
+.inv thead th:nth-child(3),.inv thead th:nth-child(4),.inv thead th:nth-child(5){background:#1f5f8b}
+.inv thead th:nth-child(6){background:#5b3f8f}
+.inv thead th:nth-child(7){background:#a23b3b}
+.inv thead th:nth-child(8){background:#0f7b78}
+.inv thead th:nth-child(9){background:#8a5a06}
+.inv tbody tr{background:#fff}
+.inv tbody tr:nth-child(even){background:#f4f9f6}
+.inv tbody tr:hover{background:#e3f1e9}
+.inv tbody td{background:inherit}
+.inv td.name{color:#0f172a}
+.inv td.auto{background:#e0efe6;color:#1d6f42}
+.inv tbody td:last-child{background:#fff1c7;color:#6b4300;font-weight:700}
+.inv td input{border-color:#e3d79a;background:#fff}
+.inv td input:focus{border-color:#1d6f42;outline:0;box-shadow:0 0 0 3px rgba(29,111,66,.2)}
+.inv td input.inv-name{border-color:transparent;background:transparent}
+.inv td input.inv-name:hover{border-color:#cfd8d3}
+.inv-total{border-radius:10px;background:#1d6f42;box-shadow:0 8px 24px -12px rgba(15,23,42,.35)}
+.inv-sum{padding:.2rem .9rem;border-radius:8px;background:#f3c969;color:#24402f}
+.inv nav button[aria-pressed=true]{background:#1d6f42;border-color:#1d6f42}
+@media print{
+  .inv-head,.inv-card{border-radius:0}
+  .inv-total{background:#1d6f42;color:#fff}
+  .inv-sum{background:#f3c969;color:#24402f}
+}
+
+/* ===== পালিশ ===== */
+.inv-total{padding:.7rem 1.1rem;margin-top:.9rem}
+.inv-sum{font-size:1.25rem}
+.inv nav button[aria-pressed=true]{box-shadow:0 4px 12px rgba(29,111,66,.28)}
+.inv .inv-save,.inv .inv-add button{background:#1d6f42;border-color:#1d6f42}
+.inv .inv-add{background:#f1f7f3;border-top:1px solid #cfd8d3}
+.inv .inv-add input{border-color:#cfd8d3}
+.inv-card{overflow:hidden}
+.inv th,.inv td{height:44px}
+.inv td input{height:34px}
+
+/* শিরোনাম বেতন শিটের মতো এক লাইন */
+.inv-head{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 12px;padding:.65rem 1rem}
+.inv-head h3{font-size:1.12rem}
+.inv-head span{font-size:.84rem}
