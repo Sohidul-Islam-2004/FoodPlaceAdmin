@@ -10,13 +10,8 @@
     addr1: 'Konapara, Main Road, Demra,',
     addr2: 'Dhaka-1362, Bangladesh'
   };
-  const BN = 'বাংলা রেস্টুরেন্ট', CN = 'চাইনিজ রেস্টুরেন্ট';
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  const secLabel = v => {
-    const a = sectionList(v), b = a.includes(BN), c = a.includes(CN);
-    return (!a.length || (b && c)) ? 'All Departments' : b ? 'Bangla Restaurant' : 'Chinese Restaurant';
-  };
   const idText = s => String(s.staffId || '').replace(/^EMP-/i, '') || '—';
   async function photoData(s) {
     if (!s.hasPhoto) return '';
@@ -35,12 +30,11 @@
     const who = photo
       ? `<img src="${photo}" alt="">`
       : `<svg viewBox="0 0 100 100" width="100%" height="100%"><rect width="100" height="100" fill="#eceeed"/><circle cx="50" cy="38" r="17" fill="#b9bfbb"/><path d="M14 100c2-27 18-38 36-38s34 11 36 38z" fill="#b9bfbb"/></svg>`;
-    const rows = [['Id Number', idText(s)], ['Phone', s.phonePersonal || '—'], ['Blood Group', s.bloodGroup || '—'], ['Section', secLabel(s.section)]];
+    const rows = [['Id Number', idText(s)], ['Phone', s.phonePersonal || '—'], ['Blood Group', s.bloodGroup || '—']];
     return `<section class="pg"><div class="cd">
       <svg class="abs" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-        <g fill="none" stroke="#d8d8d8" stroke-width="1.2" transform="translate(164 205)">${ell}</g>
+        <g fill="none" stroke="#d8d8d8" stroke-width="1.2" transform="translate(164 190)">${ell}</g>
         <path d="M0 358Q164 394 328 358V${H}H0Z" fill="#e0e4e1"/>
-        <rect y="506" width="${W}" height="14" fill="#3d1210"/><rect y="503" width="${W}" height="3" fill="#f58220"/>
       </svg>
       <img class="logo" src="/shared/images/card-logo.png" alt="">
       <div class="brand fit" data-min="22">FOOD PLACE</div>
@@ -48,7 +42,7 @@
       <div class="ph"><i></i><b>${who}</b></div>
       <div class="nm fit" data-min="15">${esc(s.name)}</div>
       <div class="rl fit" data-min="11">${esc(s.role || '')}</div>
-      ${rows.map(([l, v], i) => `<div class="r" style="top:${382 + i * 22}px"><span class="l">${l}</span><span class="c">:</span><span class="v fit" data-min="9">${esc(v)}</span></div>`).join('')}
+      ${rows.map(([l, v], i) => `<div class="r" style="top:${396 + i * 24}px"><span class="l">${l}</span><span class="c">:</span><span class="v fit" data-min="9">${esc(v)}</span></div>`).join('')}
     </div></section>`;
   }
 
@@ -100,16 +94,16 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
 .cd{position:absolute;left:0;top:0;width:${W}px;height:${H}px;zoom:${SC};background:#fff;overflow:hidden}
 .cd.bk{background:#e0e4e1}
 .cd *{position:absolute;z-index:2}.cd svg,.cd svg *,.cd br{position:static;z-index:auto}.cd .abs{position:absolute;left:0;top:0;z-index:0}.cd .vbox{z-index:1}.cd .ph i,.cd .ph b,.cd .ph img{z-index:auto}
-.logo{left:16px;top:20px;width:58px;height:58px;object-fit:contain}
-.brand{left:86px;top:20px;width:232px;font:800 34px/40px 'Nunito Sans','Hind Siliguri',sans-serif;letter-spacing:1.2px;white-space:nowrap}
-.bsub{left:84px;top:60px;padding:0 3px;background:#fff;font:800 10.5px/14px 'Nunito Sans',sans-serif;letter-spacing:2px;color:#ee6a08;white-space:nowrap}
-.ph{left:67px;top:103px;width:194px;height:194px;border-radius:50%;background:#3d1210}
+.logo{left:46px;top:16px;width:58px;height:58px;object-fit:contain}
+.brand{left:112px;top:20px;width:206px;font:800 26px/40px 'Nunito Sans','Hind Siliguri',sans-serif;letter-spacing:1.2px;white-space:nowrap}
+.bsub{left:112px;top:60px;padding:0 3px;background:#fff;font:800 8.5px/14px 'Nunito Sans',sans-serif;letter-spacing:1.5px;color:#ee6a08;white-space:nowrap}
+.ph{left:59px;top:86px;width:210px;height:210px;border-radius:50%;background:#3d1210}
 .ph i{inset:5px;border-radius:50%;background:#f58220}
 .ph b{inset:12px;border-radius:50%;background:#fff;overflow:hidden}
-.ph img{left:0;top:0;width:100%;height:100%;object-fit:cover}
-.nm{left:14px;top:305px;width:300px;height:36px;text-align:center;font:400 29px/36px Fondamento,'Noto Serif Bengali','Hind Siliguri',serif;white-space:nowrap}
-.rl{left:14px;top:336px;width:300px;height:24px;text-align:center;font:400 19px/24px Fondamento,'Noto Serif Bengali','Hind Siliguri',serif;color:#f58220;white-space:nowrap}
-.r{left:32px;width:280px;height:22px;font:700 14.5px/22px Hind,'Hind Siliguri',sans-serif}
+.ph img{left:0;top:0;width:100%;height:100%;object-fit:contain}
+.nm{left:14px;top:315px;width:300px;height:36px;text-align:center;font:400 29px/36px Fondamento,'Noto Serif Bengali','Hind Siliguri',serif;white-space:nowrap}
+.rl{left:14px;top:348px;width:300px;height:24px;text-align:center;font:400 19px/24px Fondamento,'Noto Serif Bengali','Hind Siliguri',serif;color:#f58220;white-space:nowrap}
+.r{left:36px;width:280px;height:22px;font:700 14.5px/22px Hind,'Hind Siliguri',sans-serif}
 .r .l{left:0;top:0;white-space:nowrap}.r .c{left:92px;top:0}.r .v{left:103px;top:0;width:177px;white-space:nowrap}
 .tt{left:0;top:90px;width:${W}px;text-align:center;font:800 18.5px/24px 'Nunito Sans',sans-serif;letter-spacing:1.6px}
 .bd{left:29px;width:14px;height:14px;border-radius:50%;background:#f58220;color:#fff;font:800 8px/14px 'Nunito Sans',sans-serif;text-align:center;font-style:normal}

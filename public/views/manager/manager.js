@@ -189,22 +189,26 @@ async function fetchBlob(path, tokenKey) { // <img src> টোকেন পা�
 const revokeFull = () => { if (fullUrl) { URL.revokeObjectURL(fullUrl); fullUrl = null; } };
 $('#viewDlg').addEventListener('close', () => { viewId = null; revokeFull(); });
 const blobB64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(new Error('ছবিটি পড়া যায়নি')); r.readAsDataURL(b); });
-async function shrinkPhoto(file) { // মাঝখান থেকে বর্গ কেটে ৪০০×৪০০ ও ৯৬×৯৬ JPEG বানায়
+async function shrinkPhoto(file) { // পুরো ছবির full এবং মাঝখান থেকে কাটা thumb JPEG বানায়
   if (!String(file.type).startsWith('image/')) throw new Error('শুধু ছবি বাছুন');
   let img;
   try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
   catch { img = await new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(file); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => no(new Error('ছবিটি পড়া যায়নি')); i.src = u; }); }
   const w = img.width, h = img.height, side = Math.min(w, h), sx = (w - side) / 2, sy = (h - side) / 2;
-  const make = async (size, q, max) => {
+  const make = async (size, q, max, crop) => {
     const c = document.createElement('canvas'); c.width = c.height = size;
     const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, size, size);
-    x.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+    if (crop) x.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+    else {
+      const scale = Math.min(size / w, size / h), dw = w * scale, dh = h * scale;
+      x.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    }
     let blob = null;
     for (; q > 0.35; q -= 0.1) { blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (blob && blob.size <= max) break; }
     if (!blob || blob.size > max) throw new Error('ছবি প্রসেস করা যায়নি, অন্য ছবি দিন');
     return blobB64(blob);
   };
-  const out = { full: await make(400, 0.8, 140 * 1024), thumb: await make(96, 0.75, 18 * 1024) };
+  const out = { full: await make(400, 0.8, 140 * 1024, false), thumb: await make(96, 0.75, 18 * 1024, true) };
   if (img.close) img.close();
   return out;
 }
