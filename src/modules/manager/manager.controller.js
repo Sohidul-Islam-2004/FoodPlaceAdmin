@@ -511,13 +511,13 @@ app.get('/api/daily/month', wrap(async (q, s) => {
     const plain = Object.fromEntries(SHEET_KEYS.map(k => [k, plainRows(d[k])]));
     const cashier = cashierByDate.get(d.date) || emptyCashierDay();
     const merged = mergeCashierIntoSheet(plain, cashier, { saved: true });
-    byDate.set(d.date, { date: d.date, saved: true, ...sheetTotals(merged) });
+    byDate.set(d.date, { date: d.date, saved: true, ...sheetTotals(merged), waiterBonus: cashier.bonus.total });
   }
   // যেদিন শিট এখনো সেভ হয়নি কিন্তু ক্যাশিয়ারে বিক্রি আছে, সেগুলোও তালিকায় দেখাবে
   for (const [date, cashier] of cashierByDate.entries()) {
     if (byDate.has(date) || !(cashier.totals.total > 0)) continue;
     const merged = mergeCashierIntoSheet(draftFor(prevSaved(date)), cashier, { saved: false });
-    byDate.set(date, { date, saved: false, ...sheetTotals(merged) });
+    byDate.set(date, { date, saved: false, ...sheetTotals(merged), waiterBonus: cashier.bonus.total });
   }
   s.json([...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)));
 }));
@@ -565,7 +565,7 @@ const MenuItem = menuModel('Item', new mongoose.Schema({
   category: String,
   section: { type: String, enum: MENU_SECTIONS, default: 'bangla' },
   special: { type: Boolean, default: false },
-  variants: [{ label: String, price: Number, _id: false }]
+  variants: [{ label: String, price: Number, chinese_price: Number, _id: false }] // chinese_price: চাইনিজ বিভাগে অর্ডার হলে ঐচ্ছিক বিকল্প দাম
 }));
 const MenuCategory = menuModel('Category', new mongoose.Schema({
   name: { type: String, unique: true },
@@ -586,10 +586,14 @@ function cleanMenuItem(b) {
   const code = String(b.code || '').trim();
   const name = String(b.name || '').trim();
   const category = String(b.category || '').trim();
-  const variants = (Array.isArray(b.variants) ? b.variants : []).map(v => ({
-    label: String(v.label || '').trim() || 'Full',
-    price: +v.price
-  }));
+  const variants = (Array.isArray(b.variants) ? b.variants : []).map(v => {
+    const blank = v.chinese_price === undefined || v.chinese_price === null || String(v.chinese_price).trim() === '';
+    const cp = blank ? 0 : +v.chinese_price;
+    if (!Number.isFinite(cp) || cp < 0) throw new Error('চাইনিজ দাম সঠিক নয়');
+    const out = { label: String(v.label || '').trim() || 'Full', price: +v.price };
+    if (cp > 0) out.chinese_price = cp; // খালি/০ মানে কোনো আলাদা চাইনিজ দাম নেই
+    return out;
+  });
   if (!name) throw new Error('আইটেমের নাম দিন');
   if (!category) throw new Error('ক্যাটাগরি বাছুন');
   if (!variants.length || variants.some(v => !(v.price > 0))) throw new Error('প্রতিটি সাইজের সঠিক দাম দিন');

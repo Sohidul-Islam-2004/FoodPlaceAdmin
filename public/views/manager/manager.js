@@ -1825,7 +1825,7 @@ function mnRender() {
           </div>
           <button type="button" class="mn-star${m.special ? ' on' : ''}" title="★ স্পেশাল" aria-pressed="${!!m.special}" data-mn-star="${m._id}">★</button>
         </div>
-        <div class="mn-prices">${(m.variants || []).map(v => `<div class="mn-price-row${v.price > 0 ? '' : ' is-missing'}"><span>${m.variants.length > 1 ? esc(v.label) : 'দাম'}</span><b>${v.price > 0 ? '৳ ' + money(v.price) : 'দাম নেই'}</b></div>`).join('')}</div>
+        <div class="mn-prices">${(m.variants || []).map(v => `<div class="mn-price-row${v.price > 0 ? '' : ' is-missing'}"><span>${m.variants.length > 1 ? esc(v.label) : 'দাম'}</span><b>${v.price > 0 ? '৳ ' + money(v.price) : 'দাম নেই'}${v.chinese_price > 0 ? ` <small title="চাইনিজ সেকশনে">· চাইনিজ ৳ ${money(v.chinese_price)}</small>` : ''}</b></div>`).join('')}</div>
         <div class="mn-card-acts">
           <button type="button" class="btn ghost sm" data-mn-edit="${m._id}">এডিট</button>
           <button type="button" class="btn ghost sm mn-danger" data-mn-del="${m._id}">মুছুন</button>
@@ -1835,8 +1835,8 @@ function mnRender() {
   }).join('') || '<div class="panel empty" style="padding:2rem">কোনো আইটেম পাওয়া যায়নি।</div>';
 }
 
-function mnAddVarRow(label = '', price = '') {
-  $('#mnVars').insertAdjacentHTML('beforeend', `<div class="mn-vrow"><input class="mn-vl" placeholder="সাইজ (যেমন হাফ/ফুল)" value="${esc(label)}"><input class="mn-vp" type="number" min="0" inputmode="decimal" placeholder="দাম (৳)" value="${esc(price)}"><button type="button" class="mn-vx" aria-label="সাইজ সরান">×</button></div>`);
+function mnAddVarRow(label = '', price = '', chinesePrice = '') {
+  $('#mnVars').insertAdjacentHTML('beforeend', `<div class="mn-vrow"><input class="mn-vl" placeholder="সাইজ (যেমন হাফ/ফুল)" value="${esc(label)}"><input class="mn-vp" type="number" min="0" inputmode="decimal" placeholder="দাম (৳)" value="${esc(price)}"><input class="mn-vc" type="number" min="0" inputmode="decimal" placeholder="চাইনিজ দাম (ঐচ্ছিক)" title="চাইনিজ সেকশনে অর্ডার হলে এই দাম বসবে; খালি রাখলে সাধারণ দাম" value="${esc(chinesePrice)}"><button type="button" class="mn-vx" aria-label="সাইজ সরান">×</button></div>`);
 }
 
 function mnOpenForm(id = null) {
@@ -1856,7 +1856,7 @@ function mnOpenForm(id = null) {
   $('#mnSpecial').checked = !!(m && m.special);
   $('#mnVars').innerHTML = '';
   if (m && m.variants && m.variants.length) {
-    m.variants.forEach(v => mnAddVarRow(m.variants.length > 1 ? v.label : (v.label === 'Full' ? '' : v.label), v.price || ''));
+    m.variants.forEach(v => mnAddVarRow(m.variants.length > 1 ? v.label : (v.label === 'Full' ? '' : v.label), v.price || '', v.chinese_price || ''));
   } else {
     mnAddVarRow();
   }
@@ -1895,10 +1895,11 @@ $('#mnItemForm').onsubmit = safe(async e => {
   const name = $('#mnName').value.trim();
   const category = $('#mnCatPick').value;
   const rows = [...$$('#mnVars .mn-vrow')]
-    .map(r => ({ label: r.querySelector('.mn-vl').value.trim(), price: r.querySelector('.mn-vp').value }))
-    .filter(v => v.label || v.price !== '');
+    .map(r => ({ label: r.querySelector('.mn-vl').value.trim(), price: r.querySelector('.mn-vp').value, cprice: r.querySelector('.mn-vc').value.trim() }))
+    .filter(v => v.label || v.price !== '' || v.cprice !== '');
   if (!name) throw new Error('আইটেমের নাম দিন');
   if (!rows.length || rows.some(v => !(+v.price > 0))) throw new Error('প্রতিটি সাইজের সঠিক দাম দিন');
+  if (rows.some(v => v.cprice !== '' && !(+v.cprice > 0))) throw new Error('চাইনিজ দাম সঠিক নয় (খালি রাখলে সাধারণ দাম চলবে)');
   const body = {
     code,
     name,
@@ -1906,7 +1907,7 @@ $('#mnItemForm').onsubmit = safe(async e => {
     note: $('#mnNote').value.trim(),
     category,
     special: $('#mnSpecial').checked,
-    variants: rows.map(v => ({ label: v.label || 'Full', price: +v.price }))
+    variants: rows.map(v => ({ label: v.label || 'Full', price: +v.price, chinese_price: v.cprice === '' ? null : +v.cprice }))
   };
   const editing = mn.editId;
   mn.saving = true;

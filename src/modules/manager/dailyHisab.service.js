@@ -68,14 +68,22 @@ function slotForBill(section, createdAt) {
 function emptyCashierDay() {
   return {
     slots: { breakfast: {}, lunch: {}, dinner: {}, chinese: {} },
-    totals: { bangla: 0, chinese: 0, total: 0 },
-    counts: { bangla: 0, chinese: 0, total: 0 }
+    totals: { bangla: 0, chinese: 0, total: 0 },   // আয় = actualSell (ওয়েটার বোনাস বাদে রেস্টুরেন্টের নিট বিক্রি)
+    counts: { bangla: 0, chinese: 0, total: 0 },
+    bonus: { bangla: 0, chinese: 0, total: 0 },    // ওয়েটার বোনাস (totalBonus) আলাদা
+    gross: { bangla: 0, chinese: 0, total: 0 }     // গ্রাহকের বিলের মোট (grandTotal) — মিলিয়ে দেখার জন্য
   };
 }
 
+// আয় = actualSell। actualSell নেই এমন পুরনো বিলে আগের মতোই total ধরা হয় (পুরনো হিসাব বদলায় না)
+const billRevenue = bill => round2(bill && bill.actualSell != null ? bill.actualSell : bill && bill.total);
+const BILL_PROJECTION = { total: 1, actualSell: 1, totalBonus: 1, section: 1, createdAt: 1 };
+
 function addBillToSummary(summary, bill) {
-  const amt = round2(bill && bill.total);
-  if (!(amt > 0)) return;
+  const gross = round2(bill && bill.total);
+  if (!(gross > 0)) return;
+  const amt = billRevenue(bill);
+  const bonus = bill.actualSell != null ? round2(bill.totalBonus) : 0;
   const hit = slotForBill(bill.section, bill.createdAt);
   if (!hit) return;
   const bucket = summary.slots[hit.key];
@@ -86,6 +94,10 @@ function addBillToSummary(summary, bill) {
   summary.totals.total = round2(summary.totals.total + amt);
   summary.counts[hit.section] += 1;
   summary.counts.total += 1;
+  summary.bonus[hit.section] = round2(summary.bonus[hit.section] + bonus);
+  summary.bonus.total = round2(summary.bonus.total + bonus);
+  summary.gross[hit.section] = round2(summary.gross[hit.section] + gross);
+  summary.gross.total = round2(summary.gross.total + gross);
 }
 
 function getBillsCollection() {
@@ -102,7 +114,7 @@ async function getCashierDaySales(date) {
   const end = new Date(date + 'T23:59:59.999+06:00');
   const bills = await col.find(
     { status: { $ne: 'open' }, createdAt: { $gte: start, $lte: end } },
-    { projection: { total: 1, section: 1, createdAt: 1 } }
+    { projection: BILL_PROJECTION }
   ).toArray();
   for (const b of bills) addBillToSummary(summary, b);
   return summary;
@@ -118,7 +130,7 @@ async function getCashierMonthSales(ym) {
   const end = new Date(`${ym}-${lastDay}T23:59:59.999+06:00`);
   const bills = await col.find(
     { status: { $ne: 'open' }, createdAt: { $gte: start, $lte: end } },
-    { projection: { total: 1, section: 1, createdAt: 1 } }
+    { projection: BILL_PROJECTION }
   ).toArray();
   for (const b of bills) {
     const d = new Date(b.createdAt);

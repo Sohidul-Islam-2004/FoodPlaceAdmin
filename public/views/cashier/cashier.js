@@ -290,7 +290,7 @@ function itemRow(m, i, fn, big) {
   const note = m.note ? `<small class="nt">${e(m.note)}</small>` : '';
   const sp = m.special ? '<span class="sp-badge" title="স্পেশাল আইটেম (+৳৫ বোনাস)">★ স্পেশাল</span>' : '';
   const btns = m.variants.map((v, j) =>
-    `<button type="button" onclick="${fn}(${i},${j})">${m.variants.length > 1 ? '<small>' + e(v.label) + '</small>' : ''}৳${v.price || '?'}</button>`
+    `<button type="button" onclick="${fn}(${i},${j})">${m.variants.length > 1 ? '<small>' + e(v.label) + '</small>' : ''}৳${unitPrice(v) || '?'}</button>`
   ).join('');
   return `<div class="ir${big ? ' big' : ''}">
     <span class="nm">
@@ -337,6 +337,7 @@ function setSec(k) {
   Q = ''; PQ = 0; $('q').value = '';
   syncSearchUi();
   rm();
+  if (cart.length) rc(); // বিভাগ বদলালে কার্টের মেনু-আইটেমের দামও সেই বিভাগ অনুযায়ী বদলায়
 }
 
 function markQty() {
@@ -345,7 +346,7 @@ function markQty() {
     const mm = /\((\d+),(\d+)/.exec(b.getAttribute('onclick')), m = M[+mm[1]];
     if (!m) return;
     const v = m.variants[+mm[2]], n = m.name + (m.variants.length > 1 ? ' (' + v.label + ')' : '');
-    b.dataset.q = cart.filter(x => x.n === n && x.p === v.price).reduce((s, x) => s + x.q, 0) || '';
+    b.dataset.q = cart.filter(x => x.n === n && x.p === unitPrice(v)).reduce((s, x) => s + x.q, 0) || '';
   });
   grid.querySelectorAll('.ir').forEach(it => it.classList.toggle('sel', !!it.querySelector('button[data-q]:not([data-q=""])')));
 }
@@ -538,8 +539,9 @@ function add(i, j) {
   if (printing) return;
   const qty = PQ || 1, isParcel = !!curDraft().parcel;
   const m = M[i], v = m.variants[j], n = m.name + (m.variants.length > 1 ? ' (' + v.label + ')' : '');
-  const f = cart.find(x => x.n === n && x.p === v.price && !!x.pr === isParcel);
-  f ? f.q += qty : cart.push({ n, b: m.name, p: v.price, q: qty, sp: m.special, pr: isParcel });
+  const price = unitPrice(v);
+  const f = cart.find(x => x.n === n && x.p === price && !!x.pr === isParcel);
+  f ? f.q += qty : cart.push({ n, b: m.name, p: price, q: qty, sp: m.special, pr: isParcel, mid: m._id, vl: v.label });
   rc();
   if (PQ || isExact(Q)) clearQ();
 }
@@ -592,14 +594,34 @@ function rc(changed = true) {
   markQty();
 }
 
+// বোনাসের নিয়ম /shared/js/calc.js-এ (সার্ভারও একই ফাংশন ব্যবহার করে)।
+// t = grandTotal (গ্রাহকের রসিদে যা দেখায়); b = ওয়েটার বোনাস; actual = রেস্টুরেন্টের আসল নিট বিক্রি (শুধু পোর্টালে সেভ হয়)
+// অর্ডারের বিভাগ: সংরক্ষিত বিলের নিজের সেকশন, নইলে এখন যে সেকশনে আছি (সেভের সময় এটাই বিলে যায়)
+const curSection = () => bill && bill.section ? bill.section : SEC;
+// ডুয়াল প্রাইসিং: চাইনিজ বিভাগ + chinese_price > 0 হলে সেই দাম, নইলে সাধারণ দাম
+const unitPrice = v => FPCalc.unitPrice(v, curSection());
+// মেনু থেকে যোড়া লাইনের (mid/vl আছে) দাম বর্তমান বিভাগ অনুযায়ী মিলিয়ে নেয়; কাস্টম ও সংরক্ষিত বিল থেকে আসা লাইন অপরিবর্তিত
+function repriceCart() {
+  let changed = false;
+  cart.forEach(x => {
+    if (!x.mid) return;
+    const m = M.find(i => i._id === x.mid), v = m && (m.variants || []).find(t => t.label === x.vl);
+    if (!v) return;
+    const p = unitPrice(v);
+    if (p > 0 && p !== x.p) { x.p = p; changed = true; }
+  });
+  if (!changed) return;
+  for (let i = cart.length - 1; i > 0; i--) { // দাম একই হয়ে গেলে একই লাইন একত্র করা
+    const j = cart.findIndex(y => y.n === cart[i].n && y.p === cart[i].p && !!y.pr === !!cart[i].pr);
+    if (j >= 0 && j < i) { cart[j].q += cart[i].q; cart.splice(i, 1); }
+  }
+}
+
 function calc() {
-  const t = cart.reduce((s, x) => s + x.p * x.q, 0);
-  const prc = cart.reduce((s, x) => s + (x.pr ? x.p * x.q : 0), 0);
-  const sq = cart.reduce((s, x) => s + (!x.pr && x.sp ? x.q : 0), 0);
-  const ot = cart.reduce((s, x) => s + (!x.pr && !x.sp ? x.p * x.q : 0), 0);
-  const bl = Math.floor(ot / 500);
-  const b = sel.size ? (sq * 5 + bl * 5) : 0;
-  return { t, prc, sq, ot, bl, b };
+  const section = curSection();
+  const lines = cart.map(x => ({ price: x.p, qty: x.q, special: x.sp, parcel: !!x.pr }));
+  const r = FPCalc.bonus(lines, section, sel.size);
+  return { t: r.grandTotal, prc: r.parcelTotal, sq: r.starQty, ot: r.eligibleAmount, bl: r.slabBlocks, b: r.totalBonus, actual: r.actualSell, starBonus: r.starBonus, slabBonus: r.slabBonus };
 }
 
 function buildInvoiceHtml({ no, createdAt, waiters, lines, total, duplicate = false }) {
@@ -616,6 +638,7 @@ function buildInvoiceHtml({ no, createdAt, waiters, lines, total, duplicate = fa
 
 function ri(d = true) {
   dirty = d;
+  repriceCart();
   const k = calc(), ws = [...sel], n = cart.reduce((s, x) => s + x.q, 0);
   const allAreParcel = cart.length > 0 && cart.every(x => x.pr);
   const ptxt = k.prc > 0 ? ` · পার্সেল ${T(k.prc)}` : '';
@@ -702,7 +725,7 @@ async function pr() {
   try {
     const body = {
       status: 'paid',
-      section: bill && bill.section ? bill.section : SEC,
+      section: curSection(),
       rev: bill ? bill.rev || 0 : undefined,
       waiters: [...sel],
       lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, special: x.sp, parcel: !!x.pr }))
@@ -793,13 +816,15 @@ function cashierMeta(x) {
     name: name || (id ? 'ক্যাশিয়ার' : 'পুরোনো বিল')
   };
 }
+// পোর্টালে বিক্রি = actualSell (বোনাস বাদে)। actualSell নেই এমন পুরনো বিলে আগের মতো total
+const netSell = x => x && x.actualSell != null ? (+x.actualSell || 0) : (+x.total || 0);
 function cashierSummary(rows) {
   const grouped = new Map();
   rows.forEach(x => {
     const meta = cashierMeta(x);
     const g = grouped.get(meta.key) || { ...meta, bills: 0, sales: 0 };
     g.bills += 1;
-    g.sales += +x.total || 0;
+    g.sales += netSell(x);
     grouped.set(meta.key, g);
   });
   return [...grouped.values()];
@@ -846,7 +871,7 @@ function rh() {
     const search = [x.no, cashier.name, cashier.id, ...(x.waiters || [])].join(' ').toLowerCase();
     return (!q || search.includes(q)) && (!activeCashier || cashier.key === activeCashier);
   });
-  const total = list.reduce((s, [x]) => s + x.total, 0);
+  const total = list.reduce((s, [x]) => s + netSell(x), 0);
   $('hs').innerHTML = stat('মোট বিক্রি', T(total)) + stat('বিল সংখ্যা', list.length) + stat('গড় বিল', T(list.length ? total / list.length : 0));
   const sortBy = $('hcsort').value;
   const sortedGroups = cashierSummary(H).sort((a, b) =>
@@ -866,7 +891,7 @@ function rh() {
       </div>`).join('')
     : '<div class="cashier-summary-empty">এই সময়ে কোনো বিল পাওয়া যায়নি</div>';
   $('hb').innerHTML = byDay(list, row => row[0].createdAt).map(([k, rows]) =>
-    `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + x.total, 0))}</b></div>
+    `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + netSell(x), 0))}</b></div>
     <div class="sales">
       <div class="sr sr-head"><span>বিল ও সময়</span><span>ক্যাশিয়ার</span><span>ওয়েটার</span><span>আইটেম</span><span class="r">টাকা</span><span></span></div>` +
     rows.map(([x, i]) => `<div class="sr">
@@ -874,7 +899,7 @@ function rh() {
         <span class="sr-cashier"><b>${e(cashierMeta(x).name)}</b><small>${e(cashierMeta(x).id || 'আইডি নেই')}</small></span>
         <b class="sr-who">${e((x.waiters || []).join(', ') || 'কাউন্টার / পার্সেল')}</b>
         <div class="sr-body"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}</div>
-        <b class="sr-amt">${T(x.total)}</b>
+        <b class="sr-amt">${T(netSell(x))}${x.actualSell != null && +x.totalBonus > 0 ? `<small style="display:block;font-weight:400;opacity:.7">বিল ${T(x.total)} · বোনাস ${T(x.totalBonus)}</small>` : ''}</b>
         <span class="sr-acts">${CURRENT_USER && CURRENT_USER.isAdmin ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm sr-print" onclick="reprintBill(${i})">প্রিন্ট</button></span>
       </div>`).join('') + '</div>'
   ).join('') || '<div class="blank">এই সময়ে কোনো বিল পাওয়া যায়নি</div>';

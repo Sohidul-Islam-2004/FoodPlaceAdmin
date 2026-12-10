@@ -3025,3 +3025,30 @@ select {
         width: 100%;
     }
 }
+
+
+/* ---------- অর্ডার স্লিপ: সহজ ও পরিষ্কার ডিজাইন ---------- */
+.slip { padding: 0; box-shadow: none; }
+.slip .waiter-box { padding: 12px; border-bottom: 1px solid var(--line); }
+.slip .wpick { font-size: 15px; font-weight: 600; }
+.slip .waiter-box .btn-sm { min-height: 42px; padding: 4px 12px; font-size: 13px; }
+.slip > .lns { border-top: 0; padding: 4px 12px; }
+.slip .ln { grid-template-columns: minmax(0, 1fr) auto 78px 28px; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.slip .ln:last-child { border-bottom: 0; }
+.slip .ln-name { font-size: 14px; }
+.slip .ln-amt { font-size: 15px; }
+.slip .pb { min-height: 24px; padding: 0 8px; font-size: 12px; }
+.slip .pb.on, .slip .pb.on:hover { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.slip .stp { gap: 0; padding: 0; border-radius: 10px; overflow: hidden; background: var(--soft); }
+.slip .stp button { width: 34px; height: 34px; border-radius: 0; background: var(--soft); box-shadow: none; font-size: 18px; }
+.slip .stp button:hover { background: var(--blue-soft); color: var(--blue); }
+.slip .stp b { min-width: 30px; background: #fff; line-height: 34px; }
+.slip .custom-wrap { padding: 4px 12px 10px; }
+.slip .custom-toggle { font-size: 13px; }
+.slip .slip-foot { margin-top: 0; padding: 12px; gap: 10px; border-top: 1px solid var(--line); background: var(--soft); }
+.slip .tot { padding: 0; border-radius: 0; background: none; color: var(--ink); }
+.slip .tot-lbl { font-size: 14px; opacity: 1; }
+.slip .tot-sub { font-size: 12px; opacity: 1; color: var(--mu); }
+.slip .tot b { font-size: 30px; color: var(--navy); }
+.slip .btn.go { min-height: 50px; font-size: 17px; border-radius: 10px; box-shadow: none; }
+.slip .go kbd { background: rgba(255, 255, 255, .22); border: 0; padding: 3px 6px; line-height: 1; }

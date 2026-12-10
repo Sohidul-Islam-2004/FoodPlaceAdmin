@@ -8909,7 +8909,7 @@ dialog.install-modal {
 
 .mn-vrow {
     display: grid;
-    grid-template-columns: 1fr 120px 36px;
+    grid-template-columns: 1fr 110px 140px 36px;
     gap: .45rem;
     align-items: center;
 }
