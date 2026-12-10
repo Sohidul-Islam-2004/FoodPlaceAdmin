@@ -297,13 +297,13 @@ function renderStaff() {
   $('#roleChipsStaff').innerHTML = chipsHTML(staff);
   setupCustomSelect($('#roleChipsStaff select'));
   $('#staffCount').textContent = bnNum(staff.filter(catOk).length);
-  const q = $('#q').value.toLowerCase(), list = staff.filter(s => roleOk(s) && `${s.name} ${rLabel(s.role)}`.toLowerCase().includes(q)).sort((x, y) => byRank(x, y) || String(x.name).localeCompare(String(y.name), 'bn'));
+  const q = $('#q').value.toLowerCase(), list = staff.filter(s => roleOk(s) && `${s.name} ${rLabel(s.role)}`.toLowerCase().includes(q)).sort((x, y) => byRank(x, y) || idNo(x) - idNo(y));
   const stCard = s => {
     const salary = s.salary == null || String(s.salary).trim() === '' ? '-' : `৳ ${money(s.salary)}`;
     const role = s.role && String(s.role).trim() ? rLabel(s.role) : '-';
     const sections = sectionList(s.section), department = sections.length ? sectionText(sections) : '-';
     return `<article class="st-card" data-id="${s._id}" tabindex="0" role="button" aria-label="বিস্তারিত দেখুন: ${esc(s.name)}">
-    <header>${av(s._id, s.name)}<div class="nm"><h3>${esc(s.name)}</h3><span class="st-role">${esc(role)}</span><span class="st-dept">${esc(department)}</span></div><span class="chev">›</span></header>
+    <header>${av(s._id, s.name)}<div class="nm"><h3>${esc(s.name)}</h3><span class="st-role">${esc(role)}</span><span class="st-dept">${esc(department)}</span></div><span class="st-id">${shortId(s)}</span><span class="chev">›</span></header>
     <div class="st-salary"><span>মাসিক বেতন</span><b>${salary}</b></div></article>`;
   };
   const bySec = catSel === 'all', ord = label => label === ALL_DEPARTMENTS ? 0 : CATS.includes(label) ? CATS.indexOf(label) + 1 : label === HEAD_OFFICE ? 3 : 4;
@@ -320,7 +320,7 @@ function renderStaff() {
     if (!g.has(k)) g.set(k, { label: bySec ? k : rLabel(s.role), items: [] });
     g.get(k).items.push(s);
   });
-  if (bySec && g.has(ALL_DEPARTMENTS)) g.get(ALL_DEPARTMENTS).items.sort((a, b) => roleOrder(a.role) - roleOrder(b.role) || a.name.localeCompare(b.name, 'bn'));
+  if (bySec && g.has(ALL_DEPARTMENTS)) g.get(ALL_DEPARTMENTS).items.sort((a, b) => roleOrder(a.role) - roleOrder(b.role) || idNo(a) - idNo(b));
   $('#staffGrid').innerHTML = !list.length ? `<div class="panel empty" style="padding:2rem;text-align:center">${staff.length ? 'কোনো কর্মী মেলেনি।' : 'এখনো কোনো কর্মী যোগ করা হয়নি। প্রথম কর্মী যোগ করুন।'}</div>`
     : g.size > 1 && (bySec || roleSel === 'all') ? [...g.values()].sort((a, b) => bySec ? ord(a.label) - ord(b.label) : roleRank(a.items[0].role) - roleRank(b.items[0].role) || a.label.localeCompare(b.label, 'bn')).map(x => `<section class="grp"><h4 class="grp-h">${esc(x.label)}<span>${bnNum(x.items.length)}</span></h4><div class="staff-cards">${x.items.map(stCard).join('')}</div></section>`).join('')
       : `<div class="staff-cards">${list.map(stCard).join('')}</div>`;
@@ -374,7 +374,7 @@ window.openForm = id => {
   [...f.elements].forEach(el => {
     if (el.name === 'section' && el.type === 'checkbox') el.checked = sectionList(s.section).includes(el.value);
     else if (el.name === 'invAccess') el.checked = (s.invAccess || []).includes(el.value);
-    else if (el.id !== 'customRole' && el.name) el.value = el.name === 'joinDate' ? String(s.joinDate || today).slice(0, 10) : (s[el.name] ?? '');
+    else if (el.id !== 'customRole' && el.name) el.value = el.name === 'joinDate' ? String(s.joinDate || today).slice(0, 10) : el.name === 'staffId' ? (s.staffId ? String(idNo(s)) : '') : (s[el.name] ?? '');
   });
   const knownRole = [...roleChoice.options].some(option => option.value === s.role);
   roleChoice.value = s.role ? knownRole ? s.role : '__custom__' : '';

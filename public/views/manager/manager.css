@@ -10447,3 +10447,6 @@ body {
     }
 
 }
+
+.st-id { margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #eef2fb; color: #1d4ba8; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.st-id + .chev { margin-left: 6px; }

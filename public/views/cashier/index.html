@@ -221,30 +221,15 @@
         </div>
         <span class="grow"></span>
         <div class="bar-inputs">
-          <input id="hf" type="date" aria-label="থেকে" onchange="hcustom()">
-          <input id="ht" type="date" aria-label="পর্যন্ত" onchange="hcustom()">
+          <input id="hf" type="date" aria-label="থেকে" hidden>
+          <input id="ht" type="date" aria-label="পর্যন্ত" hidden>
           <select id="hcashier" aria-label="ক্যাশিয়ার অনুযায়ী ফিল্টার" onchange="rh()">
             <option value="">সব ক্যাশিয়ার</option>
           </select>
-          <select id="hcsort" aria-label="ক্যাশিয়ার রিপোর্ট সাজান" onchange="rh()">
-            <option value="sales">বিক্রি বেশি আগে</option>
-            <option value="bills">বিল বেশি আগে</option>
-          </select>
-          <input id="hq" class="search" placeholder="বিল নং, ক্যাশিয়ার বা ওয়েটার খুঁজুন" oninput="rh()">
+          <input id="hq" class="search" hidden>
         </div>
       </div>
 
-      <div id="hs" class="stats"></div>
-      <section class="cashier-report" aria-labelledby="cashier-report-title">
-        <div class="cashier-report-head">
-          <div>
-            <h2 id="cashier-report-title">ক্যাশিয়ার অনুযায়ী বিক্রি</h2>
-            <p>নির্বাচিত সময়ে কে কতটি বিল করেছে এবং মোট বিক্রি করেছে</p>
-          </div>
-          <span id="hc-count" class="status-chip info"></span>
-        </div>
-        <div id="hc-summary"></div>
-      </section>
       <div id="hb"></div>
     </div>
 

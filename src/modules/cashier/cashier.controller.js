@@ -293,7 +293,7 @@ app.get('/api/waiters', ah(async (req, res) => {
   const filter = { status: 'active', show_in_pos: true };
   if (userSecs.length > 0) filter.section = { $in: userSecs };
 
-  const staffList = await Staff.find(filter).sort('name').select('staffId name role section').lean();
+  const staffList = await Staff.find(filter).collation({ locale: 'en', numericOrdering: true }).sort('staffId').select('staffId name role section').lean();
   const waiters = staffList
     .filter(s => isWaiterRole(s.role))
     .map(s => ({

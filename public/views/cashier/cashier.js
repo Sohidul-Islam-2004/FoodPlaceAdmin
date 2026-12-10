@@ -391,6 +391,9 @@ const newDraft = (ws = [], extra = {}) => ({ k: Date.now() + Math.random(), ws, 
 const curDraft = () => DR.find(d => d.k === CUR);
 const saved = d => !!d.bill && !d.dirty;
 const activeW = () => W.filter(w => w.active !== false);
+// ওয়েটারের আইডি নম্বর (EMP-064 → 064); ম্যানেজারের দেওয়া আইডি অনুযায়ী সাজানো হয়
+const idNum = w => parseInt(String((w && w.staffId) || '').slice(4), 10) || 1e9;
+const idLabel = n => { const w = W.find(x => x.name === n); return w && w.staffId ? `${String(idNum(w)).padStart(3, '0')} · ${n}` : n; };
 const sum = list => list.reduce((s, x) => s + x.p * x.q, 0);
 
 function storeDrafts() {
@@ -467,7 +470,7 @@ function renderDesk() {
   const option = (v, label) => `<option value="${e(v)}" ${v === value ? 'selected' : ''}>${e(label)}</option>`;
   const box = `<select class="wpick" aria-label="ওয়েটার" onchange="onPick(this.value)">
     ${option('', '— ওয়েটার বাছুন —')}
-    ${[...extra, ...names].map(n => option(n, n)).join('')}
+    ${[...extra, ...names].map(n => option(n, idLabel(n))).join('')}
     ${option('#parcel', 'পার্সেল (কাউন্টার)')}
   </select>`;
   renderTabs();
@@ -871,37 +874,21 @@ function rh() {
     const search = [x.no, cashier.name, cashier.id, ...(x.waiters || [])].join(' ').toLowerCase();
     return (!q || search.includes(q)) && (!activeCashier || cashier.key === activeCashier);
   });
-  const total = list.reduce((s, [x]) => s + netSell(x), 0);
-  $('hs').innerHTML = stat('মোট বিক্রি', T(total)) + stat('বিল সংখ্যা', list.length) + stat('গড় বিল', T(list.length ? total / list.length : 0));
-  const sortBy = $('hcsort').value;
-  const sortedGroups = cashierSummary(H).sort((a, b) =>
-    (sortBy === 'bills' ? b.bills - a.bills || b.sales - a.sales : b.sales - a.sales || b.bills - a.bills)
-      || a.name.localeCompare(b.name, 'bn')
-  );
-  const maxSales = Math.max(0, ...sortedGroups.map(g => g.sales));
-  $('hc-count').textContent = `${sortedGroups.length} জন`;
-  $('hc-summary').innerHTML = sortedGroups.length
-    ? `<div class="cashier-summary-head"><span>ক্রম</span><span>ক্যাশিয়ার</span><span>বিল</span><span>মোট বিক্রি</span><span>তুলনা</span></div>` +
-      sortedGroups.map((g, i) => `<div class="cashier-summary-row">
-        <span class="cashier-rank">${String(i + 1).padStart(2, '0')}</span>
-        <span class="cashier-person"><b>${e(g.name)}</b><small>${e(g.id || 'আইডি নেই')}</small></span>
-        <b class="cashier-bills">${g.bills}</b>
-        <b class="cashier-sales">${T(g.sales)}</b>
-        <span class="cashier-bar" aria-label="বিক্রির তুলনা"><i style="width:${maxSales ? Math.round(g.sales / maxSales * 100) : 0}%"></i></span>
-      </div>`).join('')
-    : '<div class="cashier-summary-empty">এই সময়ে কোনো বিল পাওয়া যায়নি</div>';
+  const admin = !!(CURRENT_USER && CURRENT_USER.isAdmin);
   $('hb').innerHTML = byDay(list, row => row[0].createdAt).map(([k, rows]) =>
     `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + netSell(x), 0))}</b></div>
-    <div class="sales">
-      <div class="sr sr-head"><span>বিল ও সময়</span><span>ক্যাশিয়ার</span><span>ওয়েটার</span><span>আইটেম</span><span class="r">টাকা</span><span></span></div>` +
-    rows.map(([x, i]) => `<div class="sr">
-        <span class="sr-no"><span class="bno">#${x.no}</span><small>${clockTime(x.createdAt)}</small></span>
-        <span class="sr-cashier"><b>${e(cashierMeta(x).name)}</b><small>${e(cashierMeta(x).id || 'আইডি নেই')}</small></span>
-        <b class="sr-who">${e((x.waiters || []).join(', ') || 'কাউন্টার / পার্সেল')}</b>
-        <div class="sr-body"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}</div>
-        <b class="sr-amt">${T(netSell(x))}${x.actualSell != null && +x.totalBonus > 0 ? `<small style="display:block;font-weight:400;opacity:.7">বিল ${T(x.total)} · বোনাস ${T(x.totalBonus)}</small>` : ''}</b>
-        <span class="sr-acts">${CURRENT_USER && CURRENT_USER.isAdmin ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm sr-print" onclick="reprintBill(${i})">প্রিন্ট</button></span>
-      </div>`).join('') + '</div>'
+    <div class="bills">` +
+    rows.map(([x, i]) => {
+      const c = cashierMeta(x);
+      const cut = x.actualSell != null && +x.totalBonus > 0;
+      return `<div class="bl">
+        <div class="bl-no"><span class="bno">#${x.no}</span><small>${clockTime(x.createdAt)}</small></div>
+        <div class="bl-who"><b>${e((x.waiters || []).join(', ') || 'কাউন্টার / পার্সেল')}</b><small>ক্যাশিয়ার: ${e(c.name)}${c.id ? ' · ' + e(c.id) : ''}</small></div>
+        <div class="bl-items"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}</div>
+        <div class="bl-amt"><b>${T(netSell(x))}</b>${cut ? `<small>বিল ${T(x.total)} · বোনাস ${T(x.totalBonus)}</small>` : ''}</div>
+        <div class="bl-acts">${admin ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm" onclick="reprintBill(${i})">প্রিন্ট</button></div>
+      </div>`;
+    }).join('') + '</div>'
   ).join('') || '<div class="blank">এই সময়ে কোনো বিল পাওয়া যায়নি</div>';
 }
 
@@ -933,14 +920,9 @@ const wp = G(async () => {
     ...W.map(w => row(w.name, { staffId: w.staffId || '', section: Array.isArray(w.section) ? w.section : [] })),
     // তালিকা থেকে বাদ পড়া ওয়েটারের বিক্রিও যেন হারিয়ে না যায়
     ...r.waiters.filter(w => !listed.has(w.name)).map(w => row(w.name))
-  ].sort((a, b) => b.sales - a.sales || a.name.localeCompare(b.name, 'bn'));
+  ].sort((a, b) => idNum(a) - idNum(b) || a.name.localeCompare(b.name, 'bn'));
 
-  // একই বিলে একাধিক ওয়েটার থাকলে মোট হিসাবে বিলটি একবারই ধরা হবে
-  const orders = new Map();
-  WD.forEach(w => w.bills.forEach(b => orders.set(b.no, b.total)));
-  $('ws').innerHTML = stat('মোট অর্ডার', orders.size + 'টি')
-    + stat('মোট বিক্রি', T([...orders.values()].reduce((s, t) => s + t, 0)))
-    + stat('মোট বোনাস', T(WD.reduce((s, w) => s + w.bonus, 0)));
+  $('ws').innerHTML = stat('মোট বোনাস', T(WD.reduce((sum, w) => sum + w.bonus, 0)));
   rwp();
 });
 
@@ -955,11 +937,7 @@ function rwp() {
         <span class="mu">${e([w.staffId, ...w.section].filter(Boolean).join(' · ') || 'ওয়েটার')}</span>
       </span>
     </span>
-    <span class="wc-nums">
-      <span><small>অর্ডার</small><b>${w.bills.length}</b></span>
-      <span><small>বিক্রি</small><b>${T(w.sales)}</b></span>
-      <span class="bonus"><small>বোনাস</small><b>${T(w.bonus)}</b></span>
-    </span>
+    <span class="wc-nums one"><span class="bonus"><small>বোনাস</small><b>${T(w.bonus)}</b></span></span>
   </button>`).join('') || `<div class="blank">${WD.length ? 'কোনো ওয়েটার পাওয়া যায়নি' : 'আপনার বিভাগে কোনো সক্রিয় ওয়েটার যুক্ত নেই। ম্যানেজার পোর্টাল থেকে ওয়েটার যোগ করুন।'}</div>`;
 }
 
@@ -968,11 +946,7 @@ function wd(i) {
   if (!w) return;
   $('wdlg-name').textContent = w.name;
   $('wdlg-sub').textContent = [w.staffId, ...w.section].filter(Boolean).join(' · ');
-  $('wdlg-body').innerHTML = `<div class="wc-nums">
-      <span><small>অর্ডার</small><b>${w.bills.length}</b></span>
-      <span><small>বিক্রি</small><b>${T(w.sales)}</b></span>
-      <span class="bonus"><small>বোনাস</small><b>${T(w.bonus)}</b></span>
-    </div>` + (byDay(w.bills, b => b.at).map(([k, bills]) =>
+  $('wdlg-body').innerHTML = `<div class="wc-nums one"><span class="bonus"><small>মোট বোনাস</small><b>${T(w.bonus)}</b></span></div>` + (byDay(w.bills, b => b.at).map(([k, bills]) =>
     `<h4 class="wd-day">${k}</h4>` + bills.map(b => `<div class="wd-bill">
       <div class="wd-top"><b>${clockTime(b.at)}</b><span class="mu">বিল #${b.no}</span><b class="wd-amt">${T(b.total)}</b></div>
       <div class="bc-items">${itemChips(b.lines || [])}</div>

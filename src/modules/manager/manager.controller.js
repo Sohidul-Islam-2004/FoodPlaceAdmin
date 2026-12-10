@@ -69,7 +69,7 @@ const hasSection = (staff, sec) => { // নির্দিষ্ট এক ব�
 };
 async function calculatePayroll(ym) {
   const [Y, M] = ym.split('-').map(Number), days = new Date(Y, M, 0).getDate();
-  const staff = await Staff.find({ status: 'active' }).sort('staffId');
+  const staff = await idOrder(Staff.find({ status: 'active' }));
   const offs = await Attendance.find({ date: { $lte: ym + '-31' }, status: { $ne: 'present' } });
   const adj = await Adjust.find({ month: ym });
   const count = {};
@@ -143,6 +143,8 @@ const normStaffId = v => { // "12", "012", "emp-012", "১২" সবই EMP-012
   const m = enDigits(v).toUpperCase().match(/^(?:EMP-?)?(\d{1,6})$/);
   return m ? 'EMP-' + String(+m[1]).padStart(3, '0') : null;
 };
+const dupIdMsg = id => `আইডি ${id} অন্য কর্মীর আছে, অন্য নম্বর দিন`;
+const idOrder = q => q.collation({ locale: 'en', numericOrdering: true }).sort('staffId'); // EMP-2 < EMP-10: সংখ্যার ক্রমে
 
 app.post('/api/portal/login', rateLimit({
   windowMs: 15 * 60 * 1000, max: 50, skipSuccessfulRequests: true,
@@ -283,10 +285,17 @@ app.put('/api/inventory', wrap(async (q, s) => { await inventory.save(invDate(q.
 
 app.get('/api/auth/session', (q, s) => s.json({ authenticated: true }));
 
-app.get('/api/staff', wrap(async (q, s) => s.json(await Staff.find(q.query.status ? { status: q.query.status } : {}).sort('name'))));
+app.get('/api/staff', wrap(async (q, s) => s.json(await idOrder(Staff.find(q.query.status ? { status: q.query.status } : {})))));
 
 app.post('/api/staff', wrap(async (q, s) => {
-  delete q.body.staffId; delete q.body.status; delete q.body.hasPhoto; // ক্লায়েন্ট থেকে কর্মী নম্বর/অবস্থা বসানো যাবে না
+  const wantId = String(q.body.staffId ?? '').trim(); // ফাঁকা থাকলে নিজে থেকে পরের নম্বর
+  delete q.body.staffId; delete q.body.status; delete q.body.hasPhoto;
+  if (wantId) {
+    const id = normStaffId(wantId);
+    if (!id) throw new Error('আইডি শুধু সংখ্যা হতে হবে (যেমন: 15)');
+    if (await Staff.exists({ staffId: id })) throw new Error(dupIdMsg(id));
+    q.body.staffId = id;
+  }
   if (!q.body.joinDate) q.body.joinDate = bdNow().toISOString().slice(0, 10); // বাংলাদেশ সময়ে আজকের তারিখ
   if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
   q.body.section = normalizeSections(q.body.section);
@@ -304,7 +313,7 @@ app.post('/api/staff', wrap(async (q, s) => {
       return s.json(created);
     }
     catch (e) {
-      if (e.code === 11000 && /staffId/.test(e.message)) { delete q.body.staffId; continue; }
+      if (e.code === 11000 && /staffId/.test(e.message)) { if (wantId) throw new Error(dupIdMsg(q.body.staffId)); delete q.body.staffId; continue; }
       throw e;
     }
   }
@@ -312,7 +321,19 @@ app.post('/api/staff', wrap(async (q, s) => {
 }));
 
 app.put('/api/staff/:id', wrap(async (q, s) => {
+  const wantId = String(q.body.staffId ?? '').trim();
   delete q.body.staffId; delete q.body.hasPhoto;
+  let oldId = null;
+  if (wantId) { // আইডি বদলানো: সংখ্যা দিলেই EMP-০১৫ ধরনের রূপ হবে
+    const id = normStaffId(wantId);
+    if (!id) throw new Error('আইডি শুধু সংখ্যা হতে হবে (যেমন: 15)');
+    const cur = await Staff.findById(q.params.id).select('staffId');
+    if (!cur) throw new Error('কর্মী পাওয়া যায়নি');
+    if (cur.staffId !== id) {
+      if (await Staff.exists({ staffId: id, _id: { $ne: cur._id } })) throw new Error(dupIdMsg(id));
+      q.body.staffId = id; oldId = cur.staffId;
+    }
+  }
   if (q.body.role !== undefined && !String(q.body.role).trim()) throw new Error('পদবী লিখুন');
   if (q.body.section !== undefined) {
     if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
@@ -328,6 +349,7 @@ app.put('/api/staff/:id', wrap(async (q, s) => {
   }
   const updated = await Staff.findByIdAndUpdate(q.params.id, q.body, { new: true, runValidators: true });
   if (!updated) throw new Error('কর্মী পাওয়া যায়নি');
+  if (oldId && mongoose.models.Bill) await mongoose.models.Bill.updateMany({ cashierId: oldId }, { cashierId: updated.staffId }).catch(e => console.error('বিলের আইডি হালনাগাদ হয়নি:', e.message));
   s.json(updated);
 }));
 
@@ -367,7 +389,7 @@ app.delete('/api/staff/:id/photo', wrap(async (q, s) => {
 
 // ---------- কর্মীদের লগইন (শুধু ম্যানেজার) ----------
 app.get('/api/logins', wrap(async (q, s) => {
-  const [staff, logins] = await Promise.all([Staff.find({ status: 'active' }).sort('staffId'), StaffLogin.find({})]);
+  const [staff, logins] = await Promise.all([idOrder(Staff.find({ status: 'active' })), StaffLogin.find({})]);
   const map = new Map(logins.map(l => [String(l.staff), l]));
   s.set('Cache-Control', 'no-store');
   s.json(staff.map(st => {
