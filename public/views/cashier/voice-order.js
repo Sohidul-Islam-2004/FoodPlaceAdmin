@@ -322,21 +322,22 @@
     const mic = $('vo-mic');
     mic.classList.toggle('on', on);
     mic.setAttribute('aria-pressed', on);
-    $('vo-status').textContent = on ? 'শুনছি… বলুন' : ($('vo-text').value.trim() ? 'আরও যোগ করতে মাইকে ট্যাপ করুন' : 'মাইকে ট্যাপ করে বলুন');
+    $('vo-status').textContent = on ? 'শুনছি… বলা শেষ হলে মাইকে ট্যাপ করুন' : ($('vo-text').value.trim() ? 'আরও যোগ করতে মাইকে ট্যাপ করুন' : 'মাইকে ট্যাপ করে বলুন');
     const mb = $('voice-btn'); if (mb) mb.classList.toggle('on', on);
   }
 
   /* ---------- একাধিক সম্ভাব্য শোনা থেকে সেরাটি বাছা ---------- */
   let altState = null;
   const quality = rs => rs.length ? rs.reduce((a, r) => a + (r.mi >= 0 ? r.score : 0), 0) / rs.length : -1;
-  function settle(prefix, list) {
-    if (!list.length) return;
+  function settle(prefix, list, onPick) {
+    if (!list.length) return '';
     const join = t => (prefix ? prefix + ' ' : '') + t;
     let bestIx = 0, bestQ = -2;
     list.forEach((t, k) => { const q = quality(parseText(join(t))) - k * 0.001; if (q > bestQ) { bestQ = q; bestIx = k; } });
-    altState = { prefix, list, chosen: bestIx };
+    altState = { prefix, list, chosen: bestIx, onPick };
     $('vo-text').value = join(list[bestIx]);
     reparse();
+    return list[bestIx];
   }
   function renderAlts() {
     const box = $('vo-alts');
@@ -348,7 +349,12 @@
       : '';
   }
 
+  // want = ক্যাশিয়ার মাইক চালু রাখতে চান। ব্রাউজার কিছুক্ষণ চুপ থাকলে নিজে বন্ধ করে দেয়; তখন আমরা আবার চালু করি।
+  let want = false, lastActivity = 0, quickFails = 0;
+  const IDLE_MS = 25000;
+
   function stopListen() {
+    want = false;
     if (rec) { try { rec.onend = rec.onresult = rec.onerror = null; rec.abort(); } catch (_) { } rec = null; }
     if (listening) setListening(false);
   }
@@ -362,30 +368,60 @@
     'language-not-supported': 'এই ভাষা এই ব্রাউজারে চলছে না'
   };
 
+  function giveUp(msg) {
+    want = false; rec = null;
+    setListening(false);
+    if (msg) toast(msg, 1);
+    reparse();
+  }
+
+  // একটি রিকগনিশন সেশন। শেষ হলে want থাকলে আবার চালু হয়, তাই মাঝখানে থামলেও মাইক বন্ধ হয় না।
+  function begin() {
+    const r = new SR();
+    const startedAt = Date.now();
+    let gotSpeech = false;
+    const picks = []; // এই সেশনের কোন অংশে কোন বিকল্প বাছা হয়েছে
+    r.lang = LANGS[langIx][0];
+    r.interimResults = true;
+    r.continuous = true;
+    r.maxAlternatives = 5;
+    r.onresult = ev => {
+      gotSpeech = true; lastActivity = Date.now(); quickFails = 0;
+      const all = Array.from(ev.results);
+      const parts = all.map((x, i) => picks[i] !== undefined ? picks[i] : x[0].transcript.trim());
+      $('vo-text').value = [base, ...parts].filter(Boolean).join(' ');
+      const li = all.length - 1, last = all[li];
+      if (last.isFinal && picks[li] === undefined) {
+        const prefix = [base, ...parts.slice(0, -1)].filter(Boolean).join(' ');
+        const list = Array.from({ length: last.length }, (_, k) => last[k].transcript.trim()).filter(Boolean);
+        picks[li] = settle(prefix, list, t => { picks[li] = t; }) || parts[li];
+      }
+    };
+    r.onerror = ev => {
+      if (ev.error === 'aborted' || ev.error === 'no-speech') return; // no-speech: onend-এ আবার চালু হবে
+      want = false;
+      toast(ERR[ev.error] || 'ভয়েস ধরা যায়নি: ' + ev.error, 1);
+    };
+    r.onend = () => {
+      rec = null;
+      if (!want) { setListening(false); reparse(); return; }
+      if (Date.now() - lastActivity > IDLE_MS) return giveUp('অনেকক্ষণ কিছু শোনা যায়নি, মাইক বন্ধ হয়েছে');
+      if (!gotSpeech && Date.now() - startedAt < 1000 && ++quickFails >= 4) return giveUp('মাইক চালু রাখা যাচ্ছে না — আবার ট্যাপ করুন');
+      base = $('vo-text').value.trim();
+      setTimeout(() => { if (want && !rec) begin(); }, 150);
+    };
+    rec = r;
+    try { r.start(); }
+    catch (_) { rec = null; giveUp('মাইক চালু করা যায়নি'); }
+  }
+
   function startListen() {
     if (!SR) return;
     stopListen();
     base = $('vo-text').value.trim();
-    const r = new SR();
-    r.lang = LANGS[langIx][0];
-    r.interimResults = true;
-    r.continuous = false;
-    r.maxAlternatives = 5;
-    r.onresult = ev => {
-      const all = Array.from(ev.results);
-      const heard = all.map(x => x[0].transcript).join(' ').trim();
-      $('vo-text').value = (base ? base + ' ' : '') + heard;
-      const last = all[all.length - 1];
-      if (last.isFinal) {
-        const prefix = [base, ...all.slice(0, -1).map(x => x[0].transcript.trim())].filter(Boolean).join(' ');
-        settle(prefix, Array.from({ length: last.length }, (_, k) => last[k].transcript.trim()).filter(Boolean));
-      }
-    };
-    r.onerror = ev => { if (ev.error !== 'aborted') toast(ERR[ev.error] || 'ভয়েস ধরা যায়নি: ' + ev.error, 1); };
-    r.onend = () => { rec = null; setListening(false); reparse(); };
-    rec = r;
-    try { r.start(); setListening(true); }
-    catch (_) { rec = null; setListening(false); }
+    want = true; lastActivity = Date.now(); quickFails = 0;
+    setListening(true);
+    begin();
   }
 
   function toggleListen() { listening ? stopListen() : startListen(); }
@@ -445,6 +481,7 @@
       const b = ev.target.closest('button[data-alt]');
       if (!b || !altState) return;
       altState.chosen = +b.dataset.alt;
+      if (altState.onPick) altState.onPick(altState.list[altState.chosen]);
       $('vo-text').value = (altState.prefix ? altState.prefix + ' ' : '') + altState.list[altState.chosen];
       reparse();
     });

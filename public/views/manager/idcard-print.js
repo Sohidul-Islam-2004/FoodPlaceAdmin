@@ -1,6 +1,7 @@
 /* কর্মীর আইডি কার্ড প্রিন্ট / PDF (Option 1 — Refined Front & Back CR80 Design)
 - প্রতি কর্মীর জন্য ২ পাতা (সামনে + পেছনে), পাতার মাপ ৫৪ × ৮৫.৬ মিমি (CR80 কার্ড)।
 - ব্রাউজারের প্রিন্ট ডায়ালগে "Save as PDF" দিলে সুন্দর PDF পাওয়া যায়।
+- ফোন/ট্যাবলেটে (এবং কর্মী পোর্টালে) প্রিন্ট ডায়ালগ ছাড়াই সরাসরি PDF ডাউনলোড হয়: কার্ড ছবি করে ৫৪ × ৮৫.৬ মিমি মাপের PDF বানানো হয় (html2canvas + নিজস্ব PDF রাইটার, কোনো সার্ভার লাগে না)।
 - window.printIdCard(staffId) — একজন; window.printIdCards([staffId, ...]) — একসাথে অনেক। */
 (() => {
   const SC = 0.62224;           // ৩২৮px-এর ডিজাইনকে ৫৪মিমি চওড়ায় আনার মাপ
@@ -186,10 +187,16 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
 .foot b{display:block;font-weight:700;font-size:10.4px}
 `;
 
-  function pageHtml(items) {
+  // PDF-এর জন্য: মিমি/zoom বাদ, কার্ড নিজের মাপে (৩২৮×৫২০px) বসে। html2canvas zoom বোঝে না।
+  const cssPx = () => CSS
+    .replace('@page{size:54mm 85.6mm;margin:0}', '')
+    .replace('.pg{width:54mm;height:85.5mm;', `.pg{width:${W}px;height:${H}px;`)
+    .replace(`zoom:${SC}`, 'zoom:1');
+
+  function pageHtml(items, px) {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Food-Place-ID-Card</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@700;800&family=Hind:wght@500;600;700&family=Hind+Siliguri:wght@500;600;700&family=Noto+Serif+Bengali:wght@500;700&display=swap">
-<style>${CSS}</style></head><body>${items.map(x => front(x.s, x.photo) + back(x.s, x.link)).join('')}</body></html>`;
+<style>${px ? cssPx() : CSS}</style></head><body>${items.map(x => front(x.s, x.photo) + back(x.s, x.link)).join('')}</body></html>`;
   }
 
   async function printCards(ids) {
@@ -200,38 +207,128 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
     try { links = await api('/idcard-links?ids=' + list.map(s => s._id).join(',')); } catch { }
     const items = [];
     for (const s of list) items.push({ s, photo: await photoData(s), link: links[s._id] ? location.origin + links[s._id] : '' });
-    printItems(items);
+    deliver(items, list.length === 1 ? 'ID-Card-' + (list[0].staffId || list[0].name) : 'ID-Cards', isTouch());
   }
 
-  function printItems(items) {
-    document.getElementById('idPrintFrame')?.remove();
-    const f = document.createElement('iframe');
-    f.id = 'idPrintFrame';
-    f.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:700px;border:0';
-    f.onload = async () => {
-      const d = f.contentDocument;
-      const sample = items.map(x => x.s.name + (x.s.role || '')).join(' ');
-      const loads = [
-        ['800 24px "Nunito Sans"', 'FOOD'],
-        ['700 12px "Nunito Sans"', 'A'],
-        ['500 12px Hind', 'Aa'],
-        ['700 14px Hind', 'Aa'],
-        ['700 22px "Hind Siliguri"', sample],
-        ['600 14px "Hind Siliguri"', sample],
-        ['700 22px "Noto Serif Bengali"', sample]
-      ].map(([font, text]) => d.fonts.load(font, text).catch(() => { }));
-      await Promise.race([Promise.all(loads).then(() => d.fonts.ready), wait(5000)]); // ইন্টারনেট না থাকলে ৫ সেকেন্ড পর ডিফল্ট ফন্টে চলবে
-      await Promise.all([...d.images].map(im => im.decode ? im.decode().catch(() => { }) : 0));
-      // লম্বা লেখা কেটে না গিয়ে ছোট ফন্টে বসবে
-      d.querySelectorAll('.fit').forEach(el => {
-        const min = +el.dataset.min || 8; let size = parseFloat(d.defaultView.getComputedStyle(el).fontSize);
-        while (el.scrollWidth > el.clientWidth + 0.5 && size > min) { size -= 0.5; el.style.fontSize = size + 'px'; }
-      });
-      f.contentWindow.focus();
-      f.contentWindow.print();
-    };
-    f.srcdoc = pageHtml(items);
-    document.body.appendChild(f);
+  // লুকানো iframe-এ কার্ড সাজিয়ে ফন্ট/ছবি লোডের জন্য অপেক্ষা করে; px=true হলে PDF-এর মাপে
+  function buildFrame(items, px) {
+    return new Promise(resolve => {
+      document.getElementById('idPrintFrame')?.remove();
+      const f = document.createElement('iframe');
+      f.id = 'idPrintFrame';
+      f.style.cssText = px
+        ? `position:fixed;left:-10000px;top:0;width:${W + 40}px;height:${H + 40}px;border:0`
+        : 'position:fixed;left:-10000px;top:0;width:900px;height:700px;border:0';
+      f.onload = async () => {
+        const d = f.contentDocument;
+        const sample = items.map(x => x.s.name + (x.s.role || '')).join(' ');
+        const loads = [
+          ['800 24px "Nunito Sans"', 'FOOD'],
+          ['700 12px "Nunito Sans"', 'A'],
+          ['500 12px Hind', 'Aa'],
+          ['700 14px Hind', 'Aa'],
+          ['700 22px "Hind Siliguri"', sample],
+          ['600 14px "Hind Siliguri"', sample],
+          ['700 22px "Noto Serif Bengali"', sample]
+        ].map(([font, text]) => d.fonts.load(font, text).catch(() => { }));
+        await Promise.race([Promise.all(loads).then(() => d.fonts.ready), wait(5000)]); // ইন্টারনেট না থাকলে ৫ সেকেন্ড পর ডিফল্ট ফন্টে চলবে
+        await Promise.all([...d.images].map(im => im.decode ? im.decode().catch(() => { }) : 0));
+        // লম্বা লেখা কেটে না গিয়ে ছোট ফন্টে বসবে
+        d.querySelectorAll('.fit').forEach(el => {
+          const min = +el.dataset.min || 8; let size = parseFloat(d.defaultView.getComputedStyle(el).fontSize);
+          while (el.scrollWidth > el.clientWidth + 0.5 && size > min) { size -= 0.5; el.style.fontSize = size + 'px'; }
+        });
+        resolve(f);
+      };
+      f.srcdoc = pageHtml(items, px);
+      document.body.appendChild(f);
+    });
+  }
+
+  async function printItems(items) {
+    const f = await buildFrame(items, false);
+    f.contentWindow.focus();
+    f.contentWindow.print();
+  }
+
+  /* ---------- সরাসরি PDF ডাউনলোড (প্রিন্ট ডায়ালগ ছাড়া) ---------- */
+  const PT_W = 54 / 25.4 * 72, PT_H = 85.6 / 25.4 * 72; // CR80 কার্ড, পয়েন্টে
+  let h2cLoading = null;
+  function loadH2c() {
+    if (window.html2canvas) return Promise.resolve();
+    if (h2cLoading) return h2cLoading;
+    h2cLoading = new Promise((ok, no) => {
+      const sc = document.createElement('script');
+      sc.src = '/shared/js/html2canvas.min.js';
+      sc.onload = () => ok();
+      sc.onerror = () => { h2cLoading = null; no(new Error('PDF টুল লোড হয়নি')); };
+      document.head.appendChild(sc);
+    });
+    return h2cLoading;
+  }
+
+  const dataToBytes = u => { const b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+
+  // প্রতি পাতায় একটি JPEG ছবি, পাতার মাপ = কার্ডের মাপ। pages = [{ jpg: Uint8Array, w, h }]
+  function buildPdf(pages) {
+    const enc = new TextEncoder(), chunks = [], offs = [];
+    let len = 0;
+    const put = x => { const u = typeof x === 'string' ? enc.encode(x) : x; chunks.push(u); len += u.length; };
+    const n = pages.length, f2 = v => v.toFixed(2);
+    put('%PDF-1.4\n');
+    offs[1] = len; put('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    offs[2] = len; put(`2 0 obj\n<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] /Count ${n} >>\nendobj\n`);
+    pages.forEach((pg, i) => {
+      const pid = 3 + 3 * i, cid = pid + 1, iid = pid + 2;
+      const draw = `q ${f2(PT_W)} 0 0 ${f2(PT_H)} 0 0 cm /Im0 Do Q`;
+      offs[pid] = len; put(`${pid} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f2(PT_W)} ${f2(PT_H)}] /Resources << /XObject << /Im0 ${iid} 0 R >> >> /Contents ${cid} 0 R >>\nendobj\n`);
+      offs[cid] = len; put(`${cid} 0 obj\n<< /Length ${draw.length} >>\nstream\n${draw}\nendstream\nendobj\n`);
+      offs[iid] = len; put(`${iid} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpg.length} >>\nstream\n`);
+      put(pg.jpg); put('\nendstream\nendobj\n');
+    });
+    const total = 3 + 3 * n, xref = len;
+    put(`xref\n0 ${total}\n0000000000 65535 f \n`);
+    for (let id = 1; id < total; id++) put(`${String(offs[id]).padStart(10, '0')} 00000 n \n`);
+    put(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    return new Blob(chunks, { type: 'application/pdf' });
+  }
+
+  function saveBlob(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 60000);
+  }
+
+  async function downloadItems(items, name) {
+    await loadH2c();
+    const f = await buildFrame(items, true);
+    try {
+      const pages = [];
+      for (const pg of f.contentDocument.querySelectorAll('.pg')) {
+        const c = await window.html2canvas(pg, { scale: 3, backgroundColor: '#fbf6ee', useCORS: true, logging: false, width: W, height: H, windowWidth: W + 40, windowHeight: H + 40 });
+        pages.push({ jpg: dataToBytes(c.toDataURL('image/jpeg', 0.92)), w: c.width, h: c.height });
+      }
+      saveBlob(buildPdf(pages), String(name || 'ID-Card').replace(/[^\w.-]+/g, '_') + '.pdf');
+    } finally { f.remove(); }
+  }
+
+  const isTouch = () => matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+  // wantPdf হলে সরাসরি PDF; কোনো কারণে না হলে আগের মতো প্রিন্ট ডায়ালগে ফিরে যায়
+  async function deliver(items, name, wantPdf) {
+    if (!wantPdf) return printItems(items);
+    try {
+      await downloadItems(items, name);
+      toast('PDF ডাউনলোড হয়েছে');
+    } catch (err) {
+      console.error('ID card PDF failed:', err);
+      toast('PDF বানানো যায়নি, প্রিন্ট ডায়ালগ খুলছে…');
+      await printItems(items);
+    }
   }
 
   // কর্মী পোর্টাল: কর্মী নিজের কার্ড নিজে নামায় (profile = পোর্টালের প্রোফাইল, photoUrl = ছবির blob URL, link = QR-এর পুরো লিংক)
@@ -245,9 +342,21 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
     toast('আইডি কার্ড তৈরি হচ্ছে…');
     let photo = '';
     if (photoUrl) { try { photo = await urlToData(photoUrl); } catch { } }
-    printItems([{ s: profile, photo, link }]);
+    await deliver([{ s: profile, photo, link }], 'ID-Card-' + profile.staffId, true);
   };
 
+  async function downloadCards(ids) {
+    const list = ids.map(id => staff.find(x => x._id === id)).filter(Boolean);
+    if (!list.length) return toast('কর্মী পাওয়া যায়নি');
+    toast('আইডি কার্ড তৈরি হচ্ছে…');
+    let links = {};
+    try { links = await api('/idcard-links?ids=' + list.map(s => s._id).join(',')); } catch { }
+    const items = [];
+    for (const s of list) items.push({ s, photo: await photoData(s), link: links[s._id] ? location.origin + links[s._id] : '' });
+    await deliver(items, list.length === 1 ? 'ID-Card-' + (list[0].staffId || list[0].name) : 'ID-Cards', true);
+  }
+  window.downloadIdCards = downloadCards;
+  window.downloadIdCard = id => downloadCards([id]);
   window.printIdCards = printCards;
   window.printIdCard = id => printCards([id]);
 })();
