@@ -47,6 +47,15 @@ async function saveItem(body) {
   await Item.updateOne({ section, id: body.id ?? Date.now() }, { $set: { name } }, { upsert: true });
 }
 
+async function deleteItem(body) {
+  await cleanOld();
+  const { section, id } = body;
+  if (!KEYS.includes(section) || !Number.isSafeInteger(id) || !(await items(section)).some(item => item.id === id))
+    throw new Error('আইটেম সঠিক নয়');
+  await Inventory.updateMany({ section }, { $unset: { ['rows.i' + id]: 1 } });
+  await Item.deleteMany({ section, id });
+}
+
 // পূর্বের স্টক = আগের দিনের অবশিষ্ট স্টক; দরও আগের দিন থেকে আসে
 async function read(date, section) {
   await cleanOld();
@@ -77,4 +86,4 @@ async function save(date, body) {
 const allowed = list => KEYS.filter(k => (list || []).includes(k));
 const sectionList = keys => keys.map(key => ({ key, label: SECTIONS[key].label }));
 
-module.exports = { KEYS, read, save, saveItem, allowed, sectionList };
+module.exports = { KEYS, read, save, saveItem, deleteItem, allowed, sectionList };

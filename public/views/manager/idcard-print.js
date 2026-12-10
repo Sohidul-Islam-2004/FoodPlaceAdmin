@@ -1,7 +1,7 @@
-/* কর্মীর আইডি কার্ড প্রিন্ট / PDF
- * প্রতি কর্মীর জন্য ২ পাতা (সামনে + পেছনে), পাতার মাপ ৫৪ × ৮৫.৬ মিমি (CR80 কার্ড)।
- * ব্রাউজারের প্রিন্ট ডায়ালগে "Save as PDF" দিলে সুন্দর PDF পাওয়া যায়।
- * window.printIdCard(staffId) — একজন; window.printIdCards([staffId, ...]) — একসাথে অনেক। */
+/* কর্মীর আইডি কার্ড প্রিন্ট / PDF (Option 1 — Refined Front & Back CR80 Design)
+- প্রতি কর্মীর জন্য ২ পাতা (সামনে + পেছনে), পাতার মাপ ৫৪ × ৮৫.৬ মিমি (CR80 কার্ড)।
+- ব্রাউজারের প্রিন্ট ডায়ালগে "Save as PDF" দিলে সুন্দর PDF পাওয়া যায়।
+- window.printIdCard(staffId) — একজন; window.printIdCards([staffId, ...]) — একসাথে অনেক। */
 (() => {
   const SC = 0.62224;           // ৩২৮px-এর ডিজাইনকে ৫৪মিমি চওড়ায় আনার মাপ
   const W = 328, H = 520;
@@ -22,27 +22,81 @@
     } catch { return photos[s._id] || ''; }
   }
 
-  const ICON_PHONE = '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" fill="#f58220"/></svg>';
-  const ICON_PIN = '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 1.5a7.5 7.5 0 0 0-7.5 7.5c0 5.4 7.5 13.5 7.5 13.5S19.5 14.4 19.5 9A7.5 7.5 0 0 0 12 1.5z" fill="#f58220"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>';
+  const ROW_ICONS = [
+    '<svg viewBox="0 0 16 16" width="12" height="12"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="#b86e1b" stroke-width="1.5"/><circle cx="5.5" cy="7.2" r="1.5" fill="#b86e1b"/><path d="M3.2 11.2c.4-1.3 1.3-1.9 2.3-1.9s1.9.6 2.3 1.9" fill="none" stroke="#b86e1b" stroke-width="1.3" stroke-linecap="round"/><path d="M9.5 6.5h3M9.5 9.2h3" stroke="#b86e1b" stroke-width="1.4" stroke-linecap="round"/></svg>',
+    '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.6 2.2h2.4l1.2 3-1.5 1a7.2 7.2 0 0 0 3.1 3.1l1-1.5 3 1.2v2.4a1.3 1.3 0 0 1-1.3 1.3A10.3 10.3 0 0 1 2.3 3.5 1.3 1.3 0 0 1 3.6 2.2z" fill="#b86e1b"/></svg>',
+    '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M8 1.8C8 1.8 3.5 6.8 3.5 10a4.5 4.5 0 0 0 9 0C12.5 6.8 8 1.8 8 1.8z" fill="#b86e1b"/><path d="M6.3 10.3a1.8 1.8 0 0 0 1.8 1.7" fill="none" stroke="#fbf6ee" stroke-width="1.2" stroke-linecap="round"/></svg>'
+  ];
+
+  function frameSvg(isBack) {
+    const ell = [0, 30, 60, 90, 120, 150].map(a => `<ellipse rx="178" ry="60" transform="rotate(${a})"/>`).join('');
+    const decor = isBack
+      ? `<g stroke="#e7d7c2" stroke-width="1.2" fill="none">
+          <circle cx="72" cy="30" r="115"/>
+          <circle cx="256" cy="55" r="130"/>
+          <g transform="translate(278 46)">
+            <circle r="30"/><circle r="23"/>
+            <path d="M0-23V23M-23 0H23M-16-16L16 16M16-16L-16 16"/>
+          </g>
+          <g transform="translate(18 332)">
+            <circle r="28"/><circle r="21"/>
+            <path d="M0-21V21M-21 0H21M-15-15L15 15M15-15L-15 15"/>
+          </g>
+        </g>`
+      : `<g stroke="#ece0ce" stroke-width="0.95" fill="none">
+          <g transform="translate(164 226)">${ell}</g>
+          <g transform="translate(276 410)">
+            <circle r="24"/><circle r="18"/>
+            <path d="M0-18V18M-18 0H18M-12.5-12.5L12.5 12.5M12.5-12.5L-12.5 12.5"/>
+          </g>
+        </g>
+        <g stroke-linejoin="round" stroke-linecap="round" transform="translate(216 446)">
+          <ellipse cx="52" cy="40" rx="48" ry="26" fill="#f7f8f7" stroke="#a6aca8" stroke-width="2.2"/>
+          <ellipse cx="52" cy="40" rx="39" ry="20" fill="none" stroke="#d4dad6" stroke-width="1.2"/>
+          <ellipse cx="32" cy="40" rx="14" ry="6.5" fill="#6aab3a" stroke="#4b8a22" stroke-width="1.5"/>
+          <path d="M44 40L60 11L76 40Z" fill="#f4a63f" stroke="#c07a22" stroke-width="1.5"/>
+          <path d="M64 45L76 19L88 45Z" fill="#f4a63f" stroke="#c07a22" stroke-width="1.5"/>
+        </g>`;
+
+    return `<svg class="abs" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      <defs><clipPath id="inClip"><rect x="15" y="15" width="298" height="490" rx="13"/></clipPath></defs>
+      <rect width="${W}" height="${H}" fill="#fbf6ee"/>
+      <g clip-path="url(#inClip)">${decor}</g>
+      <rect x="10" y="10" width="308" height="500" rx="17" fill="none" stroke="#3d1210" stroke-width="2.5"/>
+      <rect x="15" y="15" width="298" height="490" rx="13" fill="none" stroke="#d49b4b" stroke-width="1.2"/>
+    </svg>`;
+  }
 
   function front(s, photo) {
-    const ell = [0, 30, 60, 90, 120, 150].map(a => `<ellipse rx="190" ry="68" transform="rotate(${a})"/>`).join('');
     const who = photo
       ? `<img src="${photo}" alt="">`
-      : `<svg viewBox="0 0 100 100" width="100%" height="100%"><rect width="100" height="100" fill="#eceeed"/><circle cx="50" cy="38" r="17" fill="#b9bfbb"/><path d="M14 100c2-27 18-38 36-38s34 11 36 38z" fill="#b9bfbb"/></svg>`;
-    const rows = [['Id Number', idText(s)], ['Phone', s.phonePersonal || '—'], ['Blood Group', s.bloodGroup || '—']];
+      : `<svg viewBox="0 0 100 116" width="100%" height="100%">
+          <rect width="100" height="116" fill="#efe9df"/>
+          <circle cx="50" cy="36" r="16" fill="#c7bcad"/>
+          <path d="M18 92c2-22 15-31 32-31s30 9 32 31z" fill="#c7bcad"/>
+          <text x="50" y="102" text-anchor="middle" font-family="Nunito Sans,sans-serif" font-size="6.2" font-weight="700" fill="#7a6d5f">PASTE PHOTO HERE</text>
+          <text x="50" y="110" text-anchor="middle" font-family="Nunito Sans,sans-serif" font-size="5.6" font-weight="600" fill="#7a6d5f">PASSPORT SIZE PHOTO</text>
+        </svg>`;
+    const rows = [
+      ['Id Number', idText(s)],
+      ['Phone', s.phonePersonal || ''],
+      ['Blood Group', s.bloodGroup || '']
+    ];
     return `<section class="pg"><div class="cd">
-      <svg class="abs" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-        <g fill="none" stroke="#d8d8d8" stroke-width="1.2" transform="translate(164 190)">${ell}</g>
-        <path d="M0 358Q164 394 328 358V${H}H0Z" fill="#e0e4e1"/>
-      </svg>
+      ${frameSvg(false)}
       <img class="logo" src="/shared/images/card-logo.png" alt="">
-      <div class="brand fit" data-min="22">FOOD PLACE</div>
+      <div class="brand fit" data-min="20">FOOD PLACE</div>
       <div class="bsub">— RESTORA &amp; PARTY CENTER —</div>
-      <div class="ph"><i></i><b>${who}</b></div>
-      <div class="nm fit" data-min="15">${esc(s.name)}</div>
-      <div class="rl fit" data-min="11">${esc(s.role || '')}</div>
-      ${rows.map(([l, v], i) => `<div class="r" style="top:${396 + i * 24}px"><span class="l">${l}</span><span class="c">:</span><span class="v fit" data-min="9">${esc(v)}</span></div>`).join('')}
+      <div class="band">EMPLOYEE IDENTITY CARD</div>
+      <div class="ph"><b>${who}</b></div>
+      <div class="nm fit" data-min="14">${esc(s.name)}</div>
+      <div class="rl fit" data-min="10">${esc(s.role || '')}</div>
+      <svg class="sep" width="120" height="8" viewBox="0 0 120 8">
+        <line x1="0" y1="4" x2="52" y2="4" stroke="#d9b27c" stroke-width="1"/>
+        <polygon points="60,1 63,4 60,7 57,4" fill="#c47d24"/>
+        <line x1="68" y1="4" x2="120" y2="4" stroke="#d9b27c" stroke-width="1"/>
+      </svg>
+      ${rows.map(([l, v], i) => `<div class="r" style="top:${364 + i * 28}px"><span class="ic">${ROW_ICONS[i]}</span><span class="l">${l}</span><span class="c">:</span><span class="v fit" data-min="9">${esc(v)}</span></div>`).join('')}
     </div></section>`;
   }
 
@@ -53,34 +107,29 @@
       'Report a lost or damaged card to the management immediately.',
       'Return this card when your service ends. If found, please return it to the restora.'
     ];
-    const tops = [117, 149, 182, 214];
+    const tops = [114, 146, 179, 211];
     return `<section class="pg"><div class="cd bk">
-      <svg class="abs" width="${W}" height="100" viewBox="0 0 ${W} 100" fill="none" stroke-linejoin="round" stroke-linecap="round">
-        <circle cx="0" cy="-8" r="84" fill="#f6f7f6" stroke="#9ba19d" stroke-width="3.5"/><circle cx="0" cy="-8" r="71" stroke="#cfd5d1" stroke-width="1.5"/>
-        <path d="M18 40L42 3L66 40Z" fill="#f4a63f" stroke="#c07a22" stroke-width="2"/><path d="M48 46L62 15L78 46Z" fill="#f4a63f" stroke="#c07a22" stroke-width="2"/>
-        <ellipse cx="6" cy="49" rx="21" ry="9" fill="#6aab3a" stroke="#4b8a22" stroke-width="2"/>
-        <g stroke="#3d1210" stroke-width="2.4"><circle cx="196" cy="29" r="26"/><circle cx="196" cy="29" r="20"/>
-          <path d="M196 9V49M176 29H216M182 15L210 43M210 15L182 43"/></g>
-        <g stroke="#3d1210" stroke-width="2"><path d="M157 44Q163 60 157 76Q151 60 157 44Z"/><path d="M142 60Q157 54 172 60Q157 66 142 60Z"/><circle cx="157" cy="60" r="2.4"/></g>
-        <g stroke="#3d1210" stroke-width="3.2" transform="translate(297 -5) scale(.8) translate(-297 0)"><path d="M297 18C300 32 324 40 326 64C328 84 314 94 297 94C280 94 266 84 268 64C270 40 294 32 297 18Z"/><path d="M297 38C309 56 309 78 297 92C285 78 285 56 297 38Z"/></g>
-      </svg>
+      ${frameSvg(true)}
+      <div class="bbrand">FOOD PLACE</div>
+      <div class="bbsub">— RESTORA &amp; PARTY CENTER —</div>
       <div class="tt">TERMS AND CONDITIONS</div>
-      ${terms.map((t, i) => `<i class="bd" style="top:${tops[i] + 1}px">${i + 1}</i><p class="tm" style="top:${tops[i]}px">${t}</p>`).join('')}
-      <div class="vbox"></div>
-      <div class="qr">${qrSvg(link || ('FOODPLACE|' + s.staffId), '#3d1210')}</div>
-      <div class="sv">SCAN TO VERIFY</div><div class="eid">${esc(s.staffId)}</div>
+      ${terms.map((t, i) => `<i class="bd" style="top:${tops[i]}px">${i + 1}</i><p class="tm" style="top:${tops[i]}px">${t}</p>`).join('')}
+      <div class="sv">SCAN TO VERIFY</div>
       <div class="hint">Scan the QR code to see this staff member&rsquo;s details online.</div>
+      <div class="qbox">
+        <div class="qr">${qrSvg(link || ('FOODPLACE|' + s.staffId), '#3d1210')}</div>
+        <div class="eid">${esc(s.staffId)}</div>
+      </div>
       <div class="sg">
         <img src="/shared/images/signature.png" alt="">
         <i></i>
-        <b>Authorized Signature</b><small>Food Place Restora &amp; Party Center</small>
+        <b>Authorized Signature</b>
+        <small>Food Place Restora &amp; Party Center</small>
       </div>
-      <div class="fn">Food Place Restora &amp; Party Center</div>
       <div class="foot">
-        <div class="fr">${ICON_PHONE}<span>${BRAND.phones}</span></div>
-        <div class="fr">${ICON_PIN}<span>${BRAND.addr1}<br>${BRAND.addr2}</span></div>
+        <b>${BRAND.phones}</b>
+        <span>${BRAND.addr1} ${BRAND.addr2}</span>
       </div>
-      <div class="obar"></div>
     </div></section>`;
   }
 
@@ -91,45 +140,55 @@ html,body{background:#fff}
 body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1210}
 .pg{width:54mm;height:85.5mm;position:relative;overflow:hidden;break-after:page;page-break-after:always}
 .pg:last-child{break-after:auto;page-break-after:auto}
-.cd{position:absolute;left:0;top:0;width:${W}px;height:${H}px;zoom:${SC};background:#fff;overflow:hidden}
-.cd.bk{background:#e0e4e1}
-.cd *{position:absolute;z-index:2}.cd svg,.cd svg *,.cd br{position:static;z-index:auto}.cd .abs{position:absolute;left:0;top:0;z-index:0}.cd .vbox{z-index:1}.cd .ph i,.cd .ph b,.cd .ph img{z-index:auto}
-.logo{left:46px;top:16px;width:58px;height:58px;object-fit:contain}
-.brand{left:112px;top:20px;width:206px;font:800 26px/40px 'Nunito Sans','Hind Siliguri',sans-serif;letter-spacing:1.2px;white-space:nowrap}
-.bsub{left:112px;top:60px;padding:0 3px;background:#fff;font:800 8.5px/14px 'Nunito Sans',sans-serif;letter-spacing:1.5px;color:#ee6a08;white-space:nowrap}
-.ph{left:59px;top:86px;width:210px;height:210px;border-radius:50%;background:#3d1210}
-.ph i{inset:5px;border-radius:50%;background:#f58220}
-.ph b{inset:12px;border-radius:50%;background:#fff;overflow:hidden}
-.ph img{left:0;top:0;width:100%;height:100%;object-fit:contain}
-.nm{left:14px;top:315px;width:300px;height:36px;text-align:center;font:400 29px/36px Fondamento,'Noto Serif Bengali','Hind Siliguri',serif;white-space:nowrap}
-.rl{left:14px;top:348px;width:300px;height:24px;text-align:center;font:400 19px/24px Fondamento,'Noto Serif Bengali','Hind Siliguri',serif;color:#f58220;white-space:nowrap}
-.r{left:36px;width:280px;height:22px;font:700 14.5px/22px Hind,'Hind Siliguri',sans-serif}
-.r .l{left:0;top:0;white-space:nowrap}.r .c{left:92px;top:0}.r .v{left:103px;top:0;width:177px;white-space:nowrap}
-.tt{left:0;top:90px;width:${W}px;text-align:center;font:800 18.5px/24px 'Nunito Sans',sans-serif;letter-spacing:1.6px}
-.bd{left:29px;width:14px;height:14px;border-radius:50%;background:#f58220;color:#fff;font:800 8px/14px 'Nunito Sans',sans-serif;text-align:center;font-style:normal}
-.tm{left:49px;width:255px;font:500 11.4px/13.2px Hind,sans-serif}
-.vbox{left:26px;top:248px;width:276px;height:92px;border-radius:18px;background:#fff}
-.qr{left:37px;top:257px;width:74px;height:74px}.qr svg{width:100%;height:100%;display:block}
-.sv{left:124px;top:262px;font:800 7.2px/10px 'Nunito Sans',sans-serif;letter-spacing:1.6px;color:#f58220;white-space:nowrap}
-.eid{left:124px;top:272px;font:800 18px/22px 'Nunito Sans',sans-serif;white-space:nowrap}
-.hint{left:124px;top:298px;width:166px;font:500 8.8px/11px Hind,sans-serif;color:#6b5655}
-.sg{left:0;top:349px;width:${W}px;display:flex;flex-direction:column;align-items:center}
+.cd{position:absolute;left:0;top:0;width:${W}px;height:${H}px;zoom:${SC};background:#fbf6ee;overflow:hidden}
+.cd *{position:absolute;z-index:2}
+.cd svg,.cd svg *,.cd br{position:static;z-index:auto}
+.cd .abs{position:absolute;left:0;top:0;z-index:0}
+.cd .sep{position:absolute;left:104px;top:346px;z-index:2}
+
+/* Front */
+.logo{left:32px;top:27px;width:60px;height:60px;object-fit:contain}
+.brand{left:100px;top:32px;width:196px;text-align:center;font:800 24.5px/29px 'Nunito Sans','Hind Siliguri',sans-serif;letter-spacing:.8px;white-space:nowrap}
+.bsub{left:100px;top:63px;width:196px;text-align:center;font:800 7.8px/12px 'Nunito Sans',sans-serif;letter-spacing:1.1px;color:#c47d24;white-space:nowrap}
+.band{left:24px;top:99px;width:280px;height:25px;border-radius:5px;background:linear-gradient(90deg,#f4e8d6 0%,#ead7ba 50%,#f4e8d6 100%);border:1px solid #dec49f;text-align:center;font:800 11.5px/23px 'Nunito Sans',sans-serif;letter-spacing:1.3px;color:#3d1210}
+.ph{left:105px;top:138px;width:118px;height:138px;border-radius:11px;border:1.5px solid #c99654;background:#fffdf9;box-shadow:0 3px 10px rgba(61,18,16,.08)}
+.ph b{position:absolute;left:3px;top:3px;right:3px;bottom:3px;width:auto;height:auto;border-radius:7.5px;border:1.2px solid #4a1c19;background:#efe9df;overflow:hidden;z-index:auto}
+.ph img{position:static;display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+.nm{left:22px;top:288px;width:284px;height:32px;text-align:center;font:700 22px/30px 'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1210;white-space:nowrap}
+.rl{left:22px;top:319px;width:284px;height:22px;text-align:center;font:600 14px/20px 'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#b86e1b;white-space:nowrap}
+.r{left:34px;width:232px;height:22px;font:700 12.5px/20px Hind,'Hind Siliguri',sans-serif;color:#3d1210}
+.r .ic{left:0;top:4px;width:12px;height:12px;display:flex;align-items:center}
+.r .l{left:18px;top:0;white-space:nowrap}
+.r .c{left:98px;top:0}
+.r .v{left:108px;top:0;width:124px;height:20px;padding-left:2px;border-bottom:1px solid #cbb69c;font-weight:700;white-space:nowrap}
+
+/* Back */
+.bbrand{left:20px;top:28px;width:288px;text-align:center;font:800 23px/28px 'Nunito Sans',sans-serif;letter-spacing:1px;white-space:nowrap}
+.bbsub{left:20px;top:57px;width:288px;text-align:center;font:800 8.2px/12px 'Nunito Sans',sans-serif;letter-spacing:1.2px;color:#c9832b;white-space:nowrap}
+.tt{left:20px;top:86px;width:288px;text-align:center;font:800 13.5px/18px 'Nunito Sans',sans-serif;letter-spacing:1.1px}
+.bd{left:30px;width:14px;font:800 11px/13.5px 'Nunito Sans',sans-serif;font-style:normal;color:#3d1210}
+.tm{left:46px;width:252px;font:500 10.6px/13.2px Hind,sans-serif;color:#3d1210}
+.sv{left:30px;top:266px;width:172px;font:800 12.5px/16px 'Nunito Sans',sans-serif;letter-spacing:.5px;color:#3d1210;white-space:nowrap}
+.hint{left:30px;top:285px;width:170px;font:500 10px/13px Hind,sans-serif;color:#4e2a28}
+.qbox{left:212px;top:252px;width:86px;padding:5px 5px 4px;background:#fff;border:1.2px solid #c99b63;border-radius:8px;display:flex;flex-direction:column;align-items:center}
+.cd .qbox *{position:static}
+.qr{width:72px;height:72px}
+.qr svg{width:100%;height:100%;display:block}
+.eid{margin-top:3px;font:800 10px/13px 'Nunito Sans',sans-serif;letter-spacing:.3px;color:#3d1210;text-align:center;white-space:nowrap}
+.sg{left:0;top:362px;width:${W}px;display:flex;flex-direction:column;align-items:center}
 .cd .sg *{position:static}
-.sg img{width:92px;height:auto;margin-bottom:-2px}
-.sg i{display:block;width:150px;height:1px;background:#7c5558}
-.sg b{margin-top:4px;font:800 11px/15px 'Nunito Sans',sans-serif}
-.sg small{font:500 8.6px/12px Hind,sans-serif;color:#6b5655}
-.fn{left:0;top:429px;width:${W}px;text-align:center;font:800 14.5px/20px 'Nunito Sans',sans-serif}
-.foot{left:50%;top:451px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.sg img{width:88px;height:auto;margin-bottom:-2px}
+.sg i{display:block;width:148px;height:1px;background:#7c5558}
+.sg b{margin-top:4px;font:800 10.5px/14px 'Nunito Sans',sans-serif}
+.sg small{font:500 9px/12px Hind,sans-serif;color:#4e2a28}
+.foot{left:20px;top:452px;width:288px;text-align:center;font:600 9.6px/13.5px Hind,sans-serif;color:#3d1210}
 .cd .foot *{position:static}
-.fr{display:flex;align-items:center;gap:6px;font:700 11px/15px Hind,sans-serif;white-space:nowrap}
-.fr svg{flex:none;display:block;width:15px}
-.obar{left:0;top:509px;width:${W}px;height:11px;background:#f58220}
+.foot b{display:block;font-weight:700;font-size:10.4px}
 `;
 
   function pageHtml(items) {
     return `<!doctype html><html><head><meta charset="utf-8"><title>Food-Place-ID-Card</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@700;800&family=Fondamento&family=Hind:wght@500;600;700&family=Hind+Siliguri:wght@500;700&family=Noto+Serif+Bengali:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@700;800&family=Hind:wght@500;600;700&family=Hind+Siliguri:wght@500;600;700&family=Noto+Serif+Bengali:wght@500;700&display=swap">
 <style>${CSS}</style></head><body>${items.map(x => front(x.s, x.photo) + back(x.s, x.link)).join('')}</body></html>`;
   }
 
@@ -152,8 +211,15 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
     f.onload = async () => {
       const d = f.contentDocument;
       const sample = items.map(x => x.s.name + (x.s.role || '')).join(' ');
-      const loads = [['800 34px "Nunito Sans"', 'FOOD'], ['700 12px "Nunito Sans"', 'A'], ['400 29px Fondamento', sample], ['500 12px Hind', 'Aa'], ['700 14px Hind', 'Aa'], ['500 12px "Hind Siliguri"', sample], ['500 12px "Noto Serif Bengali"', sample]]
-        .map(([font, text]) => d.fonts.load(font, text).catch(() => { }));
+      const loads = [
+        ['800 24px "Nunito Sans"', 'FOOD'],
+        ['700 12px "Nunito Sans"', 'A'],
+        ['500 12px Hind', 'Aa'],
+        ['700 14px Hind', 'Aa'],
+        ['700 22px "Hind Siliguri"', sample],
+        ['600 14px "Hind Siliguri"', sample],
+        ['700 22px "Noto Serif Bengali"', sample]
+      ].map(([font, text]) => d.fonts.load(font, text).catch(() => { }));
       await Promise.race([Promise.all(loads).then(() => d.fonts.ready), wait(5000)]); // ইন্টারনেট না থাকলে ৫ সেকেন্ড পর ডিফল্ট ফন্টে চলবে
       await Promise.all([...d.images].map(im => im.decode ? im.decode().catch(() => { }) : 0));
       // লম্বা লেখা কেটে না গিয়ে ছোট ফন্টে বসবে

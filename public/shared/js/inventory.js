@@ -34,7 +34,7 @@
     dlg.querySelector('.inv-head h3').textContent = S.sections.find(x => x.key === S.section).label + ' — ইনভেন্টরি';
     dlg.querySelector('.inv-head span').textContent = new Date(d.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     body.innerHTML = d.rows.map((r, i) => `<tr data-i="${i}"><th>${r.no.toLocaleString('bn-BD')}</th>
-      <td class="name"><div class="inv-nm">${admin ? `<input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম">` : `<span>${esc(r.name)}</span>`}<button type="button" class="inv-del" title="সারি মুছুন" aria-label="${esc(r.name)} সারি মুছুন">${DEL}</button></div></td>
+      <td class="name"><div class="inv-nm">${admin ? `<input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম">` : `<span>${esc(r.name)}</span>`}${admin ? `<button type="button" class="inv-del" title="সারি মুছুন" aria-label="${esc(r.name)} সারি মুছুন">${DEL}</button>` : ''}</div></td>
       ${r.history ? `<td class="auto" data-l="পূর্বের স্টক">${fmt(r.p)}</td>` : cell(r, 'p', 'পূর্বের স্টক', r.p)}
       ${cell(r, 'n', 'নতুন ক্রয়', r.n)}<td class="auto t" data-l="মোট স্টক"></td>${cell(r, 'l', 'অবশিষ্ট স্টক', r.l)}<td class="auto u" data-l="খরচ"></td>
       ${cell(r, 'r', 'দর', r.r || '')}<td class="auto m" data-l="মোট টাকা"></td></tr>`).join('');
@@ -62,10 +62,11 @@
 
   async function removeRow(tr) {
     const r = S.rows[tr.dataset.i];
-    if (!confirm(`"${r.name}" সারিটি মুছে ফেলবেন?`)) return;
+    if (!confirm(`"${r.name}" সারি এবং এই আইটেমের সব দিনের স্টক হিসাব স্থায়ীভাবে মুছে ফেলবেন?`)) return;
     try {
       await queue;
-      await call('/inventory/item', 'DELETE', { section: S.section, id: r.id });
+      const query = new URLSearchParams({ section: S.section, id: String(r.id) });
+      await call('/inventory/item?' + query, 'DELETE');
       status('সারি মুছে ফেলা হয়েছে');
       await load();
     } catch (e) { fail(e); }
