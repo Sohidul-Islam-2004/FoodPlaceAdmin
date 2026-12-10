@@ -24,6 +24,35 @@ const safeEqualText = (a, b) => {
   const left = Buffer.from(a), right = Buffer.from(b);
   return left.length === right.length && crypto.timingSafeEqual(left, right);
 };
+const configuredAdmins = () => {
+  const admins = [];
+  const username = process.env.ADMIN_USER;
+  const password = process.env.ADMIN_PASS;
+  if (username || password) {
+    if (!username || !password) throw new Error('ADMIN_USER এবং ADMIN_PASS দুটোই দিতে হবে');
+    admins.push({ username: username.trim(), password });
+  }
+
+  const indexes = new Set();
+  for (const key of Object.keys(process.env)) {
+    const match = key.match(/^ADMIN_(?:USER|PASS)_(\d+)$/);
+    if (match) indexes.add(Number(match[1]));
+  }
+  for (const index of [...indexes].sort((a, b) => a - b)) {
+    const username = process.env[`ADMIN_USER_${index}`];
+    const password = process.env[`ADMIN_PASS_${index}`];
+    if (!username || !password) throw new Error(`ADMIN_USER_${index} এবং ADMIN_PASS_${index} দুটোই দিতে হবে`);
+    admins.push({ username: username.trim(), password });
+  }
+
+  const usernames = new Set();
+  for (const admin of admins) {
+    if (!admin.username) throw new Error('অ্যাডমিনের ব্যবহারকারীর নাম খালি রাখা যাবে না');
+    if (usernames.has(admin.username)) throw new Error(`একই অ্যাডমিন ব্যবহারকারীর নাম একাধিকবার দেওয়া হয়েছে: ${admin.username}`);
+    usernames.add(admin.username);
+  }
+  return admins;
+};
 
 // Middleware
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -103,21 +132,22 @@ async function calculatePayroll(ym) {
 app.post('/api/auth/login', wrap(async (q, s) => {
   const username = String(q.body.username || '').trim();
   const password = String(q.body.password || '');
-  const configuredUsername = process.env.ADMIN_USER;
-  const configuredPassword = process.env.ADMIN_PASS;
-
-  if (configuredUsername && configuredPassword) {
-    if (!safeEqualText(username, configuredUsername) || !safeEqualText(password, configuredPassword))
-      return s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
-    const admin = await Admin.findOne().select('_id');
-    if (!admin) return s.status(503).json({ error: 'ম্যানেজার অ্যাকাউন্ট প্রস্তুত নয়। সার্ভার/ডাটাবেস পরীক্ষা করুন।' });
-    return s.json({ token: jwt.sign({ id: admin._id }, SECRET, { expiresIn: '30d' }), username });
+  let admins;
+  try {
+    admins = configuredAdmins();
+  } catch (error) {
+    return s.status(503).json({ error: error.message });
+  }
+  if (admins.length) {
+    const admin = admins.find(candidate => safeEqualText(username, candidate.username) && safeEqualText(password, candidate.password));
+    if (!admin) return s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
+    return s.json({ token: jwt.sign({ id: admin.username }, SECRET, { expiresIn: '30d' }), username: admin.username });
   }
 
   const admin = await Admin.findOne({ username });
-  if (!admin || !await bcrypt.compare(password, admin.password))
-    return s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
-  s.json({ token: jwt.sign({ id: admin._id }, SECRET, { expiresIn: '30d' }), username: admin.username });
+  if (admin && await bcrypt.compare(password, admin.password))
+    return s.json({ token: jwt.sign({ id: admin._id }, SECRET, { expiresIn: '30d' }), username: admin.username });
+  return s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
 }));
 
 // ---------- কর্মী পোর্টাল (আইডি + PIN) ----------

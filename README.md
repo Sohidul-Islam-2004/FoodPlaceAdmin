@@ -64,11 +64,21 @@ Create or update `.env` in the project root. Common settings include:
 - `PORT` — HTTP port (defaults to `3000`).
 - `MONGO_URI` or `MONGODB_URI` — MongoDB connection string.
 - `JWT_SECRET` — secret used to sign manager and staff sessions.
-- `ADMIN_USER` and `ADMIN_PASS` — manager account settings.
+- `ADMIN_USER` and `ADMIN_PASS` — first manager account.
+- `ADMIN_USER_2` / `ADMIN_PASS_2`, `ADMIN_USER_3` / `ADMIN_PASS_3`, etc. — additional manager accounts.
 - `CASHIER_USERNAME` and `CASHIER_PASSWORD` — cashier administrator login.
 - `MENU_DB_NAME` — optional database name for cashier menu data (defaults to `FoodPlace`).
 
-Keep `.env` private; it is ignored by Git.
+For example, add extra account pairs to `.env`:
+
+```env
+ADMIN_USER_2=manager2
+ADMIN_PASS_2=use-a-strong-unique-password
+ADMIN_USER_3=manager3
+ADMIN_PASS_3=use-another-strong-password
+```
+
+Restart the server after changing `.env`. Each configured account can sign in to `/manager/` with its own username and password. Keep `.env` private; it is ignored by Git.
 
 ## Run locally
 
