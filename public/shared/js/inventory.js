@@ -8,7 +8,8 @@
   let dlg, queue = Promise.resolve(), loadId = 0;
 
   const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-  const cell = (r, f, label, v) => `<td><input data-f="${f}" value="${v ?? ''}" inputmode="decimal" autocomplete="off" aria-label="${esc(r.name)} ${label}"></td>`;
+  const cell = (r, f, label, v) => `<td data-l="${label}"><input data-f="${f}" value="${v ?? ''}" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="${esc(r.name)} ${label}"></td>`;
+  const DEL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   function calc(tr) {
     const r = S.rows[tr.dataset.i];
     const el = f => tr.querySelector(`[data-f="${f}"]`);
@@ -33,10 +34,11 @@
     dlg.querySelector('.inv-head h3').textContent = S.sections.find(x => x.key === S.section).label + ' — ইনভেন্টরি';
     dlg.querySelector('.inv-head span').textContent = new Date(d.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     body.innerHTML = d.rows.map((r, i) => `<tr data-i="${i}"><th>${r.no.toLocaleString('bn-BD')}</th>
-      <td class="name">${admin ? `<input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম">` : esc(r.name)}</td>
-      ${r.history ? `<td class="auto">${fmt(r.p)}</td>` : cell(r, 'p', 'পূর্বের স্টক', r.p)}
-      ${cell(r, 'n', 'নতুন ক্রয়', r.n)}<td class="auto t"></td>${cell(r, 'l', 'অবশিষ্ট স্টক', r.l)}<td class="auto u"></td>
-      ${cell(r, 'r', 'দর', r.r || '')}<td class="auto m"></td></tr>`).join('');
+      <td class="name"><div class="inv-nm">${admin ? `<input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম">` : `<span>${esc(r.name)}</span>`}<button type="button" class="inv-del" title="সারি মুছুন" aria-label="${esc(r.name)} সারি মুছুন">${DEL}</button></div></td>
+      ${r.history ? `<td class="auto" data-l="পূর্বের স্টক">${fmt(r.p)}</td>` : cell(r, 'p', 'পূর্বের স্টক', r.p)}
+      ${cell(r, 'n', 'নতুন ক্রয়', r.n)}<td class="auto t" data-l="মোট স্টক"></td>${cell(r, 'l', 'অবশিষ্ট স্টক', r.l)}<td class="auto u" data-l="খরচ"></td>
+      ${cell(r, 'r', 'দর', r.r || '')}<td class="auto m" data-l="মোট টাকা"></td></tr>`).join('');
+    dlg.querySelector('.inv-empty').hidden = d.rows.length > 0;
     [...body.rows].forEach(calc);
   }
   function status(text) { dlg.querySelector('.inv-status').textContent = text; }
@@ -58,14 +60,26 @@
     status('সংরক্ষিত ✓');
   }
 
+  async function removeRow(tr) {
+    const r = S.rows[tr.dataset.i];
+    if (!confirm(`"${r.name}" সারিটি মুছে ফেলবেন?`)) return;
+    try {
+      await queue;
+      await call('/inventory/item', 'DELETE', { section: S.section, id: r.id });
+      status('সারি মুছে ফেলা হয়েছে');
+      await load();
+    } catch (e) { fail(e); }
+  }
+
   function build() {
     dlg = document.createElement(admin ? 'section' : 'dialog');
     dlg.className = 'inv';
     dlg.innerHTML = `<div class="inv-bar"><div class="inv-date"><button type="button" data-step="-1" aria-label="আগের দিন">‹</button><input type="date" aria-label="তারিখ"><button type="button" data-step="1" aria-label="পরের দিন">›</button></div>
       <span class="inv-status" role="status"></span>${admin ? '<button type="button" class="inv-print">প্রিন্ট করুন</button>' : '<button type="button" class="inv-close">বন্ধ করুন</button>'}<button type="button" class="inv-save">সংরক্ষণ করুন</button></div>
-      <nav></nav><div class="inv-head"><h3></h3><span></span></div>
+      <nav></nav><label class="inv-pick"><span>ক্যাটাগরি</span><select aria-label="ক্যাটাগরি"></select></label><div class="inv-head"><h3></h3><span></span></div>
       <div class="inv-card"><div class="inv-scroll"><table><thead><tr><th>নং</th><th>আইটেম</th><th>পূর্বের স্টক</th><th>নতুন ক্রয়</th><th>মোট স্টক</th><th>অবশিষ্ট স্টক</th><th>খরচ</th><th>দর</th><th>মোট টাকা</th></tr></thead><tbody></tbody></table></div>
-      ${admin ? '<form class="inv-add"><input placeholder="নতুন আইটেমের নাম" maxlength="80" required aria-label="নতুন আইটেমের নাম"><button>+ সারি যোগ করুন</button></form>' : ''}</div>
+      <p class="inv-empty" hidden>এই ক্যাটাগরিতে এখনো কোনো আইটেম নেই। নিচে নাম লিখে সারি যোগ করুন।</p>
+      <form class="inv-add"><input placeholder="নতুন আইটেমের নাম" maxlength="80" required enterkeyhint="done" aria-label="নতুন আইটেমের নাম"><button>+ সারি যোগ করুন</button></form></div>
       <div class="inv-total"><span>সর্বমোট খরচের টাকা</span><b class="inv-sum"></b></div>`;
     if (admin) {
       dlg.hidden = true;
@@ -75,6 +89,7 @@
     if (!admin) dlg.querySelectorAll('[data-step], [type=date]').forEach(el => { el.disabled = true; });
     dlg.addEventListener('input', e => { const tr = e.target.closest('tbody tr'); if (tr) calc(tr); });
     dlg.addEventListener('change', e => {
+      if (e.target.matches('.inv-pick select')) return pick(e.target.value);
       if (e.target.type === 'date') { if (e.target.value) { S.date = e.target.value; load().catch(fail); } return; }
       const tr = e.target.closest('tbody tr'); if (!tr) return;
       if (!e.target.matches('.inv-name')) return save(tr);
@@ -86,7 +101,7 @@
       const tr = e.target.closest('tbody tr');
       if (e.key !== 'Enter' || !tr) return;
       e.preventDefault();
-      const next = tr.nextElementSibling?.querySelector(e.target.dataset.f ? `[data-f="${e.target.dataset.f}"]` : '.inv-name');
+      const next = tr.nextElementSibling?.querySelector(e.target.dataset.f ? `[data-f="${e.target.dataset.f}"]` : '.inv-name'); // Enter = একই কলামের নিচের ঘর
       if (next) next.focus(); else e.target.blur();
     });
     dlg.addEventListener('submit', e => {
@@ -101,6 +116,8 @@
     dlg.addEventListener('click', e => {
       if (e.target.closest('.inv-close')) return dlg.close();
       if (e.target.closest('.inv-print')) return window.print();
+      const del = e.target.closest('.inv-del');
+      if (del) { removeRow(del.closest('tr')); return; }
       if (e.target.closest('.inv-save')) { queue.then(() => { if (!/হয়নি/.test(dlg.querySelector('.inv-status').textContent)) status('সংরক্ষিত ✓'); }); return; }
       const step = e.target.closest('[data-step]');
       if (step) { const day = new Date(S.date + 'T00:00:00Z'); day.setUTCDate(day.getUTCDate() + Number(step.dataset.step)); S.date = day.toISOString().slice(0, 10); load().catch(fail); return; }
@@ -110,6 +127,7 @@
   function pick(key) {
     S.section = key; status('');
     dlg.querySelector('nav').innerHTML = S.sections.map(x => `<button type="button" data-s="${x.key}" aria-pressed="${x.key === key}">${x.label}</button>`).join('');
+    dlg.querySelector('.inv-pick select').innerHTML = S.sections.map(x => `<option value="${x.key}"${x.key === key ? ' selected' : ''}>${x.label}</option>`).join('');
     load().catch(fail);
   }
   async function open() {

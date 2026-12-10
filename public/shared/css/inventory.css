@@ -92,3 +92,53 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
 .inv-head{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 12px;padding:.65rem 1rem}
 .inv-head h3{font-size:1.12rem}
 .inv-head span{font-size:.84rem}
+
+
+/* ===== সারি মুছুন বোতাম ===== */
+.inv .inv-nm{display:flex;align-items:center;gap:6px;min-width:0}
+.inv .inv-nm>input,.inv .inv-nm>span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.inv button.inv-del{flex:0 0 auto;display:grid;place-items:center;width:32px;min-height:32px;height:32px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#94a3b8}
+.inv button.inv-del:hover,.inv button.inv-del:focus-visible{border-color:#f3c4c4;background:#fdecec;color:#b42318}
+.inv-empty{margin:0;padding:1.4rem 1rem;color:#64748b;text-align:center}
+.inv-pick{display:none}
+@media print{.inv button.inv-del,.inv-empty,.inv-pick{display:none !important}}
+
+/* ===== ফোন: পিসির মতো গ্রিড — নাম বাঁয়ে আটকানো, বাকি কলাম পাশে স্ক্রল ===== */
+@media (max-width: 720px){
+  dialog.inv{padding:6px 6px 0}
+  .inv-bar{gap:6px;padding:6px;margin-bottom:6px;border-radius:12px}
+  .inv-date{flex:1 1 100%}
+  .inv .inv-date input{flex:1;width:auto;text-align:center}
+  .inv button{min-height:38px}
+  .inv-status{order:5;flex:1 1 100%;font-size:.8rem}
+  .inv-status:empty{display:none}
+  .inv .inv-save,.inv .inv-print,.inv .inv-close{flex:1 1 0}
+  .inv nav{display:none}
+  .inv-pick{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:6px 8px;border:1px solid #cfd8d3;border-radius:12px;background:#fff}
+  .inv-pick span{flex:0 0 auto;color:#475569;font-weight:600;font-size:.85rem}
+  .inv-pick select{flex:1;min-width:0;height:40px;margin:0;padding:0 10px;border:1px solid #1d6f42;border-radius:9px;background:#f1f7f3;color:#0f172a;font:inherit;font-size:16px;font-weight:700}
+  .inv-head{padding:.4rem .6rem;gap:0 8px}
+  .inv-head h3{font-size:.95rem}
+  .inv-head span{font-size:.75rem}
+  .inv-scroll{max-height:calc(100dvh - 270px);overflow:auto;-webkit-overflow-scrolling:touch}
+  .inv table{min-width:530px}
+  .inv th,.inv td{height:38px;padding:2px 3px;font-size:.82rem}
+  .inv thead th{position:sticky;top:0;z-index:2;padding:.35rem .2rem;font-size:.75rem}
+  .inv th:first-child{display:none}
+  .inv td:nth-child(2),.inv th:nth-child(2){position:sticky;left:0;z-index:1;width:112px;box-shadow:2px 0 4px -2px rgba(15,23,42,.25)}
+  .inv thead th:nth-child(2){z-index:3}
+  .inv tbody td.name{background:#fff !important;padding-left:4px;font-size:.82rem}
+  .inv tbody tr:nth-child(even) td.name{background:#f4f9f6 !important}
+  .inv .inv-nm{gap:2px}
+  .inv .inv-nm>span{white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .inv td input.inv-name{height:32px;padding:2px 3px;font-size:14px}
+  .inv button.inv-del{width:26px;height:26px;min-height:26px;color:#c08080}
+  .inv button.inv-del svg{width:15px;height:15px}
+  .inv td input{height:32px;padding:2px 5px;border-radius:7px;font-size:16px}
+  .inv .inv-add{flex-wrap:nowrap;padding:8px}
+  .inv .inv-add input{flex:1 1 auto;min-width:0;min-height:38px;font-size:16px}
+  .inv .inv-add button{padding:6px 10px}
+  .inv-total{position:sticky;bottom:0;margin:8px -6px 0;padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom));border-radius:12px 12px 0 0}
+  .inv-total span{font-size:.88rem}
+  .inv-sum{font-size:1.1rem}
+}
