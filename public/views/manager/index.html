@@ -187,6 +187,7 @@
         <label>পদ<select id="roleChoice" required><option value="">পদ বাছুন</option></select></label><label id="customRoleWrap" hidden>নতুন পদের নাম<input id="customRole" name="role" placeholder="পদের নাম লিখুন" disabled></label>
         <label class="wide pos-toggle" id="posWrap" hidden><input type="checkbox" id="showInPos"><span class="pos-sw" aria-hidden="true"></span><span class="pos-txt"><b>বিলিং/ক্যাশিয়ার পোর্টালে যুক্ত করবেন?</b><small>Show in Cashier/POS Billing List</small></span></label>
         <label>বয়স<input name="age" type="number" inputmode="numeric" min="14" max="90"></label>
+        <label>রক্তের গ্রুপ<select name="bloodGroup"><option value="">বাছুন</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
       </div></section>
       <section class="sec"><h4>ইনভেন্টরির অনুমতি</h4><div class="fields">
         <fieldset class="department-picker wide"><legend>স্টাফ পোর্টাল থেকে যেসব সেকশনের ইনভেন্টরি দিতে পারবে</legend><div class="department-options"><label class="department-option"><input name="invAccess" type="checkbox" value="bkitchen"><span>বাংলা কিচেন</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="tea"><span>চা স্ট্যান্ড</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="grill"><span>গ্রিল স্ট্যান্ড</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="ruti"><span>রুটি</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="paratha"><span>পরটা</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="chall"><span>চাইনিজ হল</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="bhall"><span>বাংলা হল</span></label></div></fieldset>
@@ -254,6 +255,8 @@
 <script src="/shared/js/calc.js"></script>
 <script src="manager.js"></script>
 <script src="menu-print.js"></script>
+<script src="/shared/js/qr.js"></script>
+<script src="idcard-print.js"></script>
 <script src="/shared/js/staff-pos.js"></script>
 <script>
 /* UI-only enhancements. Nothing here edits manager.js state or its handlers. */

@@ -5,6 +5,7 @@ const path = require('path');
 const managerRoutes = require('./modules/manager/manager.routes');
 const cashierRoutes = require('./modules/cashier/cashier.routes');
 const staffRoutes = require('./modules/staff/staff.routes');
+const verifyRoutes = require('./modules/verify/verify.routes');
 
 const app = express();
 const publicDirectory = path.join(__dirname, '..', 'public');
@@ -27,5 +28,6 @@ app.get('/health', (req, res) => {
 app.use('/manager', managerRoutes);
 app.use('/staff', staffRoutes);
 app.use('/cashier', cashierRoutes);
+app.use('/v', verifyRoutes); // আইডি কার্ডের QR যাচাই (পাবলিক)
 
 module.exports = app;

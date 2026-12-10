@@ -339,10 +339,10 @@ const openView = id => {
   <div class="pf-body">
     <div class="pf-pay"><span>মাসিক বেতন</span><b>${showValue(s.salary, value => `৳ ${money(value)}`)}</b></div>
     <div class="pf-two"><div class="pf-box"><span>যোগদান</span><b>${showValue(fmtD(s.joinDate))}</b></div><div class="pf-box"><span>দৈনিক কাজ</span><b>${showValue(s.dutyHour, value => `${bnNum(value)} ঘণ্টা`)}</b></div></div>
-    <section><h4>যোগাযোগ</h4>${call('নিজের ফোন', s.phonePersonal)}${call('পরিবারের ফোন', s.phoneFamily)}</section>
+    <section><h4>যোগাযোগ</h4>${call('নিজের ফোন', s.phonePersonal)}${call('পরিবারের ফোন', s.phoneFamily)}<div class="pf-row"><div class="t"><span>রক্তের গ্রুপ</span><b>${showValue(s.bloodGroup)}</b></div></div></section>
     <section><h4>ঠিকানা</h4><div class="addr"><span>বর্তমান</span><p>${showValue(s.presentAddress)}</p></div><div class="addr"><span>স্থায়ী</span><p>${showValue(s.permanentAddress)}</p></div></section>
   </div>
-  <div class="pf-foot"><button type="button" class="btn ghost danger" data-rm="${s._id}">কর্মী সরান</button><button type="button" class="btn" data-edit="${s._id}">তথ্য বদলান</button></div>`;
+  <div class="pf-foot"><button type="button" class="btn ghost danger" data-rm="${s._id}">কর্মী সরান</button><button type="button" class="btn ghost" data-idcard="${s._id}">আইডি কার্ড</button><button type="button" class="btn" data-edit="${s._id}">তথ্য বদলান</button></div>`;
   if (!$('#viewDlg').open) $('#viewDlg').showModal();
   viewId = id;
   if (photos[id]) fetchBlob(`/manager/api/staff/${id}/photo`, 'token').then(u => { // প্রোফাইলে বড় ছবি
@@ -360,6 +360,7 @@ $('#viewDlg').onclick = e => {
   if (ph) return pickPhoto({ id: ph.dataset.photo });
   if (pr) return removePhoto(pr.dataset.photoRm);
   const ed = t.closest('[data-edit]'), rm = t.closest('[data-rm]');
+  const ic = t.closest('[data-idcard]'); if (ic) window.printIdCard(ic.dataset.idcard);
   if (ed) { d.close(); window.openForm(ed.dataset.edit); }
   if (rm) { d.close(); window.setStatus(rm.dataset.rm, 'archived'); }
 };

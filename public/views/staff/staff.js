@@ -918,7 +918,18 @@ function renderPortalMonth(d) {
 }
 $('#poAtt').onchange = safe(async e => { if (e.target.matches('.po-month select')) renderPortalMonth(await portalApi('/me?month=' + e.target.value)); });
 $('#poAtt').onclick = safe(async e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) renderPortalMonth(await portalApi('/me?month=' + b.dataset.m)); });
+async function downloadMyIdCard(btn) { // কর্মী নিজের আইডি কার্ড (সামনে + পেছনে) PDF হিসেবে নামায়
+  const label = btn.querySelector('span'), old = label.textContent;
+  btn.disabled = true; label.textContent = 'কার্ড তৈরি হচ্ছে…';
+  try {
+    if (!window.printMyIdCard) throw new Error('পেজটি রিফ্রেশ করে আবার চেষ্টা করুন');
+    const link = location.origin + (await portalApi('/idcard-link')).path;
+    await window.printMyIdCard(poProfile, poPhotoUrl, link);
+  } catch (err) { toast(err.message || 'আইডি কার্ড তৈরি করা যায়নি'); }
+  finally { btn.disabled = false; label.textContent = old; }
+}
 $('#poInfo').onclick = e => {
+  const idc = e.target.closest('[data-po-idcard]'); if (idc) return downloadMyIdCard(idc);
   if (e.target.closest('[data-po-photo]')) return pickPhoto({ portal: true });
   if (!e.target.closest('[data-po-edit]')) return;
   [...$('#poForm').elements].forEach(el => { if (el.name) el.value = poProfile[el.name] || ''; });
@@ -1030,6 +1041,10 @@ renderPoHero = function () {
       <button type="button" class="po-edit-main" data-po-edit>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         <span>ব্যক্তিগত তথ্য বদলান</span>
+      </button>
+      <button type="button" class="po-edit-main" data-po-idcard>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        <span>আইডি কার্ড ডাউনলোড</span>
       </button>
     </div>
   </div>

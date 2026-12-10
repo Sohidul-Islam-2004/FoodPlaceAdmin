@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { Schema } = mongoose;
+const BLOOD_GROUPS = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const Admin = mongoose.model('Admin', new Schema({
   username: { type: String, unique: true },
@@ -15,6 +16,7 @@ const staffSchema = new Schema({
   dutyHour: Number,
   phonePersonal: String,
   phoneFamily: String,
+  bloodGroup: { type: String, enum: BLOOD_GROUPS, default: '' }, // আইডি কার্ডের জন্য
   presentAddress: String,
   permanentAddress: String,
   salary: { type: Number, required: true, min: 0 },
@@ -97,6 +99,6 @@ const dailySheetSchema = new Schema({
 }, { timestamps: true });
 const DailySheet = mongoose.model('DailySheet', dailySheetSchema);
 
-module.exports = { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS };
+module.exports = { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
 
 

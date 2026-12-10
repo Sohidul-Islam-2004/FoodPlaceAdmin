@@ -11,10 +11,11 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const path = require('path');
 
-const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS } = require('../../config/schema');
+const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS } = require('../../config/schema');
 const { BANGLA_BREAKFAST_SLOTS, BANGLA_LUNCH_SLOTS, BANGLA_DINNER_SLOTS, CHINESE_SLOTS, isChineseSellRow, emptyCashierDay, getCashierDaySales, getCashierMonthSales, mergeCashierIntoSheet, sheetTotals } = require('./dailyHisab.service');
 const { createManagerAuth } = require('../../middlewares/auth.middleware');
 const { isWaiterRole, isTruthyFlag } = require('../../utils/roles');
+const { cardPath } = require('../../utils/cardKey');
 
 const app = express();
 app.set('trust proxy', 1); // Render proxy-এর আসল ক্লায়েন্ট IP চেনার জন্য
@@ -178,7 +179,8 @@ const staffOnly = f => wrap(async (q, s) => {
   return f(q, s, st);
 });
 app.get('/api/portal/session', staffOnly((q, s) => s.json({ authenticated: true })));
-const SELF_FIELDS = ['phonePersonal', 'phoneFamily', 'presentAddress', 'permanentAddress']; // কর্মী শুধু এগুলো বদলাতে পারবে
+app.get('/api/portal/idcard-link', staffOnly((q, s, st) => s.json({ path: cardPath(st.staffId) }))); // কর্মী শুধু নিজের কার্ডের QR লিংক পায়; আইডি টোকেন থেকে
+const SELF_FIELDS = ['phonePersonal', 'phoneFamily', 'presentAddress', 'permanentAddress', 'bloodGroup'];
 
 // ---------- কর্মীর ছবি ----------
 // ব্রাউজার ছবি ছোট করে JPEG বানিয়ে পাঠায় (full ৪০০×৪০০ + thumb ৯৬×৯৬); সার্ভার শুধু যাচাই করে সংরক্ষণ করে
@@ -228,6 +230,7 @@ app.put('/api/portal/profile', staffOnly(async (q, s, st) => {
   for (const k of SELF_FIELDS) {
     if (typeof q.body[k] !== 'string') continue;
     const v = q.body[k].trim(), phone = k.startsWith('phone');
+    if (k === 'bloodGroup' && !BLOOD_GROUPS.includes(v)) throw new Error('রক্তের গ্রুপ সঠিক নয়');
     if (phone && !/^[0-9০-৯+\-\s]{0,20}$/.test(v)) throw new Error('ফোন নম্বর সঠিক নয়');
     if (v.length > 300) throw new Error('ঠিকানা অনেক বড় হয়ে গেছে');
     set[k] = v;
@@ -364,6 +367,13 @@ app.delete('/api/staff/:id', wrap(async (q, s) => {
     await Staff.findByIdAndUpdate(q.params.id, { status: 'archived' });
   }
   s.json({ ok: true });
+}));
+
+// আইডি কার্ডের QR-এর লিংক (প্রতি কর্মীর গোপন চাবিসহ)
+app.get('/api/idcard-links', wrap(async (q, s) => {
+  const ids = String(q.query.ids || '').split(',').filter(id => mongoose.isValidObjectId(id)).slice(0, 200);
+  const rows = await Staff.find({ _id: { $in: ids } }).select('staffId');
+  s.json(Object.fromEntries(rows.map(r => [String(r._id), cardPath(r.staffId)])));
 }));
 
 // ---------- কর্মীর ছবি (ম্যানেজার: যে কারও ছবি দিতে, বদলাতে ও সরাতে পারবেন) ----------
