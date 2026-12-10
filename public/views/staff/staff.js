@@ -236,7 +236,7 @@ const removePhoto = safe(async id => {
 
 // ---- auth ----
 function logout() { localStorage.removeItem('token'); localStorage.removeItem('ptoken'); location.replace('/'); }
-function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff'); requestPostLoginInstallPrompt(); }
+function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff'); }
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
   const btn = e.target.querySelector('.login-btn');
@@ -878,7 +878,6 @@ async function openPortal() {
   renderPoHero();
   renderPortalMonth(d);
   loadPoPhoto().then(renderPoHero);
-  requestPostLoginInstallPrompt();
 }
 function renderPortalMonth(d) {
   const [Y, M] = d.month.split('-').map(Number), first = new Date(Y, M - 1, 1).getDay(), cur = d.today.slice(0, 7);
@@ -1345,12 +1344,11 @@ function installDialog() {
       <p>হোম স্ক্রিন থেকে দ্রুত ফুড প্লেস ব্যবহার করুন।</p>
       <div class="im-ios-steps" id="imInstructions" hidden></div>
       <button type="button" class="btn im-main-btn" id="imInstallNow">অ্যাপ ডাউনলোড করুন</button>
-      <button type="button" class="im-later" id="imLater">পরে করব</button>
+      <button type="button" class="im-later" id="imLater">বন্ধ করুন</button>
     </div>
   `;
   document.body.appendChild(dialog);
   const close = () => {
-    sessionStorage.setItem('im_dismissed', '1');
     dialog.close();
   };
   $('#imClose').onclick = close;
@@ -1389,15 +1387,19 @@ function syncInstallDialog() {
   button.textContent = installEvent ? 'অ্যাপ ডাউনলোড করুন' : 'বুঝেছি';
 }
 
-function requestPostLoginInstallPrompt() {
-  setTimeout(() => {
-    if (isInstalled() || sessionStorage.getItem('im_dismissed') || sessionStorage.getItem('im_prompt_shown')) return;
-    const dialog = installDialog();
-    syncInstallDialog();
-    sessionStorage.setItem('im_prompt_shown', '1');
-    if (!dialog.open) dialog.showModal();
-  }, 700);
+function syncAppInstallButtons() {
+  document.querySelectorAll('.app-install-btn').forEach(button => { button.hidden = isInstalled(); });
 }
+
+function openInstallDialog() {
+  if (isInstalled()) return syncAppInstallButtons();
+  const dialog = installDialog();
+  syncInstallDialog();
+  if (!dialog.open) dialog.showModal();
+}
+
+document.querySelectorAll('.app-install-btn').forEach(button => { button.onclick = openInstallDialog; });
+syncAppInstallButtons();
 
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
@@ -1408,7 +1410,7 @@ window.addEventListener('beforeinstallprompt', event => {
 window.addEventListener('appinstalled', () => {
   localStorage.setItem('pwa_installed', '1');
   installEvent = null;
-  document.querySelectorAll('[id$="InstallBtn"], #installBtn, #install-app, .install-promo-box').forEach(element => element.remove());
+  syncAppInstallButtons();
   const dialog = $('#installDlg');
   if (dialog) {
     if (dialog.open) dialog.close();
@@ -1416,36 +1418,18 @@ window.addEventListener('appinstalled', () => {
   }
 });
 
-function showUpdateBanner(registration) {
-  if (!registration.waiting || !navigator.serviceWorker.controller || $('#updateBanner')) return;
-  const bar = document.createElement('div');
-  bar.id = 'updateBanner';
-  bar.className = 'update-banner';
-  bar.innerHTML = '<span>✨ অ্যাপের নতুন আপডেট এসেছে!</span><button type="button" id="doAppUpdate">আপডেট করুন</button>';
-  document.body.appendChild(bar);
-  $('#doAppUpdate').onclick = event => {
-    const worker = registration.waiting;
-    if (!worker || !navigator.serviceWorker.controller) return;
-    const button = event.currentTarget;
-    button.disabled = true;
-    button.textContent = 'আপডেট হচ্ছে…';
-    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
-    worker.postMessage({ type: 'SKIP_WAITING' });
-  };
-}
-
 async function registerPwaServiceWorker() {
   const rootScope = new URL('/', location.origin).href;
   const registrations = await navigator.serviceWorker.getRegistrations();
   await Promise.all(registrations.filter(registration => registration.scope !== rootScope).map(registration => registration.unregister()));
   const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-  const checkForUpdate = () => showUpdateBanner(registration);
-  if (registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+  const activateWaiting = () => { if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' }); };
+  activateWaiting();
   registration.addEventListener('updatefound', () => {
     const worker = registration.installing;
     if (!worker) return;
     worker.addEventListener('statechange', () => {
-      if (worker.state === 'installed' && registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+      if (worker.state === 'installed') activateWaiting();
     });
   });
 }

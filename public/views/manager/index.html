@@ -86,6 +86,7 @@
       <button data-tab="logins"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l8-8M16 7l3 3M14 9l2 2"></path></svg><span class="lg">কর্মী লগইন</span><span class="sm">লগইন</span></button>
       <button data-tab="acct"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg><span class="lg">দৈনিক হিসাব</span><span class="sm">হিসাব</span></button>
       <button data-tab="menu"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path><circle cx="18" cy="18" r="2.5"></circle></svg><span class="lg">রেস্টুরেন্ট মেনু</span><span class="sm">মেনু</span></button>
+      <button type="button" class="nav-install app-install-btn" hidden>⬇ অ্যাপ ডাউনলোড করুন</button>
     </nav>
     <div class="side-foot">
       <div class="me"><span class="me-av" id="meAv" aria-hidden="true"></span><span class="me-txt"><b id="meName"></b><small>পরিচালক</small></span></div>
@@ -96,6 +97,7 @@
     <div class="m-top">
       <span class="m-brand"><button type="button" class="nav-burger" id="navToggle" aria-label="মেনু খুলুন" aria-controls="appNav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><img class="m-brand-mark" src="/shared/images/logo.jpg" alt=""><span class="m-brand-text"><b>ফুড প্লেস</b><small>কর্মী হিসাব</small></span></span>
       <div class="m-top-actions">
+        <button type="button" class="out-btn app-install-btn" hidden>⬇ অ্যাপ ডাউনলোড করুন</button>
         <button type="button" class="out-btn" data-logout><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button>
       </div>
     </div>
@@ -129,13 +131,11 @@
     <section id="acct" hidden>
       <div class="ac-bar" role="toolbar" aria-label="দৈনিক হিসাবের কাজ">
         <div class="ac-date" id="acDateBox"><button type="button" class="mn" id="acPrev" aria-label="আগের দিন">‹</button><input type="date" id="acDate" aria-label="তারিখ বাছুন"><button type="button" class="mn" id="acNext" aria-label="পরের দিন">›</button></div>
+        <label class="ac-view-picker" for="acView"><span>ক্যাটাগরি</span><select id="acView" aria-label="হিসাবের ক্যাটাগরি"><option value="income">আয়</option><option value="fr">ফাউন্ডেশন ও রানিং কস্ট</option><option value="party">পার্টি খরচ</option><option value="final">ফাইনাল হিসাব</option><option value="month">মাসের তালিকা</option></select></label>
         <span class="ac-status" id="acStatus" role="status"></span>
-        <button type="button" class="btn ghost sm" id="acSync">↻ ক্যাশিয়ার সিঙ্ক</button>
         <button type="button" class="btn ghost sm" id="acPrintAll" title="সব পাতা ২ পাতার ভেতরে প্রিন্ট হবে">সব প্রিন্ট (২ পাতা)</button>
         <button type="button" class="btn sm" id="acPrint">প্রিন্ট করুন</button>
-        <button type="button" class="btn sm" id="acSave">সংরক্ষণ করুন</button>
       </div>
-      <div class="ac-tabs" role="group" aria-label="শিটের পাতা"><button type="button" data-ac="income" title="আয় (বাংলা + চাইনিজ + অন্যান্য)">আয়</button><button type="button" data-ac="fr">ফাউন্ডেশন ও রানিং কস্ট</button><button type="button" data-ac="party">পার্টি খরচ</button><button type="button" data-ac="final">ফাইনাল হিসাব</button><button type="button" data-ac="month">মাসের তালিকা</button></div>
       <div id="acKpi" hidden></div>
       <div id="acBody"></div>
     </section>
@@ -149,8 +149,8 @@
         <span class="mn-grow"></span>
         <span id="mnCount" class="count-pill" role="status" aria-live="polite"></span>
         <label class="mn-search-wrap"><svg class="mn-search-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="mnQ" type="search" class="mn-search" placeholder="কোড, নাম বা ক্যাটাগরি খুঁজুন" aria-label="মেনু খুঁজুন"></label>
-        <button type="button" class="btn ghost" data-mn-print="bangla">🖨 বাংলা মেনু PDF</button>
-        <button type="button" class="btn ghost" data-mn-print="chinese">🖨 চাইনিজ মেনু PDF</button>
+        <button type="button" class="btn ghost" data-mn-print="bangla">🖨 বাংলা মেনু প্রিন্ট</button>
+        <button type="button" class="btn ghost" data-mn-print="chinese">🖨 চাইনিজ মেনু প্রিন্ট</button>
         <button type="button" class="btn" id="mnAddBtn">+ নতুন আইটেম</button>
       </div>
       <div id="mnMissing" class="mn-alert" hidden></div>
@@ -293,16 +293,7 @@
     syncDrawer();
   }
 
-  /* 2 · keep the active hisab pill in view on small screens */
-  var tabs = document.querySelector('.ac-tabs');
-  if (tabs) tabs.addEventListener('click', function (e) {
-    var b = e.target.closest('button');
-    if (!b) return;
-    var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    requestAnimationFrame(function () { b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' }); });
-  });
-
-  /* 3 · KPI strip above Final Hisab and Monthly list (reads manager.js data, never writes it) */
+  /* 2 · KPI strip above Final Hisab and Monthly list (reads manager.js data, never writes it) */
   var kpi = document.getElementById('acKpi');
   var acBody = document.getElementById('acBody');
   if (kpi && acBody && window.MutationObserver) {
@@ -329,8 +320,8 @@
     };
     var paint = function () {
       queued = 0;
-      var on = document.querySelector('.ac-tabs button.on');
-      var view = on ? on.dataset.ac : '';
+      var picker = document.getElementById('acView');
+      var view = picker ? picker.value : '';
       var f = (view === 'final' || view === 'month') ? figures(view) : null;
       if (!f) { kpi.hidden = true; return; }
       var loss = f.net < 0;
@@ -345,10 +336,9 @@
     };
     var schedule = function () { if (!queued) queued = requestAnimationFrame(paint); };
     new MutationObserver(schedule).observe(acBody, { childList: true, subtree: true, characterData: true });
-    if (tabs) tabs.addEventListener('click', schedule);
     schedule();
   }
-  /* 5 · hand-edited cashier rows: show cashier amount and the +/- difference in the row */
+  /* 4 · hand-edited cashier rows: show cashier amount and the +/- difference in the row */
   if (acBody) {
     var noteTd = function (td) {
       var inp = td.querySelector('input[data-k]'), note = td.querySelector('.hk-diff'), r, hit;

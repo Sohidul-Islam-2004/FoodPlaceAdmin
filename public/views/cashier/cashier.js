@@ -46,14 +46,16 @@ function updateInstallHelp() {
   action.textContent = isIos() || !installPrompt ? 'বুঝেছি' : 'অ্যাপ ডাউনলোড করুন';
 }
 
-function showInstallPrompt() {
-  if (isInstalled() || sessionStorage.getItem('pwa_prompt_shown')) return;
-  const dialog = $('install-help');
-  if (!dialog || dialog.open) return;
-  sessionStorage.setItem('pwa_prompt_shown', '1');
-  updateInstallHelp();
-  setTimeout(() => { if (!isInstalled() && !dialog.open) dialog.showModal(); }, 700);
+function syncAppInstallButton() {
+  document.querySelectorAll('.app-install-btn').forEach(button => { button.hidden = isInstalled(); });
 }
+
+document.querySelectorAll('.app-install-btn').forEach(button => button.addEventListener('click', () => {
+  if (isInstalled()) return syncAppInstallButton();
+  updateInstallHelp();
+  $('install-help').showModal();
+}));
+syncAppInstallButton();
 
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
@@ -66,7 +68,7 @@ window.addEventListener('appinstalled', () => {
   installPrompt = null;
   const dialog = $('install-help');
   if (dialog) { if (dialog.open) dialog.close(); dialog.hidden = true; }
-  $('install-action').hidden = true;
+  syncAppInstallButton();
 });
 
 $('install-action').addEventListener('click', async () => {
@@ -84,35 +86,18 @@ $('install-action').addEventListener('click', async () => {
   }
 });
 
-function showUpdateBanner(registration) {
-  if (!registration.waiting || !navigator.serviceWorker.controller || $('updateBanner')) return;
-  const banner = document.createElement('div');
-  banner.id = 'updateBanner';
-  banner.className = 'update-banner';
-  banner.innerHTML = '<span>✨ অ্যাপের নতুন আপডেট এসেছে!</span><button type="button" id="doAppUpdate">আপডেট করুন</button>';
-  document.body.appendChild(banner);
-  $('doAppUpdate').addEventListener('click', event => {
-    const worker = registration.waiting;
-    if (!worker || !navigator.serviceWorker.controller) return;
-    event.currentTarget.disabled = true;
-    event.currentTarget.textContent = 'আপডেট হচ্ছে…';
-    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
-    worker.postMessage({ type: 'SKIP_WAITING' });
-  });
-}
-
 async function registerPwaServiceWorker() {
   const rootScope = new URL('/', location.origin).href;
   const registrations = await navigator.serviceWorker.getRegistrations();
   await Promise.all(registrations.filter(r => r.scope !== rootScope).map(r => r.unregister()));
   const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-  const checkForUpdate = () => showUpdateBanner(registration);
-  if (registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+  const activateWaiting = () => { if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' }); };
+  activateWaiting();
   registration.addEventListener('updatefound', () => {
     const worker = registration.installing;
     if (!worker) return;
     worker.addEventListener('statechange', () => {
-      if (worker.state === 'installed' && registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+      if (worker.state === 'installed') activateWaiting();
     });
   });
 }
@@ -182,7 +167,6 @@ async function enterApp(user) {
   init();
   await load();
   go('bill', false);
-  showInstallPrompt();
 }
 
 function togglePw(showPw = $('login-pin').type === 'password') {

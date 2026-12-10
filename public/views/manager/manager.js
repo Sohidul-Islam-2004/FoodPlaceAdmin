@@ -240,7 +240,7 @@ const removePhoto = safe(async id => {
 
 // ---- auth ----
 function logout() { localStorage.removeItem('token'); localStorage.removeItem('ptoken'); location.replace('/'); }
-function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff'); requestPostLoginInstallPrompt(); }
+function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff'); }
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
   const btn = e.target.querySelector('.login-btn');
@@ -260,6 +260,7 @@ function show(tab) {
   $('#pageToolbar').hidden = tab === 'acct' || tab === 'menu'; // দৈনিক হিসাব ও মেনুর নিজস্ব উপরের বার আছে
   $('#pageToolbar').classList.add('sheet-layout');
   $('#app main').classList.toggle('sheet-active', tab === 'att' && attView === 'sheet');
+  $('#app main').classList.toggle('acct-fit', tab === 'acct');
   $$('aside nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab && (!b.dataset.view || b.dataset.view === attView)));
   ['staff', 'att', 'logins', 'acct', 'menu'].forEach(id => $('#' + id).hidden = id !== tab);
   const skel = { staff: '#staffGrid', logins: '#plList' }[tab], skelBox = skel && $(skel);
@@ -887,7 +888,6 @@ async function openPortal() {
   renderPoHero();
   renderPortalMonth(d);
   loadPoPhoto().then(renderPoHero);
-  requestPostLoginInstallPrompt();
 }
 function renderPortalMonth(d) {
   const [Y, M] = d.month.split('-').map(Number), first = new Date(Y, M - 1, 1).getDay(), cur = d.today.slice(0, 7);
@@ -1014,8 +1014,8 @@ const acStatus = state => {
   el.textContent = {
     saving: 'সংরক্ষণ হচ্ছে…',
     saved: 'সংরক্ষিত ✓',
-    draft: hasCashier ? 'ক্যাশিয়ারের বিক্রি অটো বসেছে — সংরক্ষণ করুন' : 'নতুন শিট — কিছু লিখলে নিজে সংরক্ষণ হবে',
-    error: 'সংরক্ষণ হয়নি — "সংরক্ষণ করুন" চাপুন'
+    draft: hasCashier ? 'ক্যাশিয়ারের বিক্রি অটো বসেছে — পরিবর্তন নিজে সংরক্ষণ হবে' : 'নতুন শিট — কিছু লিখলে নিজে সংরক্ষণ হবে',
+    error: 'সংরক্ষণ হয়নি — সংযোগ ফিরলে নিজে আবার চেষ্টা হবে'
   }[state] || '';
 };
 async function flushAc() { // বদলানো তথ্য সার্ভারে পাঠায়; চলার সময় আবার বদলালে শেষে আবার পাঠায়
@@ -1033,6 +1033,11 @@ async function flushAc() { // বদলানো তথ্য সার্ভা
   if (ac.dirty) return flushAc();
 }
 const acQueue = () => { ac.dirty = true; acStatus('saving'); clearTimeout(ac.timer); ac.timer = setTimeout(() => flushAc().catch(e => toast(e.message)), 700); };
+window.addEventListener('online', () => {
+  if (!ac.dirty || ac.loadedDate !== ac.date) return;
+  clearTimeout(ac.timer);
+  ac.timer = setTimeout(() => flushAc().catch(e => toast(e.message)), 0);
+});
 
 // ----- কাগজের ছকের হুবহু শিট -----
 const AC_SLOT_EN = {
@@ -1252,7 +1257,9 @@ function acFit() {
   el.style.zoom = 1;
   const box = $('#acBody'), top = box.getBoundingClientRect().top + window.scrollY;
   const byWidth = box.clientWidth / el.offsetWidth;
-  const byHeight = (window.innerHeight - Math.min(top, 140) - 8) / el.offsetHeight;
+  const byHeight = $('#app main').classList.contains('acct-fit') && box.clientHeight
+    ? box.clientHeight / el.offsetHeight
+    : (window.innerHeight - Math.min(top, 140) - 8) / el.offsetHeight;
   el.style.zoom = window.innerWidth < 720 ? byWidth : Math.min(byWidth, 1.25, Math.max(byHeight, .74));
 }
 window.addEventListener('resize', acFit);
@@ -1278,8 +1285,8 @@ function acRender(keep) {
 function acSyncBar() {
   const day = ac.view !== 'month';
   $('#acDate').value = ac.date; $('#acDate').max = today; $('#acNext').disabled = ac.date >= today;
-  $$('.ac-tabs button').forEach(b => b.classList.toggle('on', b.dataset.ac === ac.view));
-  ['#acDateBox', '#acSave', '#acStatus', '#acSync', '#acPrintAll'].forEach(s => { $(s).hidden = !day; });
+  $('#acView').value = ac.view;
+  ['#acDateBox', '#acStatus', '#acPrintAll'].forEach(s => { $(s).hidden = !day; });
 }
 function acPrintWindow(title, body) {
   const w = window.open('', '_blank');
@@ -1647,10 +1654,9 @@ const acGoView = v => {
 $('#acPrev').onclick = () => acGoDate(acShift(ac.date, -1));
 $('#acNext').onclick = () => acGoDate(acShift(ac.date, 1));
 $('#acDate').onchange = () => acGoDate($('#acDate').value);
-document.querySelector('.ac-tabs').onclick = e => { const b = e.target.closest('[data-ac]'); if (b) acGoView(b.dataset.ac); };
 $('#acPrint').onclick = () => ac.view === 'month' ? printMonthlyAccounts() : printAccounts('view');
 $('#acPrintAll').onclick = () => printAccounts('all');
-$('#acSave').onclick = safe(async () => { if (ac.loadedDate !== ac.date) return; ac.dirty = true; await flushAc(); toast('শিট সংরক্ষিত হয়েছে'); });
+$('#acView').onchange = () => acGoView($('#acView').value);
 $('#acBody').addEventListener('input', e => {
   const inp = e.target.closest('input[data-k]'); if (!inp) return;
   const k = inp.dataset.k, i = +inp.dataset.i;
@@ -1722,13 +1728,6 @@ $('#acBody').addEventListener('keydown', e => { // Enter চাপলে এক�
 $('#acBody').addEventListener('change', e => {
   if (e.target.id !== 'acMonth' || !/^\d{4}-\d{2}$/.test(e.target.value)) return;
   ac.month = e.target.value > today.slice(0, 7) ? today.slice(0, 7) : e.target.value; loadAcct();
-});
-$('#acSync').onclick = safe(async () => {
-  await loadAcct();
-  const c = ac.cashier || emptyAcCashier();
-  toast(c.counts.total > 0
-    ? `ক্যাশিয়ার সিঙ্ক হয়েছে — বাংলা ৳ ${money(c.totals.bangla)} (${bnNum(c.counts.bangla)} বিল), চাইনিজ ৳ ${money(c.totals.chinese)} (${bnNum(c.counts.chinese)} বিল)`
-    : 'এই তারিখে ক্যাশিয়ারে কোনো পেইড বিল পাওয়া যায়নি');
 });
 $('#acBody').onclick = safe(async e => {
   if (e.target.closest('[data-reset]')) {
@@ -2415,12 +2414,11 @@ function installDialog() {
       <p>হোম স্ক্রিন থেকে দ্রুত ফুড প্লেস ব্যবহার করুন।</p>
       <div class="im-ios-steps" id="imInstructions" hidden></div>
       <button type="button" class="btn im-main-btn" id="imInstallNow">অ্যাপ ডাউনলোড করুন</button>
-      <button type="button" class="im-later" id="imLater">পরে করব</button>
+      <button type="button" class="im-later" id="imLater">বন্ধ করুন</button>
     </div>
   `;
   document.body.appendChild(dialog);
   const close = () => {
-    sessionStorage.setItem('im_dismissed', '1');
     dialog.close();
   };
   $('#imClose').onclick = close;
@@ -2459,15 +2457,19 @@ function syncInstallDialog() {
   button.textContent = installEvent ? 'অ্যাপ ডাউনলোড করুন' : 'বুঝেছি';
 }
 
-function requestPostLoginInstallPrompt() {
-  setTimeout(() => {
-    if (isInstalled() || sessionStorage.getItem('im_dismissed') || sessionStorage.getItem('im_prompt_shown')) return;
-    const dialog = installDialog();
-    syncInstallDialog();
-    sessionStorage.setItem('im_prompt_shown', '1');
-    if (!dialog.open) dialog.showModal();
-  }, 700);
+function syncAppInstallButtons() {
+  document.querySelectorAll('.app-install-btn').forEach(button => { button.hidden = isInstalled(); });
 }
+
+function openInstallDialog() {
+  if (isInstalled()) return syncAppInstallButtons();
+  const dialog = installDialog();
+  syncInstallDialog();
+  if (!dialog.open) dialog.showModal();
+}
+
+document.querySelectorAll('.app-install-btn').forEach(button => { button.onclick = openInstallDialog; });
+syncAppInstallButtons();
 
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
@@ -2478,7 +2480,7 @@ window.addEventListener('beforeinstallprompt', event => {
 window.addEventListener('appinstalled', () => {
   localStorage.setItem('pwa_installed', '1');
   installEvent = null;
-  document.querySelectorAll('[id$="InstallBtn"], #installBtn, #install-app, .install-promo-box').forEach(element => element.remove());
+  syncAppInstallButtons();
   const dialog = $('#installDlg');
   if (dialog) {
     if (dialog.open) dialog.close();
@@ -2486,36 +2488,18 @@ window.addEventListener('appinstalled', () => {
   }
 });
 
-function showUpdateBanner(registration) {
-  if (!registration.waiting || !navigator.serviceWorker.controller || $('#updateBanner')) return;
-  const bar = document.createElement('div');
-  bar.id = 'updateBanner';
-  bar.className = 'update-banner';
-  bar.innerHTML = '<span>✨ অ্যাপের নতুন আপডেট এসেছে!</span><button type="button" id="doAppUpdate">আপডেট করুন</button>';
-  document.body.appendChild(bar);
-  $('#doAppUpdate').onclick = event => {
-    const worker = registration.waiting;
-    if (!worker || !navigator.serviceWorker.controller) return;
-    const button = event.currentTarget;
-    button.disabled = true;
-    button.textContent = 'আপডেট হচ্ছে…';
-    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
-    worker.postMessage({ type: 'SKIP_WAITING' });
-  };
-}
-
 async function registerPwaServiceWorker() {
   const rootScope = new URL('/', location.origin).href;
   const registrations = await navigator.serviceWorker.getRegistrations();
   await Promise.all(registrations.filter(registration => registration.scope !== rootScope).map(registration => registration.unregister()));
   const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-  const checkForUpdate = () => showUpdateBanner(registration);
-  if (registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+  const activateWaiting = () => { if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' }); };
+  activateWaiting();
   registration.addEventListener('updatefound', () => {
     const worker = registration.installing;
     if (!worker) return;
     worker.addEventListener('statechange', () => {
-      if (worker.state === 'installed' && registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+      if (worker.state === 'installed') activateWaiting();
     });
   });
 }

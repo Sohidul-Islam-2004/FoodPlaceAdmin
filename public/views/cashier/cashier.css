@@ -439,6 +439,14 @@ button:focus-visible,
     box-shadow: 0 6px 18px rgba(37, 99, 235, .38);
 }
 
+.nv.app-install-btn {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+}
+
 .nv .nav-icon {
     width: 19px;
     height: 19px;
@@ -2361,37 +2369,6 @@ dialog p {
     }
 }
 
-.update-banner {
-    position: fixed;
-    z-index: 1100;
-    bottom: calc(82px + var(--safe-b));
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(400px, calc(100vw - 1.5rem));
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 14px;
-    border-radius: 14px;
-    background: var(--navy);
-    color: #fff;
-    font-size: 13.5px;
-    font-weight: 600;
-    box-shadow: var(--sh-lg);
-}
-
-.update-banner button {
-    flex: none;
-    min-height: 34px;
-    padding: 5px 12px;
-    border: 0;
-    border-radius: 9px;
-    background: #10b981;
-    color: #fff;
-    font-weight: 700;
-}
-
 #inv {
     display: none;
 }
@@ -2593,6 +2570,13 @@ select {
         min-height: 59px;
         border-radius: 10px;
         color: #b6c3d8;
+    }
+
+    .bn-item.app-install-btn {
+        border: 0;
+        background: transparent;
+        font: inherit;
+        cursor: pointer;
     }
 
     .bn-item.on {

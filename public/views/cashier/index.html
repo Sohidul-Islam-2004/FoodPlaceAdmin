@@ -16,6 +16,7 @@
   <link rel="apple-touch-icon" href="/shared/images/icons/icon-192.png">
   <link rel="stylesheet" href="cashier.css">
   <link rel="stylesheet" href="/shared/css/theme.css">
+  <link rel="stylesheet" href="voice-order.css">
 </head>
 <body>
   <!-- LOGIN SCREEN -->
@@ -72,6 +73,10 @@
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"></path></svg>
         <span>ওয়েটার</span>
       </a>
+      <button type="button" id="app-install-nav" class="nv app-install-btn" hidden>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 17v3h16v-3"></path></svg>
+        <span>অ্যাপ ডাউনলোড করুন</span>
+      </button>
     </nav>
 
     <div class="user-actions">
@@ -114,6 +119,9 @@
                 <span id="q-qty" class="qty-pill" hidden></span>
                 <button id="q-clear" type="button" class="q-clear" onclick="clearQ()" aria-label="সার্চ মুছুন" hidden>×</button>
               </div>
+              <button id="voice-btn" type="button" class="voice-btn" title="ভয়েস অর্ডার (Alt+V)" aria-label="ভয়েস অর্ডার" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"></path></svg>
+              </button>
               <div id="secs" class="secs" role="tablist" aria-label="খাবারের বিভাগ"></div>
               <select id="catpick" class="catpick" aria-label="ক্যাটাগরি" onchange="setCat(this.value)"></select>
             </div>
@@ -277,6 +285,10 @@
       <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"></path></svg>
       <span class="bn-label">ওয়েটার</span>
     </a>
+    <button type="button" class="bn-item app-install-btn" hidden aria-label="অ্যাপ ডাউনলোড করুন">
+      <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 17v3h16v-3"></path></svg>
+      <span class="bn-label">অ্যাপ ডাউনলোড</span>
+    </button>
   </nav>
 
   <!-- WAITER DETAILS -->
@@ -297,7 +309,36 @@
     <p id="install-help-text"></p>
     <div class="acts end">
       <button type="button" id="install-action" class="btn btn-primary">অ্যাপ ডাউনলোড করুন</button>
-      <button type="button" class="btn" onclick="document.getElementById('install-help').close()">পরে করব</button>
+      <button type="button" class="btn" onclick="document.getElementById('install-help').close()">বন্ধ করুন</button>
+    </div>
+  </dialog>
+
+  <!-- VOICE ORDER -->
+  <dialog id="voice-dlg" class="voice-dlg" aria-labelledby="voice-title">
+    <div class="vo-head">
+      <h3 id="voice-title">ভয়েস অর্ডার</h3>
+      <button type="button" id="vo-lang" class="vo-lang" title="ভাষা বদলান">বাংলা</button>
+      <button type="button" id="vo-close" class="vo-x" aria-label="বন্ধ করুন">×</button>
+    </div>
+    <div class="vo-body">
+      <div class="vo-listen">
+        <button type="button" id="vo-mic" class="vo-mic" aria-pressed="false" aria-label="মাইক চালু/বন্ধ">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"></path></svg>
+        </button>
+        <span id="vo-status" class="vo-status" aria-live="polite">মাইকে ট্যাপ করে বলুন</span>
+      </div>
+      <div class="vo-text-wrap">
+        <textarea id="vo-text" rows="2" placeholder="যা বলবেন এখানে লেখা হবে; ভুল হলে হাতে ঠিক করতে পারবেন" spellcheck="false"></textarea>
+        <button type="button" id="vo-clear" class="vo-clear">মুছুন</button>
+      </div>
+      <div id="vo-rows" class="vo-rows"></div>
+    </div>
+    <div class="vo-foot">
+      <small id="vo-hint" class="vo-hint" aria-live="polite"></small>
+      <div class="vo-acts">
+        <button type="button" id="vo-cancel" class="btn">বাতিল</button>
+        <button type="button" id="vo-confirm" class="btn btn-primary" disabled>কার্টে যোগ করুন</button>
+      </div>
     </div>
   </dialog>
 
@@ -309,6 +350,7 @@
   <script src="/shared/js/utils.js"></script>
   <script src="/shared/js/calc.js"></script>
   <script src="cashier.js"></script>
+  <script src="voice-order.js"></script>
 </body>
 </html>
 

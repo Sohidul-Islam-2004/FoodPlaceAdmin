@@ -75,11 +75,6 @@ body {
 
 ::selection { background: var(--brand-blue-soft); color: var(--brand-navy); }
 
-/* app-update banner follows the brand navy */
-.update-banner {
-  background: var(--brand-navy);
-}
-
 /* ==========================================================================
    Smooth feel — section transitions, top progress bar, skeleton loaders
    ========================================================================== */

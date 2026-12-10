@@ -1,5 +1,5 @@
 /* দৈনিক হিসাব পাতার মতো গঠন */
-main.inv-on > :not(.inv){display:none !important}
+main.inv-on > :not(.inv):not(.m-top){display:none !important}
 .inv{color:#0f172a}
 .inv *{box-sizing:border-box}
 dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:12px;border:0;border-radius:0;background:#f6f8fb;overflow:auto}
@@ -112,7 +112,7 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
   .inv button{min-height:38px}
   .inv-status{order:5;flex:1 1 100%;font-size:.8rem}
   .inv-status:empty{display:none}
-  .inv .inv-save,.inv .inv-print,.inv .inv-close{flex:1 1 0}
+  .inv .inv-save,.inv .inv-close{flex:1 1 0}
   .inv nav{display:none}
   .inv-pick{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:6px 8px;border:1px solid #cfd8d3;border-radius:12px;background:#fff}
   .inv-pick span{flex:0 0 auto;color:#475569;font-weight:600;font-size:.85rem}
@@ -143,22 +143,22 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
   .inv-sum{font-size:1.1rem}
 }
 
-/* Daily Hisab-aligned page chrome and restrained table colors */
+/* Keep every inventory sheet aligned with the payroll sheet */
 .inv {
-  --inv-canvas: #f8fafc;
+  --inv-canvas: #f1f7f3;
   --inv-surface: #fff;
-  --inv-line: #e2e8f0;
-  --inv-line-soft: #f1f5f9;
+  --inv-line: #cfd8d3;
+  --inv-line-soft: #edf2ef;
   --inv-ink: #0f172a;
   --inv-ink-2: #334155;
   --inv-mute: #64748b;
-  --inv-navy: #0f172a;
-  --inv-blue: #2563eb;
-  --inv-blue-soft: #eff6ff;
-  --inv-green: #047857;
-  --inv-green-soft: #ecfdf5;
-  --inv-amber: #92400e;
-  --inv-amber-soft: #fffbeb;
+  --inv-navy: #1d6f42;
+  --inv-blue: #1d6f42;
+  --inv-blue-soft: #e8f7ee;
+  --inv-green: #1d6f42;
+  --inv-green-soft: #e0efe6;
+  --inv-amber: #6b4300;
+  --inv-amber-soft: #fff1c7;
   color: var(--inv-ink);
   font-family: var(--hk-text, 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif);
 }
@@ -252,18 +252,23 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
 }
 
 .inv-head {
-  justify-content: flex-start;
-  gap: .2rem .6rem;
-  margin: .1rem 0 .75rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 12px;
+  margin: 0;
+  padding: .65rem 1rem;
+  border: 1px solid #b6c4bc;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: #f1f7f3;
+  text-align: center;
 }
 
 .inv-head h3 {
   color: var(--inv-ink);
-  font-size: 1.15rem;
+  font-size: 1.12rem;
 }
 
 .inv-head span {
@@ -272,10 +277,10 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
 }
 
 .inv-card {
-  border-color: var(--inv-line);
-  border-radius: 14px;
+  border-color: #b6c4bc;
+  border-radius: 0 0 10px 10px;
   background: var(--inv-surface);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, .35);
 }
 
 .inv .inv-card thead th:nth-child(n) {
@@ -287,12 +292,45 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
   font-weight: 600;
 }
 
+.inv .inv-card thead th:nth-child(1),
+.inv .inv-card thead th:nth-child(2) {
+  background: #1d6f42;
+  color: #fff;
+}
+
+.inv .inv-card thead th:nth-child(3),
+.inv .inv-card thead th:nth-child(4),
+.inv .inv-card thead th:nth-child(5) {
+  background: #1f5f8b;
+  color: #fff;
+}
+
+.inv .inv-card thead th:nth-child(6) {
+  background: #5b3f8f;
+  color: #fff;
+}
+
+.inv .inv-card thead th:nth-child(7) {
+  background: #a23b3b;
+  color: #fff;
+}
+
+.inv .inv-card thead th:nth-child(8) {
+  background: #0f7b78;
+  color: #fff;
+}
+
+.inv .inv-card thead th:nth-child(9) {
+  background: #8a5a06;
+  color: #fff;
+}
+
 .inv .inv-card tbody td {
   background: #fff;
 }
 
 .inv .inv-card tbody tr:nth-child(even) td {
-  background: #fbfdff;
+  background: #f4f9f6;
 }
 
 .inv .inv-card tbody tr:hover td {
@@ -344,17 +382,17 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
 .inv .inv-save,
 .inv .inv-add button {
   min-height: 42px;
-  border-color: var(--inv-blue);
+  border-color: var(--inv-navy);
   border-radius: 10px;
-  background: var(--inv-blue);
-  box-shadow: 0 2px 6px rgba(37, 99, 235, .2);
+  background: var(--inv-navy);
+  box-shadow: 0 2px 6px rgba(29, 111, 66, .2);
   color: #fff;
   font-weight: 600;
 }
 
 .inv .inv-save:hover,
 .inv .inv-add button:hover {
-  background: #1d4ed8;
+  background: #155b35;
 }
 
 .inv button.inv-del {
@@ -371,17 +409,16 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
 .inv-total {
   margin-top: .75rem;
   padding: .7rem 1rem;
-  border: 1px solid var(--inv-line);
   border-radius: 14px;
   background: var(--inv-navy);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, .35);
 }
 
 .inv-sum {
-  padding: .25rem .8rem;
-  border-radius: 999px;
-  background: var(--inv-green-soft);
-  color: var(--inv-green);
+  padding: .2rem .9rem;
+  border-radius: 8px;
+  background: #f3c969;
+  color: #24402f;
 }
 
 @media (max-width: 720px) {
@@ -416,7 +453,7 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
   }
 
   .inv-head h3 {
-    font-size: 1rem;
+    font-size: .95rem;
   }
 
   .inv-scroll {
@@ -428,8 +465,8 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
   }
 
   .inv .inv-sum {
-    background: var(--inv-green-soft);
-    color: var(--inv-green);
+    background: #f3c969;
+    color: #24402f;
   }
 }
 
@@ -439,4 +476,274 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
     background: #fff;
     box-shadow: none;
   }
+}
+
+@media (max-width: 720px) {
+  .inv {
+    padding-bottom: 4.5rem;
+  }
+
+  .inv-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .inv table {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    table-layout: auto;
+  }
+
+  .inv thead {
+    display: none;
+  }
+
+  .inv tbody {
+    display: grid;
+    gap: .65rem;
+    padding: .65rem;
+  }
+
+  .inv tbody tr,
+  .inv tbody tr:nth-child(even) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem;
+    padding: .7rem;
+    border: 1px solid #cfd8d3;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .05);
+  }
+
+  .inv tbody td.name {
+    position: static;
+    grid-column: 1 / -1;
+    width: auto;
+    height: auto;
+    padding: 0 0 .55rem;
+    border: 0;
+    border-bottom: 1px solid #edf2ef;
+    background: #fff !important;
+    box-shadow: none;
+  }
+
+  .inv tbody td:not(.name) {
+    display: block;
+    min-width: 0;
+    height: auto;
+    padding: .45rem .55rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #f8fafc;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .inv tbody td[data-l]::before {
+    display: block;
+    margin-bottom: .2rem;
+    color: #64748b;
+    content: attr(data-l);
+    font-size: .72rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .inv tbody td.auto {
+    background: #e0efe6;
+  }
+
+  .inv tbody td:last-child {
+    grid-column: 1 / -1;
+    background: #fff1c7;
+    color: #6b4300;
+    font-weight: 700;
+  }
+
+  .inv .inv-nm {
+    gap: .45rem;
+  }
+
+  .inv .inv-nm > input,
+  .inv .inv-nm > span {
+    font-size: .95rem;
+  }
+
+  .inv td input {
+    height: 36px;
+    padding: 4px 7px;
+    font-size: 16px;
+  }
+
+  .inv td input.inv-name {
+    height: 38px;
+    padding: 4px 7px;
+  }
+
+  .inv button.inv-del {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    color: #b42318;
+  }
+
+  .inv .inv-total {
+    bottom: 0;
+    margin: .55rem 0 0;
+    border-radius: 12px;
+  }
+}
+
+/* ===== ইনভেন্টরি টুলবার ===== */
+.inv .inv-print{display:inline-flex;align-items:center;justify-content:center;border-color:#2563eb;background:#2563eb;color:#fff;font-weight:700}
+.inv .inv-date button:disabled{opacity:.3;cursor:not-allowed}
+@media (max-width: 720px) {
+  .inv nav{display:none}
+  .inv .inv-bar .inv-date{order:1;flex:1 1 100%}
+  .inv .inv-bar .inv-pick{display:flex;order:2;flex:1 1 0;min-width:0;margin:0;padding:0;border:0;background:none}
+  .inv .inv-bar .inv-pick span{display:none}
+  .inv .inv-bar .inv-pick select{flex:1;width:100%;min-width:0;height:42px;margin:0;padding:0 10px;border:1px solid #1d6f42;border-radius:10px;background:#f1f7f3;color:#0f172a;font:inherit;font-size:16px;font-weight:700}
+  .inv .inv-bar .inv-print,.inv .inv-bar .inv-close,.inv .inv-bar .inv-save{flex:0 0 auto;min-height:42px;height:42px;padding:0 12px;white-space:nowrap}
+  .inv .inv-bar .inv-print{order:3}
+  .inv .inv-bar .inv-close{order:3}
+  .inv .inv-bar .inv-save{order:4}
+  .inv .inv-bar .inv-status{order:5}
+}
+
+/* ===== ফোন: আইটেম কার্ড — পুরো প্রস্থ, সব কার্ড একই রকম, পরিষ্কার ঘর ===== */
+@media (max-width: 720px) {
+  dialog.inv { padding: 6px 6px 0; }
+  .inv .inv-card { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+  .inv-head { border-radius: 12px; border-bottom: 1px solid #b6c4bc; margin-bottom: .5rem; justify-content: center; }
+  .inv tbody { gap: .6rem; padding: 0; }
+  .inv tbody tr, .inv tbody tr:nth-child(even), .inv .inv-card tbody tr:nth-child(n) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem .6rem; padding: .8rem .85rem .9rem;
+    border: 1px solid #cfd8d3; border-radius: 14px;
+    background: #fff !important; box-shadow: 0 2px 8px rgba(15, 23, 42, .06);
+  }
+  /* আইটেমের নাম + মুছুন */
+  .inv .inv-card tbody tr:nth-child(n) td.name { padding: 0 0 .6rem; border: 0; border-bottom: 1px dashed #cfd8d3; border-radius: 0; background: transparent !important; }
+  .inv tbody td.name::before { display: none !important; content: none !important; }
+  .inv td.name .inv-nm > span, .inv td input.inv-name { font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+  .inv td input.inv-name { height: 40px; border: 1px solid transparent; background: transparent; padding: 4px 2px; }
+  .inv td input.inv-name:focus { border-color: #1d6f42; background: #fff; padding: 4px 8px; }
+  /* ঘর: লেবেল উপরে, ইনপুট পুরো প্রস্থে */
+  .inv .inv-card tbody tr:nth-child(n) td:not(.name) { padding: 0; border: 0; border-radius: 0; background: transparent !important; }
+  .inv tbody td[data-l]:not(.name)::before { margin: 0 0 .25rem .1rem; color: #475569; font-size: .76rem; font-weight: 600; }
+  .inv .inv-card td input { width: 100%; height: 46px; padding: 6px 12px; border: 1px solid #b9c7bf; border-radius: 11px; background: #fff; font-size: 17px; font-weight: 600; }
+  .inv .inv-card td input:focus { border-color: #1d6f42; outline: 0; box-shadow: 0 0 0 3px rgba(29, 111, 66, .18); }
+  /* অটো হিসাব: রঙিন ফলক */
+  .inv .inv-card tbody tr:nth-child(n) td.auto { display: flex; flex-direction: column; justify-content: center; min-height: 72px; padding: .5rem .8rem; border-radius: 11px; background: #e3f2ea !important; color: #1d6f42; font-size: 1.15rem; font-weight: 800; }
+  .inv .inv-card tbody tr:nth-child(n) td.auto::before { color: #3f6b53; }
+  .inv .inv-card tbody tr:nth-child(n) td.auto.u { background: #fdeeee !important; color: #a23b3b; }
+  .inv .inv-card tbody tr:nth-child(n) td.auto.u::before { color: #8a4a4a; }
+  .inv .inv-card tbody tr:nth-child(n) td.auto.u.neg { background: #fdd9d9 !important; color: #b42318; }
+  /* মোট টাকা: নিচে পুরো প্রস্থে সোনালি */
+  .inv .inv-card tbody tr:nth-child(n) td:last-child { grid-column: 1 / -1; flex-direction: row; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: .5rem .9rem; border-radius: 11px; background: #fff1c7 !important; color: #6b4300; font-size: 1.2rem; font-weight: 800; }
+  .inv tbody td:last-child[data-l]::before { margin: 0; color: #7a5a1a; font-size: .85rem; }
+  .inv button.inv-del { width: 38px; height: 38px; min-height: 38px; border-color: #f3c4c4; background: #fdecec; color: #b42318; }
+  /* নতুন সারি যোগ করার ফর্ম */
+  .inv .inv-add { margin-top: .6rem; padding: .75rem; border: 1px solid #cfd8d3; border-radius: 14px; background: #f1f7f3; flex-wrap: wrap; }
+  .inv .inv-add input { flex: 1 1 100%; min-height: 46px; }
+  .inv .inv-add button { flex: 1 1 100%; min-height: 46px; }
+  .inv-empty { border: 1px dashed #b6c4bc; border-radius: 14px; background: #fff; }
+}
+
+/* অটো সেভ: সংরক্ষণ বোতাম নেই, স্ট্যাটাস লেখা থাকে */
+.inv .inv-save{display:none !important}
+@media (max-width: 720px){ .inv .inv-bar .inv-status{flex:1 1 100%;text-align:center} }
+
+@media (max-width: 900px) { .inv-bar { top: var(--mx-top, 56px); } }
+
+@media (min-width: 1024px) {
+  main.inv-on > .m-top { display: none !important; }
+}
+
+@media (min-width: 801px) {
+  main.inv-on {
+    display: flex;
+    height: 100vh;
+    height: 100dvh;
+    flex-direction: column;
+    padding: .85rem clamp(.85rem, 2vw, 2rem);
+    overflow: hidden;
+  }
+
+  main.inv-on > .inv {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  main.inv-on > .inv > .inv-bar,
+  main.inv-on > .inv > .inv-head,
+  main.inv-on > .inv > .inv-total { flex: 0 0 auto; }
+
+  main.inv-on > .inv > .inv-card {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  main.inv-on > .inv .inv-scroll {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: auto;
+  }
+
+  main.inv-on > .inv > .inv-total {
+    position: static;
+    margin-top: .55rem;
+  }
+}
+
+.inv > nav { display: none !important; }
+
+.inv .inv-bar .inv-pick {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.inv .inv-bar .inv-pick span {
+  display: inline;
+  flex: 0 0 auto;
+  color: var(--inv-ink-2);
+  font-size: .88rem;
+  font-weight: 600;
+}
+
+.inv .inv-bar .inv-pick select {
+  width: auto;
+  min-width: 11rem;
+  max-width: 18rem;
+  height: 42px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--inv-line);
+  border-radius: 10px;
+  background: var(--inv-canvas);
+  color: var(--inv-ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .inv .inv-bar .inv-pick { flex: 1 1 0; }
+  .inv .inv-bar .inv-pick select { width: 100%; min-width: 0; }
+}
+
+@media print {
+  main.inv-on > .m-top { display: none !important; }
 }

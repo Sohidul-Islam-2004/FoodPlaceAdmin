@@ -2,7 +2,7 @@
    দৈনিক হিসাব — Daily Hisab · premium SaaS layer
    ---------------------------------------------------------------------
    • Every selector below targets markup/classes that manager.js already
-     emits (.ac-bar, .ac-tabs, .ac-seg, .seg-*, .ac-mbar, .ac-table …).
+     emits (.ac-bar, #acView, .ac-seg, .seg-*, .ac-mbar, .ac-table …).
    • No id / name / data-* / JS-bound class is renamed or removed.
    • The print window opened by printDailyAccounts() copies THIS file's
      rules into a bare popup, so tokens are declared here and nothing
@@ -218,89 +218,15 @@
     color: var(--hk-ink);
 }
 
-#acct #acSync {
-    border-color: var(--hk-in-line);
-    background: var(--hk-in-soft);
-    color: var(--hk-in-ink);
-}
-
-#acct #acSync:hover {
-    border-color: var(--hk-in);
-    background: #D1FAE5;
-}
-
-#acct #acSave {
-    background: var(--hk-cta);
-    box-shadow: 0 2px 6px rgba(37, 99, 235, .25);
-    color: #fff;
-}
-
-#acct #acSave:hover {
-    background: var(--hk-cta-h);
-}
-
 /* month view only shows Print → keep it on the right */
 #acct #acPrint {
     margin-left: auto;
 }
 
 #acct .ac-bar :focus-visible,
-#acct .ac-tabs button:focus-visible,
 #acct .ac-reset:focus-visible {
     outline: 2px solid var(--hk-cta);
     outline-offset: 2px;
-}
-
-/* ---------- 3. Scrollable pill tabs ---------- */
-#acct .ac-tabs {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: .45rem;
-    margin: 0 0 .85rem;
-    padding: .2rem .15rem .45rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-}
-
-#acct .ac-tabs::-webkit-scrollbar {
-    display: none;
-}
-
-#acct .ac-tabs button {
-    flex: 0 0 auto;
-    min-width: 0;
-    min-height: 42px;
-    padding: .4rem 1.05rem;
-    border: 1px solid var(--hk-line);
-    border-radius: 999px;
-    background: #fff;
-    color: var(--hk-ink-2);
-    font-family: inherit;
-    font-size: .93rem;
-    font-weight: 600;
-    white-space: nowrap;
-    scroll-snap-align: start;
-    transition: background .15s, border-color .15s, color .15s;
-}
-
-#acct .ac-tabs button:hover:not(.on) {
-    border-color: #CBD5E1;
-    background: var(--hk-canvas);
-    color: var(--hk-ink);
-}
-
-#acct .ac-tabs button.on {
-    border-color: var(--hk-navy);
-    background: var(--hk-navy);
-    box-shadow: 0 4px 12px rgba(15, 23, 42, .18);
-    color: #fff;
 }
 
 /* ---------- 4. KPI strip (Final Hisab + Monthly list) ---------- */
@@ -1307,24 +1233,13 @@
         font-size: .88rem;
     }
 
-    #acct .ac-bar #acSync {
+    #acct .ac-bar #acPrintAll {
         order: 3;
     }
 
     #acct .ac-bar #acPrint {
         order: 4;
         margin-left: 0;
-    }
-
-    #acct .ac-bar #acSave {
-        order: 5;
-    }
-
-    #acct .ac-tabs {
-        margin-right: calc(-1 * var(--mx-pad, .7rem));
-        margin-left: calc(-1 * var(--mx-pad, .7rem));
-        padding-right: var(--mx-pad, .7rem);
-        padding-left: var(--mx-pad, .7rem);
     }
 
     .ac-table th,
@@ -1339,7 +1254,6 @@
         animation: none;
     }
 
-    #acct .ac-tabs button,
     .seg-cols tbody tr,
     .ac-seg .seg-scroll>table tbody tr {
         transition: none;
@@ -1350,7 +1264,6 @@
 @media print {
 
     #acct .ac-bar,
-    #acct .ac-tabs,
     #acKpi,
     #acBody .ac-foot-bar,
     #acBody .ac-hint {
@@ -2155,22 +2068,6 @@ body.hs-print .ac-addrow {
     font-size: 1.2rem;
 }
 
-/* ট্যাব ও সংরক্ষণ বোতাম = থিমের সবুজ */
-:is(#acct) .ac-tabs button.on {
-    border-color: var(--sx-green);
-    background: var(--sx-green);
-    box-shadow: 0 4px 12px rgba(29, 111, 66, .28);
-}
-
-#acct #acSave {
-    background: var(--sx-green);
-    box-shadow: 0 2px 6px rgba(29, 111, 66, .3);
-}
-
-#acct #acSave:hover {
-    background: #17583a;
-}
-
 /* সর্বমোট ব্যানার: পাতলা, বইয়ের সঙ্গে লাগানো, সারি কম ঢাকে */
 :is(#acBody, html) .seg-grand {
     margin-top: .9rem;
@@ -2376,6 +2273,64 @@ body.hs-print .ac-addrow {
     }
 }
 
+/* Category picker replaces the row of tabs and stays with the action bar. */
+#acct .ac-view-picker {
+    display: flex;
+    min-width: 0;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: .45rem;
+    color: var(--hk-ink-2);
+    font-size: .86rem;
+    font-weight: 600;
+}
+
+#acct #acView {
+    width: auto;
+    min-width: 13rem;
+    min-height: 42px;
+    padding: .35rem .7rem;
+    border: 1px solid var(--hk-line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--hk-ink);
+    font-family: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+@media (max-width: 640px) {
+    #acct .ac-view-picker { flex: 1 1 0; }
+    #acct #acView { width: 100%; min-width: 0; }
+}
+
+@media (min-width: 801px) {
+    #app main.acct-fit {
+        display: flex;
+        height: 100vh;
+        height: 100dvh;
+        flex-direction: column;
+        padding: .85rem clamp(.85rem, 2vw, 2rem);
+        overflow: hidden;
+    }
+
+    #app main.acct-fit #acct {
+        display: flex;
+        min-height: 0;
+        flex: 1 1 auto;
+        flex-direction: column;
+    }
+
+    #app main.acct-fit #acct .ac-bar,
+    #app main.acct-fit #acct #acKpi { flex: 0 0 auto; }
+
+    #app main.acct-fit #acct #acBody {
+        min-height: 0;
+        flex: 1 1 auto;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+}
 
 /* =====================================================================
    17. সব সেকশন = বেতন শিটের মতো ছবহু এক বই (পুরো প্রস্থ, এক বর্ডার, লাগানো শিরোনাম ও মোট)

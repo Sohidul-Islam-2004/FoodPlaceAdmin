@@ -1,0 +1,199 @@
+/* ভয়েস অর্ডার — cashier.css ও theme.css-এর টোকেন ব্যবহার করে */
+
+.voice-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--blue-line, #c7d6f3);
+  border-radius: 13px;
+  background: var(--blue-soft, #eaf0fb);
+  color: var(--blue, #1d4ba8);
+  cursor: pointer;
+  transition: background .15s, color .15s, transform .1s;
+}
+.voice-btn[hidden] { display: none; }
+.voice-btn:hover { background: var(--blue, #1d4ba8); color: #fff; }
+.voice-btn:active { transform: scale(.96); }
+.voice-btn.on { background: var(--danger, #e11d48); border-color: var(--danger, #e11d48); color: #fff; }
+.voice-btn svg, .vo-mic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+dialog.voice-dlg {
+  width: min(560px, calc(100vw - 20px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--card, #fff);
+  color: var(--ink, #172033);
+  box-shadow: var(--sh-lg, 0 24px 70px rgba(15, 29, 53, .2));
+  overflow: hidden;
+}
+dialog.voice-dlg[open] { display: flex; flex-direction: column; }
+dialog.voice-dlg::backdrop { background: rgba(11, 36, 71, .45); }
+
+.vo-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line, #e2e8f0);
+}
+.vo-head h3 { margin: 0; flex: 1; font-size: 17px; }
+.vo-lang {
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 999px;
+  background: var(--soft, #f8fafc);
+  color: var(--ink-2, #1e293b);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vo-x {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mu, #64748b);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.vo-x:hover { background: #e2e8f0; color: var(--ink, #172033); }
+
+.vo-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: grid; gap: 12px; }
+
+.vo-listen { display: flex; align-items: center; gap: 12px; }
+.vo-mic {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blue, #1d4ba8);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(29, 75, 168, .3);
+}
+.vo-mic svg { width: 26px; height: 26px; }
+.vo-mic.on { background: var(--danger, #e11d48); animation: vo-pulse 1.2s ease-out infinite; }
+@keyframes vo-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, .45); }
+  100% { box-shadow: 0 0 0 16px rgba(225, 29, 72, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .vo-mic.on { animation: none; } }
+.vo-status { font-size: 14px; font-weight: 600; color: var(--ink-3, #475569); }
+
+.vo-text-wrap { position: relative; }
+#vo-text {
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 70px 10px 12px;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 12px;
+  background: var(--soft, #f8fafc);
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+#vo-text:focus { background: #fff; border-color: var(--blue, #1d4ba8); outline: 0; box-shadow: var(--focus, 0 0 0 3px rgba(37, 99, 235, .2)); }
+.vo-clear {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mu, #64748b);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vo-clear:hover { background: #e2e8f0; }
+
+.vo-rows { display: grid; gap: 8px; }
+.vo-empty { margin: 0; padding: 14px 4px; color: var(--mu, #64748b); font-size: 14px; text-align: center; }
+.vo-row {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 12px;
+  background: #fff;
+}
+.vo-row.need { border-color: #f3c58a; background: #fffaf0; }
+.vo-heard { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--mu, #64748b); }
+.vo-badge { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.vo-badge.warn { background: var(--gold-bg, #fff6e0); color: #92400e; }
+.vo-badge.bad { background: var(--danger-bg, #fff1f2); color: var(--danger, #e11d48); }
+.vo-line { display: flex; gap: 8px; align-items: center; }
+.vo-line-end { justify-content: space-between; }
+.vo-item, .vo-var {
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 10px;
+  background: var(--soft, #f8fafc);
+  font: inherit;
+  font-size: 14px;
+  min-width: 0;
+}
+.vo-item { flex: 1 1 auto; }
+.vo-var { flex: 0 1 150px; }
+.vo-stp { display: inline-flex; align-items: center; gap: 4px; }
+.vo-stp button {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid var(--line, #e2e8f0);
+  border-radius: 9px;
+  background: #fff;
+  font-size: 18px;
+  cursor: pointer;
+}
+.vo-stp b { min-width: 28px; text-align: center; font-size: 16px; }
+.vo-amt { margin-left: auto; font-size: 15px; }
+.vo-del {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--danger-bg, #fff1f2);
+  color: var(--danger, #e11d48);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.vo-foot {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line, #e2e8f0);
+  background: #fff;
+}
+.vo-hint { min-height: 16px; font-size: 12.5px; color: var(--mu, #64748b); }
+.vo-acts { display: flex; gap: 8px; }
+.vo-acts .btn { flex: 1; }
+.vo-acts .btn-primary { flex: 2; }
+.vo-acts .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+@media (max-width: 520px) {
+  .vo-line:not(.vo-line-end) { flex-wrap: wrap; }
+  .vo-var { flex: 1 1 100%; }
+}

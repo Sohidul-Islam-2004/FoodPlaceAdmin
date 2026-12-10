@@ -51,6 +51,17 @@
       color: #fff;
     }
     .lp-id { display: flex; align-items: center; gap: .9rem; }
+    .lp-install {
+      align-self: flex-start;
+      margin-top: 1.2rem;
+      padding: .65rem 1rem;
+      border: 1px solid rgba(255,255,255,.5);
+      border-radius: 12px;
+      background: #10b981;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
     .lp-logo {
       display: grid;
       flex: none;
@@ -263,38 +274,6 @@
       animation: lp-spin .8s linear infinite;
     }
 
-    /* update banner (was in manager.css; the login page no longer loads it) */
-    .update-banner {
-      position: fixed;
-      z-index: 1100;
-      bottom: calc(1rem + env(safe-area-inset-bottom));
-      left: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: .75rem;
-      width: min(400px, calc(100vw - 1.5rem));
-      padding: .75rem 1rem;
-      border-radius: 14px;
-      background: var(--brand-navy);
-      color: #fff;
-      font-size: .88rem;
-      font-weight: 600;
-      box-shadow: 0 12px 30px rgba(11, 36, 71, .35);
-      transform: translateX(-50%);
-    }
-    .update-banner button {
-      flex: none;
-      padding: .42rem .85rem;
-      border: 0;
-      border-radius: 9px;
-      background: #10b981;
-      color: #fff;
-      font-size: .84rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
     /* ---------- tablet / desktop: side by side ---------- */
     /* entrance + role-switch motion */
     @keyframes lp-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -362,6 +341,7 @@
           <h2 class="lp-name">ফুড প্লেস</h2>
           <p class="lp-tag">রেস্টুরেন্ট অ্যান্ড পার্টি সেন্টার</p>
         </div>
+        <button type="button" class="lp-install" id="rootInstallBtn" hidden>⬇ অ্যাপ ডাউনলোড করুন</button>
       </div>
       <ul class="lp-points" aria-hidden="true">
         <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 3.5-4"/></svg></span>হাজিরা ও বেতন</li>
@@ -432,42 +412,66 @@
       </main>
     </section>
   </div>
+  <dialog id="rootInstallDialog">
+    <h3>অ্যাপ ডাউনলোড করুন</h3>
+    <p id="rootInstallHelp"></p>
+    <button type="button" class="login-btn" onclick="document.getElementById('rootInstallDialog').close()">বন্ধ করুন</button>
+  </dialog>
   <script>
     const savedRole = (() => { try { return localStorage.getItem('lastRole'); } catch { return null; } })();
     let selectedRole = ['manager', 'staff', 'cashier'].includes(savedRole) ? savedRole : 'manager';
     let cashierAdminMode = false;
 
-    if ('serviceWorker' in navigator) {
-      function showRootUpdateBanner(registration) {
-        if (!registration.waiting || !navigator.serviceWorker.controller || document.getElementById('updateBanner')) return;
-        const banner = document.createElement('div');
-        banner.id = 'updateBanner';
-        banner.className = 'update-banner';
-        banner.innerHTML = '<span>✨ অ্যাপের নতুন আপডেট এসেছে!</span><button type="button" id="doAppUpdate">আপডেট করুন</button>';
-        document.body.appendChild(banner);
-        document.getElementById('doAppUpdate').addEventListener('click', event => {
-          const worker = registration.waiting;
-          if (!worker || !navigator.serviceWorker.controller) return;
-          event.currentTarget.disabled = true;
-          event.currentTarget.textContent = 'আপডেট হচ্ছে…';
-          navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), { once: true });
-          worker.postMessage({ type: 'SKIP_WAITING' });
-        });
-      }
+    const rootInstallBtn = document.getElementById('rootInstallBtn');
+    const rootInstallDialog = document.getElementById('rootInstallDialog');
+    let rootInstallPrompt = null;
+    const rootIsInstalled = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true || localStorage.getItem('pwa_installed') === '1';
+    const syncRootInstallButton = () => { rootInstallBtn.hidden = rootIsInstalled(); };
+    syncRootInstallButton();
 
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      rootInstallPrompt = event;
+    });
+    window.addEventListener('appinstalled', () => {
+      localStorage.setItem('pwa_installed', '1');
+      syncRootInstallButton();
+    });
+    rootInstallBtn.addEventListener('click', async () => {
+      if (rootIsInstalled()) return syncRootInstallButton();
+      if (!rootInstallPrompt) {
+        const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        document.getElementById('rootInstallHelp').textContent = ios
+          ? 'Safari-তে শেয়ার বোতাম (↑) চাপুন, তারপর “Add to Home Screen” নির্বাচন করুন।'
+          : 'ব্রাউজারের মেনু (⋮) খুলে “Install app” অথবা “Add to Home Screen” নির্বাচন করুন।';
+        rootInstallDialog.showModal();
+        return;
+      }
+      const prompt = rootInstallPrompt;
+      rootInstallPrompt = null;
+      try {
+        await prompt.prompt();
+        await prompt.userChoice;
+        syncRootInstallButton();
+      } catch (error) {
+        console.error('App installation prompt failed:', error);
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
       window.addEventListener('load', async () => {
         try {
           const rootScope = new URL('/', location.origin).href;
           const registrations = await navigator.serviceWorker.getRegistrations();
           await Promise.all(registrations.filter(registration => registration.scope !== rootScope).map(registration => registration.unregister()));
           const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-          const checkForUpdate = () => showRootUpdateBanner(registration);
-          if (registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+          const activateWaiting = () => { if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' }); };
+          activateWaiting();
           registration.addEventListener('updatefound', () => {
             const worker = registration.installing;
             if (!worker) return;
             worker.addEventListener('statechange', () => {
-              if (worker.state === 'installed' && registration.waiting && navigator.serviceWorker.controller) checkForUpdate();
+              if (worker.state === 'installed') activateWaiting();
             });
           });
         } catch (error) {

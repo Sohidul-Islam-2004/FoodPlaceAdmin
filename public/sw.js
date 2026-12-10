@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-place-pwa-v47';
+const CACHE_NAME = 'food-place-pwa-v52';
 const CACHE_PREFIX = 'food-place-pwa-';
 const LEGACY_CACHE_PREFIXES = ['food-place-root-', 'food-place-manager-', 'food-place-staff-', 'food-place-cashier-', 'karmi-hisab-staff-'];
 const SHELL_FILES = [
@@ -25,6 +25,8 @@ const SHELL_FILES = [
   '/cashier/index.html',
   '/cashier/cashier.css',
   '/cashier/cashier.js',
+  '/cashier/voice-order.js',
+  '/cashier/voice-order.css',
   '/shared/css/theme.css',
   '/shared/js/api.js',
   '/shared/js/smooth.js',
@@ -38,11 +40,7 @@ const SHELL_FILES = [
 const SHELL_PATHS = new Set(SHELL_FILES.map(path => new URL(path, self.location.origin).pathname));
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL_FILES)));
-});
-
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

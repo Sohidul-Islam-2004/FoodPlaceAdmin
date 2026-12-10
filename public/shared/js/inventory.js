@@ -31,16 +31,83 @@
     if (id !== loadId) return;
     S.rows = d.rows; S.date = d.date;
     dlg.querySelector('[type=date]').value = d.date;
+    limitDate();
     dlg.querySelector('.inv-head h3').textContent = S.sections.find(x => x.key === S.section).label + ' — ইনভেন্টরি';
     dlg.querySelector('.inv-head span').textContent = new Date(d.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     body.innerHTML = d.rows.map((r, i) => `<tr data-i="${i}"><th>${r.no.toLocaleString('bn-BD')}</th>
-      <td class="name"><div class="inv-nm">${admin ? `<input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম">` : `<span>${esc(r.name)}</span>`}${admin ? `<button type="button" class="inv-del" title="সারি মুছুন" aria-label="${esc(r.name)} সারি মুছুন">${DEL}</button>` : ''}</div></td>
+      <td class="name" data-l="আইটেম"><div class="inv-nm">${admin ? `<input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম">` : `<span>${esc(r.name)}</span>`}${admin ? `<button type="button" class="inv-del" title="সারি মুছুন" aria-label="${esc(r.name)} সারি মুছুন">${DEL}</button>` : ''}</div></td>
       ${r.history ? `<td class="auto" data-l="পূর্বের স্টক">${fmt(r.p)}</td>` : cell(r, 'p', 'পূর্বের স্টক', r.p)}
       ${cell(r, 'n', 'নতুন ক্রয়', r.n)}<td class="auto t" data-l="মোট স্টক"></td>${cell(r, 'l', 'অবশিষ্ট স্টক', r.l)}<td class="auto u" data-l="খরচ"></td>
       ${cell(r, 'r', 'দর', r.r || '')}<td class="auto m" data-l="মোট টাকা"></td></tr>`).join('');
     dlg.querySelector('.inv-empty').hidden = d.rows.length > 0;
+    dlg.querySelector('.inv-scroll').scrollTop = 0;
     [...body.rows].forEach(calc);
   }
+  function limitDate() { // আজকের পরের দিনে যাওয়া যাবে না
+    const t = today(), box = dlg.querySelector('[type=date]'), next = dlg.querySelector('[data-step="1"]');
+    box.max = t;
+    next.disabled = !admin || S.date >= t;
+  }
+  async function download() {
+    flushPending();
+    await queue;
+    const label = S.sections.find(x => x.key === S.section).label;
+    const rows = [];
+    let sum = 0;
+    dlg.querySelectorAll('tbody tr').forEach(tr => {
+      const r = S.rows[tr.dataset.i];
+      const num = f => { const el = tr.querySelector(`[data-f="${f}"]`); return Number(parse(el ? el.value : String(r[f] ?? ''))) || 0; };
+      const nameEl = tr.querySelector('.inv-name'), name = nameEl ? nameEl.value : tr.querySelector('.inv-nm span').textContent;
+      const counted = tr.querySelector('[data-f="l"]').value.trim() !== '';
+      const total = num('p') + num('n'), used = counted ? total - num('l') : null, money = counted ? Number((used * num('r')).toFixed(2)) : null;
+      sum += money || 0;
+      rows.push(`<tr><td>${r.no.toLocaleString('bn-BD')}</td><td>${esc(name)}</td><td>${fmt(num('p'))}</td><td>${fmt(num('n'))}</td><td>${fmt(total)}</td><td>${counted ? fmt(num('l')) : '—'}</td><td>${counted ? fmt(used) : '—'}</td><td>${num('r') ? fmt(num('r')) : '—'}</td><td>${counted ? fmt(money) : '—'}</td></tr>`);
+    });
+    const frame = document.createElement('iframe');
+    frame.title = 'ইনভেন্টরি PDF';
+    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1100px;height:800px;border:0';
+    frame.onload = async () => {
+      try {
+        const win = frame.contentWindow;
+        if (frame.contentDocument.fonts) await frame.contentDocument.fonts.ready;
+        win.addEventListener('afterprint', () => frame.remove(), { once: true });
+        win.focus();
+        win.print();
+      } catch (error) {
+        frame.remove();
+        fail(error);
+      }
+    };
+    frame.srcdoc = `<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>ফুড প্লেস - ${esc(label)} ইনভেন্টরি - ${esc(S.date)}</title>
+      <style>
+        @page{size:A4 landscape;margin:12mm}
+        *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        body{font-family:'Noto Sans Bengali','Nirmala UI',sans-serif;color:#17231c}
+        header{text-align:center;margin:0 0 16px}
+        h1{margin:0 0 4px;color:#1d6f42;font-size:19px}
+        p{margin:0;color:#526357;font-size:12px}
+        table{width:100%;border-collapse:collapse;font-size:10px}
+        thead{display:table-header-group}
+        th,td{padding:7px 5px;border:1px solid #cfd8d3;text-align:right}
+        th{background:#1d6f42;color:#fff;font-weight:700}
+        th:nth-child(2),td:nth-child(2){text-align:left}
+        tbody tr:nth-child(even){background:#f1f7f3}
+        tr{break-inside:avoid}
+        tfoot td{background:#fff1c7;color:#6b4300;font-weight:700}
+      </style></head><body>
+      <header><h1>ফুড প্লেস — ${esc(label)} ইনভেন্টরি</h1><p>${new Date(S.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
+      <table><thead><tr><th>নং</th><th>আইটেম</th><th>পূর্বের স্টক</th><th>নতুন ক্রয়</th><th>মোট স্টক</th><th>অবশিষ্ট স্টক</th><th>খরচ</th><th>দর</th><th>মোট টাকা</th></tr></thead>
+      <tbody>${rows.join('')}</tbody><tfoot><tr><td colspan="8">সর্বমোট খরচের টাকা</td><td>${fmt(Number(sum.toFixed(2)))}</td></tr></tfoot></table>
+      </body></html>`;
+    document.body.appendChild(frame);
+  }
+  const pending = new Map(); // টাইপ করতে করতেই অটো সেভ (থামার ০.৫ সেকেন্ড পরে)
+  function autosave(tr) {
+    clearTimeout(pending.get(tr));
+    status('সংরক্ষণ হচ্ছে…');
+    pending.set(tr, setTimeout(() => { pending.delete(tr); save(tr); }, 500));
+  }
+  function flushPending() { for (const [tr, t] of pending) { clearTimeout(t); pending.delete(tr); save(tr); } }
   function status(text) { dlg.querySelector('.inv-status').textContent = text; }
   function save(tr) {
     const data = { section: S.section, id: S.rows[tr.dataset.i].id, date: S.date };
@@ -75,9 +142,9 @@
   function build() {
     dlg = document.createElement(admin ? 'section' : 'dialog');
     dlg.className = 'inv';
-    dlg.innerHTML = `<div class="inv-bar"><div class="inv-date"><button type="button" data-step="-1" aria-label="আগের দিন">‹</button><input type="date" aria-label="তারিখ"><button type="button" data-step="1" aria-label="পরের দিন">›</button></div>
-      <span class="inv-status" role="status"></span>${admin ? '<button type="button" class="inv-print">প্রিন্ট করুন</button>' : '<button type="button" class="inv-close">বন্ধ করুন</button>'}<button type="button" class="inv-save">সংরক্ষণ করুন</button></div>
-      <nav></nav><label class="inv-pick"><span>ক্যাটাগরি</span><select aria-label="ক্যাটাগরি"></select></label><div class="inv-head"><h3></h3><span></span></div>
+    dlg.innerHTML = `<div class="inv-bar"><div class="inv-date"><button type="button" data-step="-1" aria-label="আগের দিন">‹</button><input type="date" aria-label="তারিখ"><button type="button" data-step="1" aria-label="পরের দিন">›</button></div><label class="inv-pick"><span>ক্যাটাগরি</span><select aria-label="ক্যাটাগরি"></select></label>
+      <span class="inv-status" role="status"></span>${admin ? '<button type="button" class="inv-print">প্রিন্ট করুন</button>' : '<button type="button" class="inv-close">বন্ধ করুন</button>'}</div>
+      <nav></nav><div class="inv-head"><h3></h3><span></span></div>
       <div class="inv-card"><div class="inv-scroll"><table><thead><tr><th>নং</th><th>আইটেম</th><th>পূর্বের স্টক</th><th>নতুন ক্রয়</th><th>মোট স্টক</th><th>অবশিষ্ট স্টক</th><th>খরচ</th><th>দর</th><th>মোট টাকা</th></tr></thead><tbody></tbody></table></div>
       <p class="inv-empty" hidden>এই ক্যাটাগরিতে এখনো কোনো আইটেম নেই। নিচে নাম লিখে সারি যোগ করুন।</p>
       <form class="inv-add"><input placeholder="নতুন আইটেমের নাম" maxlength="80" required enterkeyhint="done" aria-label="নতুন আইটেমের নাম"><button>+ সারি যোগ করুন</button></form></div>
@@ -88,12 +155,14 @@
       document.querySelectorAll('aside nav button:not(.inv-open)').forEach(b => b.addEventListener('click', hide));
     } else document.body.appendChild(dlg);
     if (!admin) dlg.querySelectorAll('[data-step], [type=date]').forEach(el => { el.disabled = true; });
-    dlg.addEventListener('input', e => { const tr = e.target.closest('tbody tr'); if (tr) calc(tr); });
+    dlg.addEventListener('input', e => { const tr = e.target.closest('tbody tr'); if (!tr) return; calc(tr); if (e.target.dataset.f) autosave(tr); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flushPending(); });
+    window.addEventListener('pagehide', flushPending);
     dlg.addEventListener('change', e => {
       if (e.target.matches('.inv-pick select')) return pick(e.target.value);
-      if (e.target.type === 'date') { if (e.target.value) { S.date = e.target.value; load().catch(fail); } return; }
+      if (e.target.type === 'date') { if (e.target.value) { flushPending(); S.date = e.target.value > today() ? today() : e.target.value; load().catch(fail); } return; }
       const tr = e.target.closest('tbody tr'); if (!tr) return;
-      if (!e.target.matches('.inv-name')) return save(tr);
+      if (!e.target.matches('.inv-name')) { clearTimeout(pending.get(tr)); pending.delete(tr); return save(tr); }
       const r = S.rows[tr.dataset.i], name = e.target.value.trim();
       if (!name) { e.target.value = r.name; return; }
       saveItem(r.id, name).then(() => { r.name = name; }, fail);
@@ -115,17 +184,17 @@
         .finally(() => { btn.disabled = false; });
     });
     dlg.addEventListener('click', e => {
-      if (e.target.closest('.inv-close')) return dlg.close();
-      if (e.target.closest('.inv-print')) return window.print();
+      if (e.target.closest('.inv-close')) { flushPending(); return dlg.close(); }
+      if (e.target.closest('.inv-print')) { download().catch(fail); return; }
       const del = e.target.closest('.inv-del');
       if (del) { removeRow(del.closest('tr')); return; }
-      if (e.target.closest('.inv-save')) { queue.then(() => { if (!/হয়নি/.test(dlg.querySelector('.inv-status').textContent)) status('সংরক্ষিত ✓'); }); return; }
       const step = e.target.closest('[data-step]');
-      if (step) { const day = new Date(S.date + 'T00:00:00Z'); day.setUTCDate(day.getUTCDate() + Number(step.dataset.step)); S.date = day.toISOString().slice(0, 10); load().catch(fail); return; }
+      if (step) { flushPending(); const day = new Date(S.date + 'T00:00:00Z'); day.setUTCDate(day.getUTCDate() + Number(step.dataset.step)); const nd = day.toISOString().slice(0, 10); if (nd > today()) return; S.date = nd; load().catch(fail); return; }
       const b = e.target.closest('[data-s]'); if (b) pick(b.dataset.s);
     });
   }
   function pick(key) {
+    flushPending();
     S.section = key; status('');
     dlg.querySelector('nav').innerHTML = S.sections.map(x => `<button type="button" data-s="${x.key}" aria-pressed="${x.key === key}">${x.label}</button>`).join('');
     dlg.querySelector('.inv-pick select').innerHTML = S.sections.map(x => `<option value="${x.key}"${x.key === key ? ' selected' : ''}>${x.label}</option>`).join('');
@@ -145,6 +214,7 @@
     pick(S.sections.some(x => x.key === S.section) ? S.section : S.sections[0].key);
   }
   function hide() {
+    flushPending();
     dlg.hidden = true;
     dlg.parentElement.classList.remove('inv-on');
     document.querySelector('.inv-open').classList.remove('on');
