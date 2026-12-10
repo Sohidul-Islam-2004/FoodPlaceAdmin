@@ -79,6 +79,41 @@
   }
   const sim = (a, b) => { const L = Math.max(a.length, b.length); return L ? 1 - lev(a, b) / L : 0; };
 
+  /* ---------- উচ্চারণ-ভিত্তিক কী: বাংলা ও Banglish/English একই "শব্দ-ছাঁচে" আনা ----------
+     যেমন বার্গার / বারগার / burger / borgar সবই "bargar"-এর কাছাকাছি হয়। স্বরবর্ণ মোটা করে এক ধরনে আনা হয়, ব্যঞ্জন সুনির্দিষ্ট থাকে। */
+  const BN_MAP = {
+    'ক': 'k', 'খ': 'k', 'গ': 'g', 'ঘ': 'g', 'ঙ': 'n', 'চ': 'C', 'ছ': 'C', 'জ': 'j', 'ঝ': 'j', 'ঞ': 'n',
+    'ট': 't', 'ঠ': 't', 'ড': 'd', 'ঢ': 'd', 'ণ': 'n', 'ত': 't', 'থ': 't', 'দ': 'd', 'ধ': 'd', 'ন': 'n',
+    'প': 'p', 'ফ': 'f', 'ব': 'b', 'ভ': 'b', 'ম': 'm', 'য': 'j', 'র': 'r', 'ল': 'l', 'শ': 's', 'ষ': 's',
+    'স': 's', 'হ': 'h', 'ৎ': 't', 'ং': 'n', 'ঃ': 'h'
+  };
+  const BN_VOWELS = 'ািীুূৃেৈোৌঅআইঈউঊঋএঐওঔ';
+  const phonCache = new Map();
+  function phon(src) {
+    const key = String(src || '');
+    if (phonCache.has(key)) return phonCache.get(key);
+    let t = toEn(key.toLowerCase()).normalize('NFC').replace(/[\u200c\u200d\u0981]/g, '')
+      .replace(/য\u09bc/g, 'a').replace(/[ডঢ]\u09bc/g, 'r')
+      .replace(/ch/g, 'C').replace(/sh/g, 's').replace(/ph/g, 'f').replace(/[tdbgk]h/g, m => m[0])
+      .replace(/ck/g, 'k').replace(/x/g, 'ks');
+    let out = '';
+    for (const ch of t) {
+      if (BN_MAP[ch]) out += BN_MAP[ch];
+      else if (BN_VOWELS.includes(ch)) out += 'a';
+      else if (/[aeiouyw]/.test(ch)) out += 'a';
+      else if (ch === 'c' || ch === 'q') out += 'k';
+      else if (ch === 'z') out += 'j';
+      else if (ch === 'v') out += 'b';
+      else if (/[a-zC]/.test(ch)) out += ch;
+      // বাকি সব (হসন্ত, স্পেস, চিহ্ন, অন্য লিপি) বাদ
+    }
+    out = out.replace(/a+/g, 'a').replace(/([^a])\1+/g, '$1');
+    if (out.length > 2) out = out.replace(/a$/, '');
+    phonCache.set(key, out);
+    return out;
+  }
+  const rawWords = s => (toEn(String(s || '').toLowerCase()).normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) || []);
+
   /* ---------- বাক্য → [{ words, qty }] ---------- */
   function segment(text) {
     const toks = toEn(String(text || '').toLowerCase()).normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) || [];
@@ -101,14 +136,17 @@
   }
 
   /* ---------- মেনু ম্যাচ ---------- */
-  function scoreItem(pw, m) {
+  // pw = ফোল্ড করা শব্দ (বানান-ভিত্তিক তুলনা), rw = কাঁচা শব্দ (উচ্চারণ-ভিত্তিক তুলনা)
+  function scoreItem(pw, rw, m) {
     if (!pw.length) return 0;
-    let best = 0;
     const pj = pw.join('');
+    const pph = rw.map(phon).filter(Boolean), ppj = pph.join('');
+    let best = 0;
     for (const cand of [m.name, m.nameEn]) {
       if (!cand) continue;
       const cw = wordsOf(cand), cj = cw.join('');
       if (!cj) continue;
+      // ১) বানান-ভিত্তিক
       let s = sim(pj, cj);
       if (pj.length >= 3 && cj.length >= 3 && (cj.includes(pj) || pj.includes(cj))) {
         s = Math.max(s, 0.6 + 0.4 * Math.min(pj.length, cj.length) / Math.max(pj.length, cj.length));
@@ -116,6 +154,14 @@
       const pAvg = pw.reduce((a, w) => a + Math.max(...cw.map(c => sim(w, c))), 0) / pw.length;
       const cAvg = cw.reduce((a, c) => a + Math.max(...pw.map(w => sim(w, c))), 0) / cw.length;
       s = Math.max(s, 0.7 * pAvg + 0.3 * cAvg);
+      // ২) উচ্চারণ-ভিত্তিক (বাংলা ↔ Banglish ↔ English)
+      const cph = rawWords(cand).map(phon).filter(Boolean), cpj = cph.join('');
+      if (ppj.length >= 2 && cpj.length >= 2) {
+        const w1 = sim(ppj, cpj);
+        const a1 = pph.reduce((a, w) => a + Math.max(...cph.map(c => sim(w, c))), 0) / pph.length;
+        const a2 = cph.reduce((a, c) => a + Math.max(...pph.map(w => sim(w, c))), 0) / cph.length;
+        s = Math.max(s, 0.94 * Math.max(w1, 0.7 * a1 + 0.3 * a2));
+      }
       if (s > best) best = s;
     }
     return best;
@@ -138,17 +184,21 @@
   }
 
   function matchSegment(seg) {
-    const group = variantGroup(seg.words);
+    const raw = seg.words, fw = raw.map(fold);
+    const group = variantGroup(fw);
     const gKeys = group ? new Set(group.map(fold)) : null;
-    let pw = gKeys ? seg.words.filter(w => !gKeys.has(w)) : seg.words;
-    if (!pw.length) pw = seg.words;
-    const phrase = seg.words.join(' ');
-    const key = pw.join('');
+    let idx = fw.map((_, i) => i).filter(i => !gKeys || !gKeys.has(fw[i]));
+    if (!idx.length) idx = fw.map((_, i) => i);
+    const pw = idx.map(i => fw[i]), rw = idx.map(i => raw[i]);
+    const phrase = raw.join(' ');
+    const key = pw.join(''), pkey = phon(rw.join(' '));
 
-    // আগে শেখা ম্যাপিং
-    const learned = aliases[key] ? M.findIndex(m => m._id === aliases[key]) : -1;
-    const scored = M.map((m, i) => ({ i, s: scoreItem(pw, m) * (secOf(m) === SEC ? 1 : 0.9) }))
+    const scored = M.map((m, i) => ({ i, s: scoreItem(pw, rw, m) * (secOf(m) === SEC ? 1 : 0.9) }))
       .filter(x => x.s > 0.35).sort((a, b) => b.s - a.s).slice(0, 6);
+
+    // আগে ক্যাশিয়ারের ঠিক করা ম্যাপিং (বানান বা উচ্চারণ মিললে)
+    const learnedId = aliases[key] || (pkey.length >= 3 ? aliases['p:' + pkey] : '');
+    const learned = learnedId ? M.findIndex(m => m._id === learnedId) : -1;
     if (learned >= 0) {
       const at = scored.findIndex(x => x.i === learned);
       if (at >= 0) scored.splice(at, 1);
@@ -162,7 +212,7 @@
       status = top.s >= 0.78 && !(second && top.s - second.s < 0.04 && top.s < 0.95) ? 'ok' : 'check';
     }
     return {
-      phrase, key, qty: seg.qty, cands: scored.map(x => x.i), mi, status, score: top ? top.s : 0,
+      phrase, key, pkey, qty: seg.qty, cands: scored.map(x => x.i), mi, status, score: top ? top.s : 0,
       group, vj: mi >= 0 ? pickVariant(M[mi], group) : -1, changed: false
     };
   }
@@ -233,6 +283,7 @@
   function reparse() {
     rows = parseText($('vo-text').value);
     renderRows();
+    renderAlts();
   }
 
   /* ---------- কার্টে যোগ ---------- */
@@ -250,7 +301,10 @@
       else cart.push({ n, b: m.name, p, q: r.qty, sp: m.special, pr: parcel, mid: m._id, vl: v.label });
       pcs += r.qty;
       // ক্যাশিয়ার যা ঠিক করেছেন বা কম নিশ্চিত ম্যাচ ছিল, সেটি মনে রাখা — পরের বার সরাসরি মিলবে
-      if (r.key && (r.changed || r.score < 0.9)) aliases[r.key] = m._id;
+      if (r.key && (r.changed || r.score < 0.9)) {
+        aliases[r.key] = m._id;
+        if (r.pkey && r.pkey.length >= 3) aliases['p:' + r.pkey] = m._id;
+      }
     });
     try {
       const keys = Object.keys(aliases);
@@ -270,6 +324,28 @@
     mic.setAttribute('aria-pressed', on);
     $('vo-status').textContent = on ? 'শুনছি… বলুন' : ($('vo-text').value.trim() ? 'আরও যোগ করতে মাইকে ট্যাপ করুন' : 'মাইকে ট্যাপ করে বলুন');
     const mb = $('voice-btn'); if (mb) mb.classList.toggle('on', on);
+  }
+
+  /* ---------- একাধিক সম্ভাব্য শোনা থেকে সেরাটি বাছা ---------- */
+  let altState = null;
+  const quality = rs => rs.length ? rs.reduce((a, r) => a + (r.mi >= 0 ? r.score : 0), 0) / rs.length : -1;
+  function settle(prefix, list) {
+    if (!list.length) return;
+    const join = t => (prefix ? prefix + ' ' : '') + t;
+    let bestIx = 0, bestQ = -2;
+    list.forEach((t, k) => { const q = quality(parseText(join(t))) - k * 0.001; if (q > bestQ) { bestQ = q; bestIx = k; } });
+    altState = { prefix, list, chosen: bestIx };
+    $('vo-text').value = join(list[bestIx]);
+    reparse();
+  }
+  function renderAlts() {
+    const box = $('vo-alts');
+    if (!box) return;
+    const others = altState ? altState.list.map((t, k) => [t, k]).filter(([t, k]) => k !== altState.chosen && t !== altState.list[altState.chosen]) : [];
+    box.hidden = !others.length;
+    box.innerHTML = others.length
+      ? '<small>অন্যভাবে শুনেছে — ট্যাপ করে বদলান:</small>' + others.slice(0, 4).map(([t, k]) => `<button type="button" data-alt="${k}">${esc(t)}</button>`).join('')
+      : '';
   }
 
   function stopListen() {
@@ -294,11 +370,16 @@
     r.lang = LANGS[langIx][0];
     r.interimResults = true;
     r.continuous = false;
-    r.maxAlternatives = 1;
+    r.maxAlternatives = 5;
     r.onresult = ev => {
-      const heard = Array.from(ev.results).map(x => x[0].transcript).join(' ').trim();
+      const all = Array.from(ev.results);
+      const heard = all.map(x => x[0].transcript).join(' ').trim();
       $('vo-text').value = (base ? base + ' ' : '') + heard;
-      if (ev.results[ev.results.length - 1].isFinal) reparse();
+      const last = all[all.length - 1];
+      if (last.isFinal) {
+        const prefix = [base, ...all.slice(0, -1).map(x => x[0].transcript.trim())].filter(Boolean).join(' ');
+        settle(prefix, Array.from({ length: last.length }, (_, k) => last[k].transcript.trim()).filter(Boolean));
+      }
     };
     r.onerror = ev => { if (ev.error !== 'aborted') toast(ERR[ev.error] || 'ভয়েস ধরা যায়নি: ' + ev.error, 1); };
     r.onend = () => { rec = null; setListening(false); reparse(); };
@@ -315,8 +396,10 @@
   function openDlg() {
     if (!SR) return toast('এই ব্রাউজারে ভয়েস সাপোর্ট নেই — Chrome বা Edge ব্যবহার করুন', 1);
     if (typeof printing !== 'undefined' && printing) return;
+    if (window.isSecureContext === false) return toast('ভয়েসের জন্য HTTPS (বা localhost) লাগবে — ব্রাউজার মাইক ব্লক করছে', 1);
     const dlg = $('voice-dlg');
     if (dlg.open) return;
+    altState = null;
     $('vo-text').value = '';
     rows = [];
     syncLang();
@@ -341,7 +424,7 @@
     $('vo-close').addEventListener('click', closeDlg);
     $('vo-cancel').addEventListener('click', closeDlg);
     $('vo-confirm').addEventListener('click', commit);
-    $('vo-clear').addEventListener('click', () => { stopListen(); $('vo-text').value = ''; rows = []; renderRows(); setListening(false); });
+    $('vo-clear').addEventListener('click', () => { stopListen(); altState = null; $('vo-text').value = ''; rows = []; renderRows(); setListening(false); });
     $('vo-lang').addEventListener('click', () => {
       langIx = (langIx + 1) % LANGS.length;
       try { localStorage.setItem(LANG_KEY, LANGS[langIx][0]); } catch (_) { }
@@ -354,7 +437,16 @@
     // হাতে লিখে ঠিক করলেও আবার পার্স হবে
     $('vo-text').addEventListener('input', () => {
       clearTimeout(typingTimer);
+      altState = null;
       typingTimer = setTimeout(reparse, 350);
+    });
+
+    $('vo-alts').addEventListener('click', ev => {
+      const b = ev.target.closest('button[data-alt]');
+      if (!b || !altState) return;
+      altState.chosen = +b.dataset.alt;
+      $('vo-text').value = (altState.prefix ? altState.prefix + ' ' : '') + altState.list[altState.chosen];
+      reparse();
     });
 
     // প্রিভিউ সারির কাজ
