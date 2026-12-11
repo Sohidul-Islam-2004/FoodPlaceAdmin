@@ -10408,3 +10408,37 @@ body {
 
 .st-id { margin-left: auto; padding: 2px 9px; border-radius: 999px; background: #eef2fb; color: #1d4ba8; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .st-id + .chev { margin-left: 6px; }
+
+/* Super admin account management */
+.sa-card{max-width:1000px;margin:0 auto;padding:clamp(18px,3vw,30px);background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 12px 35px rgba(15,29,53,.07)}
+.sa-heading{display:flex;align-items:flex-start;gap:14px;margin-bottom:24px}
+.sa-heading h2{margin:0 0 5px;font-size:clamp(20px,2vw,25px)}
+.sa-heading .sa-note{margin:0;color:var(--mute);font-size:14px;line-height:1.55}
+.sa-icon,.sa-avatar{display:grid;flex:none;place-items:center;border-radius:14px;background:#e8efff;color:#1d4ba8;font-weight:800}
+.sa-icon{width:46px;height:46px;font-size:23px}
+.sa-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;padding:20px;margin-bottom:26px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#f8faff,#fff)}
+.sa-field{display:grid;gap:7px;min-width:0;color:var(--ink);font-size:13px;font-weight:700}
+.sa-form input:not([type=checkbox]),.sa-newpass{width:100%;min-width:0;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;transition:border-color .15s,box-shadow .15s}
+.sa-form input:focus,.sa-newpass:focus{border-color:#4773ce;outline:0;box-shadow:0 0 0 3px rgba(71,115,206,.14)}
+.sa-check{grid-column:1/-1;display:flex;align-items:center;gap:11px;padding:12px 14px;border:1px solid #dce5f2;border-radius:12px;background:#fff;cursor:pointer}
+.sa-check input{width:18px;height:18px;accent-color:#1d4ba8}
+.sa-check span{display:grid;gap:2px}
+.sa-check b{font-size:13px}
+.sa-check small{color:var(--mute);font-size:12px;font-weight:400}
+.sa-submit{grid-column:1/-1;min-height:46px}
+.sa-list-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
+.sa-list-heading h3{margin:0;font-size:16px}
+.sa-list-heading span{color:var(--mute);font-size:12px}
+.sa-list{display:grid;gap:11px}
+.sa-row{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.5fr);align-items:center;gap:16px;padding:15px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.sa-row.off{background:#f8f9fb}
+.sa-name{display:flex;min-width:0;align-items:center;gap:10px}
+.sa-avatar{width:40px;height:40px;border-radius:50%;background:#eef2f8;color:#42526b}
+.sa-identity{display:grid;min-width:0;gap:2px}
+.sa-identity b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sa-identity small{color:var(--mute);font-size:12px}
+.sa-badge{margin-left:auto;padding:5px 9px;border-radius:999px;background:#f1f2f4;color:#667085;font-size:11px;font-weight:700;white-space:nowrap}
+.sa-badge.on{background:#e5f7ed;color:#14703a}
+.sa-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sa-newpass{flex:1 1 170px}
+@media(max-width:760px){.sa-form{grid-template-columns:1fr;padding:15px}.sa-row{grid-template-columns:1fr}.sa-heading{gap:10px}.sa-act>*{flex:1 1 130px}}

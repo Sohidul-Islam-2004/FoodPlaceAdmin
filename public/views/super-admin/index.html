@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10294d">
+  <title>Super Admin — Food Place</title>
+  <link rel="icon" type="image/jpeg" href="/shared/images/logo.jpg">
+  <link rel="stylesheet" href="/views/super-admin/super-admin.css">
+  <script src="/views/super-admin/super-admin.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/super-admin/" aria-label="Super Admin হোম">
+      <img src="/shared/images/logo.jpg" alt="">
+      <span><b>ফুড প্লেস</b><small>Super Admin Console</small></span>
+    </a>
+    <span class="secure-mark"><i></i> সুরক্ষিত অ্যাক্সেস</span>
+  </header>
+
+  <main class="shell">
+    <section id="loginView" class="login-layout">
+      <div class="welcome">
+        <span class="eyebrow">PRIVATE CONTROL PANEL</span>
+        <h1>আপনার অ্যাডমিন অ্যাকাউন্ট, আপনার নিয়ন্ত্রণে।</h1>
+        <p>শুধু .env-এ রাখা Super Admin credentials দিয়ে প্রবেশ করুন। এখান থেকে manager account তৈরি ও access পরিচালনা করা যাবে।</p>
+        <div class="welcome-note"><b>শুধু আপনি</b><span>Super Admin portal credentials দিয়ে Manager portal-এ প্রবেশ করা যায় না।</span></div>
+      </div>
+      <form id="loginForm" class="panel login-card" autocomplete="on">
+        <div class="panel-mark">SA</div>
+        <h2>Super Admin লগইন</h2>
+        <p class="muted">আপনার ব্যক্তিগত Super Admin credentials দিন।</p>
+        <label class="field"><span>Super Admin username</span><input id="loginUser" name="username" autocomplete="username" autocapitalize="none" required></label>
+        <label class="field"><span>পাসওয়ার্ড</span><input id="loginPass" name="password" type="password" autocomplete="current-password" required></label>
+        <p id="loginError" class="error" role="alert"></p>
+        <button id="loginButton" class="primary" type="submit">নিরাপদে প্রবেশ করুন</button>
+      </form>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="dash-head">
+        <div><span class="eyebrow">SUPER ADMIN</span><h1>অ্যাডমিন অ্যাক্সেস</h1><p class="muted">অন্য সব manager account এখান থেকেই তৈরি ও নিয়ন্ত্রণ করুন।</p></div>
+        <button id="logoutButton" class="secondary" type="button">লগ আউট</button>
+      </div>
+      <div class="summary">
+        <div class="summary-icon">✓</div>
+        <div><b id="welcomeName">Super Admin</b><span>.env credentials দিয়ে প্রবেশ করেছেন</span></div>
+        <div class="count"><b id="adminCount">০</b><span>টি অ্যাকাউন্ট</span></div>
+      </div>
+
+      <div class="dashboard-grid">
+        <section class="panel create-panel">
+          <div class="section-title"><span class="step">01</span><div><h2>নতুন Admin তৈরি</h2><p class="muted">তৈরি করার পর admin সরাসরি Manager portal-এ লগইন করতে পারবে।</p></div></div>
+          <form id="createForm" autocomplete="off">
+            <label class="field"><span>Admin-এর নাম</span><input id="createName" placeholder="যেমন: আব্দুল করিম" autocomplete="name" required minlength="2" maxlength="60"></label>
+            <label class="field"><span>Login username</span><input id="createUsername" placeholder="ইউনিক username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="40"></label>
+            <label class="field"><span>প্রাথমিক password</span><input id="createPassword" type="password" placeholder="কমপক্ষে ৪ অক্ষর" autocomplete="new-password" required minlength="4" maxlength="72"></label>
+            <label class="access-switch"><input id="createActive" type="checkbox" checked><span><b>Manager portal access চালু</b><small>বন্ধ রাখলে admin লগইন করতে পারবে না</small></span></label>
+            <p id="createError" class="error" role="alert"></p>
+            <button id="createButton" class="primary" type="submit">Admin account তৈরি করুন</button>
+          </form>
+          <p class="security-hint">পাসওয়ার্ড অন্তত ৪ অক্ষরের হতে হবে। শক্তিশালী password ব্যবহার করুন।</p>
+        </section>
+
+        <section class="accounts-panel">
+          <div class="section-title accounts-title"><span class="step">02</span><div><h2>Admin account তালিকা</h2><p class="muted">Username/password পরিবর্তন ও access control শুধু এখান থেকে।</p></div></div>
+          <p id="listError" class="error" role="alert"></p>
+          <div id="adminList" class="admin-list" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+  <footer>Food Place · Super Admin Portal</footer>
+</body>
+</html>

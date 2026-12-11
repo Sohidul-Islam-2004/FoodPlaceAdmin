@@ -18,6 +18,9 @@ Food Place/
 │   │   ├── db.js
 │   │   └── schema.js
 │   ├── modules/
+│   │   ├── super-admin/
+│   │   │   ├── super-admin.controller.js
+│   │   │   └── super-admin.routes.js
 │   │   ├── manager/
 │   │   │   ├── manager.controller.js
 │   │   │   ├── dailyHisab.service.js
@@ -41,6 +44,10 @@ Food Place/
     │       ├── logo.jpg
     │       └── icons/
     └── views/
+        ├── super-admin/
+        │   ├── index.html
+        │   ├── super-admin.css
+        │   └── super-admin.js
         ├── manager/
         │   ├── index.html
         │   ├── manager.css
@@ -55,7 +62,7 @@ Food Place/
             └── staff.js
 ```
 
-The role portals are available at `/manager/`, `/cashier/`, and `/staff/`. The landing page is `/`, and `/health` is a lightweight health check.
+The role portals are available at `/manager/`, `/super-admin/`, `/cashier/`, and `/staff/`. The landing page is `/`, and `/health` is a lightweight health check.
 
 ## Configuration
 
@@ -64,21 +71,19 @@ Create or update `.env` in the project root. Common settings include:
 - `PORT` — HTTP port (defaults to `3000`).
 - `MONGO_URI` or `MONGODB_URI` — MongoDB connection string.
 - `JWT_SECRET` — secret used to sign manager and staff sessions.
-- `ADMIN_USER` and `ADMIN_PASS` — first manager account.
-- `ADMIN_USER_2` / `ADMIN_PASS_2`, `ADMIN_USER_3` / `ADMIN_PASS_3`, etc. — additional manager accounts.
+- `ADMIN_USER` and `ADMIN_PASS` — the credentials for the separate Super Admin portal.
 - `CASHIER_USERNAME` and `CASHIER_PASSWORD` — cashier administrator login.
 - `MENU_DB_NAME` — optional database name for cashier menu data (defaults to `FoodPlace`).
 
-For example, add extra account pairs to `.env`:
+## Super Admin and manager accounts
 
-```env
-ADMIN_USER_2=manager2
-ADMIN_PASS_2=use-a-strong-unique-password
-ADMIN_USER_3=manager3
-ADMIN_PASS_3=use-another-strong-password
-```
+The `.env` `ADMIN_USER` and `ADMIN_PASS` credentials sign in only at `/super-admin/`. They are not accepted by `/manager/`. The Super Admin portal works even if the database currently contains no admin accounts.
 
-Restart the server after changing `.env`. Each configured account can sign in to `/manager/` with its own username and password. Keep `.env` private; it is ignored by Git.
+1. Sign in at `/super-admin/` with the `.env` credentials.
+2. Create the first manager account with a name, username, and password (minimum 4 characters). Accounts are enabled by default and can sign in at `/manager/`.
+3. Use the Super Admin portal to edit names/usernames, reset passwords, toggle manager access, or delete accounts. Changes apply immediately without redeploying or restarting.
+
+The `/manager/` portal accepts only active admin accounts stored in the database. Disabling/deleting an account or changing its username/password invalidates its existing manager token. Keep `.env` private; it is ignored by Git.
 
 ## Run locally
 

@@ -20,39 +20,7 @@ const { cardPath } = require('../../utils/cardKey');
 const app = express();
 app.set('trust proxy', 1); // Render proxy-এর আসল ক্লায়েন্ট IP চেনার জন্য
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
-const safeEqualText = (a, b) => {
-  const left = Buffer.from(a), right = Buffer.from(b);
-  return left.length === right.length && crypto.timingSafeEqual(left, right);
-};
-const configuredAdmins = () => {
-  const admins = [];
-  const username = process.env.ADMIN_USER;
-  const password = process.env.ADMIN_PASS;
-  if (username || password) {
-    if (!username || !password) throw new Error('ADMIN_USER এবং ADMIN_PASS দুটোই দিতে হবে');
-    admins.push({ username: username.trim(), password });
-  }
-
-  const indexes = new Set();
-  for (const key of Object.keys(process.env)) {
-    const match = key.match(/^ADMIN_(?:USER|PASS)_(\d+)$/);
-    if (match) indexes.add(Number(match[1]));
-  }
-  for (const index of [...indexes].sort((a, b) => a - b)) {
-    const username = process.env[`ADMIN_USER_${index}`];
-    const password = process.env[`ADMIN_PASS_${index}`];
-    if (!username || !password) throw new Error(`ADMIN_USER_${index} এবং ADMIN_PASS_${index} দুটোই দিতে হবে`);
-    admins.push({ username: username.trim(), password });
-  }
-
-  const usernames = new Set();
-  for (const admin of admins) {
-    if (!admin.username) throw new Error('অ্যাডমিনের ব্যবহারকারীর নাম খালি রাখা যাবে না');
-    if (usernames.has(admin.username)) throw new Error(`একই অ্যাডমিন ব্যবহারকারীর নাম একাধিকবার দেওয়া হয়েছে: ${admin.username}`);
-    usernames.add(admin.username);
-  }
-  return admins;
-};
+const DUMMY_HASH = bcrypt.hashSync('timing-pad', 10); // অজানা ইউজারনেমেও bcrypt চলে, যাতে সময় দেখে ইউজারনেম চেনা না যায়
 
 // Middleware
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -132,22 +100,13 @@ async function calculatePayroll(ym) {
 app.post('/api/auth/login', wrap(async (q, s) => {
   const username = String(q.body.username || '').trim();
   const password = String(q.body.password || '');
-  let admins;
-  try {
-    admins = configuredAdmins();
-  } catch (error) {
-    return s.status(503).json({ error: error.message });
-  }
-  if (admins.length) {
-    const admin = admins.find(candidate => safeEqualText(username, candidate.username) && safeEqualText(password, candidate.password));
-    if (!admin) return s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
-    return s.json({ token: jwt.sign({ id: admin.username }, SECRET, { expiresIn: '30d' }), username: admin.username });
-  }
-
-  const admin = await Admin.findOne({ username });
-  if (admin && await bcrypt.compare(password, admin.password))
-    return s.json({ token: jwt.sign({ id: admin._id }, SECRET, { expiresIn: '30d' }), username: admin.username });
-  return s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
+  const wrong = () => s.status(401).json({ error: 'ব্যবহারকারীর নাম অথবা পাসওয়ার্ড ভুল' });
+  // শুধু Super Admin portal-এ .env credentials গ্রহণ করা হয়।
+  const admin = username ? await Admin.findOne({ username }) : null;
+  const ok = await bcrypt.compare(password, admin && admin.password ? admin.password : DUMMY_HASH);
+  if (!admin || !ok) return wrong();
+  if (admin.active !== true) return s.status(403).json({ error: 'এই অ্যাকাউন্টের ম্যানেজার পোর্টাল অ্যাক্সেস বন্ধ আছে' });
+  return s.json({ token: jwt.sign({ id: String(admin._id), v: admin.ver || 0 }, SECRET, { expiresIn: '30d' }), username: admin.username, super: false });
 }));
 
 // ---------- কর্মী পোর্টাল (আইডি + PIN) ----------
@@ -322,7 +281,10 @@ app.delete('/api/portal/inventory/item', invStaff(async (q, s, keys) => {
 app.use('/api/portal', (q, s) => s.status(404).json({ error: 'পাওয়া যায়নি' }));
 
 // Auth Middleware for all routes below
-app.use('/api', createManagerAuth(SECRET));
+app.use('/api', createManagerAuth(SECRET, {
+  loadAdmin: id => mongoose.isValidObjectId(id) ? Admin.findById(id).select('name username active ver').lean() : null
+}));
+app.get('/api/auth/me', (q, s) => s.json({ name: q.admin.name }));
 const invDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 app.get('/api/inventory/sections', wrap(async (q, s) => s.json({ sections: inventory.sectionList(inventory.KEYS) })));
 app.get('/api/inventory', wrap(async (q, s) => {
@@ -337,8 +299,6 @@ app.delete('/api/inventory/item', wrap(async (q, s) => {
 }));
 app.put('/api/inventory', wrap(async (q, s) => { await inventory.save(invDate(q.body.date), q.body); s.json({ ok: true }); }));
 
-
-app.get('/api/auth/session', (q, s) => s.json({ authenticated: true }));
 
 app.get('/api/staff', wrap(async (q, s) => s.json(await idOrder(Staff.find(q.query.status ? { status: q.query.status } : {})))));
 

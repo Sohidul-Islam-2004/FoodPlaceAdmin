@@ -2,10 +2,16 @@ const mongoose = require('mongoose');
 const { Schema } = mongoose;
 const BLOOD_GROUPS = ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
+// ম্যানেজার/অ্যাডমিন অ্যাকাউন্ট (সুপার অ্যাডমিন .env-এ থাকে, এখানে নয়)।
+// active ডিফল্ট false: আগের দিনের পুরনো রেকর্ড (active ঘর নেই) যেন নিজে থেকে লগইন করতে না পারে।
+// ver বাড়লে (পাসওয়ার্ড বদল) ওই অ্যাকাউন্টের চালু থাকা সব টোকেন বাতিল হয়।
 const Admin = mongoose.model('Admin', new Schema({
-  username: { type: String, unique: true },
-  password: String
-}));
+  name: { type: String, trim: true, default: '' },
+  username: { type: String, unique: true, trim: true },
+  password: String,
+  active: { type: Boolean, default: false },
+  ver: { type: Number, default: 0 }
+}, { timestamps: true }));
 
 const staffSchema = new Schema({
   staffId: { type: String, unique: true },

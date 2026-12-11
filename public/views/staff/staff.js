@@ -5,7 +5,6 @@ const money = n => bnNum(n, { maximumFractionDigits: 0 });
 const pad = n => String(n).padStart(2, '0');
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = localDate(new Date());
-const OWNER_NAME = 'মিজানুর রহমান ফুলমিয়া'; // সাইডবারে যে নাম দেখাবে
 let staff = [], editId = null, payRows = [], plRows = [], plVisible = false, poProfile = {};
 let photos = {}, poPhotoUrl = null, photoTarget = null, viewId = null, fullUrl = null; // photos: কর্মীর আইডি → ছোট ছবির data URL
 
@@ -246,7 +245,6 @@ $('#loginForm').onsubmit = async e => {
   finally { btn.disabled = false; btn.textContent = 'প্রবেশ করুন'; }
 };
 $('#pwToggle').onclick = () => { const p = $('#pass'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('#pwToggle').textContent = show ? 'লুকান' : 'দেখান'; };
-$('#meName').textContent = OWNER_NAME; $('#meAv').textContent = [...OWNER_NAME][0];
 $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
 // ---- tabs ----

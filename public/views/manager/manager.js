@@ -5,7 +5,6 @@ const money = n => bnNum(n, { maximumFractionDigits: 0 });
 const pad = n => String(n).padStart(2, '0');
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = localDate(new Date());
-const OWNER_NAME = 'মিজানুর রহমান ফুলমিয়া'; // সাইডবারে যে নাম দেখাবে
 let staff = [], editId = null, payRows = [], plRows = [], plVisible = false, poProfile = {};
 let photos = {}, poPhotoUrl = null, photoTarget = null, viewId = null, fullUrl = null; // photos: কর্মীর আইডি → ছোট ছবির data URL
 
@@ -240,7 +239,14 @@ const removePhoto = safe(async id => {
 
 // ---- auth ----
 function logout() { localStorage.removeItem('token'); localStorage.removeItem('ptoken'); location.replace('/'); }
-function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff'); }
+function boot() {
+  localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff');
+  api('/auth/me').then(({ name }) => {
+    const displayName = String(name || '').trim() || 'Admin';
+    $('#meName').textContent = displayName;
+    $('#meAv').textContent = [...displayName][0] || '?';
+  }).catch(error => toast(error.message));
+}
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
   const btn = e.target.querySelector('.login-btn');
@@ -250,7 +256,6 @@ $('#loginForm').onsubmit = async e => {
   finally { btn.disabled = false; btn.textContent = 'প্রবেশ করুন'; }
 };
 $('#pwToggle').onclick = () => { const p = $('#pass'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('#pwToggle').textContent = show ? 'লুকান' : 'দেখান'; };
-$('#meName').textContent = OWNER_NAME; $('#meAv').textContent = [...OWNER_NAME][0];
 $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
 // ---- tabs ----

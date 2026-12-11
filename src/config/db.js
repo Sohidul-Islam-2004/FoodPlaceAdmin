@@ -1,19 +1,9 @@
 const dns = require('dns');
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
-const { Admin, Staff } = require('./schema');
+const { Staff } = require('./schema');
 const { isWaiterRole } = require('../utils/roles');
 
 const SYSTEM_DNS = dns.getServers();
-
-async function seedAdmin() {
-  if (await Admin.countDocuments()) return;
-
-  await Admin.create({
-    username: process.env.ADMIN_USER || 'admin',
-    password: await bcrypt.hash(process.env.ADMIN_PASS || 'admin123', 10)
-  });
-}
 
 // একবারের মাইগ্রেশন: নতুন show_in_pos ঘর নেই এমন পুরনো কর্মীদের জন্য। আগে থেকে থাকা ওয়েটাররা true (যাতে ক্যাশিয়ারের তালিকা হঠাৎ ফাঁকা না হয়),
 // বাকিরা false। এরপর ম্যানেজার যাদের বিলিংয়ে চান না (হেল্পার, গ্লাস বয়) তাদের ফর্ম থেকে বন্ধ করতে পারবেন।
@@ -40,7 +30,6 @@ async function connectDb() {
       if (SYSTEM_DNS.length) dns.setServers(attempt % 2 ? googleDns : SYSTEM_DNS);
       await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
       console.log('MongoDB connected');
-      await seedAdmin();
       await migrateShowInPos().catch(error => console.error('show_in_pos মাইগ্রেশন হয়নি:', error.message));
       return;
     } catch (error) {
