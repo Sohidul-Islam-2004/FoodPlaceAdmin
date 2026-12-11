@@ -57,7 +57,7 @@
         <div class="card-buttons">
           <button type="button" class="secondary" data-action="save-profile">নাম / username সংরক্ষণ</button>
           <button type="button" class="secondary" data-action="toggle">${admin.active ? 'অ্যাক্সেস বন্ধ করুন' : 'অ্যাক্সেস চালু করুন'}</button>
-          <label class="password-change"><input class="new-password" type="password" placeholder="নতুন password (৪+ অক্ষর)" minlength="4" maxlength="72" autocomplete="new-password"><button type="button" class="secondary" data-action="password">Password বদল</button></label>
+          <label class="password-change"><input class="new-password" type="password" placeholder="নতুন password (১২+ অক্ষর)" minlength="12" maxlength="72" autocomplete="new-password"><button type="button" class="secondary" data-action="password">Password বদল</button></label>
           <button type="button" class="danger" data-action="delete">Admin মুছুন</button>
         </div>
       </article>
@@ -121,7 +121,7 @@
         await request('/admins/' + id, 'PUT', { active: card.classList.contains('disabled') });
       } else if (action === 'password') {
         const passwordInput = card.querySelector('.new-password');
-        if (passwordInput.value.length < 4) throw new Error('নতুন password কমপক্ষে ৪ অক্ষরের হতে হবে');
+        if (passwordInput.value.length < 12) throw new Error('নতুন password কমপক্ষে ১২ অক্ষরের হতে হবে');
         await request('/admins/' + id, 'PUT', { password: passwordInput.value });
       } else if (action === 'delete') {
         if (!window.confirm(`${name || username}-এর Admin account স্থায়ীভাবে মুছে দেবেন?`)) return;

@@ -55,6 +55,7 @@ const billSchema = new Schema({
   claimAt: Date,
   createdAt: { type: Date, default: Date.now }
 });
+billSchema.index({ createdAt: -1 });
 const Bill = model('Bill', billSchema);
 
 // ওয়েটার বোনাসের নিয়ম public/shared/js/calc.js-এ (ক্যাশিয়ার স্ক্রিনও একই ফাংশন ব্যবহার করে)।

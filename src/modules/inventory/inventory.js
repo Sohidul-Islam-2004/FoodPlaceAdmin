@@ -62,23 +62,44 @@ async function deleteItem(body) {
 // f = আজকের শুরুতে আগের দিনগুলো থেকে আসা বাকি স্তর — খরচের টাকা ব্রাউজারে এই স্তর থেকেই হিসাব হয়।
 async function read(date, section) {
   await cleanOld();
-  const docs = await Inventory.find({ section, date: { $lte: date } }).sort('date').lean();
-  const rows = (await items(section)).map((item, index) => {
-    let stock = 0, rate = 0, history = false, layers = [], today = {};
-    for (const d of docs) {
-      const x = (d.rows || {})['i' + item.id];
-      if (d.date === date) { today = x || {}; continue; }
-      if (!x) continue;
-      const r = x.r ?? rate;
-      const day = dayLayers(layers, history, x.p, x.n, r);
-      const total = (history ? stock : x.p || 0) + (x.n || 0);
-      stock = round(x.l ?? total - (x.u || 0));
-      layers = x.l == null ? day : fifo(day, round(total - x.l), r).left;
-      rate = r;
-      history = true;
+  const [docs, sectionItems] = await Promise.all([
+    Inventory.find({ section, date: { $lte: date } }).select('date rows').sort('date').lean(),
+    items(section)
+  ]);
+  const itemKeys = new Set(sectionItems.map(item => 'i' + item.id));
+  const states = new Map(), todayRows = new Map();
+  for (const doc of docs) {
+    for (const [key, row] of Object.entries(doc.rows || {})) {
+      if (!itemKeys.has(key)) continue;
+      if (doc.date === date) { todayRows.set(key, row || {}); continue; }
+      if (!row) continue;
+
+      const state = states.get(key) || { stock: 0, rate: 0, history: false, layers: [] };
+      const rate = row.r ?? state.rate;
+      const day = dayLayers(state.layers, state.history, row.p, row.n, rate);
+      const total = (state.history ? state.stock : row.p || 0) + (row.n || 0);
+      state.stock = round(row.l ?? total - (row.u || 0));
+      state.layers = row.l == null ? day : fifo(day, round(total - row.l), rate).left;
+      state.rate = rate;
+      state.history = true;
+      states.set(key, state);
     }
-    const f = layers.filter(l => l.q > 0).map(l => ({ q: round(l.q), r: l.r }));
-    return { ...item, no: index + 1, history, p: history ? stock : today.p ?? null, n: today.n ?? null, l: today.l ?? null, r: today.r ?? rate, f };
+  }
+  const rows = sectionItems.map((item, index) => {
+    const key = 'i' + item.id;
+    const state = states.get(key) || { stock: 0, rate: 0, history: false, layers: [] };
+    const today = todayRows.get(key) || {};
+    const f = state.layers.filter(layer => layer.q > 0).map(layer => ({ q: round(layer.q), r: layer.r }));
+    return {
+      ...item,
+      no: index + 1,
+      history: state.history,
+      p: state.history ? state.stock : today.p ?? null,
+      n: today.n ?? null,
+      l: today.l ?? null,
+      r: today.r ?? state.rate,
+      f
+    };
   });
   return { date, section, rows };
 }

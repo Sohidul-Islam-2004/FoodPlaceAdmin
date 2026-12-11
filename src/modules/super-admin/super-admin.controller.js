@@ -93,7 +93,7 @@ const cleanUsername = value => {
 };
 const cleanPassword = value => {
   const password = String(value || '');
-  if (password.length < 4) throw new Error('পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে');
+  if (password.length < 12) throw new Error('পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে');
   if (Buffer.byteLength(password, 'utf8') > 72) throw new Error('পাসওয়ার্ড ৭২ বাইটের বেশি হতে পারবে না');
   return password;
 };

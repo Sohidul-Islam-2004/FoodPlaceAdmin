@@ -70,6 +70,7 @@ async function calculatePayroll(ym) {
   const staff = await idOrder(Staff.find({ status: 'active' }));
   const offs = await Attendance.find({ date: { $lte: ym + '-31' }, status: { $ne: 'present' } });
   const adj = await Adjust.find({ month: ym });
+  const adjByStaff = new Map(adj.map(item => [String(item.staff), item]));
   const count = {};
   offs.forEach(o => { const c = count[o.staff] ||= {}, k = o.date.slice(0, 7); c[k] = (c[k] || 0) + 1; });
 
@@ -83,7 +84,7 @@ async function calculatePayroll(ym) {
       r = { avail, used, unpaid: Math.max(0, used - avail), carry: Math.max(0, avail - used) };
       carry = r.carry; if (++m > 12) { m = 1; y++; }
     }
-    const a = adj.find(x => String(x.staff) === String(s._id)) || {}, daily = s.salary / 30; // দৈনিক বেতন সবসময় মাসিক বেতন ÷ ৩০
+    const a = adjByStaff.get(String(s._id)) || {}, daily = s.salary / 30; // দৈনিক বেতন সবসময় মাসিক বেতন ÷ ৩০
     const inMonth = r !== null; // এই মাসে স্টাফ যোগ দিয়েছিল কি না
     r = r || { avail: 0, used: 0, unpaid: 0, carry: 0 };
     const pre = (j.getUTCFullYear() === Y && j.getUTCMonth() + 1 === M) ? j.getUTCDate() - 1 : 0; // যোগদানের আগের দিন

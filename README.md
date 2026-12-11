@@ -80,14 +80,14 @@ Create or update `.env` in the project root. Common settings include:
 The `.env` `ADMIN_USER` and `ADMIN_PASS` credentials sign in only at `/super-admin/`. They are not accepted by `/manager/`. The Super Admin portal works even if the database currently contains no admin accounts.
 
 1. Sign in at `/super-admin/` with the `.env` credentials.
-2. Create the first manager account with a name, username, and password (minimum 4 characters). Accounts are enabled by default and can sign in at `/manager/`.
+2. Create the first manager account with a name, username, and password (minimum 12 characters). Accounts are enabled by default and can sign in at `/manager/`.
 3. Use the Super Admin portal to edit names/usernames, reset passwords, toggle manager access, or delete accounts. Changes apply immediately without redeploying or restarting.
 
 The `/manager/` portal accepts only active admin accounts stored in the database. Disabling/deleting an account or changing its username/password invalidates its existing manager token. Keep `.env` private; it is ignored by Git.
 
 ## Run locally
 
-1. Install dependencies with `npm install`.
+1. Use Node.js `>=20.19.0`, then install dependencies with `npm install`.
 2. Set the required environment variables in `.env`.
 3. Run `npm start` (or `npm run dev` for Node's watch mode).
 4. Open `http://localhost:3000/`.

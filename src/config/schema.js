@@ -56,6 +56,7 @@ const attSchema = new Schema({
   note: String // 'excel' = Excel থেকে ইমপোর্ট করা (তারিখ আনুমানিক)
 });
 attSchema.index({ staff: 1, date: 1 }, { unique: true });
+attSchema.index({ date: 1 });
 const Attendance = mongoose.model('Attendance', attSchema);
 
 const adjSchema = new Schema({
@@ -66,6 +67,7 @@ const adjSchema = new Schema({
   advance: { type: Number, default: 0 }
 });
 adjSchema.index({ staff: 1, month: 1 }, { unique: true });
+adjSchema.index({ month: 1 });
 const Adjust = mongoose.model('Adjust', adjSchema);
 
 // কর্মীর পোর্টাল লগইন (আলাদা রাখা, যাতে কর্মীর তথ্যের সাথে PIN কখনো বাইরে না যায়)
