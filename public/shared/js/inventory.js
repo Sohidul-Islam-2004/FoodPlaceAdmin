@@ -146,8 +146,8 @@
       <span class="inv-status" role="status"></span>${admin ? '<button type="button" class="inv-print">প্রিন্ট করুন</button>' : '<button type="button" class="inv-close">বন্ধ করুন</button>'}</div>
       <nav></nav><div class="inv-head"><h3></h3><span></span></div>
       <div class="inv-card"><div class="inv-scroll"><table><thead><tr><th>নং</th><th>আইটেম</th><th>পূর্বের স্টক</th><th>নতুন ক্রয়</th><th>মোট স্টক</th><th>অবশিষ্ট স্টক</th><th>খরচ</th><th>দর</th><th>মোট টাকা</th></tr></thead><tbody></tbody></table></div>
-      <p class="inv-empty" hidden>এই ক্যাটাগরিতে এখনো কোনো আইটেম নেই। নিচে নাম লিখে সারি যোগ করুন।</p>
-      <form class="inv-add"><input placeholder="নতুন আইটেমের নাম" maxlength="80" required enterkeyhint="done" aria-label="নতুন আইটেমের নাম"><button>+ সারি যোগ করুন</button></form></div>
+      <p class="inv-empty" hidden>${admin ? 'এই ক্যাটাগরিতে এখনো কোনো আইটেম নেই। নিচে নাম লিখে সারি যোগ করুন।' : 'এই ক্যাটাগরিতে এখনো কোনো আইটেম নেই। ম্যানেজারকে আইটেম যোগ করতে বলুন।'}</p>
+      ${admin ? '<form class="inv-add"><input placeholder="নতুন আইটেমের নাম" maxlength="80" required enterkeyhint="done" aria-label="নতুন আইটেমের নাম"><button>+ সারি যোগ করুন</button></form>' : ''}</div>
       <div class="inv-total"><span>সর্বমোট খরচের টাকা</span><b class="inv-sum"></b></div>`;
     if (admin) {
       dlg.hidden = true;
