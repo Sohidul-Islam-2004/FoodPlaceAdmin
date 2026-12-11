@@ -30,9 +30,10 @@ const SECN = { bangla: 'বাংলা খাবার', chinese: 'চাইন
 
 /* ---------- PWA Install & Update ---------- */
 let installPrompt = null;
+let installedThisSession = false;
 const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches
   || window.navigator.standalone === true
-  || localStorage.getItem('pwa_installed') === '1';
+  || installedThisSession;
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 
 function updateInstallHelp() {
@@ -64,7 +65,7 @@ window.addEventListener('beforeinstallprompt', event => {
 });
 
 window.addEventListener('appinstalled', () => {
-  localStorage.setItem('pwa_installed', '1');
+  installedThisSession = true;
   installPrompt = null;
   const dialog = $('install-help');
   if (dialog) { if (dialog.open) dialog.close(); dialog.hidden = true; }

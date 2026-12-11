@@ -425,7 +425,8 @@
     const rootInstallBtn = document.getElementById('rootInstallBtn');
     const rootInstallDialog = document.getElementById('rootInstallDialog');
     let rootInstallPrompt = null;
-    const rootIsInstalled = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true || localStorage.getItem('pwa_installed') === '1';
+    let rootInstalledThisSession = false;
+    const rootIsInstalled = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true || rootInstalledThisSession;
     const syncRootInstallButton = () => { rootInstallBtn.hidden = rootIsInstalled(); };
     syncRootInstallButton();
 
@@ -434,7 +435,7 @@
       rootInstallPrompt = event;
     });
     window.addEventListener('appinstalled', () => {
-      localStorage.setItem('pwa_installed', '1');
+      rootInstalledThisSession = true;
       syncRootInstallButton();
     });
     rootInstallBtn.addEventListener('click', async () => {

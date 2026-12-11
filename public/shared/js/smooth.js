@@ -62,5 +62,19 @@
     return html;
   }
 
+  // ---- জুম বন্ধ: পিঞ্চ জুম (দুই আঙুলে বড়-ছোট) ও ডাবল-ট্যাপ জুম ----
+  (function lockZoom() {
+    var meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'viewport'; document.head.appendChild(meta); }
+    meta.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+    var style = document.createElement('style');
+    style.textContent = 'html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}';
+    document.head.appendChild(style);
+    // iOS Safari user-scalable=no মানে না, তাই পিঞ্চ জেসচার আলাদা করে আটকানো
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (name) {
+      document.addEventListener(name, function (e) { e.preventDefault(); }, { passive: false });
+    });
+  })();
+
   window.FPSmooth = { skeleton: skeleton };
 })();

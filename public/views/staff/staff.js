@@ -1325,9 +1325,10 @@ if (navigator.onLine) setTimeout(syncOfflineQueue, 1500);
 
 // ---- PWA install prompt and updates ----
 let installEvent = null;
+let installedThisSession = false;
 const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches
   || window.navigator.standalone === true
-  || localStorage.getItem('pwa_installed') === '1';
+  || installedThisSession;
 
 function installDialog() {
   let dialog = $('#installDlg');
@@ -1408,7 +1409,7 @@ window.addEventListener('beforeinstallprompt', event => {
 });
 
 window.addEventListener('appinstalled', () => {
-  localStorage.setItem('pwa_installed', '1');
+  installedThisSession = true;
   installEvent = null;
   syncAppInstallButtons();
   const dialog = $('#installDlg');
