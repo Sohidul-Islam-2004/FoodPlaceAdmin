@@ -296,6 +296,7 @@
       const on = tab === 'inv';
       main.classList.toggle('po-inv', on);
       if (on) {
+        main.scrollTop = 0;
         if (!opening && (!dlg || dlg.hidden)) { opening = true; open().catch(err => toast(err.message)).finally(() => { opening = false; }); }
       } else if (dlg && !dlg.hidden) { flushPending(); dlg.hidden = true; }
     };
