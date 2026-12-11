@@ -292,13 +292,30 @@ const invStaff = f => staffOnly(async (q, s, st) => {
   return f(q, s, keys);
 });
 const invSection = (keys, k) => { if (!keys.includes(k)) throw new Error('এই সেকশনের অনুমতি নেই'); return k; };
-const invToday = () => bdNow().toISOString().slice(0, 10); // স্টাফ শুধু আজকের দিন
+const invToday = () => bdNow().toISOString().slice(0, 10);
+// স্টাফও অ্যাডমিনের মতো যেকোনো তারিখ (আজ পর্যন্ত) দেখতে ও আপডেট করতে পারবে; অনুমতি থাকা সেকশনে আইটেম যোগ/নাম বদল/মুছাও পারবে
+const invPortalDate = d => {
+  if (d === undefined || d === null || d === '') return invToday();
+  if (!validDate(d)) throw new Error('তারিখ সঠিক নয়');
+  if (d > invToday()) throw new Error('আজকের পরের তারিখে ইনভেন্টরি দেওয়া যাবে না');
+  return d;
+};
 app.get('/api/portal/inventory/sections', invStaff(async (q, s, keys) => s.json({ sections: inventory.sectionList(keys) })));
-app.get('/api/portal/inventory', invStaff(async (q, s, keys) => s.json(await inventory.read(invToday(), invSection(keys, q.query.section)))));
+app.get('/api/portal/inventory', invStaff(async (q, s, keys) => s.json(await inventory.read(invPortalDate(q.query.date), invSection(keys, q.query.section)))));
 app.put('/api/portal/inventory', invStaff(async (q, s, keys) => {
   invSection(keys, q.body.section);
-  if (q.body.date !== invToday()) throw new Error('তারিখ বদলে গেছে, ইনভেন্টরি আবার খুলুন');
-  await inventory.save(invToday(), q.body);
+  await inventory.save(invPortalDate(q.body.date), q.body);
+  s.json({ ok: true });
+}));
+app.put('/api/portal/inventory/item', invStaff(async (q, s, keys) => {
+  invSection(keys, q.body.section);
+  await inventory.saveItem(q.body);
+  s.json({ ok: true });
+}));
+app.delete('/api/portal/inventory/item', invStaff(async (q, s, keys) => {
+  invSection(keys, q.query.section);
+  const id = q.query.id === undefined || q.query.id === '' ? NaN : Number(q.query.id);
+  await inventory.deleteItem({ section: q.query.section, id });
   s.json({ ok: true });
 }));
 

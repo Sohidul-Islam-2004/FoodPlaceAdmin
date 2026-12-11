@@ -7028,9 +7028,100 @@ dialog form {
 
 @media (min-width: 860px) {
 
-    .po-nav,
     .po-greet-banner {
         display: none !important;
+    }
+}
+
+@media (min-width: 860px) {
+    #portal:not([hidden]) {
+        display: grid;
+        grid-template-columns: 236px minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        align-items: start;
+    }
+
+    .po-top {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        padding-right: 1.5rem;
+        padding-left: 1.5rem;
+    }
+
+    .po-nav {
+        position: sticky !important;
+        inset: 68px auto auto 0 !important;
+        grid-column: 1;
+        grid-row: 2;
+        align-self: stretch;
+        flex-direction: column;
+        gap: .35rem;
+        width: auto;
+        height: calc(100dvh - 68px);
+        padding: 1rem .75rem;
+        overflow-y: auto;
+        border-top: 0;
+        border-right: 1px solid var(--line);
+        background: #fff;
+        box-shadow: 4px 0 16px rgba(15, 29, 53, .06);
+    }
+
+    .po-nav button {
+        flex: 0 0 auto;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: .65rem;
+        width: 100%;
+        min-height: 44px;
+        padding: .55rem .8rem;
+        border: 1px solid transparent;
+        border-radius: 11px;
+        color: var(--ink);
+        font-size: .9rem;
+        text-align: left;
+    }
+
+    .po-nav button:hover {
+        background: var(--soft);
+    }
+
+    .po-nav button.on {
+        background: var(--accent-bg);
+        color: var(--accent);
+    }
+
+    .po-main {
+        grid-column: 2;
+        grid-row: 2;
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        grid-template-columns: minmax(0, 1fr);
+        align-self: start;
+        gap: 1.25rem;
+        padding: clamp(1.25rem, 2.4vw, 2.25rem);
+    }
+
+    #poInfo {
+        position: static;
+    }
+
+    #poAtt {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (min-width: 1220px) {
+    #poInfo {
+        grid-template-columns: minmax(290px, .85fr) minmax(0, 1.15fr);
+        align-items: stretch;
+    }
+
+    .po-info-card .po-info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-content: center;
+        gap: .75rem;
     }
 }
 
@@ -7495,4 +7586,22 @@ dialog.install-modal {
 
 @media (max-width: 859px) and (prefers-reduced-motion: reduce) {
     .po-in-r, .po-in-l { animation: none; }
+}
+
+/* ===== কম্পিউটার: হাজিরা · বেতন · প্রোফাইল এক স্ক্রিনে; ফোনে আগের মতো ট্যাব ===== */
+@media (min-width: 860px) {
+    .po-nav button[data-potab="att"],
+    .po-nav button[data-potab="pay"],
+    .po-nav button[data-potab="profile"] { display: none !important; }
+}
+@media (max-width: 859px) {
+    .po-nav button[data-potab="home"] { display: none !important; }
+}
+@media (min-width: 1100px) {
+    .po-main.po-home { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 1rem; }
+    .po-main.po-home > #poAtt:not([hidden]) { display: contents; }
+    .po-main.po-home #poAttCard { order: 1; min-width: 0; }
+    .po-main.po-home #poPayCard { order: 2; min-width: 0; }
+    .po-main.po-home > #poInfo { order: 3; min-width: 0; grid-template-columns: minmax(0, 1fr) !important; }
+    .po-main.po-home .po-info-card .po-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

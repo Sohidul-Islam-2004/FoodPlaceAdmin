@@ -76,11 +76,14 @@ async function read(date, section) {
   return { date, section, rows };
 }
 
+// শুধু যে ঘরগুলো পাঠানো হয়েছে সেগুলোই বদলায়: স্টাফ ও অ্যাডমিন একই সারিতে আলাদা ঘর লিখলে একে অন্যেরটা মুছে যায় না
 async function save(date, body) {
   const { section, id } = body;
   if (!KEYS.includes(section) || !(await items(section)).some(i => i.id === id)) throw new Error('আইটেম সঠিক নয়');
-  const row = { p: num(body.p), n: num(body.n), l: num(body.l), r: num(body.r) };
-  await Inventory.updateOne({ date, section }, { $set: { ['rows.i' + id]: row } }, { upsert: true });
+  const set = {};
+  for (const f of ['p', 'n', 'l', 'r']) if (body[f] !== undefined) set['rows.i' + id + '.' + f] = num(body[f]);
+  if (!Object.keys(set).length) return;
+  await Inventory.updateOne({ date, section }, { $set: set }, { upsert: true });
 }
 
 const allowed = list => KEYS.filter(k => (list || []).includes(k));

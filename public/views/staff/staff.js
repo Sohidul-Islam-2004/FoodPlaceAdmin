@@ -969,10 +969,9 @@ let poTab = 'att';
 
 window.setPoTab = function (tab) {
   poTab = tab;
-  const isMob = window.innerWidth < 860;
-  if ($('#poInfo')) $('#poInfo').hidden = isMob && tab !== 'profile';
-  if ($('#poAttCard')) $('#poAttCard').hidden = isMob && tab !== 'att';
-  if ($('#poPayCard')) $('#poPayCard').hidden = isMob && tab !== 'pay';
+  if ($('#poInfo')) $('#poInfo').hidden = tab !== 'profile';
+  if ($('#poAttCard')) $('#poAttCard').hidden = tab !== 'att';
+  if ($('#poPayCard')) $('#poPayCard').hidden = tab !== 'pay';
 
   $$('.po-nav button').forEach(b => b.classList.toggle('on', b.dataset.potab === tab));
 };
@@ -986,7 +985,11 @@ function ensurePoNav() {
   const nav = document.createElement('nav');
   nav.className = 'po-nav';
   nav.innerHTML = `
-    <button type="button" data-potab="att" class="on">
+    <button type="button" data-potab="home" class="on">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>আমার তথ্য</span>
+    </button>
+    <button type="button" data-potab="att">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>
       <span>হাজিরা</span>
     </button>
@@ -999,7 +1002,7 @@ function ensurePoNav() {
       <span>প্রোফাইল</span>
     </button>`;
   nav.onclick = e => { const b = e.target.closest('button'); if (b) setPoTab(b.dataset.potab); };
-  $('#portal').appendChild(nav);
+  $('#portal').insertBefore(nav, $('.po-main'));
 }
 
 const origPortalOut = portalOut;
@@ -1509,4 +1512,20 @@ if ('serviceWorker' in navigator) {
       poProfile = d.profile; renderPoHero(); renderPortalMonth(d);
     } catch (_) { /* নেট না থাকলে আগের তথ্যই থাকবে */ }
   });
+})();
+
+// ============================================================
+// কম্পিউটারে হাজিরা · বেতন · প্রোফাইল এক স্ক্রিনে (৩ কলাম); ফোনে আগের মতো ৩টি ট্যাব
+// ============================================================
+(function () {
+  const wide = () => window.innerWidth >= 860;
+  const base = window.setPoTab;
+  window.setPoTab = function (tab) {
+    if (tab === 'home' && !wide()) tab = 'att';
+    else if (wide() && (tab === 'att' || tab === 'pay' || tab === 'profile')) tab = 'home';
+    base(tab);
+    const main = $('.po-main');
+    if (main) main.classList.toggle('po-home', tab === 'home');
+    if (tab === 'home') ['poInfo', 'poAtt', 'poAttCard', 'poPayCard'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = false; });
+  };
 })();
