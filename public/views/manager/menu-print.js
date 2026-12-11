@@ -4,13 +4,15 @@
 
   const CFG = {
     bangla: { cols: 4, cap: 27, page: 'A4 landscape', title: 'খাবারের মূল্য তালিকা' },
-    chinese: { cols: 2, cap: 37, page: 'A4 portrait', title: 'Chinese Menu' }
+    chinese: { cols: 2, cap: 37, page: 'A4 portrait', title: 'Chinese Menu' },
+    // বাংলা মেনুর হুবহু লেআউট, শুধু দামের ঘরে চাইনিজ দাম
+    diff: { cols: 4, cap: 27, page: 'A4 landscape', title: 'খাবারের মূল্য তালিকা (চাইনিজ)' }
   };
 
   // প্রতিটি আইটেম/সাইজ থেকে একটি করে সারি
   function groups(sec) {
-    const cn = sec === 'chinese';
-    return mn.cats.filter(c => (mn.catSec[c] || 'bangla') === sec).map(c => ({
+    const cn = sec === 'chinese', df = sec === 'diff';
+    return mn.cats.filter(c => (mn.catSec[c] || 'bangla') === (df ? 'bangla' : sec)).map(c => ({
       name: c,
       rows: mn.items.filter(m => m.category === c).sort(mnByCode).flatMap(m => {
         const name = cn ? (m.nameEn || m.name) : m.name;
@@ -18,7 +20,9 @@
         return vs.map(v => ({
           code: m.code || '–',
           name: vs.length > 1 ? `${name} (${v.label})` : name,
-          price: v.price > 0 ? (cn ? `${v.price}/-` : `${bnNum(v.price)} /-`) : '–'
+          // চাইনিজ তালিকায়: আলাদা চাইনিজ দাম থাকলে সেটি, নইলে সাধারণ দামই
+          price: df && v.chinese_price > 0 ? `${bnNum(v.chinese_price)} /-`
+            : v.price > 0 ? (cn ? `${v.price}/-` : `${bnNum(v.price)} /-`) : '–'
         }));
       })
     })).filter(g => g.rows.length);
@@ -67,7 +71,7 @@
     const pages = [];
     for (let i = 0; i < cols.length; i += c.cols) pages.push(cols.slice(i, i + c.cols));
     return `<!doctype html><html><head><meta charset="utf-8">
-<title>${cn ? 'Food-Place-Chinese-Menu' : 'Food-Place-Bangla-Menu'}</title>
+<title>${cn ? 'Food-Place-Chinese-Menu' : section === 'diff' ? 'Food-Place-Chinese-Hall-Price' : 'Food-Place-Bangla-Menu'}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@500;700;800&display=swap">
 <style>
 @page{size:${c.page};margin:7mm}
