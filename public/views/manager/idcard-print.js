@@ -51,13 +51,7 @@
             <path d="M0-18V18M-18 0H18M-12.5-12.5L12.5 12.5M12.5-12.5L-12.5 12.5"/>
           </g>
         </g>
-        <g stroke-linejoin="round" stroke-linecap="round" transform="translate(216 446)">
-          <ellipse cx="52" cy="40" rx="48" ry="26" fill="#f7f8f7" stroke="#a6aca8" stroke-width="2.2"/>
-          <ellipse cx="52" cy="40" rx="39" ry="20" fill="none" stroke="#d4dad6" stroke-width="1.2"/>
-          <ellipse cx="32" cy="40" rx="14" ry="6.5" fill="#6aab3a" stroke="#4b8a22" stroke-width="1.5"/>
-          <path d="M44 40L60 11L76 40Z" fill="#f4a63f" stroke="#c07a22" stroke-width="1.5"/>
-          <path d="M64 45L76 19L88 45Z" fill="#f4a63f" stroke="#c07a22" stroke-width="1.5"/>
-        </g>`;
+      `;
 
     return `<svg class="abs" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
       <defs><clipPath id="inClip"><rect x="15" y="15" width="298" height="490" rx="13"/></clipPath></defs>
@@ -87,7 +81,7 @@
       ${frameSvg(false)}
       <img class="logo" src="/shared/images/card-logo.png" alt="">
       <div class="brand fit" data-min="20">FOOD PLACE</div>
-      <div class="bsub">— RESTORA &amp; PARTY CENTER —</div>
+      <div class="bsub">RESTORA &amp; PARTY CENTER</div>
       <div class="band">EMPLOYEE IDENTITY CARD</div>
       <div class="ph"><b>${who}</b></div>
       <div class="nm fit" data-min="14">${esc(s.name)}</div>
@@ -150,7 +144,7 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
 /* Front */
 .logo{left:32px;top:27px;width:60px;height:60px;object-fit:contain}
 .brand{left:100px;top:32px;width:196px;text-align:center;font:800 24.5px/29px 'Nunito Sans','Hind Siliguri',sans-serif;letter-spacing:.8px;white-space:nowrap}
-.bsub{left:100px;top:63px;width:196px;text-align:center;font:800 7.8px/12px 'Nunito Sans',sans-serif;letter-spacing:1.1px;color:#c47d24;white-space:nowrap}
+.bsub{left:108px;top:61px;width:180px;height:18px;display:flex;align-items:center;justify-content:center;border:1px solid #e8d1ad;border-radius:9px;background:#fffaf2;text-align:center;font:800 7.5px/1 'Nunito Sans',sans-serif;letter-spacing:.8px;color:#c47d24;white-space:nowrap}
 .band{left:24px;top:99px;width:280px;height:25px;border-radius:5px;background:linear-gradient(90deg,#f4e8d6 0%,#ead7ba 50%,#f4e8d6 100%);border:1px solid #dec49f;text-align:center;font:800 11.5px/23px 'Nunito Sans',sans-serif;letter-spacing:1.3px;color:#3d1210}
 .ph{left:105px;top:138px;width:118px;height:138px;border-radius:11px;border:1.5px solid #c99654;background:#fffdf9;box-shadow:0 3px 10px rgba(61,18,16,.08)}
 .ph b{position:absolute;left:3px;top:3px;right:3px;bottom:3px;width:auto;height:auto;border-radius:7.5px;border:1.2px solid #4a1c19;background:#efe9df;overflow:hidden;z-index:auto}
@@ -161,7 +155,7 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
 .r .ic{left:0;top:4px;width:12px;height:12px;display:flex;align-items:center}
 .r .l{left:18px;top:0;white-space:nowrap}
 .r .c{left:98px;top:0}
-.r .v{left:108px;top:0;width:124px;height:20px;padding-left:2px;border-bottom:1px solid #cbb69c;font-weight:700;white-space:nowrap}
+.r .v{left:108px;top:0;width:124px;height:20px;padding-left:2px;font-weight:700;white-space:nowrap}
 
 /* Back */
 .bbrand{left:20px;top:28px;width:288px;text-align:center;font:800 23px/28px 'Nunito Sans',sans-serif;letter-spacing:1px;white-space:nowrap}

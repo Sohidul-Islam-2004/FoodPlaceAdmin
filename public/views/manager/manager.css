@@ -661,27 +661,6 @@ aside nav button.on {
     color: #fff;
 }
 
-#app .m-top .app-install-btn {
-    margin: 0;
-    border-color: #1d6f42;
-    background: #1d6f42;
-    color: #fff;
-    white-space: nowrap;
-}
-
-#app .m-top .app-install-btn:hover {
-    background: #185b37;
-    color: #fff;
-}
-
-@media (min-width: 901px) {
-    #app .m-top .app-install-btn { display: none !important; }
-}
-
-@media (max-width: 900px) {
-    #app aside nav .nav-install { display: none !important; }
-}
-
 .nav-icon {
     width: 19px;
     height: 19px;
