@@ -151,11 +151,11 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
 .ph img{position:static;display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
 .nm{left:22px;top:288px;width:284px;height:32px;text-align:center;font:700 22px/30px 'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1210;white-space:nowrap}
 .rl{left:22px;top:319px;width:284px;height:22px;text-align:center;font:600 14px/20px 'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#b86e1b;white-space:nowrap}
-.r{left:34px;width:232px;height:22px;font:700 12.5px/20px Hind,'Hind Siliguri',sans-serif;color:#3d1210}
-.r .ic{left:0;top:4px;width:12px;height:12px;display:flex;align-items:center}
-.r .l{left:18px;top:0;white-space:nowrap}
-.r .c{left:98px;top:0}
-.r .v{left:108px;top:0;width:124px;height:20px;padding-left:2px;font-weight:700;white-space:nowrap}
+.r{left:34px;width:260px;height:22px;display:grid;grid-template-columns:12px max-content 8px minmax(0,124px);align-items:center;justify-content:center;column-gap:7px;font:700 12.5px/20px Hind,'Hind Siliguri',sans-serif;color:#3d1210}
+.cd .r>span{position:static;z-index:auto}
+.r .ic{width:12px;height:12px;display:flex;align-items:center}
+.r .l,.r .c{white-space:nowrap}
+.r .v{width:auto;height:20px;min-width:0;padding-left:2px;font-weight:700;white-space:nowrap}
 
 /* Back */
 .bbrand{left:20px;top:28px;width:288px;text-align:center;font:800 23px/28px 'Nunito Sans',sans-serif;letter-spacing:1px;white-space:nowrap}
