@@ -3,13 +3,30 @@
   const today = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
   const call = (url, method, body) => (admin ? api : portalApi)(url, method, body);
   const fmt = n => Number(n.toFixed(2)).toLocaleString('bn-BD');
-  const parse = v => v.trim().replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const bnDigits = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+  const parse = v => String(v).trim().replace(/,/g, '').replace(/৳/g, '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  const banglifyInput = input => {
+    if (!input || !input.dataset.f) return;
+    const start = input.selectionStart, end = input.selectionEnd;
+    const value = bnDigits(input.value);
+    if (value !== input.value) {
+      input.value = value;
+      if (start != null && end != null) input.setSelectionRange(start, end);
+    }
+  };
   const S = { sections: [], section: '', date: '', rows: [] };
   let dlg, queue = Promise.resolve(), loadId = 0;
 
   const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   const cell = (r, f, label, v) => `<td data-l="${label}"><input data-f="${f}" value="${v ?? ''}" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="${esc(r.name)} ${label}"></td>`;
   const DEL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+  // FIFO: পুরনো দরের মাল আগে খরচ — স্তর ও হিসাব /shared/js/calc.js-এ (সার্ভারও একই নিয়ম ব্যবহার করে)
+  function cost(r, p, n, used, rate) {
+    const res = FPCalc.fifo(FPCalc.dayLayers(r.f, r.history, p, n, rate), used, rate);
+    const how = res.parts.length > 1 ? res.parts.map(x => `${fmt(x.q)}×${fmt(x.r)}`).join(' + ') : '';
+    return { money: res.cost, how };
+  }
+  const layerText = r => (r.f || []).map(x => `${fmt(x.q)} × ৳${fmt(x.r)}`).join(', ');
   function calc(tr) {
     const r = S.rows[tr.dataset.i];
     const el = f => tr.querySelector(`[data-f="${f}"]`);
@@ -19,8 +36,9 @@
     tr.querySelector('.t').textContent = fmt(total);
     tr.querySelector('.u').textContent = counted ? fmt(used) : '—';
     tr.querySelector('.u').classList.toggle('neg', used < 0);
-    r.money = used * val('r');
-    tr.querySelector('.m').textContent = counted ? fmt(r.money) : '—';
+    const c = counted ? cost(r, val('p'), val('n'), used, val('r')) : { money: 0, how: '' };
+    r.money = c.money;
+    tr.querySelector('.m').innerHTML = counted ? fmt(r.money) + (c.how ? `<small class="inv-fifo">${c.how}</small>` : '') : '—';
     dlg.querySelector('.inv-sum').textContent = '৳ ' + fmt(S.rows.reduce((a, x) => a + (x.money || 0), 0));
   }
   async function load() {
@@ -36,11 +54,12 @@
     dlg.querySelector('.inv-head span').textContent = new Date(d.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     body.innerHTML = d.rows.map((r, i) => `<tr data-i="${i}"><th>${r.no.toLocaleString('bn-BD')}</th>
       <td class="name" data-l="আইটেম"><div class="inv-nm"><input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম"><button type="button" class="inv-del" title="সারি মুছুন" aria-label="${esc(r.name)} সারি মুছুন">${DEL}</button></div></td>
-      ${r.history ? `<td class="auto" data-l="পূর্বের স্টক">${fmt(r.p)}</td>` : cell(r, 'p', 'পূর্বের স্টক', r.p)}
+      ${r.history ? `<td class="auto" data-l="পূর্বের স্টক"${r.f && r.f.length ? ` title="${layerText(r)}"` : ''}>${fmt(r.p)}${r.f && r.f.length > 1 ? `<small class="inv-fifo">${layerText(r)}</small>` : ''}</td>` : cell(r, 'p', 'পূর্বের স্টক', r.p)}
       ${cell(r, 'n', 'নতুন ক্রয়', r.n)}<td class="auto t" data-l="মোট স্টক"></td>${cell(r, 'l', 'অবশিষ্ট স্টক', r.l)}<td class="auto u" data-l="খরচ"></td>
       ${cell(r, 'r', 'দর', r.r || '')}<td class="auto m" data-l="মোট টাকা"></td></tr>`).join('');
     dlg.querySelector('.inv-empty').hidden = d.rows.length > 0;
     dlg.querySelector('.inv-scroll').scrollTop = 0;
+    body.querySelectorAll('[data-f]').forEach(banglifyInput);
     [...body.rows].forEach(calc);
     dlg.querySelector('.inv-sum').textContent = '৳ ' + fmt(S.rows.reduce((a, x) => a + (x.money || 0), 0)); // সারি না থাকলেও মোট দেখায়
   }
@@ -60,9 +79,10 @@
       const num = f => { const el = tr.querySelector(`[data-f="${f}"]`); return Number(parse(el ? el.value : String(r[f] ?? ''))) || 0; };
       const nameEl = tr.querySelector('.inv-name'), name = nameEl ? nameEl.value : tr.querySelector('.inv-nm span').textContent;
       const counted = tr.querySelector('[data-f="l"]').value.trim() !== '';
-      const total = num('p') + num('n'), used = counted ? total - num('l') : null, money = counted ? Number((used * num('r')).toFixed(2)) : null;
+      const total = num('p') + num('n'), used = counted ? total - num('l') : null;
+      const c = counted ? cost(r, num('p'), num('n'), used, num('r')) : null, money = c ? c.money : null;
       sum += money || 0;
-      rows.push(`<tr><td>${r.no.toLocaleString('bn-BD')}</td><td>${esc(name)}</td><td>${fmt(num('p'))}</td><td>${fmt(num('n'))}</td><td>${fmt(total)}</td><td>${counted ? fmt(num('l')) : '—'}</td><td>${counted ? fmt(used) : '—'}</td><td>${num('r') ? fmt(num('r')) : '—'}</td><td>${counted ? fmt(money) : '—'}</td></tr>`);
+      rows.push(`<tr><td>${r.no.toLocaleString('bn-BD')}</td><td>${esc(name)}</td><td>${fmt(num('p'))}</td><td>${fmt(num('n'))}</td><td>${fmt(total)}</td><td>${counted ? fmt(num('l')) : '—'}</td><td>${counted ? fmt(used) : '—'}</td><td>${num('r') ? fmt(num('r')) : '—'}</td><td>${counted ? fmt(money) + (c.how ? `<small>${c.how}</small>` : '') : '—'}</td></tr>`);
     });
     const frame = document.createElement('iframe');
     frame.title = 'ইনভেন্টরি PDF';
@@ -95,6 +115,7 @@
         tbody tr:nth-child(even){background:#f1f7f3}
         tr{break-inside:avoid}
         tfoot td{background:#fff1c7;color:#6b4300;font-weight:700}
+        td small{display:block;font-size:8.5px;color:#526357;font-weight:400}
       </style></head><body>
       <header><h1>ফুড প্লেস — ${esc(label)} ইনভেন্টরি</h1><p>${new Date(S.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
       <table><thead><tr><th>নং</th><th>আইটেম</th><th>পূর্বের স্টক</th><th>নতুন ক্রয়</th><th>মোট স্টক</th><th>অবশিষ্ট স্টক</th><th>খরচ</th><th>দর</th><th>মোট টাকা</th></tr></thead>
@@ -160,7 +181,13 @@
       document.querySelector('#app main').appendChild(dlg);
       document.querySelectorAll('aside nav button:not(.inv-open)').forEach(b => b.addEventListener('click', hide));
     } else { dlg.hidden = true; document.querySelector('.po-main').appendChild(dlg); }
-    dlg.addEventListener('input', e => { const tr = e.target.closest('tbody tr'); if (!tr) return; calc(tr); if (e.target.dataset.f) autosave(tr, e.target.dataset.f); });
+    dlg.addEventListener('input', e => {
+      const tr = e.target.closest('tbody tr');
+      if (!tr) return;
+      banglifyInput(e.target);
+      calc(tr);
+      if (e.target.dataset.f) autosave(tr, e.target.dataset.f);
+    });
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushPending(); });
     window.addEventListener('pagehide', flushPending);
     dlg.addEventListener('change', e => {

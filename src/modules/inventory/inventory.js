@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { fifo, dayLayers } = require('../../../public/shared/js/calc'); // ব্রাউজারের সাথে একই FIFO নিয়ম
 
 // ইনভেন্টরি ক্যাটাগরি — আইটেম ম্যানেজার নিজে যোগ করবেন
 const SECTIONS = {
@@ -56,22 +57,28 @@ async function deleteItem(body) {
   await Item.deleteMany({ section, id });
 }
 
-// পূর্বের স্টক = আগের দিনের অবশিষ্ট স্টক; দরও আগের দিন থেকে আসে
+// পূর্বের স্টক = আগের দিনের অবশিষ্ট স্টক; দরও আগের দিন থেকে আসে।
+// FIFO: প্রতিদিনের ক্রয় আলাদা স্তর (পরিমাণ + দর) হিসেবে থাকে, খরচ হলে পুরনো স্তর আগে কমে।
+// f = আজকের শুরুতে আগের দিনগুলো থেকে আসা বাকি স্তর — খরচের টাকা ব্রাউজারে এই স্তর থেকেই হিসাব হয়।
 async function read(date, section) {
   await cleanOld();
   const docs = await Inventory.find({ section, date: { $lte: date } }).sort('date').lean();
   const rows = (await items(section)).map((item, index) => {
-    let stock = 0, rate = 0, history = false, today = {};
+    let stock = 0, rate = 0, history = false, layers = [], today = {};
     for (const d of docs) {
       const x = (d.rows || {})['i' + item.id];
       if (d.date === date) { today = x || {}; continue; }
       if (!x) continue;
+      const r = x.r ?? rate;
+      const day = dayLayers(layers, history, x.p, x.n, r);
       const total = (history ? stock : x.p || 0) + (x.n || 0);
       stock = round(x.l ?? total - (x.u || 0));
-      rate = x.r ?? rate;
+      layers = x.l == null ? day : fifo(day, round(total - x.l), r).left;
+      rate = r;
       history = true;
     }
-    return { ...item, no: index + 1, history, p: history ? stock : today.p ?? null, n: today.n ?? null, l: today.l ?? null, r: today.r ?? rate };
+    const f = layers.filter(l => l.q > 0).map(l => ({ q: round(l.q), r: l.r }));
+    return { ...item, no: index + 1, history, p: history ? stock : today.p ?? null, n: today.n ?? null, l: today.l ?? null, r: today.r ?? rate, f };
   });
   return { date, section, rows };
 }

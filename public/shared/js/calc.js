@@ -94,7 +94,42 @@
     return section === 'chinese' && cp > 0 ? cp : base;
   }
 
-  const api = { value, hasOp, pending, bonus, unitPrice };
+  // ইনভেন্টরি FIFO: স্টক কয়েকটি স্তরে থাকে [{ q: পরিমাণ, r: দর }], পুরনো দরের মাল আগে খরচ হয়।
+  // উদাহরণ: স্তর [{q:2,r:10},{q:1,r:8}], খরচ ৩ → ২×১০ + ১×৮ = ২৮।
+  // layers বদলায় না; ফেরত { cost, parts: [{q,r}] (কোন দরে কতটা খরচ), left: বাকি স্তর }।
+  // স্টকের চেয়ে বেশি খরচ হলে বাড়তিটা rate দরে; খরচ ঋণাত্মক হলে (অবশিষ্ট > মোট) বাড়তি মাল rate দরে নতুন স্তর।
+  function fifo(layers, used, rate) {
+    const r3 = n => Math.round(n * 1000) / 1000;
+    const left = (layers || []).filter(l => l.q > 0).map(l => ({ q: l.q, r: num(l.r) }));
+    let need = r3(Number(used) || 0), cost = 0; // num() ঋণাত্মককে ০ করে, তাই এখানে সরাসরি
+    const parts = [];
+    const take = (q, r) => {
+      cost += q * r;
+      const last = parts[parts.length - 1];
+      if (last && last.r === r) last.q = r3(last.q + q); else parts.push({ q, r });
+    };
+    if (need < 0) {
+      left.push({ q: -need, r: num(rate) });
+      return { cost: Math.round(need * num(rate) * 100) / 100, parts, left };
+    }
+    while (need > 0 && left.length) {
+      const L = left[0], q = Math.min(L.q, need);
+      take(q, L.r);
+      L.q = r3(L.q - q); need = r3(need - q);
+      if (L.q <= 0) left.shift();
+    }
+    if (need > 0) take(need, num(rate) || (parts.length ? parts[parts.length - 1].r : 0));
+    return { cost: Math.round(cost * 100) / 100, parts, left };
+  }
+
+  // দিনের শুরুর স্তর: আগের দিনের বাকি স্তর (হিস্টোরি না থাকলে হাতে লেখা পূর্বের স্টক, আজকের দরে) + আজকের নতুন ক্রয়
+  function dayLayers(prev, history, p, n, r) {
+    const out = history ? (prev || []).map(l => ({ q: l.q, r: l.r })) : (num(p) > 0 ? [{ q: num(p), r: num(r) }] : []);
+    if (num(n) > 0) out.push({ q: num(n), r: num(r) });
+    return out;
+  }
+
+  const api = { value, hasOp, pending, bonus, unitPrice, fifo, dayLayers };
   if (typeof window !== 'undefined') window.FPCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
