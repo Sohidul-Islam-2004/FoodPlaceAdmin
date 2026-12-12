@@ -25,7 +25,6 @@
 
   const ROW_ICONS = [
     '<svg viewBox="0 0 16 16" width="12" height="12"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="#b86e1b" stroke-width="1.5"/><circle cx="5.5" cy="7.2" r="1.5" fill="#b86e1b"/><path d="M3.2 11.2c.4-1.3 1.3-1.9 2.3-1.9s1.9.6 2.3 1.9" fill="none" stroke="#b86e1b" stroke-width="1.3" stroke-linecap="round"/><path d="M9.5 6.5h3M9.5 9.2h3" stroke="#b86e1b" stroke-width="1.4" stroke-linecap="round"/></svg>',
-    '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.6 2.2h2.4l1.2 3-1.5 1a7.2 7.2 0 0 0 3.1 3.1l1-1.5 3 1.2v2.4a1.3 1.3 0 0 1-1.3 1.3A10.3 10.3 0 0 1 2.3 3.5 1.3 1.3 0 0 1 3.6 2.2z" fill="#b86e1b"/></svg>',
     '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M8 1.8C8 1.8 3.5 6.8 3.5 10a4.5 4.5 0 0 0 9 0C12.5 6.8 8 1.8 8 1.8z" fill="#b86e1b"/><path d="M6.3 10.3a1.8 1.8 0 0 0 1.8 1.7" fill="none" stroke="#fbf6ee" stroke-width="1.2" stroke-linecap="round"/></svg>'
   ];
 
@@ -74,7 +73,6 @@
         </svg>`;
     const rows = [
       ['Id Number', idText(s)],
-      ['Phone', s.phonePersonal || ''],
       ['Blood Group', s.bloodGroup || '']
     ];
     return `<section class="pg"><div class="cd">
@@ -91,7 +89,7 @@
         <polygon points="60,1 63,4 60,7 57,4" fill="#c47d24"/>
         <line x1="68" y1="4" x2="120" y2="4" stroke="#d9b27c" stroke-width="1"/>
       </svg>
-      ${rows.map(([l, v], i) => `<div class="r" style="top:${364 + i * 28}px"><span class="ic">${ROW_ICONS[i]}</span><span class="l">${l}</span><span class="c">:</span><span class="v fit" data-min="9">${esc(v)}</span></div>`).join('')}
+      ${rows.map(([l, v], i) => `<div class="r" style="top:${370 + i * 30}px"><span class="ic">${ROW_ICONS[i]}</span><span class="l">${l}</span><span class="c">:</span><span class="v fit" data-min="9">${esc(v)}</span></div>`).join('')}
     </div></section>`;
   }
 
@@ -144,14 +142,14 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
 /* Front */
 .logo{left:32px;top:27px;width:60px;height:60px;object-fit:contain}
 .brand{left:100px;top:32px;width:196px;text-align:center;font:800 24.5px/29px 'Nunito Sans','Hind Siliguri',sans-serif;letter-spacing:.8px;white-space:nowrap}
-.bsub{left:108px;top:61px;width:180px;height:18px;display:flex;align-items:center;justify-content:center;border:1px solid #e8d1ad;border-radius:9px;background:#fffaf2;text-align:center;font:800 7.5px/1 'Nunito Sans',sans-serif;letter-spacing:.8px;color:#c47d24;white-space:nowrap}
+.bsub{left:108px;top:63px;width:180px;height:19px;border-radius:4px;background:linear-gradient(90deg,#8f1623,#c1272d,#8f1623);box-shadow:inset 0 0 0 1px #e0ad5c;text-align:center;font:800 8px/19px 'Nunito Sans',sans-serif;letter-spacing:1px;color:#fff;white-space:nowrap}
 .band{left:24px;top:99px;width:280px;height:25px;border-radius:5px;background:linear-gradient(90deg,#f4e8d6 0%,#ead7ba 50%,#f4e8d6 100%);border:1px solid #dec49f;text-align:center;font:800 11.5px/23px 'Nunito Sans',sans-serif;letter-spacing:1.3px;color:#3d1210}
 .ph{left:105px;top:138px;width:118px;height:138px;border-radius:11px;border:1.5px solid #c99654;background:#fffdf9;box-shadow:0 3px 10px rgba(61,18,16,.08)}
 .ph b{position:absolute;left:3px;top:3px;right:3px;bottom:3px;width:auto;height:auto;border-radius:7.5px;border:1.2px solid #4a1c19;background:#efe9df;overflow:hidden;z-index:auto}
 .ph img{position:static;display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
 .nm{left:22px;top:288px;width:284px;height:32px;text-align:center;font:700 22px/30px 'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1210;white-space:nowrap}
 .rl{left:22px;top:319px;width:284px;height:22px;text-align:center;font:600 14px/20px 'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#b86e1b;white-space:nowrap}
-.r{left:34px;width:260px;height:22px;display:grid;grid-template-columns:12px max-content 8px minmax(0,124px);align-items:center;justify-content:center;column-gap:7px;font:700 12.5px/20px Hind,'Hind Siliguri',sans-serif;color:#3d1210}
+.r{left:34px;width:260px;height:22px;display:grid;grid-template-columns:12px 82px 8px 92px;align-items:center;justify-content:center;column-gap:7px;font:700 12.5px/20px Hind,'Hind Siliguri',sans-serif;color:#3d1210}
 .cd .r>span{position:static;z-index:auto}
 .r .ic{width:12px;height:12px;display:flex;align-items:center}
 .r .l,.r .c{white-space:nowrap}
@@ -353,4 +351,4 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
   window.downloadIdCard = id => downloadCards([id]);
   window.printIdCards = printCards;
   window.printIdCard = id => printCards([id]);
-})();
+})();
