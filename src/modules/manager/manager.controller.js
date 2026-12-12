@@ -157,7 +157,7 @@ app.post('/api/portal/login', rateLimit({
     return locked();
   }
   await StaffLogin.findOneAndUpdate({ _id: rec._id }, { $set: { fails: 0, lockUntil: null } });
-  s.json({ token: jwt.sign({ sid: String(st._id), v: rec.ver }, STAFF_SECRET, { expiresIn: '30d' }) });
+  s.json({ token: jwt.sign({ sid: String(st._id), v: rec.ver }, STAFF_SECRET, { expiresIn: '365d' }) });
 }));
 
 // কর্মীর পরিচয় শুধু টোকেন থেকে নেওয়া হয়; ক্লায়েন্টের পাঠানো কোনো আইডি ব্যবহার হয় না
