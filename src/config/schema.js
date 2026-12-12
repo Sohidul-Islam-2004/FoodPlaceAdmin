@@ -107,6 +107,12 @@ const dailySheetSchema = new Schema({
 }, { timestamps: true });
 const DailySheet = mongoose.model('DailySheet', dailySheetSchema);
 
-module.exports = { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
+const BalanceSheet = mongoose.model('BalanceSheet', new mongoose.Schema({
+  date: { type: String, required: true, unique: true },
+  groups: { type: mongoose.Schema.Types.Mixed, default: {} },
+  balanceFood: { type: Number, default: 0 }
+}, { timestamps: true, minimize: false }));
+
+module.exports = { BalanceSheet, Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
 
 

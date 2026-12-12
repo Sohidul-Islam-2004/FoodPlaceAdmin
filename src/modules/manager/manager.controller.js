@@ -11,7 +11,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const path = require('path');
 
-const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS } = require('../../config/schema');
+const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS, BalanceSheet } = require('../../config/schema');
 const { BANGLA_BREAKFAST_SLOTS, BANGLA_LUNCH_SLOTS, BANGLA_DINNER_SLOTS, CHINESE_SLOTS, isChineseSellRow, emptyCashierDay, getCashierDaySales, getCashierMonthSales, mergeCashierIntoSheet, sheetTotals } = require('./dailyHisab.service');
 const { createManagerAuth } = require('../../middlewares/auth.middleware');
 const { isWaiterRole, isTruthyFlag } = require('../../utils/roles');
@@ -539,6 +539,18 @@ const cleanSheet = body => {
   }
   return out;
 };
+
+// ---------- ব্যালেন্স শিট ----------
+const bsDate = d => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
+app.get('/api/balance-sheet/:date', wrap(async (q, s) => s.json((await BalanceSheet.findOne({ date: bsDate(q.params.date) }).lean()) || {})));
+app.put('/api/balance-sheet/:date', wrap(async (q, s) => {
+  const groups = {};
+  for (const k of ['sales', 'raw', 'variable', 'salary', 'fixed', 'due'])
+    groups[k] = (Array.isArray(q.body.groups?.[k]) ? q.body.groups[k] : []).slice(0, 100)
+      .map(r => ({ label: String(r?.label || '').slice(0, 80), amount: Number(r?.amount) || 0 }));
+  await BalanceSheet.updateOne({ date: bsDate(q.params.date) }, { $set: { groups, balanceFood: Number(q.body.balanceFood) || 0 } }, { upsert: true });
+  s.json({ ok: true });
+}));
 
 app.get('/api/daily/month', wrap(async (q, s) => {
   if (!validYm(q.query.month)) throw new Error('মাস সঠিক নয়');

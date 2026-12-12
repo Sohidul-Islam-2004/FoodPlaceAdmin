@@ -1,0 +1,27 @@
+#bsheet { padding: .75rem; }
+.bs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .75rem; }
+.bs-bar h2 { margin: 0 auto 0 0; }
+#bsheet input { min-width: 0; margin: 0; padding: .35rem .5rem; border: 1px solid #cbd5d1; border-radius: 6px; background: #fff; color: #111; font: inherit; }
+.bs-bar input { width: auto; }
+.bs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .75rem; align-items: start; }
+.bs-col, .bs-final { background: #fff; color: #111; border: 1px solid #cbd5d1; border-radius: 10px; overflow: hidden; }
+.bs-col h3 { margin: 0; padding: .55rem .7rem; background: #14532d; color: #fff; font-size: 1rem; }
+.bs-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 28px; gap: .3rem; padding: .25rem .4rem; }
+.bs-row:nth-child(odd) { background: #f1f7f3; }
+#bsheet .bs-row input[data-f="amount"] { text-align: right; }
+.bs-row button { all: unset; cursor: pointer; text-align: center; color: #b91c1c; font-size: 1.2rem; }
+.bs-add { display: block; width: 100%; padding: .45rem; border: 0; background: none; color: #14532d; font-weight: 600; cursor: pointer; }
+.bs-total { padding: .55rem .7rem; border-top: 2px solid #14532d; text-align: right; font-weight: 700; }
+.bs-final { margin-top: .75rem; padding: .75rem; }
+.bs-final p { display: flex; justify-content: space-between; margin: .45rem 0; }
+.bs-final .net { padding: .5rem; border-radius: 8px; background: #14532d; color: #fff; font-size: 1.15rem; }
+@media print {
+  @page { size: A4 landscape; margin: 8mm; }
+  body:has(#bsheet:not([hidden])) aside, body:has(#bsheet:not([hidden])) header { display: none !important; }
+  #bsheet { font-size: 10px; padding: 0; }
+  .bs-grid { grid-template-columns: repeat(6, 1fr); gap: 2px; }
+  .bs-row { grid-template-columns: minmax(0, 1fr) 50px; padding: 0 2px; }
+  #bsheet .bs-row input, #bsheet .bs-final input { border: 0; padding: 0; }
+  .bs-row button, .bs-add, #bsPrint, #bsState { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
