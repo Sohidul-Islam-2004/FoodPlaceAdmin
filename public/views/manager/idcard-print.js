@@ -89,7 +89,7 @@
         <polygon points="60,1 63,4 60,7 57,4" fill="#c47d24"/>
         <line x1="68" y1="4" x2="120" y2="4" stroke="#d9b27c" stroke-width="1"/>
       </svg>
-      ${rows.map(([l, v], i) => `<div class="r" style="top:${370 + i * 30}px"><span class="ic">${ROW_ICONS[i]}</span><span class="l">${l}</span><span class="c">:</span><span class="v fit" data-min="9">${esc(v)}</span></div>`).join('')}
+      ${rows.map(([l, v], i) => `<div class="r" style="top:${420 + i * 34}px"><span class="ic">${ROW_ICONS[i]}</span><span class="l">${l}</span><span class="c">:</span><span class="v fit" data-min="9">${esc(v)}</span></div>`).join('')}
     </div></section>`;
   }
 
@@ -137,23 +137,24 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
 .cd *{position:absolute;z-index:2}
 .cd svg,.cd svg *,.cd br{position:static;z-index:auto}
 .cd .abs{position:absolute;left:0;top:0;z-index:0}
-.cd .sep{position:absolute;left:104px;top:346px;z-index:2}
+.cd .sep{position:absolute;left:104px;top:401px;z-index:2}
 
 /* Front */
 .logo{left:32px;top:27px;width:60px;height:60px;object-fit:contain}
 .brand{left:100px;top:32px;width:196px;text-align:center;font:800 24.5px/29px 'Nunito Sans','Hind Siliguri',sans-serif;letter-spacing:.8px;white-space:nowrap}
 .bsub{left:108px;top:63px;width:180px;height:19px;border-radius:4px;background:linear-gradient(90deg,#8f1623,#c1272d,#8f1623);box-shadow:inset 0 0 0 1px #e0ad5c;text-align:center;font:800 8px/19px 'Nunito Sans',sans-serif;letter-spacing:1px;color:#fff;white-space:nowrap}
 .band{left:24px;top:99px;width:280px;height:25px;border-radius:5px;background:linear-gradient(90deg,#f4e8d6 0%,#ead7ba 50%,#f4e8d6 100%);border:1px solid #dec49f;text-align:center;font:800 11.5px/23px 'Nunito Sans',sans-serif;letter-spacing:1.3px;color:#3d1210}
-.ph{left:105px;top:138px;width:118px;height:138px;border-radius:11px;border:1.5px solid #c99654;background:#fffdf9;box-shadow:0 3px 10px rgba(61,18,16,.08)}
+.ph{left:84px;top:133px;width:160px;height:189px;border-radius:11px;border:1.5px solid #c99654;background:#fffdf9;box-shadow:0 3px 10px rgba(61,18,16,.08)}
 .ph b{position:absolute;left:3px;top:3px;right:3px;bottom:3px;width:auto;height:auto;border-radius:7.5px;border:1.2px solid #4a1c19;background:#efe9df;overflow:hidden;z-index:auto}
 .ph img{position:static;display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
-.nm{left:22px;top:288px;width:284px;height:32px;text-align:center;font:700 22px/30px 'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1210;white-space:nowrap}
-.rl{left:22px;top:319px;width:284px;height:22px;text-align:center;font:600 14px/20px 'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#b86e1b;white-space:nowrap}
-.r{left:34px;width:260px;height:22px;display:grid;grid-template-columns:12px 82px 8px 92px;align-items:center;justify-content:center;column-gap:7px;font:700 12.5px/20px Hind,'Hind Siliguri',sans-serif;color:#3d1210}
+.nm{left:22px;top:328px;width:284px;height:40px;text-align:center;font:700 29px/38px 'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1210;white-space:nowrap}
+.rl{left:22px;top:369px;width:284px;height:27px;text-align:center;font:600 18px/25px 'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#b86e1b;white-space:nowrap}
+.r{left:24px;width:280px;height:28px;display:grid;grid-template-columns:16px 110px 8px 90px;align-items:center;justify-content:center;column-gap:8px;font:700 16.5px/26px Hind,'Hind Siliguri',sans-serif;color:#3d1210}
 .cd .r>span{position:static;z-index:auto}
-.r .ic{width:12px;height:12px;display:flex;align-items:center}
+.r .ic{width:16px;height:16px;display:flex;align-items:center}
+.r .ic svg{width:16px;height:16px}
 .r .l,.r .c{white-space:nowrap}
-.r .v{width:auto;height:20px;min-width:0;padding-left:2px;font-weight:700;white-space:nowrap}
+.r .v{width:auto;height:26px;min-width:0;padding-left:2px;font-weight:700;white-space:nowrap}
 
 /* Back */
 .bbrand{left:20px;top:28px;width:288px;text-align:center;font:800 23px/28px 'Nunito Sans',sans-serif;letter-spacing:1px;white-space:nowrap}
