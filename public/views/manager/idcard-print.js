@@ -311,8 +311,32 @@ body{font-family:Hind,'Hind Siliguri','Noto Serif Bengali',sans-serif;color:#3d1
 
   const isTouch = () => matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
+  // ছবির দুই পাশের সাদা ফাঁকা অংশ কেটে কার্ডের ঘরের মাপে বানায় (PDF-এ object-fit কাজ করে না, তাই ছবিই কাটা হয়)
+  const PHOTO_RATIO = 149 / 178;
+  async function fitPhoto(src) {
+    if (!src) return '';
+    try {
+      const im = new Image(); im.src = src; await im.decode();
+      const w = im.naturalWidth, h = im.naturalHeight;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0);
+      const px = g.getImageData(0, 0, w, h).data;
+      const blank = x => { let n = 0; for (let y = 0; y < h; y++) { const i = (y * w + x) * 4; if (Math.min(px[i], px[i + 1], px[i + 2]) < 240) n++; } return n <= h * 0.01; };
+      let l = 0, r = w;
+      while (l < w * 0.25 && blank(l)) l++;
+      while (r > w * 0.75 && blank(r - 1)) r--;
+      let sw = r - l, sh = h, sx = l;
+      if (sw / sh > PHOTO_RATIO) { sw = sh * PHOTO_RATIO; sx = l + (r - l - sw) / 2; }
+      else sh = sw / PHOTO_RATIO; // উপর থেকে রাখা হয়, নিচের অংশ কাটে
+      const out = document.createElement('canvas'); out.width = 596; out.height = 712;
+      out.getContext('2d').drawImage(c, sx, 0, sw, sh, 0, 0, 596, 712);
+      return out.toDataURL('image/jpeg', 0.94);
+    } catch { return src; }
+  }
+
   // wantPdf হলে সরাসরি PDF; কোনো কারণে না হলে আগের মতো প্রিন্ট ডায়ালগে ফিরে যায়
   async function deliver(items, name, wantPdf) {
+    for (const x of items) x.photo = await fitPhoto(x.photo);
     if (!wantPdf) return printItems(items);
     try {
       await downloadItems(items, name);
