@@ -769,3 +769,60 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
 
 /* FIFO: কোন দরে কতটা খরচ (যেমন ২×১০ + ১×৮) */
 .inv .inv-fifo { display: block; margin-top: 2px; font-size: .72em; font-weight: 600; line-height: 1.25; opacity: .78; white-space: normal; }
+
+/* ===== কলামের গঠন: বেতন শিট / দৈনিক হিসাবের মতো ===== */
+.inv tfoot{display:none}
+@media (max-width:720px){ .inv colgroup{display:none} }
+@media screen and (min-width:721px){
+  .inv col.c-no{width:64px}
+  .inv col.c-name{width:21%}
+  .inv col.c-money{width:13%}
+  .inv .inv-card{flex:0 1 auto}
+  .inv .inv-card table{border-collapse:separate;border-spacing:0;min-width:900px}
+  .inv .inv-card thead{position:sticky;top:0;z-index:4}
+  .inv .inv-card thead tr th{height:40px;width:auto;padding:6px 8px;border:0;border-right:1px solid rgba(255,255,255,.28);border-bottom:1px solid rgba(255,255,255,.28);color:#fff;font-size:.92rem;font-weight:700;text-align:center}
+  .inv .inv-card thead tr th.hx-green{background:#1d6f42;color:#fff}
+  .inv .inv-card thead tr th.hx-blue{background:#1f5f8b;color:#fff}
+  .inv .inv-card thead tr th.hx-purple{background:#5b3f8f;color:#fff}
+  .inv .inv-card thead tr th.hx-teal{background:#0f7b78;color:#fff}
+  .inv .inv-card thead tr th.hx-brown{background:#8a5a06;color:#fff}
+
+  .inv .inv-card tbody tr th,
+  .inv .inv-card tbody tr:nth-child(n) td{height:52px;border:0;border-right:1px solid #cfd8d3;border-bottom:1px solid #cfd8d3;background:#fff;color:#0f172a;font-size:1rem;text-align:center}
+  .inv .inv-card tbody tr:nth-child(even) th,
+  .inv .inv-card tbody tr:nth-child(even) td{background:#f4f9f6}
+  .inv .inv-card tbody tr:nth-child(n) td.name{text-align:left}
+  .inv .inv-card tbody tr:nth-child(n) td:nth-child(5){background:#eaf2f9;color:#1f5f8b;font-weight:700}
+  .inv .inv-card tbody tr:nth-child(n) td:nth-child(3).auto{background:#eaf2f9;color:#1f5f8b}
+  .inv .inv-card tbody tr:nth-child(n) td.u{background:#f5f2fc;color:#5b3f8f;font-weight:700}
+  .inv .inv-card tbody tr:nth-child(n) td.u.neg{background:#fdecec;color:#b42318}
+  .inv .inv-card tbody tr:nth-child(n) td:nth-child(4),
+  .inv .inv-card tbody tr:nth-child(n) td:nth-child(6),
+  .inv .inv-card tbody tr:nth-child(n) td:nth-child(8){background:#fffbe6}
+  .inv .inv-card tbody tr:nth-child(n) td:last-child{border-right:0;background:#fff1c7;color:#6b4300;font-weight:700}
+  .inv .inv-card tbody td input{height:36px;border:1px solid #e3d79a;border-radius:8px;background:#fff;text-align:center}
+  .inv .inv-card tbody td input.inv-name{border-color:transparent;background:transparent;text-align:left}
+  .inv .inv-card tbody td input.inv-name:hover{border-color:#cfd8d3}
+  .inv .inv-card tbody td input:focus{border-color:#1d6f42;outline:0;box-shadow:0 0 0 3px rgba(29,111,66,.2)}
+  .inv .inv-card tbody td input.bad{border-color:#b42318;color:#b42318}
+
+  .inv .inv-card tfoot{display:table-footer-group;position:sticky;bottom:0;z-index:4}
+  .inv .inv-card tfoot td{height:52px;padding:6px 12px;border:0;background:#1d6f42;color:#fff;font-size:1.02rem;font-weight:700;text-align:center}
+  .inv .inv-card tfoot td:last-child{background:#f3c969;color:#24402f}
+  .inv .inv-card tfoot .inv-sum{padding:0;background:none;color:inherit;font-size:1.15rem}
+  .inv .inv-total{display:none}
+}
+@media screen and (min-width:801px){ main.inv-on > .inv > .inv-card{flex:0 1 auto} }
+
+/* ===== লেখার ঘর: বড়, স্পষ্ট সংখ্যা; ফাঁকা ঘর আলাদা চেনা যায় ===== */
+@media screen and (min-width:721px){
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f]{width:100%;height:42px;padding:0 10px;border:1.5px solid #d6c57a;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(107,67,0,.12);color:#0f172a;font-size:1.12rem;font-weight:700;text-align:center;cursor:text;transition:border-color .12s,box-shadow .12s,background-color .12s}
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f]:placeholder-shown{border-style:dashed;background:#fffdf3;box-shadow:none}
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f]::placeholder{color:#b3a46a;font-weight:500}
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f]:hover{border-color:#a8892b}
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f]:focus{border-style:solid;border-color:#1d6f42;outline:0;background:#f0fdf4;box-shadow:0 0 0 3px rgba(29,111,66,.22)}
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f].bad{border-color:#b42318;background:#fff5f5;color:#b42318}
+  .inv .inv-card tbody tr:nth-child(n) td input.inv-name{height:40px;padding:0 10px;border:1.5px solid transparent;border-radius:10px;font-size:1.04rem}
+  .inv .inv-card tbody tr:nth-child(n) td input.inv-name:hover{border-color:#cfd8d3;background:#fff}
+  .inv .inv-card tbody tr:nth-child(n) td input.inv-name:focus{border-color:#1d6f42;background:#fff;box-shadow:0 0 0 3px rgba(29,111,66,.22)}
+}

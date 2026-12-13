@@ -927,21 +927,12 @@ async function downloadMyIdCard(btn) { // কর্মী নিজের আই
 }
 $('#poInfo').onclick = e => {
   const idc = e.target.closest('[data-po-idcard]'); if (idc) return downloadMyIdCard(idc);
-  if (e.target.closest('.po-bg-item')) return; // রক্তের গ্রুপের ঘরে চাপলে ফর্ম খুলবে না
   if (e.target.closest('[data-po-photo]')) return pickPhoto({ portal: true });
   if (!e.target.closest('[data-po-edit]')) return;
   [...$('#poForm').elements].forEach(el => { if (el.name) el.value = poProfile[el.name] || ''; });
   { const jd = $('#poForm').elements.joinDate; if (jd) jd.max = new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10); }
   $('#poDlg').showModal();
 };
-$('#poInfo').addEventListener('change', async e => {
-  const sel = e.target.closest('[data-po-bg]'); if (!sel) return;
-  sel.disabled = true;
-  try {
-    await portalApi('/profile', 'PUT', { bloodGroup: sel.value });
-    poProfile.bloodGroup = sel.value; renderPoHero(); toast('রক্তের গ্রুপ সংরক্ষণ হয়েছে');
-  } catch (err) { toast(err.message); renderPoHero(); }
-});
 $('#poCancel').onclick = () => $('#poDlg').close();
 $('#poForm').onsubmit = safe(async e => {
   e.preventDefault(); const data = Object.fromEntries(new FormData(e.target));
@@ -1074,11 +1065,10 @@ renderPoHero = function () {
       <span class="po-pct-badge ${pct === 100 ? 'done' : ''}">${bnNum(pct)}% পূর্ণ</span>
     </div>
     <div class="po-info-grid" data-po-edit>
-      <label class="po-info-item po-bg-item">
+      <div class="po-info-item po-bg-item">
         <i class="po-ic">🩸</i>
-        <div><span>রক্তের গ্রুপ</span></div>
-        <select data-po-bg aria-label="রক্তের গ্রুপ বাছুন">${['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(g => `<option value="${g}" ${g === (p.bloodGroup || '') ? 'selected' : ''}>${g || 'বাছুন'}</option>`).join('')}</select>
-      </label>
+        <div><span>রক্তের গ্রুপ</span><b>${val(p.bloodGroup)}</b></div>
+      </div>
       <div class="po-info-item">
         <i class="po-ic">🕒</i>
         <div><span>দৈনিক কাজের সময়</span><b>${val(p.dutyHour ? bnNum(p.dutyHour) + ' ঘণ্টা' : '')}</b></div>

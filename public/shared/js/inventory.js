@@ -18,7 +18,7 @@
   let dlg, queue = Promise.resolve(), loadId = 0;
 
   const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-  const cell = (r, f, label, v) => `<td data-l="${label}"><input data-f="${f}" value="${v ?? ''}" inputmode="decimal" enterkeyhint="next" autocomplete="off" aria-label="${esc(r.name)} ${label}"></td>`;
+  const cell = (r, f, label, v) => `<td data-l="${label}"><input data-f="${f}" value="${v ?? ''}" inputmode="decimal" placeholder="লিখুন" enterkeyhint="next" autocomplete="off" aria-label="${esc(r.name)} ${label}"></td>`;
   const DEL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   // FIFO: পুরনো দরের মাল আগে খরচ — স্তর ও হিসাব /shared/js/calc.js-এ (সার্ভারও একই নিয়ম ব্যবহার করে)
   function cost(r, p, n, used, rate) {
@@ -39,7 +39,11 @@
     const c = counted ? cost(r, val('p'), val('n'), used, val('r')) : { money: 0, how: '' };
     r.money = c.money;
     tr.querySelector('.m').innerHTML = counted ? fmt(r.money) + (c.how ? `<small class="inv-fifo">${c.how}</small>` : '') : '—';
-    dlg.querySelector('.inv-sum').textContent = '৳ ' + fmt(S.rows.reduce((a, x) => a + (x.money || 0), 0));
+    showSum();
+  }
+  function showSum() {
+    const text = '৳ ' + fmt(S.rows.reduce((a, x) => a + (x.money || 0), 0));
+    dlg.querySelectorAll('.inv-sum').forEach(el => { el.textContent = text; });
   }
   async function load() {
     const id = ++loadId, body = dlg.querySelector('tbody');
@@ -61,7 +65,7 @@
     dlg.querySelector('.inv-scroll').scrollTop = 0;
     body.querySelectorAll('[data-f]').forEach(banglifyInput);
     [...body.rows].forEach(calc);
-    dlg.querySelector('.inv-sum').textContent = '৳ ' + fmt(S.rows.reduce((a, x) => a + (x.money || 0), 0)); // সারি না থাকলেও মোট দেখায়
+    showSum(); // সারি না থাকলেও মোট দেখায়
   }
   function limitDate() { // আজকের পরের দিনে যাওয়া যাবে না
     const t = today(), box = dlg.querySelector('[type=date]'), next = dlg.querySelector('[data-step="1"]');
@@ -110,15 +114,16 @@
         table{width:100%;border-collapse:collapse;font-size:10px}
         thead{display:table-header-group}
         th,td{padding:7px 5px;border:1px solid #cfd8d3;text-align:right}
-        th{background:#1d6f42;color:#fff;font-weight:700}
-        th:nth-child(2),td:nth-child(2){text-align:left}
+        th{background:#1d6f42;color:#fff;font-weight:700;text-align:center}
+        th.hx-blue{background:#1f5f8b}th.hx-purple{background:#5b3f8f}th.hx-teal{background:#0f7b78}th.hx-brown{background:#8a5a06}
+        tbody td:nth-child(2){text-align:left}
         tbody tr:nth-child(even){background:#f1f7f3}
         tr{break-inside:avoid}
         tfoot td{background:#fff1c7;color:#6b4300;font-weight:700}
         td small{display:block;font-size:8.5px;color:#526357;font-weight:400}
       </style></head><body>
       <header><h1>ফুড প্লেস — ${esc(label)} ইনভেন্টরি</h1><p>${new Date(S.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
-      <table><thead><tr><th>নং</th><th>আইটেম</th><th>পূর্বের স্টক</th><th>নতুন ক্রয়</th><th>মোট স্টক</th><th>অবশিষ্ট স্টক</th><th>খরচ</th><th>দর</th><th>মোট টাকা</th></tr></thead>
+      <table><thead><tr><th rowspan="2" class="hx-green">ক্রমিক<br>নং</th><th rowspan="2" class="hx-green">আইটেমের নাম</th><th colspan="3" class="hx-blue">স্টক</th><th colspan="2" class="hx-purple">ব্যবহার</th><th rowspan="2" class="hx-teal">দর</th><th rowspan="2" class="hx-brown">মোট টাকা</th></tr><tr><th class="hx-blue">পূর্বের</th><th class="hx-blue">নতুন ক্রয়</th><th class="hx-blue">মোট</th><th class="hx-purple">অবশিষ্ট</th><th class="hx-purple">খরচ</th></tr></thead>
       <tbody>${rows.join('')}</tbody><tfoot><tr><td colspan="8">সর্বমোট খরচের টাকা</td><td>${fmt(Number(sum.toFixed(2)))}</td></tr></tfoot></table>
       </body></html>`;
     document.body.appendChild(frame);
@@ -172,7 +177,7 @@
     dlg.innerHTML = `<div class="inv-bar"><div class="inv-date"><button type="button" data-step="-1" aria-label="আগের দিন">‹</button><input type="date" aria-label="তারিখ"><button type="button" data-step="1" aria-label="পরের দিন">›</button></div><label class="inv-pick"><span>ক্যাটাগরি</span><select aria-label="ক্যাটাগরি"></select></label>
       <span class="inv-status" role="status"></span><button type="button" class="inv-print">প্রিন্ট করুন</button></div>
       <nav></nav><div class="inv-head"><h3></h3><span></span></div>
-      <div class="inv-card"><div class="inv-scroll"><table><thead><tr><th>নং</th><th>আইটেম</th><th>পূর্বের স্টক</th><th>নতুন ক্রয়</th><th>মোট স্টক</th><th>অবশিষ্ট স্টক</th><th>খরচ</th><th>দর</th><th>মোট টাকা</th></tr></thead><tbody></tbody></table></div>
+      <div class="inv-card"><div class="inv-scroll"><table><colgroup><col class="c-no"><col class="c-name"><col><col><col><col><col><col><col class="c-money"></colgroup><thead><tr><th rowspan="2" class="hx-green">ক্রমিক<br>নং</th><th rowspan="2" class="hx-green">আইটেমের নাম</th><th colspan="3" class="hx-blue">স্টক</th><th colspan="2" class="hx-purple">ব্যবহার</th><th rowspan="2" class="hx-teal">দর</th><th rowspan="2" class="hx-brown">মোট টাকা</th></tr><tr><th class="hx-blue">পূর্বের</th><th class="hx-blue">নতুন ক্রয়</th><th class="hx-blue">মোট</th><th class="hx-purple">অবশিষ্ট</th><th class="hx-purple">খরচ</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="8">সর্বমোট খরচের টাকা</td><td><b class="inv-sum"></b></td></tr></tfoot></table></div>
       <p class="inv-empty" hidden>এই ক্যাটাগরিতে এখনো কোনো আইটেম নেই। নিচে নাম লিখে সারি যোগ করুন।</p>
       <form class="inv-add"><input placeholder="নতুন আইটেমের নাম" maxlength="80" required enterkeyhint="done" aria-label="নতুন আইটেমের নাম"><button>+ সারি যোগ করুন</button></form></div>
       <div class="inv-total"><span>সর্বমোট খরচের টাকা</span><b class="inv-sum"></b></div>`;
@@ -190,6 +195,8 @@
     });
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushPending(); });
     window.addEventListener('pagehide', flushPending);
+    // ঘরে ঢুকলেই পুরনো সংখ্যা সিলেক্ট হয়, তাই সরাসরি নতুন সংখ্যা লেখা যায়
+    dlg.addEventListener('focusin', e => { if (e.target.matches('tbody input[data-f]')) setTimeout(() => { if (document.activeElement === e.target) e.target.select(); }); });
     dlg.addEventListener('change', e => {
       if (e.target.matches('.inv-pick select')) return pick(e.target.value);
       if (e.target.type === 'date') { if (e.target.value) { flushPending(); S.date = e.target.value > today() ? today() : e.target.value; load().catch(fail); } return; }

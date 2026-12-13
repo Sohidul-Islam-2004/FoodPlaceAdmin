@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="staff.css">
 <link rel="stylesheet" href="/shared/css/theme.css">
 <link rel="stylesheet" href="/shared/css/inventory.css">
+<link rel="stylesheet" href="staff-theme.css">
 </head>
 <body>
 <section id="login" class="auth" hidden>
@@ -60,14 +61,16 @@
   <form id="poForm">
     <header class="dlg-head"><h3>আমার তথ্য বদলান</h3><button type="button" class="x" data-close aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div class="dlg-body">
-      <section class="sec"><h4>ব্যক্তিগত ও যোগাযোগ</h4><div class="fields">
-        <label class="wide">বয়স<input name="age" inputmode="numeric" maxlength="2" placeholder="যেমন: ২৫"></label>
+      <section class="sec"><h4>👤 ব্যক্তিগত তথ্য</h4><div class="fields">
+        <label>বয়স<input name="age" inputmode="numeric" maxlength="2" placeholder="যেমন: ২৫"></label>
         <label>রক্তের গ্রুপ<select name="bloodGroup"><option value="">বাছুন</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
+      </div></section>
+      <section class="sec"><h4>📞 ফোন নম্বর</h4><div class="fields">
         <label>নিজের ফোন নম্বর<input name="phonePersonal" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
         <label>পরিবারের ফোন নম্বর<input name="phoneFamily" type="tel" maxlength="20" placeholder="01XXXXXXXXX"></label>
       </div></section>
-      <section class="sec"><h4>কাজের তথ্য</h4><div class="fields"><label>দৈনিক কাজের সময় (ঘণ্টা)<input name="dutyHour" type="number" inputmode="numeric" min="1" max="24" placeholder="যেমন: ১০"></label><label>যোগদানের তারিখ<input name="joinDate" type="date"></label></div></section>
-      <section class="sec"><h4>ঠিকানা</h4><div class="fields">
+      <section class="sec"><h4>💼 চাকরির তথ্য</h4><div class="fields"><label>দৈনিক কাজের সময় (ঘণ্টা)<input name="dutyHour" type="number" inputmode="numeric" min="1" max="24" placeholder="যেমন: ১০"></label><label>যোগদানের তারিখ<input name="joinDate" type="date"></label></div></section>
+      <section class="sec"><h4>🏠 ঠিকানা</h4><div class="fields">
         <label class="wide">বর্তমান ঠিকানা<textarea name="presentAddress" rows="2" maxlength="300" placeholder="যেমন: বাসা/রোড, এলাকা, শহর"></textarea></label>
         <label class="wide">স্থায়ী ঠিকানা<textarea name="permanentAddress" rows="2" maxlength="300" placeholder="যেমন: গ্রাম, ডাকঘর, থানা, জেলা"></textarea></label>
       </div></section>
