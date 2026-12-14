@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b2447" />
+  <meta name="theme-color" content="#201e1e" />
   <meta name="apple-mobile-web-app-title" content="ফুড প্লেস">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/jpeg" href="/shared/images/logo.jpg">
@@ -45,9 +45,9 @@
       overflow: hidden;
       padding: calc(1.5rem + env(safe-area-inset-top)) 1.5rem 3.4rem;
       background:
-        radial-gradient(420px 320px at 100% 0, rgba(166, 25, 46, .55) 0, transparent 70%),
-        radial-gradient(520px 420px at -10% 110%, rgba(45, 98, 200, .45) 0, transparent 70%),
-        linear-gradient(160deg, #0b2447 0%, #12305f 100%);
+        radial-gradient(420px 320px at 100% 0, rgba(168,116,36, .55) 0, transparent 70%),
+        radial-gradient(520px 420px at -10% 110%, rgba(183,125,37, .45) 0, transparent 70%),
+        linear-gradient(160deg, #201e1e 0%, #2c2929 100%);
       color: #fff;
     }
     .lp-id { display: flex; align-items: center; gap: .9rem; }
@@ -119,7 +119,7 @@
       margin: 0 0 1.25rem;
       padding: 4px;
       border-radius: 14px;
-      background: #eef2f8;
+      background: #f8f4ee;
     }
     .auth-tabs button {
       display: flex;
@@ -142,7 +142,7 @@
     .auth-tabs button:hover:not(.on):not(:disabled) { color: var(--ink); background: rgba(255, 255, 255, .55); }
     .auth-tabs button.on {
       background: #fff;
-      box-shadow: 0 1px 2px rgba(11, 36, 71, .08), 0 3px 10px rgba(11, 36, 71, .1);
+      box-shadow: 0 1px 2px rgba(32,30,30, .08), 0 3px 10px rgba(32,30,30, .1);
       color: var(--brand-blue);
     }
     .auth-tabs button:disabled { cursor: wait; opacity: .7; }
@@ -154,7 +154,7 @@
     /* fields */
     #loginForm { display: grid; gap: 1rem; }
     #credentials, #staffCredentials { display: grid; gap: 1rem; }
-    .lf { display: grid; gap: .38rem; color: #2c3b55; font-size: .92rem; font-weight: 600; }
+    .lf { display: grid; gap: .38rem; color: #322e2f; font-size: .92rem; font-weight: 600; }
     .lf-box { position: relative; display: block; }
     .lf-box > svg {
       position: absolute;
@@ -163,22 +163,22 @@
       width: 19px;
       height: 19px;
       transform: translateY(-50%);
-      color: #8a98ad;
+      color: #a49c93;
       pointer-events: none;
     }
     .lf input {
       width: 100%;
       height: 52px;
       padding: 0 .95rem 0 2.75rem;
-      border: 1px solid #d5deea;
+      border: 1px solid #eae2d5;
       border-radius: 12px;
-      background: #f8fafd;
+      background: #fdfbf8;
       font-size: 1rem;
       font-weight: 400;
       transition: border-color .15s, box-shadow .15s, background .15s;
     }
-    .lf input::placeholder { color: #9aa7ba; }
-    .lf input:hover { border-color: #b9c6d9; }
+    .lf input::placeholder { color: #b2aaa2; }
+    .lf input:hover { border-color: #cec9c4; }
     .lf input:focus {
       outline: none;
       border-color: var(--brand-blue);
@@ -214,15 +214,15 @@
       margin-top: .15rem;
       border: 0;
       border-radius: 12px;
-      background: linear-gradient(180deg, #2457b8 0%, var(--brand-blue) 100%);
-      box-shadow: 0 6px 16px rgba(29, 75, 168, .3);
+      background: linear-gradient(180deg, #a47022 0%, var(--brand-blue) 100%);
+      box-shadow: 0 6px 16px rgba(147,100,30, .3);
       color: #fff;
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
       transition: transform .12s, box-shadow .16s, filter .16s;
     }
-    .login-btn:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 8px 20px rgba(29, 75, 168, .36); }
+    .login-btn:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 8px 20px rgba(147,100,30, .36); }
     .login-btn:active:not(:disabled) { transform: translateY(1px); }
     .login-btn:disabled { opacity: .72; cursor: wait; }
     .login-btn.busy::before {
@@ -260,7 +260,7 @@
       font-weight: 500;
     }
 
-    .lp-note { margin: 1.1rem 0 0; color: #8492a6; font-size: .8rem; text-align: center; }
+    .lp-note { margin: 1.1rem 0 0; color: #9f958b; font-size: .8rem; text-align: center; }
 
     /* saved-login check */
     .lp-checking { display: flex; align-items: center; justify-content: center; gap: .7rem; padding: 1.6rem 0 1.2rem; color: var(--mute); }
@@ -306,7 +306,7 @@
       .lp-points { display: grid; margin-bottom: auto; gap: 1.15rem; }
       .lp-foot { display: block; }
       .lp-panel { align-items: center; padding: 2rem; background: var(--bg); }
-      .lp-card { margin-top: 0; padding: 2.1rem 2rem 1.6rem; box-shadow: 0 20px 55px rgba(11, 36, 71, .12), var(--sh); }
+      .lp-card { margin-top: 0; padding: 2.1rem 2rem 1.6rem; box-shadow: 0 20px 55px rgba(32,30,30, .12), var(--sh); }
       .lp-title { font-size: 1.75rem; }
     }
     @media (min-width: 1400px) {
@@ -331,12 +331,13 @@
       * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
   </style>
+  <link rel="stylesheet" href="/shared/css/frontdesk.css">
 </head>
 <body>
   <div class="lp">
     <aside class="lp-brand">
       <div class="lp-id">
-        <div class="lp-logo"><img src="/shared/images/logo.jpg" alt="ফুড প্লেসের লোগো"></div>
+        <div class="lp-logo"><img src="/shared/images/logo-clear.png" alt="ফুড প্লেসের লোগো"></div>
         <div>
           <h2 class="lp-name">ফুড প্লেস</h2>
           <p class="lp-tag">রেস্টুরেন্ট অ্যান্ড পার্টি সেন্টার</p>

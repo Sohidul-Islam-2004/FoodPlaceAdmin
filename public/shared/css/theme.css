@@ -11,32 +11,32 @@
 
 :root {
   /* ---- brand ---- */
-  --brand-navy: #0b2447;
-  --brand-blue: #1d4ba8;
-  --brand-blue-dark: #163a85;
-  --brand-blue-soft: #eaf0fb;
-  --brand-blue-line: #c7d6f3;
-  --brand-red: #a6192e;
+  --brand-navy: #201e1e;
+  --brand-blue: #93641e;
+  --brand-blue-dark: #744f18;
+  --brand-blue-soft: #f8f4ed;
+  --brand-blue-line: #ece1ce;
+  --brand-red: #a87424;
   --brand-red-soft: #fbeaed;
 
   /* ---- legacy names kept for compatibility ---- */
   --food-place-primary: var(--brand-navy);
   --food-place-surface: #ffffff;
-  --food-place-text: #0f1b33;
+  --food-place-text: #1a1818;
 
   /* ---- manager / staff / login tokens ---- */
   --font: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
-  --bg: #f5f7fb;
+  --bg: #fbf9f5;
   --card: #ffffff;
-  --ink: #0f1b33;
-  --mute: #5b6b82;
-  --line: #e1e7f0;
-  --soft: #f6f8fc;
+  --ink: #1a1818;
+  --mute: #786e65;
+  --line: #f0eae1;
+  --soft: #fcfaf6;
   --accent: var(--brand-blue);
   --accent-h: var(--brand-blue-dark);
   --accent-bg: var(--brand-blue-soft);
   --navy: var(--brand-navy);
-  --ring: rgba(29, 75, 168, .24);
+  --ring: rgba(147,100,30, .24);
 
   --ok: #0f7a4d;
   --ok-bg: #e7f6ee;
@@ -46,14 +46,14 @@
   --bad-bg: #fff0f2;
 
   --r: 16px;
-  --sh: 0 1px 2px rgba(11, 36, 71, .05), 0 4px 14px rgba(11, 36, 71, .05);
-  --sh-lg: 0 24px 70px rgba(11, 36, 71, .22);
+  --sh: 0 1px 2px rgba(32,30,30, .05), 0 4px 14px rgba(32,30,30, .05);
+  --sh-lg: 0 24px 70px rgba(32,30,30, .22);
 
   /* ---- cashier tokens ---- */
-  --ink-2: #1b2a46;
-  --ink-3: #46566f;
+  --ink-2: #262323;
+  --ink-3: #635a52;
   --mu: var(--mute);
-  --navy-2: #16315c;
+  --navy-2: #2c292a;
   --blue: var(--brand-blue);
   --blue-d: var(--brand-blue-dark);
   --blue-soft: var(--brand-blue-soft);
@@ -61,7 +61,7 @@
   --danger: var(--bad);
   --danger-bg: var(--bad-bg);
   --focus: 0 0 0 3px var(--ring);
-  --sh-hover: 0 10px 26px rgba(11, 36, 71, .1);
+  --sh-hover: 0 10px 26px rgba(32,30,30, .1);
 }
 
 /* ---- global polish ---- */
@@ -126,7 +126,7 @@ main > section:not([hidden]),
 .fp-skel b, .fp-skel span, .fp-skel em {
   display: block;
   border-radius: 8px;
-  background: linear-gradient(100deg, #e9eef6 30%, #f6f8fc 50%, #e9eef6 70%) 0 0 / 220% 100%;
+  background: linear-gradient(100deg, #f6f1e9 30%, #fcfaf6 50%, #f6f1e9 70%) 0 0 / 220% 100%;
   animation: fp-shimmer 1.3s linear infinite;
 }
 .fp-skel-card {
@@ -167,7 +167,7 @@ button, .btn, a { -webkit-tap-highlight-color: transparent; }
 
 /* ---- তারিখ অনুযায়ী হাজিরা ক্যালেন্ডার (কর্মীর কার্ডের মতো) ---- */
 #calSum .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-#calSum .cal .dow{background:transparent;color:#475569;font-style:normal;font-weight:700;text-align:center}
+#calSum .cal .dow{background:transparent;color:#605850;font-style:normal;font-weight:700;text-align:center}
 #calSum .cal .dow.wk{background:transparent;color:#be123c}
 #calSum .cal .sd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:78px;margin:0;padding:6px 2px;border:2px solid transparent;border-radius:10px;background:#e4f4ea;box-shadow:none;overflow:hidden}
 #calSum .cal .sd>b{color:#166534;font-size:.95rem;line-height:1.4}
@@ -175,7 +175,7 @@ button, .btn, a { -webkit-tap-highlight-color: transparent; }
 #calSum .cal .sd>span.p{color:#047857}
 #calSum .cal .sd>span.a{color:#be123c;background:#fdecef}
 #calSum .cal .sd .nil{display:none}
-#calSum .cal .sd.fut,#calSum .cal .sd.today:not(:has(.p)){background:#eef1f6;opacity:1}
-#calSum .cal .sd.fut>b,#calSum .cal .sd.today:not(:has(.p))>b{color:#7c8798}
-#calSum .cal .sd:not(:disabled):hover{border-color:#94a3b8}
-#calSum .cal .sd.today,#calSum .cal .sd.sel{border-color:#1e4a9e}
+#calSum .cal .sd.fut,#calSum .cal .sd.today:not(:has(.p)){background:#f6f3ee;opacity:1}
+#calSum .cal .sd.fut>b,#calSum .cal .sd.today:not(:has(.p))>b{color:#958a7f}
+#calSum .cal .sd:not(:disabled):hover{border-color:#aea69e}
+#calSum .cal .sd.today,#calSum .cal .sd.sel{border-color:#8c601d}

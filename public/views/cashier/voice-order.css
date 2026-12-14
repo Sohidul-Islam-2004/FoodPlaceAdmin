@@ -8,15 +8,15 @@
   width: 46px;
   height: 46px;
   padding: 0;
-  border: 1px solid var(--blue-line, #c7d6f3);
+  border: 1px solid var(--blue-line, #ece1ce);
   border-radius: 13px;
-  background: var(--blue-soft, #eaf0fb);
-  color: var(--blue, #1d4ba8);
+  background: var(--blue-soft, #f8f4ed);
+  color: var(--blue, #93641e);
   cursor: pointer;
   transition: background .15s, color .15s, transform .1s;
 }
 .voice-btn[hidden] { display: none; }
-.voice-btn:hover { background: var(--blue, #1d4ba8); color: #fff; }
+.voice-btn:hover { background: var(--blue, #93641e); color: #fff; }
 .voice-btn:active { transform: scale(.96); }
 .voice-btn.on { background: var(--danger, #e11d48); border-color: var(--danger, #e11d48); color: #fff; }
 .voice-btn svg, .vo-mic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -28,28 +28,28 @@ dialog.voice-dlg {
   border: 0;
   border-radius: 18px;
   background: var(--card, #fff);
-  color: var(--ink, #172033);
-  box-shadow: var(--sh-lg, 0 24px 70px rgba(15, 29, 53, .2));
+  color: var(--ink, #1d1b1b);
+  box-shadow: var(--sh-lg, 0 24px 70px rgba(27,24,25, .2));
   overflow: hidden;
 }
 dialog.voice-dlg[open] { display: flex; flex-direction: column; }
-dialog.voice-dlg::backdrop { background: rgba(11, 36, 71, .45); }
+dialog.voice-dlg::backdrop { background: rgba(32,30,30, .45); }
 
 .vo-head {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 14px 16px;
-  border-bottom: 1px solid var(--line, #e2e8f0);
+  border-bottom: 1px solid var(--line, #f0ebe2);
 }
 .vo-head h3 { margin: 0; flex: 1; font-size: 17px; }
 .vo-lang {
   min-height: 34px;
   padding: 4px 12px;
-  border: 1px solid var(--line, #e2e8f0);
+  border: 1px solid var(--line, #f0ebe2);
   border-radius: 999px;
-  background: var(--soft, #f8fafc);
-  color: var(--ink-2, #1e293b);
+  background: var(--soft, #fcfbf8);
+  color: var(--ink-2, #232020);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -62,12 +62,12 @@ dialog.voice-dlg::backdrop { background: rgba(11, 36, 71, .45); }
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: var(--mu, #64748b);
+  color: var(--mu, #82786d);
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
 }
-.vo-x:hover { background: #e2e8f0; color: var(--ink, #172033); }
+.vo-x:hover { background: #f0ebe2; color: var(--ink, #1d1b1b); }
 
 .vo-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: grid; gap: 12px; }
 
@@ -82,10 +82,10 @@ dialog.voice-dlg::backdrop { background: rgba(11, 36, 71, .45); }
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--blue, #1d4ba8);
+  background: var(--blue, #93641e);
   color: #fff;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(29, 75, 168, .3);
+  box-shadow: 0 6px 16px rgba(147,100,30, .3);
 }
 .vo-mic svg { width: 26px; height: 26px; }
 .vo-mic.on { background: var(--danger, #e11d48); animation: vo-pulse 1.2s ease-out infinite; }
@@ -94,21 +94,21 @@ dialog.voice-dlg::backdrop { background: rgba(11, 36, 71, .45); }
   100% { box-shadow: 0 0 0 16px rgba(225, 29, 72, 0); }
 }
 @media (prefers-reduced-motion: reduce) { .vo-mic.on { animation: none; } }
-.vo-status { font-size: 14px; font-weight: 600; color: var(--ink-3, #475569); }
+.vo-status { font-size: 14px; font-weight: 600; color: var(--ink-3, #605850); }
 
 .vo-text-wrap { position: relative; }
 #vo-text {
   width: 100%;
   min-height: 60px;
   padding: 10px 70px 10px 12px;
-  border: 1px solid var(--line, #e2e8f0);
+  border: 1px solid var(--line, #f0ebe2);
   border-radius: 12px;
-  background: var(--soft, #f8fafc);
+  background: var(--soft, #fcfbf8);
   font: inherit;
   font-size: 15px;
   resize: vertical;
 }
-#vo-text:focus { background: #fff; border-color: var(--blue, #1d4ba8); outline: 0; box-shadow: var(--focus, 0 0 0 3px rgba(37, 99, 235, .2)); }
+#vo-text:focus { background: #fff; border-color: var(--blue, #93641e); outline: 0; box-shadow: var(--focus, 0 0 0 3px rgba(203,139,42, .2)); }
 .vo-clear {
   position: absolute;
   top: 8px;
@@ -117,25 +117,25 @@ dialog.voice-dlg::backdrop { background: rgba(11, 36, 71, .45); }
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--mu, #64748b);
+  color: var(--mu, #82786d);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
 }
-.vo-clear:hover { background: #e2e8f0; }
+.vo-clear:hover { background: #f0ebe2; }
 
 .vo-rows { display: grid; gap: 8px; }
-.vo-empty { margin: 0; padding: 14px 4px; color: var(--mu, #64748b); font-size: 14px; text-align: center; }
+.vo-empty { margin: 0; padding: 14px 4px; color: var(--mu, #82786d); font-size: 14px; text-align: center; }
 .vo-row {
   display: grid;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--line, #e2e8f0);
+  border: 1px solid var(--line, #f0ebe2);
   border-radius: 12px;
   background: #fff;
 }
 .vo-row.need { border-color: #f3c58a; background: #fffaf0; }
-.vo-heard { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--mu, #64748b); }
+.vo-heard { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--mu, #82786d); }
 .vo-badge { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
 .vo-badge.warn { background: var(--gold-bg, #fff6e0); color: #92400e; }
 .vo-badge.bad { background: var(--danger-bg, #fff1f2); color: var(--danger, #e11d48); }
@@ -144,9 +144,9 @@ dialog.voice-dlg::backdrop { background: rgba(11, 36, 71, .45); }
 .vo-item, .vo-var {
   min-height: 40px;
   padding: 6px 8px;
-  border: 1px solid var(--line, #e2e8f0);
+  border: 1px solid var(--line, #f0ebe2);
   border-radius: 10px;
-  background: var(--soft, #f8fafc);
+  background: var(--soft, #fcfbf8);
   font: inherit;
   font-size: 14px;
   min-width: 0;
@@ -159,7 +159,7 @@ dialog.voice-dlg::backdrop { background: rgba(11, 36, 71, .45); }
   height: 34px;
   min-height: 34px;
   padding: 0;
-  border: 1px solid var(--line, #e2e8f0);
+  border: 1px solid var(--line, #f0ebe2);
   border-radius: 9px;
   background: #fff;
   font-size: 18px;
@@ -184,10 +184,10 @@ dialog.voice-dlg::backdrop { background: rgba(11, 36, 71, .45); }
   display: grid;
   gap: 8px;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--line, #e2e8f0);
+  border-top: 1px solid var(--line, #f0ebe2);
   background: #fff;
 }
-.vo-hint { min-height: 16px; font-size: 12.5px; color: var(--mu, #64748b); }
+.vo-hint { min-height: 16px; font-size: 12.5px; color: var(--mu, #82786d); }
 .vo-acts { display: flex; gap: 8px; }
 .vo-acts .btn { flex: 1; }
 .vo-acts .btn-primary { flex: 2; }
@@ -200,17 +200,17 @@ dialog.voice-dlg::backdrop { background: rgba(11, 36, 71, .45); }
 
 .vo-alts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .vo-alts[hidden] { display: none; }
-.vo-alts small { width: 100%; color: var(--mu, #64748b); font-size: 12px; }
+.vo-alts small { width: 100%; color: var(--mu, #82786d); font-size: 12px; }
 .vo-alts button {
   max-width: 100%;
   padding: 5px 10px;
-  border: 1px solid var(--blue-line, #c7d6f3);
+  border: 1px solid var(--blue-line, #ece1ce);
   border-radius: 999px;
-  background: var(--blue-soft, #eaf0fb);
-  color: var(--blue, #1d4ba8);
+  background: var(--blue-soft, #f8f4ed);
+  color: var(--blue, #93641e);
   font: inherit;
   font-size: 13px;
   text-align: left;
   cursor: pointer;
 }
-.vo-alts button:hover { background: var(--blue, #1d4ba8); color: #fff; }
+.vo-alts button:hover { background: var(--blue, #93641e); color: #fff; }

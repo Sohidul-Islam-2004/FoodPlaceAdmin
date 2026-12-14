@@ -16,14 +16,14 @@
 
 /* ---------- 1. Tokens ---------- */
 :root {
-    --hk-canvas: #F8FAFC;
+    --hk-canvas: #fcfbf8;
     --hk-surface: #FFFFFF;
-    --hk-line: #E2E8F0;
-    --hk-line-soft: #F1F5F9;
-    --hk-ink: #0F172A;
-    --hk-ink-2: #334155;
-    --hk-mute: #64748B;
-    --hk-navy: #0F172A;
+    --hk-line: #f0ebe2;
+    --hk-line-soft: #f9f6f1;
+    --hk-ink: #161515;
+    --hk-ink-2: #4a443e;
+    --hk-mute: #82786d;
+    --hk-navy: #161515;
 
     --hk-in: #059669;
     --hk-in-soft: #ECFDF5;
@@ -37,16 +37,16 @@
     --hk-out-ink: #BE123C;
     --hk-out-bright: #FDA4AF;
 
-    --hk-cta: #2563EB;
-    --hk-cta-h: #1D4ED8;
-    --hk-cta-soft: #EFF6FF;
-    --hk-ring: rgba(37, 99, 235, .22);
+    --hk-cta: #cb8b2a;
+    --hk-cta-h: #b77d25;
+    --hk-cta-soft: #fbf8f3;
+    --hk-ring: rgba(203,139,42, .22);
 
     --hk-amber-soft: #FFFBEB;
     --hk-amber-line: #FDE68A;
     --hk-amber-ink: #92400E;
 
-    --hk-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+    --hk-shadow: 0 2px 8px rgba(22,21,21, .04);
     --hk-text: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
     --hk-num: 'Noto Sans Bengali', system-ui, sans-serif;
 
@@ -101,7 +101,7 @@
 #acct .ac-date .mn:hover:not(:disabled),
 #acct .ac-mbar .mn:hover:not(:disabled) {
     background: var(--hk-cta-soft);
-    box-shadow: 0 0 0 1px #BFDBFE;
+    box-shadow: 0 0 0 1px #ede2d0;
     color: var(--hk-cta);
 }
 
@@ -152,7 +152,7 @@
     height: 9px;
     flex: none;
     border-radius: 50%;
-    background: #94A3B8;
+    background: #aea69e;
 }
 
 #acct .ac-status.saved {
@@ -213,7 +213,7 @@
 
 #acct .ac-bar .btn.ghost:hover,
 #acct #acPrint:hover {
-    border-color: #CBD5E1;
+    border-color: #dad6d2;
     background: var(--hk-canvas);
     color: var(--hk-ink);
 }
@@ -612,7 +612,7 @@
     place-items: center;
     border-radius: 50%;
     background: var(--hk-line-soft);
-    color: #475569;
+    color: #605850;
     font-size: .74rem;
     font-weight: 700;
     pointer-events: none;
@@ -637,7 +637,7 @@
     padding: 1rem 1.35rem;
     border-radius: 16px;
     background: var(--hk-navy);
-    box-shadow: 0 10px 28px rgba(15, 23, 42, .22);
+    box-shadow: 0 10px 28px rgba(22,21,21, .22);
     color: #fff;
     font-size: 1.05rem;
     font-weight: 600;
@@ -674,7 +674,7 @@
 
 .ac-seg td.l input:hover,
 .ac-seg td.a input:hover {
-    border-color: #CBD5E1;
+    border-color: #dad6d2;
 }
 
 .ac-seg input:focus {
@@ -685,7 +685,7 @@
 
 /* empty description fields hint that they are writable */
 .ac-seg td.l input[value=""] {
-    border: 1px dashed #CBD5E1;
+    border: 1px dashed #dad6d2;
 }
 
 /* amount cells: ৳ prefix, right-aligned figures */
@@ -822,7 +822,7 @@
     place-items: center;
     border-radius: 50%;
     background: var(--hk-line-soft);
-    color: #475569;
+    color: #605850;
     font-size: .8rem;
     font-weight: 700;
     text-align: center;
@@ -871,7 +871,7 @@
     border-top: 1px solid var(--tone-line);
     border-radius: 0 0 15px 15px;
     background: var(--tone-soft);
-    box-shadow: 0 -8px 18px rgba(15, 23, 42, .05);
+    box-shadow: 0 -8px 18px rgba(22,21,21, .05);
 }
 
 .ac-seg .seg-scroll>table tfoot tr {
@@ -1276,7 +1276,7 @@
 
     .ac-seg {
         max-width: none;
-        border-color: #94A3B8;
+        border-color: #aea69e;
         box-shadow: none;
     }
 
@@ -1362,7 +1362,7 @@ body.hs-print .ac-seg .seg-scroll {
 }
 
 body.hs-print .seg-col {
-    border: 1px solid #94A3B8;
+    border: 1px solid #aea69e;
     border-radius: 6px;
     box-shadow: none;
 }
@@ -1434,7 +1434,7 @@ body.hs-print .ac-seg tbody td.a {
     background: #fff;
     color: #000;
     font: 13px/1.2 Calibri, Carlito, 'Noto Sans Bengali', 'Nirmala UI', Arial, sans-serif;
-    box-shadow: 0 2px 10px rgba(20, 38, 70, .12);
+    box-shadow: 0 2px 10px rgba(35,32,33, .12);
 }
 
 .hs-title {
@@ -1554,7 +1554,7 @@ body.hs-print .ac-seg tbody td.a {
 .hs-sheet .hs-table input:focus {
     background: #fff7c2;
     box-shadow: none;
-    outline: 1px solid #315fe8;
+    outline: 1px solid #d28f2b;
 }
 
 .hs-sheet .hs-table td.a input {
@@ -1604,7 +1604,7 @@ body.hs-print .hs-sheet .hs-table td.a:not(.shade) {
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: #94A3B8;
+    color: #aea69e;
     font-size: 1.2rem;
     line-height: 1;
     cursor: pointer;
@@ -1625,7 +1625,7 @@ body.hs-print .hs-sheet .hs-table td.a:not(.shade) {
     justify-content: center;
     gap: .4rem;
     padding: .4rem 1rem;
-    border: 1.5px dashed #BFDBFE;
+    border: 1.5px dashed #ede2d0;
     border-radius: 10px;
     background: var(--hk-cta-soft);
     color: var(--hk-cta);
@@ -1639,7 +1639,7 @@ body.hs-print .hs-sheet .hs-table td.a:not(.shade) {
 .ac-add:hover,
 .ac-add:focus-visible {
     border-color: var(--hk-cta);
-    background: #DBEAFE;
+    background: #f5efe4;
 }
 
 .ac-addbar {
@@ -1687,8 +1687,8 @@ body.hs-print .ac-addrow {
     --sx-zebra: #f4f9f6;
     --sx-hover: #e3f1e9;
     --sx-title: #f1f7f3;
-    --sx-blue: #1f5f8b;
-    --sx-purple: #5b3f8f;
+    --sx-blue: #7f571a;
+    --sx-purple: #70675e;
     --sx-teal: #0f7b78;
     --sx-red: #a23b3b;
     --sx-brown: #8a5a06;
@@ -1697,7 +1697,7 @@ body.hs-print .ac-addrow {
     --sx-gold: #f3c969;
     --sx-gold-soft: #fff1c7;
     --sx-gold-ink: #24402f;
-    --sx-shadow: 0 8px 24px -12px rgba(15, 23, 42, .35);
+    --sx-shadow: 0 8px 24px -12px rgba(22,21,21, .35);
 }
 
 :is(#acBody, html) .ac-seg {
@@ -1734,13 +1734,13 @@ body.hs-print .ac-addrow {
 }
 
 :is(#acBody, html) .ac-seg .seg-title h3 {
-    color: #0f172a;
+    color: #161515;
     font-size: 1.3rem;
     text-align: center;
 }
 
 :is(#acBody, html) .ac-seg .seg-title span {
-    color: #475569;
+    color: #605850;
     font-size: .86rem;
 }
 
@@ -1802,7 +1802,7 @@ body.hs-print .ac-addrow {
 }
 
 :is(#acBody, html) .seg-cols td.l {
-    color: #0f172a;
+    color: #161515;
     font-weight: 600;
 }
 
@@ -2136,7 +2136,7 @@ body.hs-print .ac-addrow {
 /* ফাঁকা কার্ড (নতুন ক্রয় / স্টাফ খরচ) */
 :is(#acBody, html) .seg-empty {
     padding: 1.4rem 1rem .6rem;
-    color: #64748b;
+    color: #82786d;
     font-size: .9rem;
     text-align: center;
 }

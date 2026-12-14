@@ -705,25 +705,25 @@ function printSheet() {
   .main th{background:#e8eee9;font-size:11.5px;line-height:1.25;padding:4px 3px}
   .main tbody td{height:11mm}
   .main tbody tr:nth-child(even){background:#f6f7f6}
-  .main .group-start{border-left:2px solid #94a3b8}
+  .main .group-start{border-left:2px solid #aea69e}
   .main tbody td.att{background:#e6f7ee}
-  .main tbody td.salary-c{background:#e6f3fb}
+  .main tbody td.salary-c{background:#f7f2ea}
   .main tbody td.adj{background:#fff1df}
-  .main tbody td.net{background:#e1e9ff;color:#1d4ed8}
+  .main tbody td.net{background:#f7f2e9;color:#b77d25}
   .main tfoot td{background:#e8eee9;font-weight:700;font-size:12px}
-  .main tfoot td.ttl{background:#0f172a;color:#fff}
-  .main tfoot td.net{background:#e1e9ff;color:#1d4ed8}
+  .main tfoot td.ttl{background:#161515;color:#fff}
+  .main tfoot td.net{background:#f7f2e9;color:#b77d25}
   thead{display:table-header-group}tfoot{display:table-row-group}tr{break-inside:avoid}
   .c{text-align:center}.n{text-align:right}.nm{font-weight:600}.net{font-weight:700;font-size:13px}
   .page-break{break-before:page;page-break-before:always}
   .end{break-before:page;page-break-before:always;break-inside:avoid;padding-top:4mm}
-  .sum{width:68%;margin:9mm auto 0;border:2px solid #64748b;border-collapse:separate;border-spacing:0;border-radius:3mm;overflow:hidden;font-size:17px}
-  .sum td{border-right:1px solid #aebaca;border-bottom:1px solid #aebaca;padding:5mm 4mm}
+  .sum{width:68%;margin:9mm auto 0;border:2px solid #82786d;border-collapse:separate;border-spacing:0;border-radius:3mm;overflow:hidden;font-size:17px}
+  .sum td{border-right:1px solid #c2bcb6;border-bottom:1px solid #c2bcb6;padding:5mm 4mm}
   .sum td:last-child{border-right:0}.sum tr:last-child td{border-bottom:0}
-  .sum .lb{width:50%;text-align:left;font-weight:500}.sum .am{width:32%;text-align:right;font-weight:700;white-space:nowrap}.sum .un{width:18%;text-align:center;color:#475569}
-  .sum tr:nth-child(even):not(.sub):not(.last) td{background:#f8fafc}
-  .sum .sub td{font-weight:700;background:#e8f1fb;border-top:2px solid #7c8da3}
-  .sum .last td{font-weight:700;background:#0f172a;color:#fff;border-right-color:#334155}
+  .sum .lb{width:50%;text-align:left;font-weight:500}.sum .am{width:32%;text-align:right;font-weight:700;white-space:nowrap}.sum .un{width:18%;text-align:center;color:#605850}
+  .sum tr:nth-child(even):not(.sub):not(.last) td{background:#fcfbf8}
+  .sum .sub td{font-weight:700;background:#f8f3eb;border-top:2px solid #9a9085}
+  .sum .last td{font-weight:700;background:#161515;color:#fff;border-right-color:#4a443e}
   .signs{display:flex;justify-content:space-between;gap:12mm;margin-top:26mm}
   .signs span{flex:1;border-top:1px solid #000;padding-top:3px;text-align:center;font-weight:600;font-size:13px}
 </style></head><body>
@@ -743,11 +743,11 @@ window.slip = i => {
 <title>বেতনপত্র - ${esc(r.name)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  body{font:16px 'Noto Sans Bengali', 'Nirmala UI', sans-serif;max-width:520px;margin:2rem auto;padding:0 1rem;color:#111827;}
+  body{font:16px 'Noto Sans Bengali', 'Nirmala UI', sans-serif;max-width:520px;margin:2rem auto;padding:0 1rem;color:#161414;}
   h1{margin:0 0 1rem 0;font-size:1.5rem;}
   table{width:100%;border-collapse:collapse;margin-top:1rem}
-  td{padding:.6rem 0;border-bottom:1px solid #e5e7eb}
-  .t td{font-weight:700;font-size:1.1rem;border-top:2px solid #111827;border-bottom:0;padding-top:1rem;}
+  td{padding:.6rem 0;border-bottom:1px solid #ebe9e5}
+  .t td{font-weight:700;font-size:1.1rem;border-top:2px solid #161414;border-bottom:0;padding-top:1rem;}
 </style></head><body>
 <h1>বেতনপত্র</h1>
 <p><b>${esc(r.name)}</b> &middot; ${esc(rLabel(r.role))}<br>মাস: ${monthName(m)} (${bnNum(r.days)} দিন)</p>
@@ -764,7 +764,7 @@ ${line('লোন কর্তন', '-' + money(r.loan))}
 ${line('অগ্রিম', '-' + money(r.advance))}
 </table>
 <table class="t">${line('প্রদেয় বেতন', '৳ ' + money(r.net))}</table>
-<p style="margin-top:2rem;font-size:0.9rem;color:#6b7280">পরের মাসে জমা থাকবে: ${bnNum(r.carry)} দিন ছুটি</p>
+<p style="margin-top:2rem;font-size:0.9rem;color:#80766b">পরের মাসে জমা থাকবে: ${bnNum(r.carry)} দিন ছুটি</p>
 <script>onload = () => document.fonts.ready.then(() => print())<\/script>
 </body></html>`);
   w.document.close();

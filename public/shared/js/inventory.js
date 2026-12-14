@@ -115,7 +115,7 @@
         thead{display:table-header-group}
         th,td{padding:7px 5px;border:1px solid #cfd8d3;text-align:right}
         th{background:#1d6f42;color:#fff;font-weight:700;text-align:center}
-        th.hx-blue{background:#1f5f8b}th.hx-purple{background:#5b3f8f}th.hx-teal{background:#0f7b78}th.hx-brown{background:#8a5a06}
+        th.hx-blue{background:#7f571a}th.hx-purple{background:#70675e}th.hx-teal{background:#0f7b78}th.hx-brown{background:#8a5a06}
         tbody td:nth-child(2){text-align:left}
         tbody tr:nth-child(even){background:#f1f7f3}
         tr{break-inside:avoid}

@@ -16,16 +16,16 @@
 
   const style = document.createElement('style');
   style.textContent = `
-    #dlg .pos-toggle { position: relative; display: flex; flex-direction: row; align-items: center; gap: .8rem; padding: .7rem .85rem; border: 1px solid #e5e9f2; border-radius: 12px; background: #f8fafc; cursor: pointer; }
+    #dlg .pos-toggle { position: relative; display: flex; flex-direction: row; align-items: center; gap: .8rem; padding: .7rem .85rem; border: 1px solid #f2ede5; border-radius: 12px; background: #fcfbf8; cursor: pointer; }
     #dlg .pos-toggle[hidden] { display: none; }
     #dlg .pos-toggle input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
-    #dlg .pos-sw { position: relative; flex: none; width: 42px; height: 24px; border-radius: 999px; background: #cbd5e1; transition: background .15s; }
+    #dlg .pos-sw { position: relative; flex: none; width: 42px; height: 24px; border-radius: 999px; background: #dad6d2; transition: background .15s; }
     #dlg .pos-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .15s; }
-    #dlg .pos-toggle input:checked + .pos-sw { background: var(--accent, #315fe8); }
+    #dlg .pos-toggle input:checked + .pos-sw { background: var(--accent, #d28f2b); }
     #dlg .pos-toggle input:checked + .pos-sw::after { transform: translateX(18px); }
-    #dlg .pos-toggle input:focus-visible + .pos-sw { box-shadow: 0 0 0 3px rgba(49, 95, 232, .25); }
+    #dlg .pos-toggle input:focus-visible + .pos-sw { box-shadow: 0 0 0 3px rgba(210,143,43, .25); }
     #dlg .pos-txt { display: grid; gap: .1rem; font-size: .92rem; }
-    #dlg .pos-txt small { color: #64748b; font-size: .76rem; font-weight: 400; }`;
+    #dlg .pos-txt small { color: #82786d; font-size: .76rem; font-weight: 400; }`;
   document.head.appendChild(style);
 
   // সার্ভারের নিয়মের (src/utils/roles.js) সাথে একই: কোন পদ ওয়েটার ধরা হবে

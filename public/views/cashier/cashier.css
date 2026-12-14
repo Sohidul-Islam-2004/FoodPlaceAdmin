@@ -2,32 +2,32 @@
    Food Place Cashier POS — Modern, Fast, High-Contrast UI/UX
    ===================================================================== */
 :root {
-    --ink: #172033;
-    --ink-2: #1e293b;
-    --ink-3: #475569;
-    --mu: #64748b;
-    --navy: #0f172a;
-    --navy-2: #1e293b;
-    --blue: #2563eb;
-    --blue-d: #1d4ed8;
-    --blue-soft: #eff6ff;
-    --blue-line: #cfdbfa;
+    --ink: #1d1b1b;
+    --ink-2: #232020;
+    --ink-3: #605850;
+    --mu: #82786d;
+    --navy: #161515;
+    --navy-2: #232020;
+    --blue: #cb8b2a;
+    --blue-d: #b77d25;
+    --blue-soft: #fbf8f3;
+    --blue-line: #f0e8d9;
     --gold: #c98614;
     --gold-bg: #fff6e0;
     --ok: #059669;
     --ok-bg: #ecfdf5;
     --danger: #e11d48;
     --danger-bg: #fff1f2;
-    --bg: #f8fafc;
+    --bg: #fcfbf8;
     --card: #ffffff;
-    --soft: #f8fafc;
-    --line: #e2e8f0;
+    --soft: #fcfbf8;
+    --line: #f0ebe2;
     --r: 16px;
     --r-sm: 10px;
-    --sh: 0 2px 8px rgba(20, 38, 70, .05), 0 1px 2px rgba(20, 38, 70, .04);
-    --sh-hover: 0 10px 26px rgba(17, 29, 53, .09);
-    --sh-lg: 0 24px 70px rgba(15, 29, 53, .2);
-    --focus: 0 0 0 3px rgba(37, 99, 235, .2);
+    --sh: 0 2px 8px rgba(35,32,33, .05), 0 1px 2px rgba(35,32,33, .04);
+    --sh-hover: 0 10px 26px rgba(27,25,26, .09);
+    --sh-lg: 0 24px 70px rgba(27,24,25, .2);
+    --focus: 0 0 0 3px rgba(203,139,42, .2);
     --side: 256px;
     --tabs: 44px;
     --hh: 60px;
@@ -88,7 +88,7 @@ button {
     font: inherit;
     color: inherit;
     background: #fff;
-    border: 1px solid #d5dfee;
+    border: 1px solid #eee5d5;
     border-radius: var(--r-sm);
     min-width: 0;
     outline: none;
@@ -108,7 +108,7 @@ select:focus {
 }
 
 input::placeholder {
-    color: #94a3b8;
+    color: #aea69e;
 }
 
 input[type=number] {
@@ -158,7 +158,7 @@ button:focus-visible,
     gap: 7px;
     font-weight: 600;
     background: #fff;
-    border: 1px solid #d5dfee;
+    border: 1px solid #eee5d5;
     color: var(--ink-2);
 }
 
@@ -166,7 +166,7 @@ button:focus-visible,
     background: var(--blue);
     border-color: var(--blue);
     color: #fff;
-    box-shadow: 0 6px 16px rgba(37, 99, 235, .26);
+    box-shadow: 0 6px 16px rgba(203,139,42, .26);
 }
 
 .btn-primary:hover {
@@ -246,18 +246,18 @@ button:focus-visible,
     place-items: center;
     padding: calc(24px + var(--safe-t)) 16px calc(24px + var(--safe-b));
     background:
-        radial-gradient(760px 440px at 8% -5%, #dce7ff 0, transparent 62%),
-        radial-gradient(640px 420px at 96% 106%, #d9f2f7 0, transparent 58%),
-        #f2f5fb;
+        radial-gradient(760px 440px at 8% -5%, #f5f0e6 0, transparent 62%),
+        radial-gradient(640px 420px at 96% 106%, #f2ebde 0, transparent 58%),
+        #faf8f3;
 }
 
 .login-card {
     width: min(100%, 410px);
     padding: 32px 28px 28px;
     background: #fff;
-    border: 1px solid rgba(226, 232, 240, .9);
+    border: 1px solid rgba(240,235,226, .9);
     border-radius: 24px;
-    box-shadow: 0 28px 65px rgba(17, 29, 53, .12);
+    box-shadow: 0 28px 65px rgba(27,25,26, .12);
     text-align: center;
 }
 
@@ -271,7 +271,7 @@ button:focus-visible,
     overflow: hidden;
     border: 1px solid var(--line);
     background: #fff;
-    box-shadow: 0 10px 24px rgba(17, 29, 53, .1);
+    box-shadow: 0 10px 24px rgba(27,25,26, .1);
 }
 
 .login-mark img {
@@ -366,7 +366,7 @@ button:focus-visible,
     padding: calc(10px + var(--safe-t)) 14px 10px;
     background: var(--navy);
     color: #fff;
-    box-shadow: 0 4px 18px rgba(17, 29, 53, .18);
+    box-shadow: 0 4px 18px rgba(27,25,26, .18);
 }
 
 .wm {
@@ -407,7 +407,7 @@ button:focus-visible,
 
 .wm-copy small {
     font-size: 11.5px;
-    color: #94a9cc;
+    color: #b7b0a9;
     font-weight: 500;
 }
 
@@ -421,7 +421,7 @@ button:focus-visible,
     gap: 11px;
     padding: 11px 13px;
     border-radius: 12px;
-    color: #a9bad6;
+    color: #c5c0ba;
     font-weight: 600;
     font-size: 14.5px;
     cursor: pointer;
@@ -436,7 +436,7 @@ button:focus-visible,
 .nv.on {
     background: var(--blue);
     color: #fff;
-    box-shadow: 0 6px 18px rgba(37, 99, 235, .38);
+    box-shadow: 0 6px 18px rgba(203,139,42, .38);
 }
 
 .nv.app-install-btn {
@@ -478,7 +478,7 @@ button:focus-visible,
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #3b6cf5, #22b8cf);
+    background: linear-gradient(135deg, #d28f2b, #22b8cf);
     color: #fff;
     font-weight: 700;
     font-size: 14px;
@@ -504,7 +504,7 @@ button:focus-visible,
 
 .user-meta #who-sec {
     font-size: 11px;
-    color: #8fa6cb;
+    color: #b4ada6;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -521,7 +521,7 @@ button:focus-visible,
     padding: 4px 10px;
     border-radius: 999px;
     background: rgba(255, 255, 255, .08);
-    color: #c7d6ef;
+    color: #ebdfcb;
     font-size: 12px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -640,7 +640,7 @@ button:focus-visible,
     gap: 4px;
     height: calc(var(--tabs) + var(--safe-t));
     padding: var(--safe-t) 8px 0;
-    background: #dde3ee;
+    background: #eee8dd;
 }
 
 .tabs {
@@ -676,11 +676,11 @@ button:focus-visible,
     top: 9px;
     bottom: 9px;
     width: 1px;
-    background: #b6c0d2;
+    background: #c9c4bf;
 }
 
 .tab:hover {
-    background: #eaeef6;
+    background: #f6f2ea;
 }
 
 .tab.on {
@@ -754,7 +754,7 @@ button:focus-visible,
 }
 
 .tab .tab-x:hover {
-    background: #cfd7e6;
+    background: #e6decf;
     color: var(--ink);
 }
 
@@ -773,7 +773,7 @@ button:focus-visible,
 }
 
 .tab-add:hover {
-    background: #c9d2e3;
+    background: #dad6d2;
 }
 
 body.has-tabs {
@@ -901,7 +901,7 @@ body.has-tabs #app-header {
 }
 
 .q-clear:hover {
-    background: #e2e8f0;
+    background: #f0ebe2;
     color: var(--ink);
 }
 
@@ -930,7 +930,7 @@ body.has-tabs #app-header {
     margin-left: 6px;
     padding: 1px 6px;
     border-radius: 999px;
-    background: rgba(17, 29, 53, .08);
+    background: rgba(27,25,26, .08);
     font-size: 11.5px;
     font-weight: 700;
 }
@@ -939,7 +939,7 @@ body.has-tabs #app-header {
 .secs button.on:hover {
     background: var(--blue);
     color: #fff;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, .28);
+    box-shadow: 0 4px 12px rgba(203,139,42, .28);
 }
 
 .secs button.on small {
@@ -1012,7 +1012,7 @@ body.has-tabs #app-header {
     justify-content: space-between;
     gap: 8px 14px;
     padding: 10px 14px;
-    border-bottom: 1px solid #eef2f7;
+    border-bottom: 1px solid #f7f4ee;
     border-left: 3px solid transparent;
     transition: background .12s, border-color .12s;
 }
@@ -1022,15 +1022,15 @@ body.has-tabs #app-header {
 }
 
 .ir:nth-child(even) {
-    background: #fbfdff;
+    background: #fefdfc;
 }
 
 .ir:hover {
-    background: #f3f7ff;
+    background: #fcfaf6;
 }
 
 .ir.sel {
-    background: #edf3ff;
+    background: #faf7f2;
     border-left-color: var(--blue);
 }
 
@@ -1125,7 +1125,7 @@ body.has-tabs #app-header {
     background: var(--blue);
     border-color: var(--blue);
     color: #fff;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, .25);
+    box-shadow: 0 4px 12px rgba(203,139,42, .25);
 }
 
 /* বাছাই করা দামেও হোভার করলে লেখা যেন দেখা যায় */
@@ -1135,7 +1135,7 @@ body.has-tabs #app-header {
 }
 
 .pv button:hover small {
-    color: #dbe7ff;
+    color: #f5efe5;
 }
 
 .pv button[data-q]:not([data-q=""]) {
@@ -1158,13 +1158,13 @@ body.has-tabs #app-header {
     font-weight: 700;
     line-height: 22px;
     text-align: center;
-    box-shadow: 0 2px 6px rgba(17, 29, 53, .28);
+    box-shadow: 0 2px 6px rgba(27,25,26, .28);
 }
 
 /* Exact Code Match Highlight */
 .ir.big {
     padding: 16px;
-    background: #ebf2ff;
+    background: #f9f6f0;
     border-left: 4px solid var(--blue);
 }
 
@@ -1291,7 +1291,7 @@ body.has-tabs #app-header {
     align-items: center;
     gap: 8px;
     padding: 7px 0;
-    border-bottom: 1px solid #eef2f7;
+    border-bottom: 1px solid #f7f4ee;
 }
 
 .ln-name {
@@ -1396,7 +1396,7 @@ body.has-tabs #app-header {
 .emp-ico {
     width: 36px;
     height: 36px;
-    stroke: #cbd5e1;
+    stroke: #dad6d2;
     fill: none;
     stroke-width: 1.6;
 }
@@ -1450,7 +1450,7 @@ body.has-tabs #app-header {
     align-items: center;
     padding: 11px 16px;
     border-radius: 13px;
-    background: linear-gradient(125deg, var(--navy), #162e63);
+    background: linear-gradient(125deg, var(--navy), #2f2c2c);
     color: #fff;
 }
 
@@ -1511,9 +1511,9 @@ body.has-tabs #app-header {
 }
 
 .status-chip.lock {
-    background: #eef2ff;
-    color: #3730a3;
-    border: 1px solid #c7d2fe;
+    background: #faf8f3;
+    color: #9e6b20;
+    border: 1px solid #efe6d6;
 }
 
 .status-chip.info {
@@ -1678,8 +1678,8 @@ body.has-tabs #app-header {
 
 button.pc.active {
     border-color: var(--blue);
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, .22), var(--sh-hover);
-    background: #fbfdff;
+    box-shadow: 0 0 0 2px rgba(203,139,42, .22), var(--sh-hover);
+    background: #fefdfc;
 }
 
 .pc-top {
@@ -1694,7 +1694,7 @@ button.pc.active {
     width: 44px;
     height: 44px;
     border-radius: 13px;
-    background: linear-gradient(135deg, #2557e5, #22b8cf);
+    background: linear-gradient(135deg, #c78829, #22b8cf);
     color: #fff;
     font-size: 17px;
     font-weight: 700;
@@ -1741,7 +1741,7 @@ button.pc.active {
     padding: 9px 13px;
     border-radius: 11px;
     background: var(--blue-soft);
-    border: 1px solid #dfe8fb;
+    border: 1px solid #f5efe5;
     font-size: 13px;
 }
 
@@ -1790,7 +1790,7 @@ button.pc.active {
     padding: 2px 8px;
     border-radius: 7px;
     background: var(--soft);
-    border: 1px solid #e6edf7;
+    border: 1px solid #f6f0e7;
     color: var(--ink-3);
     font-size: 12px;
 }
@@ -1800,7 +1800,7 @@ button.pc.active {
     justify-content: space-between;
     align-items: center;
     padding-top: 6px;
-    border-top: 1px solid #eef2f7;
+    border-top: 1px solid #f7f4ee;
 }
 
 .lock-note {
@@ -1836,12 +1836,12 @@ th {
 
 td {
     padding: 12px 16px;
-    border-top: 1px solid #eef2f7;
+    border-top: 1px solid #f7f4ee;
     font-variant-numeric: tabular-nums;
 }
 
 tbody tr:hover {
-    background: #f8fbff;
+    background: #fdfcfa;
 }
 
 .blank {
@@ -1871,7 +1871,7 @@ tbody tr:hover {
     align-items: center;
     gap: 12px;
     padding: 10px 16px;
-    border-top: 1px solid #eef2f7;
+    border-top: 1px solid #f7f4ee;
 }
 
 .sr:first-child {
@@ -1879,7 +1879,7 @@ tbody tr:hover {
 }
 
 .sr:not(.sr-head):hover {
-    background: #f8fbff;
+    background: #fdfcfa;
 }
 
 .sr-head {
@@ -2091,7 +2091,7 @@ body:has(#app-main[hidden]) .bottom-nav {
         position: fixed;
         inset: 0;
         z-index: 34;
-        background: rgba(17, 29, 53, .48);
+        background: rgba(27,25,26, .48);
         backdrop-filter: blur(2px);
         opacity: 0;
         transition: opacity .25s ease;
@@ -2112,7 +2112,7 @@ body:has(#app-main[hidden]) .bottom-nav {
         max-height: 90dvh;
         background: #fff;
         border-radius: 22px 22px 0 0;
-        box-shadow: 0 -10px 36px rgba(17, 29, 53, .28);
+        box-shadow: 0 -10px 36px rgba(27,25,26, .28);
         transform: translateY(100%);
         transition: transform .28s cubic-bezier(.22, 1, .36, 1);
     }
@@ -2134,7 +2134,7 @@ body:has(#app-main[hidden]) .bottom-nav {
         width: 44px;
         height: 4px;
         border-radius: 999px;
-        background: #cbd5e1;
+        background: #dad6d2;
     }
 
     .slip-sheet-content {
@@ -2156,9 +2156,9 @@ body:has(#app-main[hidden]) .bottom-nav {
         padding: 10px 16px;
         border: 0;
         border-radius: 15px;
-        background: linear-gradient(125deg, var(--navy), #162e63);
+        background: linear-gradient(125deg, var(--navy), #2f2c2c);
         color: #fff;
-        box-shadow: 0 10px 24px rgba(17, 29, 53, .32);
+        box-shadow: 0 10px 24px rgba(27,25,26, .32);
     }
 
     .slip-sheet-trigger:hover {
@@ -2187,7 +2187,7 @@ body:has(#app-main[hidden]) .bottom-nav {
 
     .slip-sheet-trigger b {
         font-size: 20px;
-        color: #dbeafe;
+        color: #f5efe4;
         font-variant-numeric: tabular-nums;
     }
 
@@ -2202,7 +2202,7 @@ body:has(#app-main[hidden]) .bottom-nav {
         gap: 4px;
         background: var(--navy);
         border-radius: 18px;
-        box-shadow: 0 10px 30px rgba(17, 29, 53, .35);
+        box-shadow: 0 10px 30px rgba(27,25,26, .35);
     }
 
     .bn-item {
@@ -2214,7 +2214,7 @@ body:has(#app-main[hidden]) .bottom-nav {
         justify-content: center;
         gap: 3px;
         border-radius: 12px;
-        color: #9cb0d1;
+        color: #bdb6b0;
         text-decoration: none;
         transition: .15s;
     }
@@ -2313,7 +2313,7 @@ dialog {
 }
 
 dialog::backdrop {
-    background: rgba(17, 29, 53, .55);
+    background: rgba(27,25,26, .55);
     backdrop-filter: blur(2px);
 }
 
@@ -2381,7 +2381,7 @@ select {
 }
 
 .btn-primary {
-    box-shadow: 0 2px 5px rgba(37, 99, 235, .18);
+    box-shadow: 0 2px 5px rgba(203,139,42, .18);
 }
 
 .page-head h1 {
@@ -2460,7 +2460,7 @@ select {
     }
 
     .wm-copy small {
-        color: #a8b7d1;
+        color: #c2bcb7;
         font-size: 13px;
     }
 
@@ -2473,13 +2473,13 @@ select {
         min-height: 46px;
         padding: 10px 13px;
         border-radius: 11px;
-        color: #b6c3d8;
+        color: #ccc7c2;
         font-size: 15px;
         font-weight: 500;
     }
 
     .nv.on {
-        box-shadow: 0 5px 16px rgba(10, 23, 54, .24);
+        box-shadow: 0 5px 16px rgba(25,23,23, .24);
         font-weight: 600;
     }
 
@@ -2496,7 +2496,7 @@ select {
     .user-avatar {
         width: 38px;
         height: 38px;
-        background: linear-gradient(135deg, #2563eb, #32a6cf);
+        background: linear-gradient(135deg, #cb8b2a, #c08327);
     }
 
     .user-foot {
@@ -2507,7 +2507,7 @@ select {
     .clock-pill {
         justify-content: center;
         background: none;
-        color: #a8b7d1;
+        color: #c2bcb7;
     }
 
     #app-main {
@@ -2563,13 +2563,13 @@ select {
         gap: 2px;
         padding: 4px 5px calc(4px + var(--safe-b));
         border-radius: 0;
-        box-shadow: 0 -8px 24px rgba(15, 29, 53, .12);
+        box-shadow: 0 -8px 24px rgba(27,24,25, .12);
     }
 
     .bn-item {
         min-height: 59px;
         border-radius: 10px;
-        color: #b6c3d8;
+        color: #ccc7c2;
     }
 
     .bn-item.app-install-btn {
@@ -2743,7 +2743,7 @@ select {
     padding: 18px 22px;
     border: 1px solid var(--blue-line);
     border-radius: var(--r);
-    background: linear-gradient(110deg, #fff 0%, #f2f7ff 100%);
+    background: linear-gradient(110deg, #fff 0%, #fbf9f6 100%);
     box-shadow: var(--sh);
 }
 
@@ -2843,7 +2843,7 @@ select {
 .cashier-summary-row {
     min-height: 58px;
     padding: 8px 12px;
-    border-bottom: 1px solid #eef2f7;
+    border-bottom: 1px solid #f7f4ee;
 }
 
 .cashier-summary-row:last-child {
@@ -2894,7 +2894,7 @@ select {
     height: 8px;
     overflow: hidden;
     border-radius: 999px;
-    background: #edf2fb;
+    background: #f9f5ef;
 }
 
 .cashier-bar i {

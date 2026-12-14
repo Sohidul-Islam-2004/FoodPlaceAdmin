@@ -1,7 +1,9 @@
-const CACHE_NAME = 'food-place-pwa-v73';
+const CACHE_NAME = 'food-place-pwa-v78';
 const CACHE_PREFIX = 'food-place-pwa-';
 const LEGACY_CACHE_PREFIXES = ['food-place-root-', 'food-place-manager-', 'food-place-staff-', 'food-place-cashier-', 'karmi-hisab-staff-'];
 const SHELL_FILES = [
+  '/shared/images/logo-clear.png',
+  '/shared/css/frontdesk.css',
   '/',
   '/index.html',
   '/manifest.json',
