@@ -1,63 +1,397 @@
 /* Front desk theme: cream page, white cards, dark sidebar, gold accent. Loaded last. */
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap');
-:root, #app, #portal{
-  --d:#151314; --gold:#a87424; --fp2:#8a5d17;
-  --bg:#f7f3ec; --card:#fff; --soft:#faf7f1; --ink:#1c1917; --ink-2:#292524; --ink-3:#57534e;
-  --mute:#736b62; --mu:#736b62; --line:#ebe5da;
-  --brand-navy:#151314; --brand-blue:#8a5d17; --brand-blue-dark:#6f4a11;
-  --brand-blue-soft:#f7efe0; --brand-blue-line:#e8d7b4;
-  --accent:#8a5d17; --accent-h:#6f4a11; --accent-bg:#f7efe0; --navy:#151314; --navy-2:#2a2627;
-  --blue:#8a5d17; --blue-d:#6f4a11; --blue-soft:#f7efe0; --blue-line:#e8d7b4;
-  --ring:rgba(168,116,36,.3); --r:12px;
-  --sh:0 1px 2px rgba(60,40,10,.05),0 6px 18px rgba(60,40,10,.05);
+
+:root,
+#app,
+#portal {
+  --d: #151314;
+  --gold: #a87424;
+  --fp2: #8a5d17;
+  --bg: #f7f3ec;
+  --card: #fff;
+  --soft: #faf7f1;
+  --ink: #1c1917;
+  --ink-2: #292524;
+  --ink-3: #57534e;
+  --mute: #736b62;
+  --mu: #736b62;
+  --line: #ebe5da;
+  --brand-navy: #151314;
+  --brand-blue: #8a5d17;
+  --brand-blue-dark: #6f4a11;
+  --brand-blue-soft: #f7efe0;
+  --brand-blue-line: #e8d7b4;
+  --accent: #8a5d17;
+  --accent-h: #6f4a11;
+  --accent-bg: #f7efe0;
+  --navy: #151314;
+  --navy-2: #2a2627;
+  --blue: #8a5d17;
+  --blue-d: #6f4a11;
+  --blue-soft: #f7efe0;
+  --blue-line: #e8d7b4;
+  --ring: rgba(168, 116, 36, .3);
+  --r: 12px;
+  --sh: 0 1px 2px rgba(60, 40, 10, .05), 0 6px 18px rgba(60, 40, 10, .05);
 }
-body, #app, #portal{background:#f7f3ec}
-h1,h2{font-family:'Cormorant Garamond','Noto Serif Bengali',serif;letter-spacing:0}
+
+body,
+#app,
+#portal {
+  background: #f7f3ec
+}
+
+h1,
+h2 {
+  font-family: 'Cormorant Garamond', 'Noto Serif Bengali', serif;
+  letter-spacing: 0
+}
 
 /* dark navigation */
-#app>aside, #portal>aside, #app-header, .topbar{background:var(--d)!important;border-color:#2c2829!important;color:#f5f0e8}
-#app>aside :is(b,.brand-name), #app-header :is(b,strong,h1), .topbar :is(b,strong,h1){color:#fff!important}
-#app>aside small, #portal>aside small, #app-header small, .topbar small{color:#b5ada2!important}
-#app>aside nav button, #portal>aside nav button, #app-header nav button{color:#d6cfc4!important;background:transparent!important;box-shadow:none!important}
-#app>aside nav button:hover, #portal>aside nav button:hover, #app-header nav button:hover{background:#242021!important;color:#fff!important}
-#app>aside nav button.on, #portal>aside nav button.on, #app-header nav button:is(.on,.active,[aria-current="page"]){background:#2e2924!important;color:#fff!important;box-shadow:inset 3px 0 0 #d9a752!important}
-#app>aside .out-btn, #portal>aside .out-btn, #app-header .btn-logout{background:#242021!important;color:#f5f0e8!important;border-color:#3a3536!important}
+#app>aside,
+#portal>aside,
+#app-header,
+.topbar {
+  background: var(--d) !important;
+  border-color: #2c2829 !important;
+  color: #f5f0e8
+}
+
+#app>aside :is(b, .brand-name),
+#app-header :is(b, strong, h1),
+.topbar :is(b, strong, h1) {
+  color: #fff !important
+}
+
+#app>aside small,
+#portal>aside small,
+#app-header small,
+.topbar small {
+  color: #b5ada2 !important
+}
+
+#app>aside nav button,
+#portal>aside nav button,
+#app-header nav button {
+  color: #d6cfc4 !important;
+  background: transparent !important;
+  box-shadow: none !important
+}
+
+#app>aside nav button:hover,
+#portal>aside nav button:hover,
+#app-header nav button:hover {
+  background: #242021 !important;
+  color: #fff !important
+}
+
+#app>aside nav button.on,
+#portal>aside nav button.on,
+#app-header nav button:is(.on, .active, [aria-current="page"]) {
+  background: #2e2924 !important;
+  color: #fff !important;
+  box-shadow: inset 3px 0 0 #d9a752 !important
+}
+
+#app>aside .out-btn,
+#portal>aside .out-btn,
+#app-header .btn-logout {
+  background: #242021 !important;
+  color: #f5f0e8 !important;
+  border-color: #3a3536 !important
+}
 
 /* logo sits on the same dark tone as its artwork */
-.brand-mark, .wm-mark, .auth-mark, .login-mark, .m-brand-mark, .topbar .brand img{background:var(--d)!important;border-radius:12px;overflow:hidden;padding:0!important}
-.brand-mark img, .wm-mark img, .auth-mark img, .login-mark img{width:100%;height:100%;object-fit:cover}
+.brand-mark,
+.wm-mark,
+.auth-mark,
+.login-mark,
+.m-brand-mark,
+.topbar .brand img {
+  background: var(--d) !important;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 0 !important
+}
+
+.brand-mark img,
+.wm-mark img,
+.auth-mark img,
+.login-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover
+}
 
 /* login page */
-.lp-install{background:#d9a752!important;border-color:#d9a752!important;color:#151314!important}
+.lp-install {
+  background: #d9a752 !important;
+  border-color: #d9a752 !important;
+  color: #151314 !important
+}
 
 /* transparent logo on dark areas: no box, no shadow */
-.lp-logo, #app>aside .brand-mark, #portal>aside .brand-mark, .wm-mark, .topbar .brand img{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
-.lp-logo img, .brand-mark img, .wm-mark img{transform:none!important;object-fit:contain!important}
-@media (max-width:899px){.lp-logo{width:72px!important;height:72px!important}}
-@media (min-width:900px){.lp-logo{width:120px!important;height:120px!important}}
+.lp-logo,
+#app>aside .brand-mark,
+#portal>aside .brand-mark,
+.wm-mark,
+.topbar .brand img {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important
+}
+
+.lp-logo img,
+.brand-mark img,
+.wm-mark img {
+  transform: none !important;
+  object-fit: contain !important
+}
+
+@media (max-width:899px) {
+  .lp-logo {
+    width: 72px !important;
+    height: 72px !important
+  }
+}
+
+@media (min-width:900px) {
+  .lp-logo {
+    width: 120px !important;
+    height: 120px !important
+  }
+}
 
 /* sidebar install card (manager) */
-#app>aside .side-install{display:flex;align-items:center;gap:.7rem;width:100%;margin:0 0 .5rem;padding:.65rem .7rem;border:1px solid rgba(217,167,82,.45);border-radius:14px;background:rgba(217,167,82,.12);color:#f5f0e8;text-align:left;cursor:pointer;transition:background .16s,border-color .16s}
-#app>aside .side-install[hidden]{display:none}
-#app>aside .side-install:hover{background:rgba(217,167,82,.22);border-color:#d9a752}
-.side-install .si-ic{display:grid;flex:none;width:34px;height:34px;place-items:center;border-radius:10px;background:#d9a752;color:#151314}
-.side-install svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.side-install .si-txt{display:flex;min-width:0;flex-direction:column;line-height:1.4}
-.side-install .si-txt b{font-size:.92rem;color:#fff}
-#app>aside .side-install small{font-size:.74rem;color:#cbbd9f!important}
+#app>aside .side-install {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  width: 100%;
+  margin: 0 0 .5rem;
+  padding: .65rem .7rem;
+  border: 1px solid rgba(217, 167, 82, .45);
+  border-radius: 14px;
+  background: rgba(217, 167, 82, .12);
+  color: #f5f0e8;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s, border-color .16s
+}
+
+#app>aside .side-install[hidden] {
+  display: none
+}
+
+#app>aside .side-install:hover {
+  background: rgba(217, 167, 82, .22);
+  border-color: #d9a752
+}
+
+.side-install .si-ic {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: #d9a752;
+  color: #151314
+}
+
+.side-install svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round
+}
+
+.side-install .si-txt {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.4
+}
+
+.side-install .si-txt b {
+  font-size: .92rem;
+  color: #fff
+}
+
+#app>aside .side-install small {
+  font-size: .74rem;
+  color: #cbbd9f !important
+}
 
 /* avatar without photo: role icon, department tint */
-.av.av-none{background:#f6ead4;color:#8a5d17}
-.av.av-none.av-bn{background:#e3f3e9;color:#17714a}
-.av.av-none.av-cn{background:#fdeaea;color:#b4343c}
-.av-none svg{width:56%;height:56%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.me-av svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.av.av-none {
+  background: #f8f1e3;
+  color: #a68450
+}
+
+.av.av-none.av-bn {
+  background: #eff6f1;
+  color: #6c9d82
+}
+
+.av.av-none.av-cn {
+  background: #fbf0f0;
+  color: #bb7479
+}
+
+.av-none svg {
+  width: 50%;
+  height: 50%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round
+}
+
+.me-av svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round
+}
+
 /* short laptop screens: keep install, name and logout in view; the menu scrolls if needed */
-@media (min-width:900px) and (max-height:760px){
-  #app>aside nav{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
-  #app>aside nav button{flex:none;min-height:0;padding-top:.45rem;padding-bottom:.45rem}
-  #app>aside .side-foot{flex:none;gap:.25rem}
-  #app>aside .side-install{padding:.4rem .6rem;margin-bottom:.2rem}
-  #app>aside .side-install small{display:none}
-  #app>aside .me{padding-top:.45rem;padding-bottom:.3rem}
+@media (min-width:900px) and (max-height:760px) {
+  #app>aside nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none
+  }
+
+  #app>aside nav button {
+    flex: none;
+    min-height: 0;
+    padding-top: .45rem;
+    padding-bottom: .45rem
+  }
+
+  #app>aside .side-foot {
+    flex: none;
+    gap: .25rem
+  }
+
+  #app>aside .side-install {
+    padding: .4rem .6rem;
+    margin-bottom: .2rem
+  }
+
+  #app>aside .side-install small {
+    display: none
+  }
+
+  #app>aside .me {
+    padding-top: .45rem;
+    padding-bottom: .3rem
+  }
+}
+
+/* staff cards: full name, ID and salary on one footer line */
+#app #staffGrid .staff-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr))
+}
+
+#app #staffGrid .st-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #f0e9dc;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fff 0%, #fdfbf7 100%);
+  box-shadow: 0 1px 2px rgba(60, 40, 10, .03), 0 4px 14px rgba(60, 40, 10, .04)
+}
+
+#app #staffGrid .st-card:is(:hover, :focus-visible) {
+  border-color: #e6d3ae;
+  box-shadow: 0 8px 22px rgba(138, 93, 23, .10)
+}
+
+#app #staffGrid .st-card header {
+  flex: 1;
+  align-items: center;
+  gap: .85rem;
+  padding: 1rem
+}
+
+#app #staffGrid .st-card .av {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #eadfca, 0 3px 10px rgba(60, 40, 10, .10);
+  transition: box-shadow .16s ease
+}
+
+#app #staffGrid .st-card:is(:hover, :focus-visible) .av {
+  box-shadow: 0 0 0 1px #d9b878, 0 4px 12px rgba(138, 93, 23, .16)
+}
+
+#app #staffGrid .st-card h3 {
+  margin: 0;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  color: #26221f
+}
+
+#app #staffGrid .st-card .st-role {
+  color: #9a7a46;
+  font-size: .86rem;
+  font-weight: 500
+}
+
+#app #staffGrid .st-card .st-salary {
+  gap: .6rem;
+  margin: 0;
+  padding: .55rem 1rem;
+  border: 0;
+  border-top: 1px solid #f3ede2;
+  border-radius: 0;
+  background: #fbf8f2
+}
+
+#app #staffGrid .st-card .st-id {
+  flex: none;
+  margin: 0;
+  padding: .1rem .6rem;
+  border: 0;
+  border-radius: 99px;
+  background: #f3ebdb;
+  color: #8a6a2f;
+  font-size: .76rem;
+  font-weight: 600;
+  letter-spacing: .04em
+}
+
+#app #staffGrid .st-pay {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: .5rem
+}
+
+#app #staffGrid .st-pay small {
+  color: #8a8279;
+  font-size: .76rem
+}
+
+#app #staffGrid .st-card .st-pay b {
+  color: #3a342e;
+  font-size: 1.05rem;
+  font-weight: 600
 }

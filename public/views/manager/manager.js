@@ -341,8 +341,8 @@ function renderStaff() {
     const role = s.role && String(s.role).trim() ? rLabel(s.role) : '-';
     const sections = sectionList(s.section), department = sections.length ? sectionText(sections) : '-';
     return `<article class="st-card" data-id="${s._id}" tabindex="0" role="button" aria-label="বিস্তারিত দেখুন: ${esc(s.name)}">
-    <header>${av(s._id, s)}<div class="nm"><h3>${esc(s.name)}</h3><span class="st-role">${esc(role)}</span><span class="st-dept">${esc(department)}</span></div><span class="st-id">${shortId(s)}</span><span class="chev">›</span></header>
-    <div class="st-salary"><span>মাসিক বেতন</span><b>${salary}</b></div></article>`;
+    <header>${av(s._id, s)}<div class="nm"><h3>${esc(s.name)}</h3><span class="st-role">${esc(role)}</span>${bySec ? '' : `<span class="st-dept">${esc(department)}</span>`}</div></header>
+    <div class="st-salary"><span class="st-id">${shortId(s)}</span><span class="st-pay"><small>মাসিক বেতন</small><b>${salary}</b></span></div></article>`;
   };
   const bySec = catSel === 'all', ord = label => label === ALL_DEPARTMENTS ? 0 : CATS.includes(label) ? CATS.indexOf(label) + 1 : label === HEAD_OFFICE ? 3 : 4;
   const roleOrder = role => {
