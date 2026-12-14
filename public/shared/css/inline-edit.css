@@ -1,0 +1,152 @@
+/* =====================================================================
+   inline-edit.css — পুরো সিস্টেমের টেবিল/শিটের ঘর: "সাধারণ অবস্থায় শুধু লেখা,
+   ক্লিক করলে তবেই এডিট বক্স"।
+   ইনভেন্টরির মতো একই নিয়ম এখানে বেতন শিট, আয়-ব্যয় (হিসাব) শিট ও স্টাফ পোর্টালে।
+   এই ফাইল সবার শেষে লোড হয়; আলাদা JS লাগে না, কোনো হিসাবের কোড বদলায়নি।
+   রঙ/দাগ একজায়গা থেকে বদলাতে চাইলে নিচের --ie-* ভ্যারিয়েবল বদলান।
+   ===================================================================== */
+:root {
+  --ie-hover-bg: rgba(203, 139, 42, .08);
+  --ie-hover-line: #eadfc2;
+  --ie-focus-bg: #fff;
+  --ie-focus-line: #1d6f42;
+  --ie-focus-ring: rgba(29, 111, 66, .2);
+  --ie-bad: #b42318;
+  --ie-hint: #efe7d6;
+}
+
+/* ---------- ১. সাধারণ অবস্থা: বক্স নেই, শুধু লেখা ---------- */
+.xl td input.n,
+.pay input.n,
+#acBody td input[data-k],
+.ac-seg td input,
+.hs-table td input,
+.pe-money input {
+  border-color: transparent !important;
+  border-style: solid !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  cursor: text;
+  transition: background .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+
+/* খালি "লিখুন" হিন্ট (dashed বর্ডার) আর সংখ্যার ছোট ↑↓ বোতাম সাধারণ অবস্থায় দেখানো হয় না */
+.ac-seg td.l input[value=""],
+#acBody td.l input[value=""] {
+  border-style: solid !important;
+}
+
+.xl td input.n,
+.pay input.n {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.xl td input.n::-webkit-inner-spin-button,
+.xl td input.n::-webkit-outer-spin-button,
+.pay input.n::-webkit-inner-spin-button,
+.pay input.n::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* ---------- ২. মাউস ধরলে হালকা আভাস: এটা এডিট করা যায় ---------- */
+.xl td input.n:hover,
+.pay input.n:hover,
+#acBody td input[data-k]:hover,
+.ac-seg td input:hover,
+.hs-table td input:hover {
+  background: var(--ie-hover-bg) !important;
+  border-color: var(--ie-hover-line) !important;
+}
+
+/* চাইনিজ শিট থেকে অটো আসা (readonly) ঘর এডিট হয় না — তাই hover-এও বক্স আসে না */
+#acBody td input[readonly]:hover,
+#acBody td input[readonly]:focus,
+.ac-seg td input[readonly]:hover,
+.ac-seg td input[readonly]:focus {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  cursor: default;
+}
+
+/* ---------- ৩. ক্লিক/ফোকাস: তখনই এডিট বক্স ---------- */
+.xl td input.n:focus,
+.pay input.n:focus,
+#acBody td input[data-k]:focus,
+.ac-seg td input:focus,
+.hs-table td input:focus {
+  background: var(--ie-focus-bg) !important;
+  border-color: var(--ie-focus-line) !important;
+  box-shadow: 0 0 0 3px var(--ie-focus-ring) !important;
+}
+
+.xl td input.n:focus::-webkit-inner-spin-button {
+  -webkit-appearance: inner-spin-button;
+}
+
+/* ৳ লেখা wrapper-এর বক্স (স্টাফ খরচ এন্ট্রি): বক্সটাই লুকানো, ফোকাসে ফুটে ওঠে */
+.pe-money {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transition: background .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+
+.pe-money:hover {
+  background: var(--ie-hover-bg) !important;
+  border-color: var(--ie-hover-line) !important;
+}
+
+.pe-money:focus-within {
+  background: var(--ie-focus-bg) !important;
+  border-color: var(--ie-focus-line) !important;
+  box-shadow: 0 0 0 3px var(--ie-focus-ring) !important;
+}
+
+/* ---------- ৪. ভুল মান সবসময় চোখে পড়ে ---------- */
+.xl td input.n:invalid,
+#acBody td input.bad,
+.ac-seg td input.bad,
+.pe-money input.bad {
+  border-color: var(--ie-bad) !important;
+  color: var(--ie-bad);
+}
+
+/* ---------- ৫. টাচ ডিভাইস (hover নেই): ঘর কোথায় বোঝাতে হালকা নিচের দাগ ---------- */
+@media (hover: none), (max-width: 720px) {
+
+  .xl td input.n,
+  .pay input.n,
+  #acBody td input[data-k]:not([readonly]),
+  .ac-seg td input:not([readonly]),
+  .hs-table td input:not([readonly]) {
+    border-bottom-color: var(--ie-hint) !important;
+    border-radius: 0 !important;
+  }
+
+  .xl td input.n:focus,
+  .pay input.n:focus,
+  #acBody td input[data-k]:focus,
+  .ac-seg td input:focus,
+  .hs-table td input:focus {
+    border-radius: 10px !important;
+    border-color: var(--ie-focus-line) !important;
+  }
+}
+
+/* ---------- ৬. প্রিন্টে কখনো বক্স নয় ---------- */
+@media print {
+
+  .xl td input.n,
+  .pay input.n,
+  #acBody td input,
+  .ac-seg td input,
+  .hs-table td input {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}

@@ -1,146 +1,787 @@
 /* দৈনিক হিসাব পাতার মতো গঠন */
-main.inv-on > :not(.inv):not(.m-top){display:none !important}
-.inv{color:#161515}
-.inv *{box-sizing:border-box}
-dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:12px;border:0;border-radius:0;background:#fbf9f6;overflow:auto}
-.inv-bar,.inv-card{background:#fff;border:1px solid #f0ebe2;border-radius:14px;box-shadow:0 2px 8px rgba(22,21,21,.05)}
-.inv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 11px;margin-bottom:12px}
-.inv-date{display:flex;align-items:center;gap:3px;padding:3px;border:1px solid #f0ebe2;border-radius:11px;background:#fbf9f6}
-.inv button,.inv .inv-date input,.inv .inv-add input{width:auto;min-height:40px;margin:0;padding:6px 14px;border:1px solid #f0ebe2;border-radius:10px;background:#fff;color:#4a443e;font:inherit}
-.inv .inv-date input{border:0;background:transparent;width:10rem}
-.inv button:disabled{opacity:.45}
-.inv-status{flex:1 1 11rem;color:#82786d;font-size:.88rem}
-.inv .inv-save,.inv .inv-add button{background:#cb8b2a;border-color:#cb8b2a;color:#fff;font-weight:600}
-.inv nav{display:flex;flex-direction:row;gap:8px;overflow-x:auto;margin:0 0 12px;padding:2px}
-.inv nav button{flex:0 0 auto;border-radius:999px;font-weight:600}
-.inv nav button[aria-pressed=true]{background:#161515;border-color:#161515;color:#fff}
-.inv-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline;margin:0 4px 10px}
-.inv-head h3{margin:0;font-size:1.1rem}
-.inv-head span{color:#82786d;font-size:.9rem}
-.inv-card{overflow:hidden}
-.inv-scroll{overflow-x:auto}
-.inv table{width:100%;min-width:900px;table-layout:fixed;border-collapse:collapse;margin:0}
-.inv th,.inv td{height:50px;padding:5px 8px;border:0;border-bottom:1px solid #f7f4ee;background:#fff;color:#161515;font-size:.92rem;text-align:right;white-space:nowrap}
-.inv thead th{background:#fcfbf8;color:#605850;font-weight:700}
-.inv th:first-child{width:52px;text-align:center}
-.inv th:nth-child(2){width:21%;text-align:left}
-.inv td.name{text-align:left;font-weight:600;overflow:hidden}
-.inv td.auto{font-weight:700;color:#047857}
-.inv td input{width:100%;height:40px;min-height:0;margin:0;padding:4px 10px;border:1px solid #f0ebe2;border-radius:10px;background:#fff;color:#161515;text-align:right;font:inherit}
-.inv td input:focus{border-color:#cb8b2a;outline:3px solid #f5efe4}
-.inv td input.inv-name{text-align:left;border-color:transparent;font-weight:600}
-.inv td.neg,.inv td input.bad{color:#b42318;border-color:#b42318}
-.inv .inv-add{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;margin:0;padding:12px}
-.inv .inv-add input{flex:1 1 200px}
-.inv .inv-add button{flex:0 0 auto}
-.inv-total{position:sticky;bottom:10px;z-index:5;display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:16px 20px;border-radius:14px;background:#161515;color:#fff;font-weight:700}
-.inv-sum{color:#6ee7b7;font-size:1.4rem}
-@media print{
-  body:has(main.inv-on) aside,.inv-bar,.inv nav,.inv .inv-add{display:none !important}
-  .inv table{min-width:0}
-  .inv th,.inv td,.inv td input{height:auto;padding:1px 3px;font-size:10px;border-radius:0}
-  .inv-total{position:static;color:#000;background:#fff}
-  .inv-sum{color:#000}
+main.inv-on> :not(.inv):not(.m-top) {
+  display: none !important
+}
+
+.inv {
+  color: #161515
+}
+
+.inv * {
+  box-sizing: border-box
+}
+
+dialog.inv {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 0;
+  background: #fbf9f6;
+  overflow: auto
+}
+
+.inv-bar,
+.inv-card {
+  background: #fff;
+  border: 1px solid #f0ebe2;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(22, 21, 21, .05)
+}
+
+.inv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  margin-bottom: 12px
+}
+
+.inv-date {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #f0ebe2;
+  border-radius: 11px;
+  background: #fbf9f6
+}
+
+.inv button,
+.inv .inv-date input,
+.inv .inv-add input {
+  width: auto;
+  min-height: 40px;
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid #f0ebe2;
+  border-radius: 10px;
+  background: #fff;
+  color: #4a443e;
+  font: inherit
+}
+
+.inv .inv-date input {
+  border: 0;
+  background: transparent;
+  width: 10rem
+}
+
+.inv button:disabled {
+  opacity: .45
+}
+
+.inv-status {
+  flex: 1 1 11rem;
+  color: #82786d;
+  font-size: .88rem
+}
+
+.inv .inv-save,
+.inv .inv-add button {
+  background: #cb8b2a;
+  border-color: #cb8b2a;
+  color: #fff;
+  font-weight: 600
+}
+
+.inv nav {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 0 12px;
+  padding: 2px
+}
+
+.inv nav button {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  font-weight: 600
+}
+
+.inv nav button[aria-pressed=true] {
+  background: #161515;
+  border-color: #161515;
+  color: #fff
+}
+
+.inv-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  align-items: baseline;
+  margin: 0 4px 10px
+}
+
+.inv-head h3 {
+  margin: 0;
+  font-size: 1.1rem
+}
+
+.inv-head span {
+  color: #82786d;
+  font-size: .9rem
+}
+
+.inv-card {
+  overflow: hidden
+}
+
+.inv-scroll {
+  overflow-x: auto
+}
+
+.inv table {
+  width: 100%;
+  min-width: 900px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 0
+}
+
+.inv th,
+.inv td {
+  height: 50px;
+  padding: 5px 8px;
+  border: 0;
+  border-bottom: 1px solid #f7f4ee;
+  background: #fff;
+  color: #161515;
+  font-size: .92rem;
+  text-align: right;
+  white-space: nowrap
+}
+
+.inv thead th {
+  background: #fcfbf8;
+  color: #605850;
+  font-weight: 700
+}
+
+.inv th:first-child {
+  width: 52px;
+  text-align: center
+}
+
+.inv th:nth-child(2) {
+  width: 21%;
+  text-align: left
+}
+
+.inv td.name {
+  text-align: left;
+  font-weight: 600;
+  overflow: hidden
+}
+
+.inv td.auto {
+  font-weight: 700;
+  color: #047857
+}
+
+.inv td input {
+  width: 100%;
+  height: 40px;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 10px;
+  border: 1px solid #f0ebe2;
+  border-radius: 10px;
+  background: #fff;
+  color: #161515;
+  text-align: right;
+  font: inherit
+}
+
+.inv td input:focus {
+  border-color: #cb8b2a;
+  outline: 3px solid #f5efe4
+}
+
+.inv td input.inv-name {
+  text-align: left;
+  border-color: transparent;
+  font-weight: 600
+}
+
+.inv td.neg,
+.inv td input.bad {
+  color: #b42318;
+  border-color: #b42318
+}
+
+.inv .inv-add {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 12px
+}
+
+.inv .inv-add input {
+  flex: 1 1 200px
+}
+
+.inv .inv-add button {
+  flex: 0 0 auto
+}
+
+.inv-total {
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: #161515;
+  color: #fff;
+  font-weight: 700
+}
+
+.inv-sum {
+  color: #6ee7b7;
+  font-size: 1.4rem
+}
+
+@media print {
+
+  body:has(main.inv-on) aside,
+  .inv-bar,
+  .inv nav,
+  .inv .inv-add {
+    display: none !important
+  }
+
+  .inv table {
+    min-width: 0
+  }
+
+  .inv th,
+  .inv td,
+  .inv td input {
+    height: auto;
+    padding: 1px 3px;
+    font-size: 10px;
+    border-radius: 0
+  }
+
+  .inv-total {
+    position: static;
+    color: #000;
+    background: #fff
+  }
+
+  .inv-sum {
+    color: #000
+  }
 }
 
 /* ===== বেতন শিটের স্টাইল (সবুজ হেডার · রঙিন কলাম · জেব্রা সারি · সোনালি মোট) ===== */
-.inv{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.inv-head{flex-direction:column;align-items:center;gap:2px;margin:0;padding:.9rem 1rem;border:1px solid #b6c4bc;border-bottom:0;border-radius:10px 10px 0 0;background:#f1f7f3;text-align:center}
-.inv-head h3{font-size:1.3rem;font-weight:700}
-.inv-head span{color:#605850}
-.inv-card{border-color:#b6c4bc;border-radius:0 0 10px 10px;box-shadow:0 8px 24px -12px rgba(22,21,21,.35)}
-.inv th,.inv td{border-right:1px solid #cfd8d3;border-bottom:1px solid #cfd8d3}
-.inv th:last-child,.inv td:last-child{border-right:0}
-.inv thead th{padding:.7rem .6rem;border-right-color:rgba(255,255,255,.25);border-bottom:0;background:#1d6f42;color:#fff;font-weight:600;text-align:center;white-space:normal;line-height:1.25}
-.inv thead th:nth-child(3),.inv thead th:nth-child(4),.inv thead th:nth-child(5){background:#7f571a}
-.inv thead th:nth-child(6){background:#70675e}
-.inv thead th:nth-child(7){background:#a23b3b}
-.inv thead th:nth-child(8){background:#0f7b78}
-.inv thead th:nth-child(9){background:#8a5a06}
-.inv tbody tr{background:#fff}
-.inv tbody tr:nth-child(even){background:#f4f9f6}
-.inv tbody tr:hover{background:#e3f1e9}
-.inv tbody td{background:inherit}
-.inv td.name{color:#161515}
-.inv td.auto{background:#e0efe6;color:#1d6f42}
-.inv tbody td:last-child{background:#fff1c7;color:#6b4300;font-weight:700}
-.inv td input{border-color:#e3d79a;background:#fff}
-.inv td input:focus{border-color:#1d6f42;outline:0;box-shadow:0 0 0 3px rgba(29,111,66,.2)}
-.inv td input.inv-name{border-color:transparent;background:transparent}
-.inv td input.inv-name:hover{border-color:#cfd8d3}
-.inv-total{border-radius:10px;background:#1d6f42;box-shadow:0 8px 24px -12px rgba(22,21,21,.35)}
-.inv-sum{padding:.2rem .9rem;border-radius:8px;background:#f3c969;color:#24402f}
-.inv nav button[aria-pressed=true]{background:#1d6f42;border-color:#1d6f42}
-@media print{
-  .inv-head,.inv-card{border-radius:0}
-  .inv-total{background:#1d6f42;color:#fff}
-  .inv-sum{background:#f3c969;color:#24402f}
+.inv {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact
+}
+
+.inv-head {
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: .9rem 1rem;
+  border: 1px solid #b6c4bc;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: #f1f7f3;
+  text-align: center
+}
+
+.inv-head h3 {
+  font-size: 1.3rem;
+  font-weight: 700
+}
+
+.inv-head span {
+  color: #605850
+}
+
+.inv-card {
+  border-color: #b6c4bc;
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 8px 24px -12px rgba(22, 21, 21, .35)
+}
+
+.inv th,
+.inv td {
+  border-right: 1px solid #cfd8d3;
+  border-bottom: 1px solid #cfd8d3
+}
+
+.inv th:last-child,
+.inv td:last-child {
+  border-right: 0
+}
+
+.inv thead th {
+  padding: .7rem .6rem;
+  border-right-color: rgba(255, 255, 255, .25);
+  border-bottom: 0;
+  background: #1d6f42;
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.25
+}
+
+.inv thead th:nth-child(3),
+.inv thead th:nth-child(4),
+.inv thead th:nth-child(5) {
+  background: #7f571a
+}
+
+.inv thead th:nth-child(6) {
+  background: #70675e
+}
+
+.inv thead th:nth-child(7) {
+  background: #a23b3b
+}
+
+.inv thead th:nth-child(8) {
+  background: #0f7b78
+}
+
+.inv thead th:nth-child(9) {
+  background: #8a5a06
+}
+
+.inv tbody tr {
+  background: #fff
+}
+
+.inv tbody tr:nth-child(even) {
+  background: #f4f9f6
+}
+
+.inv tbody tr:hover {
+  background: #e3f1e9
+}
+
+.inv tbody td {
+  background: inherit
+}
+
+.inv td.name {
+  color: #161515
+}
+
+.inv td.auto {
+  background: #e0efe6;
+  color: #1d6f42
+}
+
+.inv tbody td:last-child {
+  background: #fff1c7;
+  color: #6b4300;
+  font-weight: 700
+}
+
+.inv td input {
+  border-color: #e3d79a;
+  background: #fff
+}
+
+.inv td input:focus {
+  border-color: #1d6f42;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(29, 111, 66, .2)
+}
+
+.inv td input.inv-name {
+  border-color: transparent;
+  background: transparent
+}
+
+.inv td input.inv-name:hover {
+  border-color: #cfd8d3
+}
+
+.inv-total {
+  border-radius: 10px;
+  background: #1d6f42;
+  box-shadow: 0 8px 24px -12px rgba(22, 21, 21, .35)
+}
+
+.inv-sum {
+  padding: .2rem .9rem;
+  border-radius: 8px;
+  background: #f3c969;
+  color: #24402f
+}
+
+.inv nav button[aria-pressed=true] {
+  background: #1d6f42;
+  border-color: #1d6f42
+}
+
+@media print {
+
+  .inv-head,
+  .inv-card {
+    border-radius: 0
+  }
+
+  .inv-total {
+    background: #1d6f42;
+    color: #fff
+  }
+
+  .inv-sum {
+    background: #f3c969;
+    color: #24402f
+  }
 }
 
 /* ===== পালিশ ===== */
-.inv-total{padding:.7rem 1.1rem;margin-top:.9rem}
-.inv-sum{font-size:1.25rem}
-.inv nav button[aria-pressed=true]{box-shadow:0 4px 12px rgba(29,111,66,.28)}
-.inv .inv-save,.inv .inv-add button{background:#1d6f42;border-color:#1d6f42}
-.inv .inv-add{background:#f1f7f3;border-top:1px solid #cfd8d3}
-.inv .inv-add input{border-color:#cfd8d3}
-.inv-card{overflow:hidden}
-.inv th,.inv td{height:44px}
-.inv td input{height:34px}
+.inv-total {
+  padding: .7rem 1.1rem;
+  margin-top: .9rem
+}
+
+.inv-sum {
+  font-size: 1.25rem
+}
+
+.inv nav button[aria-pressed=true] {
+  box-shadow: 0 4px 12px rgba(29, 111, 66, .28)
+}
+
+.inv .inv-save,
+.inv .inv-add button {
+  background: #1d6f42;
+  border-color: #1d6f42
+}
+
+.inv .inv-add {
+  background: #f1f7f3;
+  border-top: 1px solid #cfd8d3
+}
+
+.inv .inv-add input {
+  border-color: #cfd8d3
+}
+
+.inv-card {
+  overflow: hidden
+}
+
+.inv th,
+.inv td {
+  height: 44px
+}
+
+.inv td input {
+  height: 34px
+}
 
 /* শিরোনাম বেতন শিটের মতো এক লাইন */
-.inv-head{flex-direction:row;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 12px;padding:.65rem 1rem}
-.inv-head h3{font-size:1.12rem}
-.inv-head span{font-size:.84rem}
+.inv-head {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 12px;
+  padding: .65rem 1rem
+}
+
+.inv-head h3 {
+  font-size: 1.12rem
+}
+
+.inv-head span {
+  font-size: .84rem
+}
 
 
 /* ===== সারি মুছুন বোতাম ===== */
-.inv .inv-nm{display:flex;align-items:center;gap:6px;min-width:0}
-.inv .inv-nm>input,.inv .inv-nm>span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.inv button.inv-del{flex:0 0 auto;display:grid;place-items:center;width:32px;min-height:32px;height:32px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#aea69e}
-.inv button.inv-del:hover,.inv button.inv-del:focus-visible{border-color:#f3c4c4;background:#fdecec;color:#b42318}
-.inv-empty{margin:0;padding:1.4rem 1rem;color:#82786d;text-align:center}
-.inv-pick{display:none}
-@media print{.inv button.inv-del,.inv-empty,.inv-pick{display:none !important}}
+.inv .inv-nm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0
+}
+
+.inv .inv-nm>input,
+.inv .inv-nm>span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis
+}
+
+.inv button.inv-del {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #aea69e
+}
+
+.inv button.inv-del:hover,
+.inv button.inv-del:focus-visible {
+  border-color: #f3c4c4;
+  background: #fdecec;
+  color: #b42318
+}
+
+.inv-empty {
+  margin: 0;
+  padding: 1.4rem 1rem;
+  color: #82786d;
+  text-align: center
+}
+
+.inv-pick {
+  display: none
+}
+
+@media print {
+
+  .inv button.inv-del,
+  .inv-empty,
+  .inv-pick {
+    display: none !important
+  }
+}
 
 /* ===== ফোন: পিসির মতো গ্রিড — নাম বাঁয়ে আটকানো, বাকি কলাম পাশে স্ক্রল ===== */
-@media (max-width: 720px){
-  dialog.inv{padding:6px 6px 0}
-  .inv-bar{gap:6px;padding:6px;margin-bottom:6px;border-radius:12px}
-  .inv-date{flex:1 1 100%}
-  .inv .inv-date input{flex:1;width:auto;text-align:center}
-  .inv button{min-height:38px}
-  .inv-status{order:5;flex:1 1 100%;font-size:.8rem}
-  .inv-status:empty{display:none}
-  .inv .inv-save,.inv .inv-close{flex:1 1 0}
-  .inv nav{display:none}
-  .inv-pick{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:6px 8px;border:1px solid #cfd8d3;border-radius:12px;background:#fff}
-  .inv-pick span{flex:0 0 auto;color:#605850;font-weight:600;font-size:.85rem}
-  .inv-pick select{flex:1;min-width:0;height:40px;margin:0;padding:0 10px;border:1px solid #1d6f42;border-radius:9px;background:#f1f7f3;color:#161515;font:inherit;font-size:16px;font-weight:700}
-  .inv-head{padding:.4rem .6rem;gap:0 8px}
-  .inv-head h3{font-size:.95rem}
-  .inv-head span{font-size:.75rem}
-  .inv-scroll{max-height:calc(100dvh - 270px);overflow:auto;-webkit-overflow-scrolling:touch}
-  .inv table{min-width:530px}
-  .inv th,.inv td{height:38px;padding:2px 3px;font-size:.82rem}
-  .inv thead th{position:sticky;top:0;z-index:2;padding:.35rem .2rem;font-size:.75rem}
-  .inv th:first-child{display:none}
-  .inv td:nth-child(2),.inv th:nth-child(2){position:sticky;left:0;z-index:1;width:112px;box-shadow:2px 0 4px -2px rgba(22,21,21,.25)}
-  .inv thead th:nth-child(2){z-index:3}
-  .inv tbody td.name{background:#fff !important;padding-left:4px;font-size:.82rem}
-  .inv tbody tr:nth-child(even) td.name{background:#f4f9f6 !important}
-  .inv .inv-nm{gap:2px}
-  .inv .inv-nm>span{white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .inv td input.inv-name{height:32px;padding:2px 3px;font-size:14px}
-  .inv button.inv-del{width:26px;height:26px;min-height:26px;color:#c08080}
-  .inv button.inv-del svg{width:15px;height:15px}
-  .inv td input{height:32px;padding:2px 5px;border-radius:7px;font-size:16px}
-  .inv .inv-add{flex-wrap:nowrap;padding:8px}
-  .inv .inv-add input{flex:1 1 auto;min-width:0;min-height:38px;font-size:16px}
-  .inv .inv-add button{padding:6px 10px}
-  .inv-total{position:sticky;bottom:0;margin:8px -6px 0;padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom));border-radius:12px 12px 0 0}
-  .inv-total span{font-size:.88rem}
-  .inv-sum{font-size:1.1rem}
+@media (max-width: 720px) {
+  dialog.inv {
+    padding: 6px 6px 0
+  }
+
+  .inv-bar {
+    gap: 6px;
+    padding: 6px;
+    margin-bottom: 6px;
+    border-radius: 12px
+  }
+
+  .inv-date {
+    flex: 1 1 100%
+  }
+
+  .inv .inv-date input {
+    flex: 1;
+    width: auto;
+    text-align: center
+  }
+
+  .inv button {
+    min-height: 38px
+  }
+
+  .inv-status {
+    order: 5;
+    flex: 1 1 100%;
+    font-size: .8rem
+  }
+
+  .inv-status:empty {
+    display: none
+  }
+
+  .inv .inv-save,
+  .inv .inv-close {
+    flex: 1 1 0
+  }
+
+  .inv nav {
+    display: none
+  }
+
+  .inv-pick {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 6px;
+    padding: 6px 8px;
+    border: 1px solid #cfd8d3;
+    border-radius: 12px;
+    background: #fff
+  }
+
+  .inv-pick span {
+    flex: 0 0 auto;
+    color: #605850;
+    font-weight: 600;
+    font-size: .85rem
+  }
+
+  .inv-pick select {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid #1d6f42;
+    border-radius: 9px;
+    background: #f1f7f3;
+    color: #161515;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700
+  }
+
+  .inv-head {
+    padding: .4rem .6rem;
+    gap: 0 8px
+  }
+
+  .inv-head h3 {
+    font-size: .95rem
+  }
+
+  .inv-head span {
+    font-size: .75rem
+  }
+
+  .inv-scroll {
+    max-height: calc(100dvh - 270px);
+    overflow: auto;
+    -webkit-overflow-scrolling: touch
+  }
+
+  .inv table {
+    min-width: 530px
+  }
+
+  .inv th,
+  .inv td {
+    height: 38px;
+    padding: 2px 3px;
+    font-size: .82rem
+  }
+
+  .inv thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: .35rem .2rem;
+    font-size: .75rem
+  }
+
+  .inv th:first-child {
+    display: none
+  }
+
+  .inv td:nth-child(2),
+  .inv th:nth-child(2) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 112px;
+    box-shadow: 2px 0 4px -2px rgba(22, 21, 21, .25)
+  }
+
+  .inv thead th:nth-child(2) {
+    z-index: 3
+  }
+
+  .inv tbody td.name {
+    background: #fff !important;
+    padding-left: 4px;
+    font-size: .82rem
+  }
+
+  .inv tbody tr:nth-child(even) td.name {
+    background: #f4f9f6 !important
+  }
+
+  .inv .inv-nm {
+    gap: 2px
+  }
+
+  .inv .inv-nm>span {
+    white-space: normal;
+    line-height: 1.15;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical
+  }
+
+  .inv td input.inv-name {
+    height: 32px;
+    padding: 2px 3px;
+    font-size: 14px
+  }
+
+  .inv button.inv-del {
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
+    color: #c08080
+  }
+
+  .inv button.inv-del svg {
+    width: 15px;
+    height: 15px
+  }
+
+  .inv td input {
+    height: 32px;
+    padding: 2px 5px;
+    border-radius: 7px;
+    font-size: 16px
+  }
+
+  .inv .inv-add {
+    flex-wrap: nowrap;
+    padding: 8px
+  }
+
+  .inv .inv-add input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 38px;
+    font-size: 16px
+  }
+
+  .inv .inv-add button {
+    padding: 6px 10px
+  }
+
+  .inv-total {
+    position: sticky;
+    bottom: 0;
+    margin: 8px -6px 0;
+    padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom));
+    border-radius: 12px 12px 0 0
+  }
+
+  .inv-total span {
+    font-size: .88rem
+  }
+
+  .inv-sum {
+    font-size: 1.1rem
+  }
 }
 
 /* Keep every inventory sheet aligned with the payroll sheet */
@@ -173,7 +814,7 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
   border-color: var(--inv-line);
   border-radius: 14px;
   background: rgba(255, 255, 255, .96);
-  box-shadow: 0 2px 8px rgba(22,21,21, .04);
+  box-shadow: 0 2px 8px rgba(22, 21, 21, .04);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -280,7 +921,7 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
   border-color: #b6c4bc;
   border-radius: 0 0 10px 10px;
   background: var(--inv-surface);
-  box-shadow: 0 8px 24px -12px rgba(22,21,21, .35);
+  box-shadow: 0 8px 24px -12px rgba(22, 21, 21, .35);
 }
 
 .inv .inv-card thead th:nth-child(n) {
@@ -411,7 +1052,7 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
   padding: .7rem 1rem;
   border-radius: 14px;
   background: var(--inv-navy);
-  box-shadow: 0 8px 24px -12px rgba(22,21,21, .35);
+  box-shadow: 0 8px 24px -12px rgba(22, 21, 21, .35);
 }
 
 .inv-sum {
@@ -514,7 +1155,7 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
     border: 1px solid #cfd8d3;
     border-radius: 12px;
     background: #fff;
-    box-shadow: 0 2px 8px rgba(22,21,21, .05);
+    box-shadow: 0 2px 8px rgba(22, 21, 21, .05);
   }
 
   .inv tbody td.name {
@@ -567,8 +1208,8 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
     gap: .45rem;
   }
 
-  .inv .inv-nm > input,
-  .inv .inv-nm > span {
+  .inv .inv-nm>input,
+  .inv .inv-nm>span {
     font-size: .95rem;
   }
 
@@ -598,68 +1239,305 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
 }
 
 /* ===== ইনভেন্টরি টুলবার ===== */
-.inv .inv-print{display:inline-flex;align-items:center;justify-content:center;border-color:#cb8b2a;background:#cb8b2a;color:#fff;font-weight:700}
-.inv .inv-date button:disabled{opacity:.3;cursor:not-allowed}
+.inv .inv-print {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-color: #cb8b2a;
+  background: #cb8b2a;
+  color: #fff;
+  font-weight: 700
+}
+
+.inv .inv-date button:disabled {
+  opacity: .3;
+  cursor: not-allowed
+}
+
 @media (max-width: 720px) {
-  .inv nav{display:none}
-  .inv .inv-bar .inv-date{order:1;flex:1 1 100%}
-  .inv .inv-bar .inv-pick{display:flex;order:2;flex:1 1 0;min-width:0;margin:0;padding:0;border:0;background:none}
-  .inv .inv-bar .inv-pick span{display:none}
-  .inv .inv-bar .inv-pick select{flex:1;width:100%;min-width:0;height:42px;margin:0;padding:0 10px;border:1px solid #1d6f42;border-radius:10px;background:#f1f7f3;color:#161515;font:inherit;font-size:16px;font-weight:700}
-  .inv .inv-bar .inv-print,.inv .inv-bar .inv-close,.inv .inv-bar .inv-save{flex:0 0 auto;min-height:42px;height:42px;padding:0 12px;white-space:nowrap}
-  .inv .inv-bar .inv-print{order:3}
-  .inv .inv-bar .inv-close{order:3}
-  .inv .inv-bar .inv-save{order:4}
-  .inv .inv-bar .inv-status{order:5}
+  .inv nav {
+    display: none
+  }
+
+  .inv .inv-bar .inv-date {
+    order: 1;
+    flex: 1 1 100%
+  }
+
+  .inv .inv-bar .inv-pick {
+    display: flex;
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none
+  }
+
+  .inv .inv-bar .inv-pick span {
+    display: none
+  }
+
+  .inv .inv-bar .inv-pick select {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid #1d6f42;
+    border-radius: 10px;
+    background: #f1f7f3;
+    color: #161515;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700
+  }
+
+  .inv .inv-bar .inv-print,
+  .inv .inv-bar .inv-close,
+  .inv .inv-bar .inv-save {
+    flex: 0 0 auto;
+    min-height: 42px;
+    height: 42px;
+    padding: 0 12px;
+    white-space: nowrap
+  }
+
+  .inv .inv-bar .inv-print {
+    order: 3
+  }
+
+  .inv .inv-bar .inv-close {
+    order: 3
+  }
+
+  .inv .inv-bar .inv-save {
+    order: 4
+  }
+
+  .inv .inv-bar .inv-status {
+    order: 5
+  }
 }
 
 /* ===== ফোন: আইটেম কার্ড — পুরো প্রস্থ, সব কার্ড একই রকম, পরিষ্কার ঘর ===== */
 @media (max-width: 720px) {
-  dialog.inv { padding: 6px 6px 0; }
-  .inv .inv-card { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
-  .inv-head { border-radius: 12px; border-bottom: 1px solid #b6c4bc; margin-bottom: .5rem; justify-content: center; }
-  .inv tbody { gap: .6rem; padding: 0; }
-  .inv tbody tr, .inv tbody tr:nth-child(even), .inv .inv-card tbody tr:nth-child(n) {
-    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem .6rem; padding: .8rem .85rem .9rem;
-    border: 1px solid #cfd8d3; border-radius: 14px;
-    background: #fff !important; box-shadow: 0 2px 8px rgba(22,21,21, .06);
+  dialog.inv {
+    padding: 6px 6px 0;
   }
+
+  .inv .inv-card {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .inv-head {
+    border-radius: 12px;
+    border-bottom: 1px solid #b6c4bc;
+    margin-bottom: .5rem;
+    justify-content: center;
+  }
+
+  .inv tbody {
+    gap: .6rem;
+    padding: 0;
+  }
+
+  .inv tbody tr,
+  .inv tbody tr:nth-child(even),
+  .inv .inv-card tbody tr:nth-child(n) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .55rem .6rem;
+    padding: .8rem .85rem .9rem;
+    border: 1px solid #cfd8d3;
+    border-radius: 14px;
+    background: #fff !important;
+    box-shadow: 0 2px 8px rgba(22, 21, 21, .06);
+  }
+
   /* আইটেমের নাম + মুছুন */
-  .inv .inv-card tbody tr:nth-child(n) td.name { padding: 0 0 .6rem; border: 0; border-bottom: 1px dashed #cfd8d3; border-radius: 0; background: transparent !important; }
-  .inv tbody td.name::before { display: none !important; content: none !important; }
-  .inv td.name .inv-nm > span, .inv td input.inv-name { font-size: 1.05rem; font-weight: 700; color: #161515; }
-  .inv td input.inv-name { height: 40px; border: 1px solid transparent; background: transparent; padding: 4px 2px; }
-  .inv td input.inv-name:focus { border-color: #1d6f42; background: #fff; padding: 4px 8px; }
+  .inv .inv-card tbody tr:nth-child(n) td.name {
+    padding: 0 0 .6rem;
+    border: 0;
+    border-bottom: 1px dashed #cfd8d3;
+    border-radius: 0;
+    background: transparent !important;
+  }
+
+  .inv tbody td.name::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  .inv td.name .inv-nm>span,
+  .inv td input.inv-name {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #161515;
+  }
+
+  .inv td input.inv-name {
+    height: 40px;
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 4px 2px;
+  }
+
+  .inv td input.inv-name:focus {
+    border-color: #1d6f42;
+    background: #fff;
+    padding: 4px 8px;
+  }
+
   /* ঘর: লেবেল উপরে, ইনপুট পুরো প্রস্থে */
-  .inv .inv-card tbody tr:nth-child(n) td:not(.name) { padding: 0; border: 0; border-radius: 0; background: transparent !important; }
-  .inv tbody td[data-l]:not(.name)::before { margin: 0 0 .25rem .1rem; color: #605850; font-size: .76rem; font-weight: 600; }
-  .inv .inv-card td input { width: 100%; height: 46px; padding: 6px 12px; border: 1px solid #b9c7bf; border-radius: 11px; background: #fff; font-size: 17px; font-weight: 600; }
-  .inv .inv-card td input:focus { border-color: #1d6f42; outline: 0; box-shadow: 0 0 0 3px rgba(29, 111, 66, .18); }
+  .inv .inv-card tbody tr:nth-child(n) td:not(.name) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent !important;
+  }
+
+  .inv tbody td[data-l]:not(.name)::before {
+    margin: 0 0 .25rem .1rem;
+    color: #605850;
+    font-size: .76rem;
+    font-weight: 600;
+  }
+
+  .inv .inv-card td input {
+    width: 100%;
+    height: 46px;
+    padding: 6px 12px;
+    border: 1px solid #b9c7bf;
+    border-radius: 11px;
+    background: #fff;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .inv .inv-card td input:focus {
+    border-color: #1d6f42;
+    outline: 0;
+    box-shadow: 0 0 0 3px rgba(29, 111, 66, .18);
+  }
+
   /* অটো হিসাব: রঙিন ফলক */
-  .inv .inv-card tbody tr:nth-child(n) td.auto { display: flex; flex-direction: column; justify-content: center; min-height: 72px; padding: .5rem .8rem; border-radius: 11px; background: #e3f2ea !important; color: #1d6f42; font-size: 1.15rem; font-weight: 800; }
-  .inv .inv-card tbody tr:nth-child(n) td.auto::before { color: #3f6b53; }
-  .inv .inv-card tbody tr:nth-child(n) td.auto.u { background: #fdeeee !important; color: #a23b3b; }
-  .inv .inv-card tbody tr:nth-child(n) td.auto.u::before { color: #8a4a4a; }
-  .inv .inv-card tbody tr:nth-child(n) td.auto.u.neg { background: #fdd9d9 !important; color: #b42318; }
+  .inv .inv-card tbody tr:nth-child(n) td.auto {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 72px;
+    padding: .5rem .8rem;
+    border-radius: 11px;
+    background: #e3f2ea !important;
+    color: #1d6f42;
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td.auto::before {
+    color: #3f6b53;
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td.auto.u {
+    background: #fdeeee !important;
+    color: #a23b3b;
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td.auto.u::before {
+    color: #8a4a4a;
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td.auto.u.neg {
+    background: #fdd9d9 !important;
+    color: #b42318;
+  }
+
   /* মোট টাকা: নিচে পুরো প্রস্থে সোনালি */
-  .inv .inv-card tbody tr:nth-child(n) td:last-child { grid-column: 1 / -1; flex-direction: row; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: .5rem .9rem; border-radius: 11px; background: #fff1c7 !important; color: #6b4300; font-size: 1.2rem; font-weight: 800; }
-  .inv tbody td:last-child[data-l]::before { margin: 0; color: #7a5a1a; font-size: .85rem; }
-  .inv button.inv-del { width: 38px; height: 38px; min-height: 38px; border-color: #f3c4c4; background: #fdecec; color: #b42318; }
+  .inv .inv-card tbody tr:nth-child(n) td:last-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    padding: .5rem .9rem;
+    border-radius: 11px;
+    background: #fff1c7 !important;
+    color: #6b4300;
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+
+  .inv tbody td:last-child[data-l]::before {
+    margin: 0;
+    color: #7a5a1a;
+    font-size: .85rem;
+  }
+
+  .inv button.inv-del {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    border-color: #f3c4c4;
+    background: #fdecec;
+    color: #b42318;
+  }
+
   /* নতুন সারি যোগ করার ফর্ম */
-  .inv .inv-add { margin-top: .6rem; padding: .75rem; border: 1px solid #cfd8d3; border-radius: 14px; background: #f1f7f3; flex-wrap: wrap; }
-  .inv .inv-add input { flex: 1 1 100%; min-height: 46px; }
-  .inv .inv-add button { flex: 1 1 100%; min-height: 46px; }
-  .inv-empty { border: 1px dashed #b6c4bc; border-radius: 14px; background: #fff; }
+  .inv .inv-add {
+    margin-top: .6rem;
+    padding: .75rem;
+    border: 1px solid #cfd8d3;
+    border-radius: 14px;
+    background: #f1f7f3;
+    flex-wrap: wrap;
+  }
+
+  .inv .inv-add input {
+    flex: 1 1 100%;
+    min-height: 46px;
+  }
+
+  .inv .inv-add button {
+    flex: 1 1 100%;
+    min-height: 46px;
+  }
+
+  .inv-empty {
+    border: 1px dashed #b6c4bc;
+    border-radius: 14px;
+    background: #fff;
+  }
 }
 
 /* অটো সেভ: সংরক্ষণ বোতাম নেই, স্ট্যাটাস লেখা থাকে */
-.inv .inv-save{display:none !important}
-@media (max-width: 720px){ .inv .inv-bar .inv-status{flex:1 1 100%;text-align:center} }
+.inv .inv-save {
+  display: none !important
+}
 
-@media (max-width: 900px) { .inv-bar { top: var(--mx-top, 56px); } }
+@media (max-width: 720px) {
+  .inv .inv-bar .inv-status {
+    flex: 1 1 100%;
+    text-align: center
+  }
+}
+
+@media (max-width: 900px) {
+  .inv-bar {
+    top: var(--mx-top, 56px);
+  }
+}
 
 @media (min-width: 1024px) {
-  main.inv-on > .m-top { display: none !important; }
+  main.inv-on>.m-top {
+    display: none !important;
+  }
 }
 
 @media (min-width: 801px) {
@@ -672,7 +1550,7 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
     overflow: hidden;
   }
 
-  main.inv-on > .inv {
+  main.inv-on>.inv {
     display: flex;
     min-height: 0;
     flex: 1 1 auto;
@@ -680,30 +1558,34 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
     overflow: hidden;
   }
 
-  main.inv-on > .inv > .inv-bar,
-  main.inv-on > .inv > .inv-head,
-  main.inv-on > .inv > .inv-total { flex: 0 0 auto; }
+  main.inv-on>.inv>.inv-bar,
+  main.inv-on>.inv>.inv-head,
+  main.inv-on>.inv>.inv-total {
+    flex: 0 0 auto;
+  }
 
-  main.inv-on > .inv > .inv-card {
+  main.inv-on>.inv>.inv-card {
     display: flex;
     min-height: 0;
     flex: 1 1 auto;
     flex-direction: column;
   }
 
-  main.inv-on > .inv .inv-scroll {
+  main.inv-on>.inv .inv-scroll {
     min-height: 0;
     flex: 1 1 auto;
     overflow: auto;
   }
 
-  main.inv-on > .inv > .inv-total {
+  main.inv-on>.inv>.inv-total {
     position: static;
     margin-top: .55rem;
   }
 }
 
-.inv > nav { display: none !important; }
+.inv>nav {
+  display: none !important;
+}
 
 .inv .inv-bar .inv-pick {
   display: flex;
@@ -740,89 +1622,430 @@ dialog.inv{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;
 }
 
 @media (max-width: 720px) {
-  .inv .inv-bar .inv-pick { flex: 1 1 0; }
-  .inv .inv-bar .inv-pick select { width: 100%; min-width: 0; }
+  .inv .inv-bar .inv-pick {
+    flex: 1 1 0;
+  }
+
+  .inv .inv-bar .inv-pick select {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 @media print {
-  main.inv-on > .m-top { display: none !important; }
+  main.inv-on>.m-top {
+    display: none !important;
+  }
 }
 
 /* ===== স্টাফ পোর্টাল: ইনভেন্টরি আলাদা স্ক্রিন — সাইডবার থেকে যায়, কার্ড নিচ পর্যন্ত ভরে ===== */
-.po-main.po-inv > :not(.inv) { display: none !important; }
-.po-main > .inv[hidden] { display: none !important; }
-.po-main > .inv { width: 100%; min-width: 0; }
-@media (min-width: 860px) {
-  .po-main > .inv:not([hidden]) { display: flex; flex-direction: column; min-height: calc(100dvh - 68px - 4.6rem); }
-  .po-main > .inv .inv-bar, .po-main > .inv nav, .po-main > .inv .inv-head, .po-main > .inv .inv-total { flex: 0 0 auto; }
-  .po-main > .inv .inv-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  .po-main > .inv .inv-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
-  .po-main > .inv .inv-empty, .po-main > .inv .inv-add { flex: 0 0 auto; }
-  .po-main > .inv .inv-total { position: static; }
+.po-main.po-inv> :not(.inv) {
+  display: none !important;
 }
+
+.po-main>.inv[hidden] {
+  display: none !important;
+}
+
+.po-main>.inv {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 860px) {
+  .po-main>.inv:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 68px - 4.6rem);
+  }
+
+  .po-main>.inv .inv-bar,
+  .po-main>.inv nav,
+  .po-main>.inv .inv-head,
+  .po-main>.inv .inv-total {
+    flex: 0 0 auto;
+  }
+
+  .po-main>.inv .inv-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .po-main>.inv .inv-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .po-main>.inv .inv-empty,
+  .po-main>.inv .inv-add {
+    flex: 0 0 auto;
+  }
+
+  .po-main>.inv .inv-total {
+    position: static;
+  }
+}
+
 @media (max-width: 859px) {
-  .po-main > .inv:not([hidden]) { display: block; flex: 1 0 auto; }
-  .po-main.po-inv > .inv .inv-bar { position: static; }
-  .po-main > .inv .inv-scroll { max-height: none; overflow: visible; }
-  .po-main > .inv .inv-total { position: static; margin: 8px 0 0; border-radius: 12px; }
+  .po-main>.inv:not([hidden]) {
+    display: block;
+    flex: 1 0 auto;
+  }
+
+  .po-main.po-inv>.inv .inv-bar {
+    position: static;
+  }
+
+  .po-main>.inv .inv-scroll {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .po-main>.inv .inv-total {
+    position: static;
+    margin: 8px 0 0;
+    border-radius: 12px;
+  }
 }
 
 /* FIFO: কোন দরে কতটা খরচ (যেমন ২×১০ + ১×৮) */
-.inv .inv-fifo { display: block; margin-top: 2px; font-size: .72em; font-weight: 600; line-height: 1.25; opacity: .78; white-space: normal; }
+.inv .inv-fifo {
+  display: block;
+  margin-top: 2px;
+  font-size: .72em;
+  font-weight: 600;
+  line-height: 1.25;
+  opacity: .78;
+  white-space: normal;
+}
 
 /* ===== কলামের গঠন: বেতন শিট / দৈনিক হিসাবের মতো ===== */
-.inv tfoot{display:none}
-@media (max-width:720px){ .inv colgroup{display:none} }
-@media screen and (min-width:721px){
-  .inv col.c-no{width:64px}
-  .inv col.c-name{width:21%}
-  .inv col.c-money{width:13%}
-  .inv .inv-card{flex:0 1 auto}
-  .inv .inv-card table{border-collapse:separate;border-spacing:0;min-width:900px}
-  .inv .inv-card thead{position:sticky;top:0;z-index:4}
-  .inv .inv-card thead tr th{height:40px;width:auto;padding:6px 8px;border:0;border-right:1px solid rgba(255,255,255,.28);border-bottom:1px solid rgba(255,255,255,.28);color:#fff;font-size:.92rem;font-weight:700;text-align:center}
-  .inv .inv-card thead tr th.hx-green{background:#1d6f42;color:#fff}
-  .inv .inv-card thead tr th.hx-blue{background:#7f571a;color:#fff}
-  .inv .inv-card thead tr th.hx-purple{background:#70675e;color:#fff}
-  .inv .inv-card thead tr th.hx-teal{background:#0f7b78;color:#fff}
-  .inv .inv-card thead tr th.hx-brown{background:#8a5a06;color:#fff}
+.inv tfoot {
+  display: none
+}
+
+@media (max-width:720px) {
+  .inv colgroup {
+    display: none
+  }
+}
+
+@media screen and (min-width:721px) {
+  .inv col.c-no {
+    width: 64px
+  }
+
+  .inv col.c-name {
+    width: 21%
+  }
+
+  .inv col.c-money {
+    width: 13%
+  }
+
+  .inv .inv-card {
+    flex: 0 1 auto
+  }
+
+  .inv .inv-card table {
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 900px
+  }
+
+  .inv .inv-card thead {
+    position: sticky;
+    top: 0;
+    z-index: 4
+  }
+
+  .inv .inv-card thead tr th {
+    height: 40px;
+    width: auto;
+    padding: 6px 8px;
+    border: 0;
+    border-right: 1px solid rgba(255, 255, 255, .28);
+    border-bottom: 1px solid rgba(255, 255, 255, .28);
+    color: #fff;
+    font-size: .92rem;
+    font-weight: 700;
+    text-align: center
+  }
+
+  .inv .inv-card thead tr th.hx-green {
+    background: #1d6f42;
+    color: #fff
+  }
+
+  .inv .inv-card thead tr th.hx-blue {
+    background: #7f571a;
+    color: #fff
+  }
+
+  .inv .inv-card thead tr th.hx-purple {
+    background: #70675e;
+    color: #fff
+  }
+
+  .inv .inv-card thead tr th.hx-teal {
+    background: #0f7b78;
+    color: #fff
+  }
+
+  .inv .inv-card thead tr th.hx-brown {
+    background: #8a5a06;
+    color: #fff
+  }
 
   .inv .inv-card tbody tr th,
-  .inv .inv-card tbody tr:nth-child(n) td{height:52px;border:0;border-right:1px solid #cfd8d3;border-bottom:1px solid #cfd8d3;background:#fff;color:#161515;font-size:1rem;text-align:center}
+  .inv .inv-card tbody tr:nth-child(n) td {
+    height: 52px;
+    border: 0;
+    border-right: 1px solid #cfd8d3;
+    border-bottom: 1px solid #cfd8d3;
+    background: #fff;
+    color: #161515;
+    font-size: 1rem;
+    text-align: center
+  }
+
   .inv .inv-card tbody tr:nth-child(even) th,
-  .inv .inv-card tbody tr:nth-child(even) td{background:#f4f9f6}
-  .inv .inv-card tbody tr:nth-child(n) td.name{text-align:left}
-  .inv .inv-card tbody tr:nth-child(n) td:nth-child(5){background:#f8f3eb;color:#7f571a;font-weight:700}
-  .inv .inv-card tbody tr:nth-child(n) td:nth-child(3).auto{background:#f8f3eb;color:#7f571a}
-  .inv .inv-card tbody tr:nth-child(n) td.u{background:#fbf8f3;color:#70675e;font-weight:700}
-  .inv .inv-card tbody tr:nth-child(n) td.u.neg{background:#fdecec;color:#b42318}
+  .inv .inv-card tbody tr:nth-child(even) td {
+    background: #f4f9f6
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td.name {
+    text-align: left
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td:nth-child(5) {
+    background: #f8f3eb;
+    color: #7f571a;
+    font-weight: 700
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td:nth-child(3).auto {
+    background: #f8f3eb;
+    color: #7f571a
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td.u {
+    background: #fbf8f3;
+    color: #70675e;
+    font-weight: 700
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td.u.neg {
+    background: #fdecec;
+    color: #b42318
+  }
+
   .inv .inv-card tbody tr:nth-child(n) td:nth-child(4),
   .inv .inv-card tbody tr:nth-child(n) td:nth-child(6),
-  .inv .inv-card tbody tr:nth-child(n) td:nth-child(8){background:#fffbe6}
-  .inv .inv-card tbody tr:nth-child(n) td:last-child{border-right:0;background:#fff1c7;color:#6b4300;font-weight:700}
-  .inv .inv-card tbody td input{height:36px;border:1px solid #e3d79a;border-radius:8px;background:#fff;text-align:center}
-  .inv .inv-card tbody td input.inv-name{border-color:transparent;background:transparent;text-align:left}
-  .inv .inv-card tbody td input.inv-name:hover{border-color:#cfd8d3}
-  .inv .inv-card tbody td input:focus{border-color:#1d6f42;outline:0;box-shadow:0 0 0 3px rgba(29,111,66,.2)}
-  .inv .inv-card tbody td input.bad{border-color:#b42318;color:#b42318}
+  .inv .inv-card tbody tr:nth-child(n) td:nth-child(8) {
+    background: #fffbe6
+  }
 
-  .inv .inv-card tfoot{display:table-footer-group;position:sticky;bottom:0;z-index:4}
-  .inv .inv-card tfoot td{height:52px;padding:6px 12px;border:0;background:#1d6f42;color:#fff;font-size:1.02rem;font-weight:700;text-align:center}
-  .inv .inv-card tfoot td:last-child{background:#f3c969;color:#24402f}
-  .inv .inv-card tfoot .inv-sum{padding:0;background:none;color:inherit;font-size:1.15rem}
-  .inv .inv-total{display:none}
+  .inv .inv-card tbody tr:nth-child(n) td:last-child {
+    border-right: 0;
+    background: #fff1c7;
+    color: #6b4300;
+    font-weight: 700
+  }
+
+  .inv .inv-card tbody td input {
+    height: 36px;
+    border: 1px solid #e3d79a;
+    border-radius: 8px;
+    background: #fff;
+    text-align: center
+  }
+
+  .inv .inv-card tbody td input.inv-name {
+    border-color: transparent;
+    background: transparent;
+    text-align: left
+  }
+
+  .inv .inv-card tbody td input.inv-name:hover {
+    border-color: #cfd8d3
+  }
+
+  .inv .inv-card tbody td input:focus {
+    border-color: #1d6f42;
+    outline: 0;
+    box-shadow: 0 0 0 3px rgba(29, 111, 66, .2)
+  }
+
+  .inv .inv-card tbody td input.bad {
+    border-color: #b42318;
+    color: #b42318
+  }
+
+  .inv .inv-card tfoot {
+    display: table-footer-group;
+    position: sticky;
+    bottom: 0;
+    z-index: 4
+  }
+
+  .inv .inv-card tfoot td {
+    height: 52px;
+    padding: 6px 12px;
+    border: 0;
+    background: #1d6f42;
+    color: #fff;
+    font-size: 1.02rem;
+    font-weight: 700;
+    text-align: center
+  }
+
+  .inv .inv-card tfoot td:last-child {
+    background: #f3c969;
+    color: #24402f
+  }
+
+  .inv .inv-card tfoot .inv-sum {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: 1.15rem
+  }
+
+  .inv .inv-total {
+    display: none
+  }
 }
-@media screen and (min-width:801px){ main.inv-on > .inv > .inv-card{flex:0 1 auto} }
+
+@media screen and (min-width:801px) {
+  main.inv-on>.inv>.inv-card {
+    flex: 0 1 auto
+  }
+}
 
 /* ===== লেখার ঘর: বড়, স্পষ্ট সংখ্যা; ফাঁকা ঘর আলাদা চেনা যায় ===== */
-@media screen and (min-width:721px){
-  .inv .inv-card tbody tr:nth-child(n) td input[data-f]{width:100%;height:42px;padding:0 10px;border:1.5px solid #d6c57a;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(107,67,0,.12);color:#161515;font-size:1.12rem;font-weight:700;text-align:center;cursor:text;transition:border-color .12s,box-shadow .12s,background-color .12s}
-  .inv .inv-card tbody tr:nth-child(n) td input[data-f]:placeholder-shown{border-style:dashed;background:#fffdf3;box-shadow:none}
-  .inv .inv-card tbody tr:nth-child(n) td input[data-f]::placeholder{color:#b3a46a;font-weight:500}
-  .inv .inv-card tbody tr:nth-child(n) td input[data-f]:hover{border-color:#a8892b}
-  .inv .inv-card tbody tr:nth-child(n) td input[data-f]:focus{border-style:solid;border-color:#1d6f42;outline:0;background:#f0fdf4;box-shadow:0 0 0 3px rgba(29,111,66,.22)}
-  .inv .inv-card tbody tr:nth-child(n) td input[data-f].bad{border-color:#b42318;background:#fff5f5;color:#b42318}
-  .inv .inv-card tbody tr:nth-child(n) td input.inv-name{height:40px;padding:0 10px;border:1.5px solid transparent;border-radius:10px;font-size:1.04rem}
-  .inv .inv-card tbody tr:nth-child(n) td input.inv-name:hover{border-color:#cfd8d3;background:#fff}
-  .inv .inv-card tbody tr:nth-child(n) td input.inv-name:focus{border-color:#1d6f42;background:#fff;box-shadow:0 0 0 3px rgba(29,111,66,.22)}
+@media screen and (min-width:721px) {
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f] {
+    width: 100%;
+    height: 42px;
+    padding: 0 10px;
+    border: 1.5px solid #d6c57a;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(107, 67, 0, .12);
+    color: #161515;
+    font-size: 1.12rem;
+    font-weight: 700;
+    text-align: center;
+    cursor: text;
+    transition: border-color .12s, box-shadow .12s, background-color .12s
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f]:placeholder-shown {
+    border-style: dashed;
+    background: #fffdf3;
+    box-shadow: none
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f]::placeholder {
+    color: #b3a46a;
+    font-weight: 500
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f]:hover {
+    border-color: #a8892b
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f]:focus {
+    border-style: solid;
+    border-color: #1d6f42;
+    outline: 0;
+    background: #f0fdf4;
+    box-shadow: 0 0 0 3px rgba(29, 111, 66, .22)
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f].bad {
+    border-color: #b42318;
+    background: #fff5f5;
+    color: #b42318
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td input.inv-name {
+    height: 40px;
+    padding: 0 10px;
+    border: 1.5px solid transparent;
+    border-radius: 10px;
+    font-size: 1.04rem
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td input.inv-name:hover {
+    border-color: #cfd8d3;
+    background: #fff
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td input.inv-name:focus {
+    border-color: #1d6f42;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(29, 111, 66, .22)
+  }
+}
+
+/* ===== ইনভেন্টরি ঘর: সাধারণ অবস্থায় শুধু লেখা, ক্লিক করলে তবেই এডিট বক্স ===== */
+.inv .inv-card tbody td input,
+.inv .inv-card tbody td input[data-f],
+.inv .inv-card tbody tr:nth-child(n) td input[data-f],
+.inv .inv-card tbody tr:nth-child(n) td input.inv-name,
+#portal .inv td input {
+  border-color: transparent !important;
+  border-style: solid !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  cursor: text;
+  transition: background .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+
+.inv .inv-card tbody td input::placeholder {
+  color: transparent !important;
+}
+
+.inv .inv-card tbody td input:hover,
+.inv .inv-card tbody tr:nth-child(n) td input[data-f]:hover,
+.inv .inv-card tbody tr:nth-child(n) td input.inv-name:hover {
+  background: rgba(203, 139, 42, .08) !important;
+  border-color: #eadfc2 !important;
+}
+
+.inv .inv-card tbody td input:focus,
+.inv .inv-card tbody tr:nth-child(n) td input[data-f]:focus,
+.inv .inv-card tbody tr:nth-child(n) td input.inv-name:focus,
+#portal .inv td input:focus {
+  background: #fff !important;
+  border-color: #1d6f42 !important;
+  box-shadow: 0 0 0 3px rgba(29, 111, 66, .2) !important;
+}
+
+.inv .inv-card tbody td input:focus::placeholder {
+  color: #b3a46a !important;
+}
+
+.inv .inv-card tbody td input.bad,
+.inv .inv-card tbody tr:nth-child(n) td input[data-f].bad {
+  border-color: #b42318 !important;
+  color: #b42318;
+}
+
+/* ফোনের কার্ড-ভিউতে hover নেই, তাই ঘর কোথায় তা বোঝাতে হালকা নিচের দাগ ও ঝাপসা লেখা থাকবে */
+@media (max-width: 720px) {
+  .inv .inv-card tbody td input::placeholder {
+    color: #cfc6b4 !important;
+  }
+
+  .inv .inv-card tbody tr:nth-child(n) td input[data-f] {
+    border-bottom-color: #efe7d6 !important;
+    border-radius: 0 !important;
+  }
 }
