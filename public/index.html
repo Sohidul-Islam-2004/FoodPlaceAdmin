@@ -52,16 +52,28 @@
     }
     .lp-id { display: flex; align-items: center; gap: .9rem; }
     .lp-install {
-      align-self: flex-start;
-      margin-top: 1.2rem;
-      padding: .65rem 1rem;
-      border: 1px solid rgba(255,255,255,.5);
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .55rem;
+      min-height: 46px;
+      margin-top: -.5rem;
+      padding: .6rem 1.2rem;
+      border: 1px solid;
       border-radius: 12px;
-      background: #10b981;
-      color: #fff;
       font-weight: 700;
+      white-space: nowrap;
       cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+      transition: filter .16s, transform .12s;
     }
+    .lp-install[hidden] { display: none; }
+    .lp-install:hover { filter: brightness(1.07); }
+    .lp-install:active { transform: translateY(1px); }
+    .lp-install svg { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+    @media (min-width: 900px) { .lp-install { align-self: flex-start; margin-top: 0; } }
     .lp-logo {
       display: grid;
       flex: none;
@@ -304,6 +316,8 @@
       .lp-name { font-size: 2.1rem; }
       .lp-tag { font-size: 1rem; }
       .lp-points { display: grid; margin-bottom: auto; gap: 1.15rem; }
+      .lp-install { order: 1; margin-bottom: -.6rem; }
+      .lp-foot { order: 2; }
       .lp-foot { display: block; }
       .lp-panel { align-items: center; padding: 2rem; background: var(--bg); }
       .lp-card { margin-top: 0; padding: 2.1rem 2rem 1.6rem; box-shadow: 0 20px 55px rgba(32,30,30, .12), var(--sh); }
@@ -342,8 +356,11 @@
           <h2 class="lp-name">ফুড প্লেস</h2>
           <p class="lp-tag">রেস্টুরেন্ট অ্যান্ড পার্টি সেন্টার</p>
         </div>
-        <button type="button" class="lp-install" id="rootInstallBtn" hidden>⬇ অ্যাপ ইনস্টল করুন</button>
       </div>
+      <button type="button" class="lp-install" id="rootInstallBtn" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/></svg>
+        অ্যাপ ইনস্টল করুন
+      </button>
       <ul class="lp-points" aria-hidden="true">
         <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11l2 2 3.5-4"/></svg></span>হাজিরা ও বেতন</li>
         <li><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>অর্ডার ও বিল</li>

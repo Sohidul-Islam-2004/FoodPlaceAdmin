@@ -35,3 +35,29 @@ h1,h2{font-family:'Cormorant Garamond','Noto Serif Bengali',serif;letter-spacing
 .lp-logo img, .brand-mark img, .wm-mark img{transform:none!important;object-fit:contain!important}
 @media (max-width:899px){.lp-logo{width:72px!important;height:72px!important}}
 @media (min-width:900px){.lp-logo{width:120px!important;height:120px!important}}
+
+/* sidebar install card (manager) */
+#app>aside .side-install{display:flex;align-items:center;gap:.7rem;width:100%;margin:0 0 .5rem;padding:.65rem .7rem;border:1px solid rgba(217,167,82,.45);border-radius:14px;background:rgba(217,167,82,.12);color:#f5f0e8;text-align:left;cursor:pointer;transition:background .16s,border-color .16s}
+#app>aside .side-install[hidden]{display:none}
+#app>aside .side-install:hover{background:rgba(217,167,82,.22);border-color:#d9a752}
+.side-install .si-ic{display:grid;flex:none;width:34px;height:34px;place-items:center;border-radius:10px;background:#d9a752;color:#151314}
+.side-install svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.side-install .si-txt{display:flex;min-width:0;flex-direction:column;line-height:1.4}
+.side-install .si-txt b{font-size:.92rem;color:#fff}
+#app>aside .side-install small{font-size:.74rem;color:#cbbd9f!important}
+
+/* avatar without photo: role icon, department tint */
+.av.av-none{background:#f6ead4;color:#8a5d17}
+.av.av-none.av-bn{background:#e3f3e9;color:#17714a}
+.av.av-none.av-cn{background:#fdeaea;color:#b4343c}
+.av-none svg{width:56%;height:56%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.me-av svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+/* short laptop screens: keep install, name and logout in view; the menu scrolls if needed */
+@media (min-width:900px) and (max-height:760px){
+  #app>aside nav{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}
+  #app>aside nav button{flex:none;min-height:0;padding-top:.45rem;padding-bottom:.45rem}
+  #app>aside .side-foot{flex:none;gap:.25rem}
+  #app>aside .side-install{padding:.4rem .6rem;margin-bottom:.2rem}
+  #app>aside .side-install small{display:none}
+  #app>aside .me{padding-top:.45rem;padding-bottom:.3rem}
+}

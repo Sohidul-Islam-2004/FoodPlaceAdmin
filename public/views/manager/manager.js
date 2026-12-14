@@ -174,9 +174,37 @@ async function api(url, method = 'GET', body) {
 const safe = f => async (...a) => { try { await f(...a); } catch (e) { toast(e.message); } };
 
 // ---- কর্মীর ছবি ----
-// ছবি না থাকলে নামের প্রথম অক্ষরের গোল; থাকলে ছবি
-const avHtml = (src, name, cls = '') => `<div class="av ${cls}" aria-hidden="true">${src ? `<img src="${src}" alt="" decoding="async">` : esc([...String(name || '').trim()][0] || '?')}</div>`;
-const av = (id, name, cls) => avHtml(photos[id], name, cls);
+// ছবি থাকলে ছবি; না থাকলে পদ অনুযায়ী আইকন, রং বিভাগ অনুযায়ী (বাংলা সবুজ, চাইনিজ লাল, বাকি সোনালি)
+const AV_ICONS = {
+  office: '<rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M9 7.5V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.5M3 13h18"/>',
+  cashier: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',
+  waiter: '<path d="M3 18h18M5 18a7 7 0 0 1 14 0M12 11V8.5M10 8.5h4"/>',
+  tea: '<path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.5a2.5 2.5 0 0 1 0 5H15.5M8.5 7V4.5M12.5 7V4.5"/>',
+  cook: '<path d="M7 14a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17.5 6a4 4 0 0 1-.5 8v6H7zM7 17h10"/>',
+  fire: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2.5 1.5-4 2.5-5 .2 1.8 1 2.6 2 3C10 9 10.5 6 12 3z"/>',
+  parcel: '<path d="M6 8h12l1 12H5zM9 10V7a3 3 0 0 1 6 0v3"/>',
+  person: '<circle cx="12" cy="8" r="3.8"/><path d="M5 20c0-3.9 3.1-6.3 7-6.3s7 2.4 7 6.3"/>'
+};
+const avSvg = key => `<svg viewBox="0 0 24 24">${AV_ICONS[key]}</svg>`;
+const avKind = role => {
+  const k = String(role || '').normalize('NFC').replace(/[\u200c\u200d\s._()\-]/g, '').toLowerCase();
+  const has = (...w) => w.some(x => k.includes(x.normalize('NFC')));
+  if (!k) return 'person';
+  if (roleRank(role) < 3 || has('ম্যানেজ', 'ব্যবস্থাপক', 'manager')) return 'office';
+  if (has('ক্যাশ', 'cashier')) return 'cashier';
+  if (has('ওয়েটার', 'পরিবেশন', 'waiter', 'ক্যাপ্টেন', 'captain')) return 'waiter';
+  if (has('চাস্ট', 'চাস্টান', 'চায়ের')) return 'tea';
+  if (has('পার্সেল', 'পার্সল', 'parcel')) return 'parcel';
+  if (has('গ্রিল', 'গ্রীল', 'grill', 'কাবাব', 'রুটি', 'পরটা', 'পরোটা')) return 'fire';
+  if (has('বাবুর্চি', 'রাঁধুনি', 'রাধুনি', 'cook', 'chef', 'কিচেন')) return 'cook';
+  return 'person';
+};
+const avHtml = (src, person, cls = '') => {
+  if (src) return `<div class="av ${cls}" aria-hidden="true"><img src="${src}" alt="" decoding="async"></div>`;
+  const sections = sectionList(person?.section), tone = sections.length !== 1 ? '' : sections[0] === CATS[0] ? 'av-bn' : 'av-cn';
+  return `<div class="av av-none ${tone} ${cls}" aria-hidden="true">${avSvg(avKind(person?.role))}</div>`;
+};
+const av = (id, person, cls) => avHtml(photos[id], person, cls);
 async function loadPhotos() { // সবার ছোট ছবি এক অনুরোধে; ব্যর্থ হলে শুধু নামের অক্ষর দেখাবে
   try { const m = await api('/photos/thumbs'); photos = Object.fromEntries(Object.entries(m).map(([id, x]) => [id, 'data:image/jpeg;base64,' + x.d])); } catch { }
 }
@@ -244,7 +272,7 @@ function boot() {
   api('/auth/me').then(({ name }) => {
     const displayName = String(name || '').trim() || 'Admin';
     $('#meName').textContent = displayName;
-    $('#meAv').textContent = [...displayName][0] || '?';
+    $('#meAv').innerHTML = avSvg('person');
   }).catch(error => toast(error.message));
 }
 $('#loginForm').onsubmit = async e => {
@@ -313,7 +341,7 @@ function renderStaff() {
     const role = s.role && String(s.role).trim() ? rLabel(s.role) : '-';
     const sections = sectionList(s.section), department = sections.length ? sectionText(sections) : '-';
     return `<article class="st-card" data-id="${s._id}" tabindex="0" role="button" aria-label="বিস্তারিত দেখুন: ${esc(s.name)}">
-    <header>${av(s._id, s.name)}<div class="nm"><h3>${esc(s.name)}</h3><span class="st-role">${esc(role)}</span><span class="st-dept">${esc(department)}</span></div><span class="st-id">${shortId(s)}</span><span class="chev">›</span></header>
+    <header>${av(s._id, s)}<div class="nm"><h3>${esc(s.name)}</h3><span class="st-role">${esc(role)}</span><span class="st-dept">${esc(department)}</span></div><span class="st-id">${shortId(s)}</span><span class="chev">›</span></header>
     <div class="st-salary"><span>মাসিক বেতন</span><b>${salary}</b></div></article>`;
   };
   const bySec = catSel === 'all', ord = label => label === ALL_DEPARTMENTS ? 0 : CATS.includes(label) ? CATS.indexOf(label) + 1 : label === HEAD_OFFICE ? 3 : 4;
@@ -345,7 +373,7 @@ const openView = id => {
     return `<div class="pf-row"><div class="t"><span>${l}</span><b>${showValue(phone)}</b></div>${phone ? `<a class="callbtn2" href="tel:${esc(phone)}" aria-label="কল করুন">${ICON_TEL}</a>` : ''}</div>`;
   };
   const sections = sectionList(s.section);
-  $('#viewBody').innerHTML = `<div class="pf-head"><button type="button" class="x abs" data-vclose aria-label="বন্ধ করুন">${ICON_X}</button><div class="pf-photo">${av(s._id, s.name, 'xl')}<div class="pf-photo-acts"><button type="button" class="small" data-photo="${s._id}">${photos[s._id] ? 'ছবি বদলান' : 'ছবি দিন'}</button>${photos[s._id] ? `<button type="button" class="small del" data-photo-rm="${s._id}">ছবি সরান</button>` : ''}</div></div><h3>${showValue(s.name)}</h3><div class="pf-tags"><span class="tag">${showValue(s.role, rLabel)}</span><span class="tag soft">${showValue(sections.length ? sectionText(sections) : '')}</span>${s.age ? `<span class="tag soft">${bnNum(s.age)} বছর</span>` : ''}</div></div>
+  $('#viewBody').innerHTML = `<div class="pf-head"><button type="button" class="x abs" data-vclose aria-label="বন্ধ করুন">${ICON_X}</button><div class="pf-photo">${av(s._id, s, 'xl')}<div class="pf-photo-acts"><button type="button" class="small" data-photo="${s._id}">${photos[s._id] ? 'ছবি বদলান' : 'ছবি দিন'}</button>${photos[s._id] ? `<button type="button" class="small del" data-photo-rm="${s._id}">ছবি সরান</button>` : ''}</div></div><h3>${showValue(s.name)}</h3><div class="pf-tags"><span class="tag">${showValue(s.role, rLabel)}</span><span class="tag soft">${showValue(sections.length ? sectionText(sections) : '')}</span>${s.age ? `<span class="tag soft">${bnNum(s.age)} বছর</span>` : ''}</div></div>
   <div class="pf-body">
     <div class="pf-pay"><span>মাসিক বেতন</span><b>${showValue(s.salary, value => `৳ ${money(value)}`)}</b></div>
     <div class="pf-two"><div class="pf-box"><span>যোগদান</span><b>${showValue(fmtD(s.joinDate))}</b></div><div class="pf-box"><span>দৈনিক কাজ</span><b>${showValue(s.dutyHour, value => `${bnNum(value)} ঘণ্টা`)}</b></div></div>
@@ -873,7 +901,7 @@ function renderPoHero() {
   const val = v => v == null || String(v).trim() === '' ? '<span class="po-empty">-</span>' : esc(v);
   const sections = sectionList(p.section);
   $('#poInfo').innerHTML = `<div class="po-hero">
-    <div class="po-hero-top">${avHtml(poPhotoUrl, p.name, 'xl')}<div><h2>${val(p.name)}</h2><p>${val(p.role && String(p.role).trim() ? rLabel(p.role) : '')} · ${val(sections.length ? sectionText(sections) : '')}</p><div class="po-badges"><span>আইডি ${shortId(p)}</span>${p.age ? `<span>বয়স ${bnNum(p.age)} বছর</span>` : ''}</div></div></div>
+    <div class="po-hero-top">${avHtml(poPhotoUrl, p, 'xl')}<div><h2>${val(p.name)}</h2><p>${val(p.role && String(p.role).trim() ? rLabel(p.role) : '')} · ${val(sections.length ? sectionText(sections) : '')}</p><div class="po-badges"><span>আইডি ${shortId(p)}</span>${p.age ? `<span>বয়স ${bnNum(p.age)} বছর</span>` : ''}</div></div></div>
     <div class="po-hero-acts"><button type="button" class="alt" data-po-photo>${poPhotoUrl ? 'ছবি বদলান' : 'ছবি দিন'}</button><button type="button" data-po-edit>তথ্য বদলান</button></div>
   </div>
   <div class="po-card po-info-card">
@@ -2105,7 +2133,7 @@ renderPoHero = function () {
     </div>
     <div class="po-hero-top">
       <button type="button" class="po-av-wrap" data-po-photo aria-label="ছবি পরিবর্তন করুন">
-        ${avHtml(poPhotoUrl, p.name, 'xxl')}
+        ${avHtml(poPhotoUrl, p, 'xxl')}
         <span class="po-cam-badge">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
         </span>
