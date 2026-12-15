@@ -1,9 +1,12 @@
 // মূল ভাণ্ডার: ইনভেন্টরি শিটের হুবহু একই চেহারা (.inv স্টাইল)। শুধু "নতুন ক্রয়" ও "দর" লেখা হয়;
 // খরচ নিজে থেকে আসে (ক্যাটাগরিতে দেওয়া − ফেরত), অবশিষ্ট = মোট − খরচ।
 (function () {
-  if (!location.pathname.startsWith('/manager')) return;
-  const nav = document.querySelector('aside nav'), main = document.querySelector('#app main');
-  if (!nav || !main) return;
+  // ম্যানেজার: সাইডবারের বোতাম; স্টাফ পোর্টাল: অনুমতি থাকলে আলাদা ট্যাব (portal-tabs.js)
+  const admin = location.pathname.startsWith('/manager');
+  if (!admin && !location.pathname.startsWith('/staff')) return;
+  const nav = admin ? document.querySelector('aside nav') : null, main = document.querySelector(admin ? '#app main' : '.po-main');
+  if (!main || (admin && !nav)) return;
+  const call = (url, method, body) => (admin ? api : portalApi)(url, method, body);
 
   const today = () => new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10);
   const bnDigits = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[Number(d)]);
@@ -17,6 +20,10 @@
   const DEL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
   const longDate = d => new Date(d + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
+  const UNITS = [['pcs', 'পিস'], ['gram', 'গ্রাম'], ['kg', 'কেজি']];
+  const unitLabel = k => (UNITS.find(u => u[0] === k) || UNITS[0])[1];
+  const unitOpts = sel => UNITS.map(([k, l]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${l}</option>`).join('');
+
   const S = { date: today(), data: null };
   const sec = document.createElement('section');
   sec.className = 'inv inv-ms'; sec.hidden = true; main.appendChild(sec);
@@ -25,7 +32,7 @@
       <div class="inv-head"><h3>মূল ভাণ্ডার — ইনভেন্টরি</h3><span></span></div>
       <div class="inv-card"><div class="inv-scroll"><table><colgroup><col class="c-no"><col class="c-name"><col><col><col><col><col><col><col class="c-money"></colgroup><thead><tr><th rowspan="2" class="hx-green">ক্রমিক<br>নং</th><th rowspan="2" class="hx-green">আইটেমের নাম</th><th colspan="3" class="hx-blue">স্টক</th><th colspan="2" class="hx-purple">ব্যবহার</th><th rowspan="2" class="hx-teal">দর</th><th rowspan="2" class="hx-brown">মোট টাকা</th></tr><tr><th class="hx-blue">পূর্বের</th><th class="hx-blue">নতুন ক্রয়</th><th class="hx-blue">মোট</th><th class="hx-purple">অবশিষ্ট</th><th class="hx-purple">খরচ</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="8">সর্বমোট খরচের টাকা</td><td><b class="inv-sum"></b></td></tr></tfoot></table></div>
       <p class="inv-empty" hidden>এখনো কোনো আইটেম নেই। নিচে নাম লিখে সারি যোগ করুন।</p>
-      <form class="inv-add"><input placeholder="নতুন আইটেমের নাম" maxlength="80" required enterkeyhint="done" aria-label="নতুন আইটেমের নাম"><button>+ সারি যোগ করুন</button></form></div>`;
+      <form class="inv-add"><input placeholder="নতুন আইটেমের নাম" maxlength="80" required enterkeyhint="done" aria-label="নতুন আইটেমের নাম"><select class="ms-unit" aria-label="একক">${unitOpts('pcs')}</select><button>+ সারি যোগ করুন</button></form></div>`;
 
   const $ = s => sec.querySelector(s);
   const status = t => { $('.inv-status').textContent = t; };
@@ -46,19 +53,19 @@
     const d = S.data;
     $('.inv-head span').textContent = longDate(d.date);
     $('tbody').innerHTML = d.rows.map(r => `<tr data-id="${r.id}"><th>${fmt(r.no)}</th>
-      <td class="name" data-l="আইটেম"><div class="inv-nm"><input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম"><button type="button" class="inv-del" data-item="${r.id}" title="সারি মুছুন" aria-label="${esc(r.name)} সারি মুছুন">${DEL}</button></div></td>
+      <td class="name" data-l="আইটেম"><div class="inv-nm"><input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম"><select class="inv-unit" aria-label="${esc(r.name)} একক" title="একক">${unitOpts(r.unit)}</select><button type="button" class="inv-del" data-item="${r.id}" title="সারি মুছুন" aria-label="${esc(r.name)} সারি মুছুন">${DEL}</button></div></td>
       <td class="auto p0" data-l="পূর্বের"></td>${cell('n', 'নতুন ক্রয়', r.inQ, '', r.name)}<td class="auto t" data-l="মোট"></td>
-      <td class="auto lq" data-l="অবশিষ্ট"></td><td class="auto u" data-l="খরচ"></td>${cell('r', 'দর', r.inR, r.rate ? 'গড় ' + fmt(r.rate) : '', r.name)}<td class="auto m" data-l="মোট টাকা"></td></tr>`).join('');
+      <td class="auto lq" data-l="অবশিষ্ট"></td><td class="auto u" data-l="খরচ"></td>${cell('r', 'দর', r.inR, r.rate ? 'গড় ' + fmt(r.rate) + '/' + unitLabel(r.unit) : '', r.name)}<td class="auto m" data-l="মোট টাকা"></td></tr>`).join('');
     $('.inv-empty').hidden = d.rows.length > 0;
     d.rows.forEach(r => paint($(`tbody tr[data-id="${r.id}"]`), r));
     total();
   }
   async function load(keep) {
-    const d = await api('/mainstock?date=' + S.date);
+    const d = await call('/mainstock?date=' + S.date);
     S.data = d; S.date = d.date;
     const box = $('[type=date]'); box.value = d.date; box.max = today();
     $('[data-step="1"]').disabled = d.date >= today();
-    if (keep && d.rows.length === rowsEls().length && d.rows.every((r, i) => String(r.id) === rowsEls()[i].dataset.id)) {
+    if (keep && d.rows.length === rowsEls().length && d.rows.every((r, i) => String(r.id) === rowsEls()[i].dataset.id && rowsEls()[i].querySelector('.inv-unit').value === r.unit)) {
       $('.inv-head span').textContent = longDate(d.date);
       d.rows.forEach(r => paint($(`tbody tr[data-id="${r.id}"]`), r)); total();
     } else render();
@@ -70,7 +77,7 @@
     if (q !== '' && !(Number(q) >= 0)) return status('ভুল সংখ্যা, সংরক্ষণ হয়নি');
     if (q !== '' && Number(q) > 0 && !(Number(rt) > 0)) return status('দর লিখুন');
     status('সংরক্ষণ হচ্ছে…');
-    queue = queue.then(() => api('/mainstock/purchase', 'PUT', { date: S.date, item: Number(tr.dataset.id), qty: q, rate: rt }))
+    queue = queue.then(() => call('/mainstock/purchase', 'PUT', { date: S.date, item: Number(tr.dataset.id), qty: q, rate: rt }))
       .then(() => load(true)).then(() => status('সংরক্ষিত ✓'), e => { fail(e); setTimeout(() => load().catch(fail), 0); });
   }
   const later = tr => { clearTimeout(timers.get(tr)); timers.set(tr, setTimeout(() => { timers.delete(tr); save(tr); }, 700)); };
@@ -79,7 +86,7 @@
   function print() {
     flush();
     const d = S.data, rows = d.rows.map(r => { const n = r.inQ, t = r.p + n;
-      return `<tr><td>${fmt(r.no)}</td><td>${esc(r.name)}</td><td>${fmt(r.p)}</td><td>${n ? fmt(n) : '—'}</td><td>${fmt(t)}</td><td>${fmt(t - r.useQ)}</td><td>${r.useQ ? fmt(r.useQ) : '—'}</td><td>${r.inR ? fmt(r.inR) : '—'}</td><td>${r.useQ ? fmt(r.useM) : '—'}</td></tr>`; }).join('');
+      return `<tr><td>${fmt(r.no)}</td><td>${esc(r.name)} (${esc(r.unitLabel)})</td><td>${fmt(r.p)}</td><td>${n ? fmt(n) : '—'}</td><td>${fmt(t)}</td><td>${fmt(t - r.useQ)}</td><td>${r.useQ ? fmt(r.useQ) : '—'}</td><td>${r.inR ? fmt(r.inR) : '—'}</td><td>${r.useQ ? fmt(r.useM) : '—'}</td></tr>`; }).join('');
     const frame = document.createElement('iframe');
     frame.title = 'মূল ভাণ্ডার PDF';
     frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1100px;height:800px;border:0';
@@ -111,10 +118,14 @@
     const t = e.target;
     if (t.type === 'date') { if (t.value) { flush(); S.date = t.value > today() ? today() : t.value; load().catch(fail); } return; }
     const tr = t.closest('tbody tr[data-id]'); if (!tr) return;
-    if (t.matches('.inv-name')) {
+    if (t.matches('.inv-unit')) {
+      const row = S.data.rows.find(x => String(x.id) === tr.dataset.id);
+      call('/mainstock/item', 'PUT', { id: Number(tr.dataset.id), name: tr.querySelector('.inv-name').value.trim() || (row && row.name), unit: t.value })
+        .then(() => load().then(() => status('একক সংরক্ষিত ✓')), err => { fail(err); load().catch(fail); });
+    } else if (t.matches('.inv-name')) {
       const name = t.value.trim();
       if (!name) return load().catch(fail);
-      api('/mainstock/item', 'PUT', { id: Number(tr.dataset.id), name }).then(() => status('সংরক্ষিত ✓'), err => { fail(err); load().catch(fail); });
+      call('/mainstock/item', 'PUT', { id: Number(tr.dataset.id), name }).then(() => status('সংরক্ষিত ✓'), err => { fail(err); load().catch(fail); });
     } else if (t.dataset.f) { clearTimeout(timers.get(tr)); timers.delete(tr); save(tr); }
   });
   sec.addEventListener('keydown', e => {
@@ -126,9 +137,9 @@
   sec.addEventListener('focusin', e => { if (e.target.matches('tbody input[data-f]')) setTimeout(() => { if (document.activeElement === e.target) e.target.select(); }); });
   sec.addEventListener('submit', async e => {
     e.preventDefault();
-    const btn = e.target.querySelector('button'), box = e.target.querySelector('input');
+    const btn = e.target.querySelector('button'), box = e.target.querySelector('input'), unit = e.target.querySelector('.ms-unit');
     if (btn.disabled) return; btn.disabled = true;
-    try { await api('/mainstock/item', 'PUT', { name: box.value.trim() }); box.value = ''; await load(); status('সংরক্ষিত ✓'); const s = $('.inv-scroll'); s.scrollTop = s.scrollHeight; }
+    try { await call('/mainstock/item', 'PUT', { name: box.value.trim(), unit: unit.value }); box.value = ''; unit.value = 'pcs'; await load(); status('সংরক্ষিত ✓'); const s = $('.inv-scroll'); s.scrollTop = s.scrollHeight; }
     catch (err) { fail(err); } finally { btn.disabled = false; }
   });
   sec.addEventListener('click', async e => {
@@ -139,13 +150,14 @@
     const del = t.closest('.inv-del'); if (!del) return;
     const name = del.closest('tr').querySelector('.inv-name').value;
     if (!confirm(`"${name}" সারিটি মুছবেন?`)) return;
-    try { await api('/mainstock/item?id=' + del.dataset.item, 'DELETE'); await load(); status('সারি মুছে ফেলা হয়েছে'); } catch (err) { fail(err); }
+    try { await call('/mainstock/item?id=' + del.dataset.item, 'DELETE'); await load(); status('সারি মুছে ফেলা হয়েছে'); } catch (err) { fail(err); }
   });
 
   // ---- সাইডবার বোতাম ----
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'ms-open';
   btn.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10l9-6 9 6v10H3zM8 20v-6h8v6M3 10h18"/></svg><span>মূল ভাণ্ডার</span>';
+  if (admin) {
   const after = nav.querySelector('.inv-open');
   after ? after.after(btn) : nav.appendChild(btn);
   const hide = () => { flush(); sec.hidden = true; main.classList.remove('ms-on'); btn.classList.remove('on'); };
@@ -162,5 +174,11 @@
     S.date = today(); status('খরচ নিজে থেকে আসে: ক্যাটাগরিতে দেওয়া হলে বাড়ে, ফেরত এলে কমে');
     load().catch(fail);
   };
+  } else {
+    window.PortalTabs && PortalTabs.add({ key: 'ms', cls: 'po-ms', need: 'mainstock', label: 'মূল ভাণ্ডার', sec,
+      icon: btn.querySelector('svg').outerHTML.replace(' class="nav-icon"', ''),
+      show() { S.date = today(); sec.hidden = false; status('খরচ নিজে থেকে আসে: ক্যাটাগরিতে দেওয়া হলে বাড়ে, ফেরত এলে কমে'); load().catch(fail); },
+      hide() { flush(); sec.hidden = true; } });
+  }
   setInterval(() => { if (!sec.hidden && !document.hidden && !timers.size && !sec.contains(document.activeElement)) load(true).catch(() => {}); }, 6000);
 })();

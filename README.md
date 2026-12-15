@@ -93,3 +93,12 @@ The `/manager/` portal accepts only active admin accounts stored in the database
 4. Open `http://localhost:3000/`.
 
 The HTTP server can start without MongoDB, but database-backed portal APIs will not be available until a connection succeeds.
+
+## Staff portal access (inventory, মূল ভাণ্ডার, দোকান)
+
+Manager (or `/staff/` admin page) staff form-এ তিনটি অনুমতি আছে:
+
+- **ইনভেন্টরির অনুমতি** — কোন কোন সেকশনের ইনভেন্টরি দিতে পারবে (`invAccess`)।
+- **মূল ভাণ্ডার ও দোকানের অনুমতি** — `portalAccess` (`mainstock`, `shop`)। দিলে ওই স্টাফের পোর্টালে আলাদা ট্যাব আসে এবং সে ম্যানেজারের মতো আইটেম/ক্রয়/দোকানের খাতা বদলাতে পারে।
+
+API: `GET /manager/api/portal/access` পোর্টালকে জানায় কোন ট্যাব দেখাতে হবে; `/api/portal/mainstock*` ও `/api/portal/shops*` অনুমতি না থাকলে `403` দেয়।

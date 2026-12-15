@@ -86,3 +86,8 @@ main.shp-on > :not(.shp):not(.m-top) { display: none !important; }
   .shp-add button { width: 100%; }
   .shp-add input { font-size: 16px; }
 }
+
+/* স্টাফ পোর্টাল: দোকান আলাদা স্ক্রিন (সাইডবার থেকে যায়) */
+.po-main.po-shp > :not(.shp) { display: none !important; }
+.po-main > .shp { width: 100%; min-width: 0; }
+.po-main > .shp[hidden] { display: none !important; }

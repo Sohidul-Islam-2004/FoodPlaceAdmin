@@ -2073,3 +2073,6 @@ dialog.inv {
 @media (max-width: 720px) {
   .inv .inv-add select { font-size: 16px; min-height: 38px; }
 }
+
+/* আইটেমের নামের পাশে একক */
+.inv .inv-nm > small.inv-u { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: var(--inv-canvas, #f1f7f3); color: #526357; font-size: .78em; font-weight: 600; white-space: nowrap; }

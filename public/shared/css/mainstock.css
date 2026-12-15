@@ -1,3 +1,12 @@
 /* মূল ভাণ্ডার ইনভেন্টরির (.inv) স্টাইলই ব্যবহার করে; এখানে শুধু পাতা দেখানো/লুকানোর নিয়ম */
 main.ms-on > :not(.inv-ms):not(.m-top) { display: none !important; }
 .inv-ms[hidden] { display: none; }
+
+/* একক (পিস / গ্রাম / কেজি) */
+.inv-ms .inv-nm > select.inv-unit { flex: 0 0 auto; width: 76px; min-height: 34px; padding: 2px 6px; border: 1px solid var(--inv-line, #cfd8d3); border-radius: 8px; background: #fff; color: inherit; font: inherit; font-size: .85em; }
+.inv-ms .inv-add select.ms-unit { flex: 0 0 110px; }
+@media (max-width: 720px) { .inv-ms .inv-nm > select.inv-unit { font-size: 16px; width: 84px; } }
+
+/* স্টাফ পোর্টাল: মূল ভাণ্ডার আলাদা স্ক্রিন (সাইডবার থেকে যায়) */
+.po-main.po-ms > :not(.inv-ms) { display: none !important; }
+.po-main > .inv-ms[hidden] { display: none !important; }
