@@ -2049,3 +2049,27 @@ dialog.inv {
     border-radius: 0 !important;
   }
 }
+
+/* ৭টি ক্যাটাগরির সরল শিট: ক্রমিক নং · আইটেম · দেওয়া · ফেরত */
+.inv table.inv-give { min-width: 0; }
+.inv table.inv-give th:nth-child(2) { width: auto; }
+.inv table.inv-give td:nth-child(3),
+.inv table.inv-give td:nth-child(4) { width: 22%; }
+.inv table.inv-give td.name .inv-nm > span { font-weight: 600; overflow-wrap: anywhere; }
+.inv .inv-card thead th.hx-blue { background: #7f571a; }
+.inv .inv-card thead th.hx-purple { background: #70675e; }
+.inv .inv-add select {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 1px solid var(--inv-line, #cfd8d3);
+  border-radius: 10px;
+  background: #fff;
+  color: #161515;
+  font: inherit;
+}
+.inv .inv-add select:disabled { opacity: .6; }
+@media (max-width: 720px) {
+  .inv .inv-add select { font-size: 16px; min-height: 38px; }
+}

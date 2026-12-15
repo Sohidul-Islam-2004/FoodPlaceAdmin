@@ -300,6 +300,16 @@ app.delete('/api/inventory/item', wrap(async (q, s) => {
 }));
 app.put('/api/inventory', wrap(async (q, s) => { await inventory.save(invDate(q.body.date), q.body); s.json({ ok: true }); }));
 
+// মূল ভাণ্ডার (শুধু ম্যানেজার): আইটেম, ক্রয়, আর ক্যাটাগরি থেকে আসা দেওয়া/ফেরতের হিসাব
+const mainstock = require('../inventory/mainstock');
+const msId = v => v === undefined || v === '' ? NaN : Number(v);
+app.get('/api/mainstock', wrap(async (q, s) => { s.set('Cache-Control', 'no-store'); s.json(await mainstock.read(invDate(q.query.date))); }));
+app.put('/api/mainstock/item', wrap(async (q, s) => { await mainstock.saveItem(q.body); s.json({ ok: true }); }));
+app.delete('/api/mainstock/item', wrap(async (q, s) => { await mainstock.deleteItem(msId(q.query.id)); s.json({ ok: true }); }));
+app.put('/api/mainstock/purchase', wrap(async (q, s) => { await mainstock.setPurchase(invDate(q.body.date), q.body); s.json({ ok: true }); }));
+app.post('/api/mainstock/entry', wrap(async (q, s) => { await mainstock.addEntry(invDate(q.body.date), q.body); s.json({ ok: true }); }));
+app.delete('/api/mainstock/entry', wrap(async (q, s) => { await mainstock.deleteEntry(q.query.id); s.json({ ok: true }); }));
+
 
 app.get('/api/staff', wrap(async (q, s) => s.json(await idOrder(Staff.find(q.query.status ? { status: q.query.status } : {})))));
 

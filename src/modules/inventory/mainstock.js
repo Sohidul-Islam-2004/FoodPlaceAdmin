@@ -1,21 +1,29 @@
 const mongoose = require('mongoose');
-const inventory = require('./inventory');
+const { KEYS, sectionList, labelOf } = require('./sections');
 
-// মূল ভাণ্ডার: রেস্টুরেন্টের সব কেনা মাল প্রথমে এখানে ঢোকে (ক্রয়), তারপর সেকশনে বিতরণ হয়।
-// বিতরণ হলে ওই সেকশনের ইনভেন্টরির "নতুন ক্রয়" ঘর নিজে থেকে ভরে যায় (দর = ভাণ্ডারের FIFO দর)।
+// মূল ভাণ্ডার: সব কেনা মাল প্রথমে এখানে ঢোকে (ক্রয়)।
+// ৭টি ইনভেন্টরি ক্যাটাগরিতে মাল "দেওয়া" হলে ভাণ্ডারের খরচ বাড়ে, "ফেরত আনা" হলে খরচ কমে (স্টক ফিরে আসে)।
+// দেওয়া/ফেরতের হিসাব থাকে SectionLog-এ (তারিখ + ক্যাটাগরি + আইটেম)।
 const MItem = mongoose.models.MainItem || mongoose.model('MainItem', new mongoose.Schema({ id: Number, name: String }));
 const entrySchema = new mongoose.Schema({
-  date: String, item: Number,
-  type: { type: String, enum: ['in', 'out'] },
-  qty: Number, rate: Number, cost: Number,   // in: rate = ক্রয়ের দর; out: cost = FIFO মোট টাকা, rate = গড় দর
-  section: String, secItem: Number
+  date: String, item: Number, type: { type: String, enum: ['in'], default: 'in' },
+  qty: Number, rate: Number // ক্রয়ের পরিমাণ ও প্রতি একক দর
 }, { timestamps: true });
 entrySchema.index({ item: 1, date: 1 });
 const Entry = mongoose.models.MainEntry || mongoose.model('MainEntry', entrySchema);
 
+const logSchema = new mongoose.Schema({ date: String, section: String, item: Number, given: Number, returned: Number }, { timestamps: true });
+logSchema.index({ date: 1, section: 1, item: 1 }, { unique: true });
+logSchema.index({ item: 1, date: 1 });
+const Log = mongoose.models.SectionLog || mongoose.model('SectionLog', logSchema);
+
+const EPS = 1e-9;
 const round = n => Math.round(n * 1000) / 1000;
 const money = n => Math.round(n * 100) / 100;
 const today = () => new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10);
+const nameKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+let lastId = 0;
+const newId = () => (lastId = Math.max(Date.now(), lastId + 1));
 const positive = (v, what) => {
   if (v === '' || v == null) throw new Error(what + ' দিন');
   const n = Number(v);
@@ -24,107 +32,162 @@ const positive = (v, what) => {
 };
 const sum = layers => layers.reduce((a, l) => a + l.q, 0);
 
-// FIFO: পুরনো দরের মাল আগে বের হয়
-function consume(layers, qty) {
+// FIFO: পুরনো দরের মাল আগে বের হয়। strict = false হলে স্টকের বেশি চাইলেও যা আছে তাই নেয় (শুধু দেখানোর জন্য)
+function consume(layers, qty, strict) {
   let need = qty, cost = 0;
-  while (need > 1e-9 && layers.length) {
+  while (need > EPS && layers.length) {
     const l = layers[0], take = Math.min(l.q, need);
     cost += take * l.r; l.q = round(l.q - take); need = round(need - take);
-    if (l.q <= 1e-9) layers.shift();
+    if (l.q <= EPS) layers.shift();
   }
-  if (need > 1e-9) throw new Error('ভাণ্ডারে এত স্টক নেই');
-  return money(cost);
+  if (need > EPS && strict) { const e = new Error('short'); e.short = true; throw e; }
+  return cost;
 }
 
-// entries: তারিখ+_id ক্রমে সাজানো; date দিনের হিসাব বের করে (খালি date = সব লেনদেন পর্যন্ত)
-function compute(items, entries, date) {
-  const st = new Map(items.map(i => [i.id, { layers: [], p: undefined, inQ: 0, inM: 0, outQ: 0, outM: 0 }]));
-  for (const e of entries) {
-    const s = st.get(e.item); if (!s) continue;
-    const todayE = e.date === date;
-    if (todayE && s.p === undefined) s.p = round(sum(s.layers));
-    if (e.type === 'in') { s.layers.push({ q: e.qty, r: e.rate }); if (todayE) { s.inQ += e.qty; s.inM += e.qty * e.rate; } }
-    else { const c = consume(s.layers, e.qty); if (todayE) { s.outQ += e.qty; s.outM += c; } }
+// একটি আইটেমের পুরো ইতিহাস দিন ধরে চালায়।
+// প্রতিদিন: ক্রয় আগে ঢোকে → তারপর সব ক্যাটাগরির "দেওয়া" FIFO দরে বের হয় → "ফেরত" সেই দরেই স্টকে ফেরে।
+// purchases: [{date, qty, rate}]; logs: [{date, given, returned}] (সব ক্যাটাগরির)
+function simulate(purchases, logs, strict) {
+  const dates = [...new Set([...purchases.map(p => p.date), ...logs.map(l => l.date)])].sort();
+  const layers = [], days = new Map();
+  let lastIn = 0, lastOut = null;
+  for (const date of dates) {
+    const d = { p: round(sum(layers)), inQ: 0, inM: 0, outQ: 0, outM: 0, retQ: 0, retM: 0, gRate: 0, rRate: 0 };
+    for (const p of purchases) if (p.date === date) { layers.push({ q: p.qty, r: p.rate }); d.inQ += p.qty; d.inM += p.qty * p.rate; lastIn = p.rate; }
+    let G = 0, R = 0;
+    for (const l of logs) if (l.date === date) { G += l.given || 0; R += l.returned || 0; }
+    G = round(G); R = round(R);
+    if (G > EPS) {
+      const have = round(sum(layers));
+      try { d.outM = consume(layers, G, strict); } catch (e) { if (e.short) { e.date = date; e.have = have; e.need = G; } throw e; }
+      d.outQ = G; d.gRate = d.outM / G; lastOut = d.gRate;
+    }
+    if (R > EPS) {
+      d.rRate = G > EPS ? d.gRate : (lastOut != null ? lastOut : lastIn);
+      layers.unshift({ q: R, r: d.rRate }); // ফেরত আসা মাল আগে বেরোনো স্তরেই ফিরে যায়
+      d.retQ = R; d.retM = R * d.rRate;
+    }
+    days.set(date, d);
   }
-  return items.map((it, i) => {
-    const s = st.get(it.id), bal = round(sum(s.layers)), value = money(s.layers.reduce((a, l) => a + l.q * l.r, 0));
-    return { id: it.id, name: it.name, no: i + 1, p: s.p === undefined ? bal : s.p, inQ: round(s.inQ), outQ: round(s.outQ),
-      bal, rate: bal ? money(value / bal) : 0, value, inM: money(s.inM), outM: money(s.outM) };
-  });
+  return { days, layers };
+}
+
+// দেওয়া/ফেরত সেভ বা ক্রয় মোছার পর ইতিহাস ঠিক আছে কিনা দেখে
+async function validateItem(itemId) {
+  const [item, purchases, logs] = await Promise.all([
+    MItem.findOne({ id: itemId }).lean(),
+    Entry.find({ item: itemId }).lean(),
+    Log.find({ item: itemId }).lean()
+  ]);
+  const name = item ? item.name : '';
+  const perSection = new Map();
+  for (const l of [...logs].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) {
+    const run = round((perSection.get(l.section) || 0) + (l.given || 0) - (l.returned || 0));
+    perSection.set(l.section, run);
+    if (run < -EPS) throw new Error(`${labelOf(l.section)}: "${name}" — ফেরত আনা মাল দেওয়া মালের চেয়ে বেশি হতে পারে না`);
+  }
+  try { simulate(purchases, logs, true); } catch (e) {
+    if (e.short) throw new Error(`মূল ভাণ্ডারে "${name}" যথেষ্ট নেই (${e.date} তারিখে আছে ${e.have}, লাগবে ${e.need}) — আগে মূল ভাণ্ডারে ক্রয় যোগ করুন`);
+    throw e;
+  }
 }
 
 async function read(date) {
-  const [items, entries] = await Promise.all([
+  const [items, purchases, logs] = await Promise.all([
     MItem.find().sort('id').lean(),
-    Entry.find({ date: { $lte: date } }).sort({ date: 1, _id: 1 }).lean()
+    Entry.find({ date: { $lte: date } }).sort({ date: 1, _id: 1 }).lean(),
+    Log.find({ date: { $lte: date } }).lean()
   ]);
-  const rows = compute(items, entries, date);
   const names = new Map(items.map(i => [i.id, i.name]));
-  const sections = inventory.sectionList(inventory.KEYS), label = k => (sections.find(x => x.key === k) || {}).label || '';
-  const day = entries.filter(e => e.date === date).map(e => ({
-    id: String(e._id), type: e.type, item: names.get(e.item) || '', qty: e.qty, rate: e.rate,
-    money: e.type === 'in' ? money(e.qty * e.rate) : e.cost, section: e.section || '', sectionLabel: label(e.section)
-  }));
+  const sim = new Map(items.map(i => [i.id, simulate(purchases.filter(p => p.item === i.id), logs.filter(l => l.item === i.id), false)]));
+  const rows = items.map((it, i) => {
+    const s = sim.get(it.id), d = s.days.get(date), bal = round(sum(s.layers)), value = money(s.layers.reduce((a, l) => a + l.q * l.r, 0));
+    const x = d || { p: bal, inQ: 0, inM: 0, outQ: 0, outM: 0, retQ: 0, retM: 0 };
+    return { id: it.id, name: it.name, no: i + 1, p: x.p, inR: x.inQ ? money(x.inM / x.inQ) : 0, inQ: round(x.inQ), outQ: round(x.outQ), retQ: round(x.retQ), useQ: round(x.outQ - x.retQ),
+      bal, rate: bal ? money(value / bal) : 0, value, inM: money(x.inM), outM: money(x.outM), retM: money(x.retM), useM: money(x.outM - x.retM) };
+  });
+  const sections = sectionList(KEYS);
+  const dayLogs = logs.filter(l => l.date === date && ((l.given || 0) > 0 || (l.returned || 0) > 0));
+  const dayStat = id => { const s = sim.get(id); return (s && s.days.get(date)) || { gRate: 0, rRate: 0 }; };
+  const moves = dayLogs.map(l => ({ section: l.section, sectionLabel: labelOf(l.section), item: names.get(l.item) || '', given: l.given || 0, returned: l.returned || 0 }))
+    .sort((a, b) => KEYS.indexOf(a.section) - KEYS.indexOf(b.section));
   const bySection = sections.map(s => {
-    const list = day.filter(e => e.type === 'out' && e.section === s.key);
-    return { key: s.key, label: s.label, lines: list.length, money: money(list.reduce((a, e) => a + e.money, 0)) };
+    const list = dayLogs.filter(l => l.section === s.key);
+    const given = money(list.reduce((a, l) => a + (l.given || 0) * dayStat(l.item).gRate, 0));
+    const returned = money(list.reduce((a, l) => a + (l.returned || 0) * dayStat(l.item).rRate, 0));
+    return { key: s.key, label: s.label, lines: list.length, given, returned, net: money(given - returned) };
   });
   const tot = k => money(rows.reduce((a, r) => a + r[k], 0));
-  return { date, rows, entries: day, sections, bySection, totals: { value: tot('value'), inM: tot('inM'), outM: tot('outM') } };
+  return {
+    date, rows, sections, moves, bySection,
+    entries: purchases.filter(e => e.date === date).map(e => ({ id: String(e._id), item: names.get(e.item) || '', qty: e.qty, rate: e.rate, money: money(e.qty * e.rate) })),
+    totals: { value: tot('value'), inM: tot('inM'), outM: tot('outM'), retM: tot('retM'), useM: tot('useM') }
+  };
 }
 
 async function saveItem(body) {
   const name = String(body.name || '').trim().slice(0, 80);
   if (!name) throw new Error('আইটেমের নাম দিন');
+  const all = await MItem.find().lean();
+  if (all.some(i => nameKey(i.name) === nameKey(name) && i.id !== body.id)) throw new Error('এই নামে আইটেম আগে থেকেই আছে');
   if (body.id != null) {
     const r = await MItem.updateOne({ id: body.id }, { $set: { name } });
     if (!r.matchedCount && !r.n) throw new Error('আইটেম সঠিক নয়');
-  } else {
-    if (await MItem.exists({ name })) throw new Error('এই নামে আইটেম আগে থেকেই আছে');
-    await MItem.create({ id: Date.now() + Math.floor(Math.random() * 1000), name });
-  }
+  } else await MItem.create({ id: newId(), name });
+}
+
+// পুরনো ইনভেন্টরি থেকে আসা নাম: না থাকলে বানায়, থাকলে আগেরটার id দেয়
+async function ensureItem(name) {
+  const clean = String(name || '').trim().slice(0, 80);
+  if (!clean) return null;
+  const found = (await MItem.find().lean()).find(i => nameKey(i.name) === nameKey(clean));
+  if (found) return found.id;
+  const id = newId();
+  await MItem.create({ id, name: clean });
+  return id;
 }
 
 async function deleteItem(id) {
   if (!Number.isSafeInteger(id) || !(await MItem.exists({ id }))) throw new Error('আইটেম সঠিক নয়');
-  if (await Entry.exists({ item: id })) throw new Error('এই আইটেমের লেনদেন আছে, তাই মোছা যাবে না');
+  if (await Entry.exists({ item: id })) throw new Error('এই আইটেমের ক্রয় আছে, তাই মোছা যাবে না');
+  if (await Log.exists({ item: id, $or: [{ given: { $gt: 0 } }, { returned: { $gt: 0 } }] })) throw new Error('এই আইটেম কোনো ক্যাটাগরিতে দেওয়া হয়েছে, তাই মোছা যাবে না');
+  await Log.deleteMany({ item: id });
   await MItem.deleteOne({ id });
 }
 
 async function addEntry(date, body) {
-  if (date > today()) throw new Error('আজকের পরের তারিখে লেনদেন দেওয়া যাবে না');
-  const type = body.type, item = await MItem.findOne({ id: body.item }).lean();
-  if (!['in', 'out'].includes(type) || !item) throw new Error('আইটেম বা ধরন সঠিক নয়');
-  const qty = round(positive(body.qty, 'পরিমাণ'));
-  const last = await Entry.findOne({ item: item.id }).sort({ date: -1 }).lean();
-  if (last && last.date > date) throw new Error('এই আইটেমে পরের তারিখে লেনদেন আছে — ওই তারিখ বা তার পরের তারিখ দিন');
-  if (type === 'in') return void await Entry.create({ date, item: item.id, type, qty, rate: money(positive(body.rate, 'দর')) });
-
-  const section = body.section;
-  if (!inventory.KEYS.includes(section)) throw new Error('সেকশন সঠিক নয়');
-  const layers = [];
-  for (const e of await Entry.find({ item: item.id }).sort({ date: 1, _id: 1 }).lean()) {
-    if (e.type === 'in') layers.push({ q: e.qty, r: e.rate }); else consume(layers, e.qty);
-  }
-  const cost = consume(layers, qty), rate = money(cost / qty);
-  const doc = await Entry.create({ date, item: item.id, type, qty, rate, cost, section });
-  try {
-    const secItem = await inventory.receive({ date, section, name: item.name, qty, cost });
-    await Entry.updateOne({ _id: doc._id }, { $set: { secItem } });
-  } catch (e) { await Entry.deleteOne({ _id: doc._id }); throw e; }
+  if (date > today()) throw new Error('আজকের পরের তারিখে ক্রয় দেওয়া যাবে না');
+  const item = await MItem.findOne({ id: body.item }).lean();
+  if (!item) throw new Error('আইটেম সঠিক নয়');
+  await Entry.create({ date, item: item.id, type: 'in', qty: round(positive(body.qty, 'পরিমাণ')), rate: money(positive(body.rate, 'দর')) });
 }
 
 async function deleteEntry(id) {
   if (!mongoose.isValidObjectId(id)) throw new Error('লেনদেন সঠিক নয়');
   const e = await Entry.findById(id).lean();
   if (!e) throw new Error('লেনদেন পাওয়া যায়নি');
-  if (e.type === 'in') {
-    const later = await Entry.exists({ item: e.item, type: 'out', $or: [{ date: { $gt: e.date } }, { date: e.date, _id: { $gt: e._id } }] });
-    if (later) throw new Error('এই ক্রয়ের পরে বিতরণ হয়েছে — আগে সেই বিতরণ বাতিল করুন');
-  } else {
-    await inventory.unreceive({ date: e.date, section: e.section, id: e.secItem, qty: e.qty, cost: e.cost });
-  }
   await Entry.deleteOne({ _id: e._id });
+  try { await validateItem(e.item); } catch (err) {
+    await Entry.create(e); // আগের অবস্থায় ফিরিয়ে দিই
+    throw new Error('এই ক্রয় মোছা যাবে না — এর পরে এই মাল ক্যাটাগরিতে দেওয়া হয়েছে। ' + err.message);
+  }
 }
 
-module.exports = { read, saveItem, deleteItem, addEntry, deleteEntry, compute };
+// দিনের ক্রয় (আইটেম প্রতি একটি): পরিমাণ ফাঁকা/০ হলে ওই দিনের ক্রয় মুছে যায়
+async function setPurchase(date, body) {
+  if (date > today()) throw new Error('আজকের পরের তারিখে ক্রয় দেওয়া যাবে না');
+  const item = await MItem.findOne({ id: body.item }).lean();
+  if (!item) throw new Error('আইটেম সঠিক নয়');
+  const empty = body.qty === '' || body.qty == null || Number(body.qty) === 0;
+  const doc = empty ? null : { date, item: item.id, type: 'in', qty: round(positive(body.qty, 'পরিমাণ')), rate: money(positive(body.rate, 'দর')) };
+  const before = await Entry.find({ item: item.id, date }).lean();
+  await Entry.deleteMany({ item: item.id, date });
+  if (doc) await Entry.create(doc);
+  try { await validateItem(item.id); } catch (e) {
+    await Entry.deleteMany({ item: item.id, date });
+    if (before.length) await Entry.insertMany(before);
+    throw e;
+  }
+}
+
+module.exports = { setPurchase, read, saveItem, deleteItem, addEntry, deleteEntry, ensureItem, validateItem, simulate, MItem, Log, round, today };

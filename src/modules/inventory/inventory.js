@@ -1,26 +1,16 @@
 const mongoose = require('mongoose');
-const { fifo, dayLayers } = require('../../../public/shared/js/calc'); // ব্রাউজারের সাথে একই FIFO নিয়ম
+const { KEYS, sectionList } = require('./sections');
+const main = require('./mainstock');
 
-// ইনভেন্টরি ক্যাটাগরি — আইটেম ম্যানেজার নিজে যোগ করবেন
-const SECTIONS = {
-  main: { label: 'ফুল ভাণ্ডার' }, // মূল স্টক: এখানে সব ক্রয়, অন্য সেকশনের "নতুন ক্রয়" এখানকার খরচ হয়
-  bkitchen: { label: 'বাংলা কিচেন' },
-  tea: { label: 'চা স্ট্যান্ড' },
-  grill: { label: 'গ্রিল স্ট্যান্ড' },
-  ruti: { label: 'রুটি' },
-  paratha: { label: 'পরটা' },
-  chall: { label: 'চাইনিজ হল' },
-  bhall: { label: 'বাংলা হল' }
-};
-const KEYS = Object.keys(SECTIONS);
-const MAIN = 'main';
-const nameKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+// ইনভেন্টরি: ৭টি ক্যাটাগরি। প্রতিটিতে মূল ভাণ্ডারের আইটেম বেছে নেওয়া হয়,
+// আর প্রতিদিনের জন্য শুধু দুটি সংখ্যা: কত দেওয়া হয়েছে, কত ফেরত আনা হয়েছে।
+// দেওয়া → মূল ভাণ্ডারের খরচ বাড়ে; ফেরত → কমে (হিসাব mainstock.js-এ)।
+const linkSchema = new mongoose.Schema({ section: String, item: Number, ord: Number });
+linkSchema.index({ section: 1, item: 1 }, { unique: true });
+const Link = mongoose.models.InventoryLink || mongoose.model('InventoryLink', linkSchema);
+const Meta = mongoose.models.InventoryMeta || mongoose.model('InventoryMeta', new mongoose.Schema({ key: String }));
+const Legacy = mongoose.models.InventoryItem || mongoose.model('InventoryItem', new mongoose.Schema({ section: String, id: Number, name: String }));
 
-const schema = new mongoose.Schema({ date: String, section: { type: String, enum: KEYS }, rows: { type: mongoose.Schema.Types.Mixed, default: {} } }, { minimize: false });
-schema.index({ date: 1, section: 1 }, { unique: true });
-const Inventory = mongoose.models.Inventory || mongoose.model('Inventory', schema);
-
-const round = n => Math.round(n * 1000) / 1000;
 const num = v => {
   if (v === '' || v == null) return null;
   const n = Number(v);
@@ -28,129 +18,79 @@ const num = v => {
   return n;
 };
 
-// ম্যানেজারের যোগ করা আইটেম
-const Item = mongoose.models.InventoryItem || mongoose.model('InventoryItem', new mongoose.Schema({ section: String, id: Number, name: String }));
-async function items(section) {
-  const saved = await Item.find({ section }).sort('id').lean();
-  return saved.map(x => ({ id: x.id, name: x.name }));
-}
-
-// পুরনো সেকশনের (বাংলা/কাবাব/চাইনিজ) সব আইটেম ও হিসাব একবার মুছে ফেলা হয়
-let cleaned = null;
-const cleanOld = () => cleaned || (cleaned = Promise.all([
-  Item.deleteMany({ section: { $nin: KEYS } }),
-  Inventory.collection.deleteMany({ section: { $nin: KEYS } })
-]).catch(e => { cleaned = null; throw e; }));
-
-// id থাকলে নাম বদলায়, না থাকলে নতুন সারি
-async function saveItem(body) {
-  await cleanOld();
-  const { section } = body, name = String(body.name || '').trim().slice(0, 80);
-  if (!KEYS.includes(section) || !name) throw new Error('আইটেমের নাম দিন');
-  if (body.id != null && !(await items(section)).some(i => i.id === body.id)) throw new Error('আইটেম সঠিক নয়');
-  await Item.updateOne({ section, id: body.id ?? Date.now() }, { $set: { name } }, { upsert: true });
-}
-
-async function deleteItem(body) {
-  await cleanOld();
-  const { section, id } = body;
-  if (!KEYS.includes(section) || !Number.isSafeInteger(id) || !(await items(section)).some(item => item.id === id))
-    throw new Error('আইটেম সঠিক নয়');
-  await Inventory.updateMany({ section }, { $unset: { ['rows.i' + id]: 1 } });
-  await Item.deleteMany({ section, id });
-}
-
-// পূর্বের স্টক = আগের দিনের অবশিষ্ট স্টক; দরও আগের দিন থেকে আসে।
-// FIFO: প্রতিদিনের ক্রয় আলাদা স্তর (পরিমাণ + দর) হিসেবে থাকে, খরচ হলে পুরনো স্তর আগে কমে।
-// f = আজকের শুরুতে আগের দিনগুলো থেকে আসা বাকি স্তর — খরচের টাকা ব্রাউজারে এই স্তর থেকেই হিসাব হয়।
-// ফুল ভাণ্ডারের খরচ = অন্য সেকশনগুলোতে একই নামের আইটেমে দেওয়া "নতুন ক্রয়"-এর যোগফল (তারিখ অনুযায়ী)
-async function transfers(date) {
-  const others = KEYS.filter(k => k !== MAIN);
-  const [docs, its] = await Promise.all([
-    Inventory.find({ section: { $in: others }, date: { $lte: date } }).select('date section rows').lean(),
-    Item.find({ section: { $in: others } }).lean()
-  ]);
-  const names = new Map(its.map(i => [i.section + ':' + i.id, nameKey(i.name)]));
-  const out = new Map();
-  for (const doc of docs) for (const [key, row] of Object.entries(doc.rows || {})) {
-    const n = row && row.n, nk = n && names.get(doc.section + ':' + key.slice(1));
-    if (!nk) continue;
-    const day = out.get(doc.date) || out.set(doc.date, new Map()).get(doc.date);
-    day.set(nk, round((day.get(nk) || 0) + n));
+// একবারই: পুরনো ইনভেন্টরির আইটেমের নামগুলো মূল ভাণ্ডারের আইটেম ও ক্যাটাগরির সারি হয়ে আসে (পুরনো দিনের স্টক সংখ্যা আর ব্যবহার হয় না)
+let ready = null;
+const ensureReady = () => ready || (ready = (async () => {
+  if (await Meta.exists({ key: 'links-v1' })) return;
+  const old = await Legacy.find({ section: { $in: ['main', ...KEYS] } }).sort('id').lean();
+  for (const it of old) {
+    const item = await main.ensureItem(it.name);
+    if (item != null && KEYS.includes(it.section)) await Link.updateOne({ section: it.section, item }, { $setOnInsert: { ord: it.id } }, { upsert: true });
   }
-  return out;
-}
+  await Meta.create({ key: 'links-v1' });
+})().catch(e => { ready = null; throw e; }));
+
+const checkSection = section => { if (!KEYS.includes(section)) throw new Error('সেকশন সঠিক নয়'); };
 
 async function read(date, section) {
-  await cleanOld();
-  const isMain = section === MAIN;
-  const [docs, sectionItems, trans] = await Promise.all([
-    Inventory.find({ section, date: { $lte: date } }).select('date rows').sort('date').lean(),
-    items(section),
-    isMain ? transfers(date) : null
+  await ensureReady();
+  checkSection(section);
+  const [links, logs, all] = await Promise.all([
+    Link.find({ section }).sort({ ord: 1, item: 1 }).lean(),
+    main.Log.find({ section, date }).lean(),
+    main.MItem.find().sort('id').lean()
   ]);
-  const itemKeys = new Set(sectionItems.map(item => 'i' + item.id));
-  const nameOf = new Map(sectionItems.map(item => ['i' + item.id, nameKey(item.name)]));
-  const moved = (d, key) => (trans && trans.has(d) && trans.get(d).get(nameOf.get(key))) || 0;
-  const byDate = new Map(docs.map(doc => [doc.date, doc]));
-  const days = isMain
-    ? [...new Set([...byDate.keys(), ...trans.keys()])].filter(d => d <= date).sort().map(d => byDate.get(d) || { date: d, rows: {} })
-    : docs;
-  const states = new Map(), todayRows = new Map();
-  for (const doc of days) {
-    for (const key of isMain ? itemKeys : Object.keys(doc.rows || {})) {
-      if (!itemKeys.has(key)) continue;
-      let row = (doc.rows || {})[key];
-      if (doc.date === date) { todayRows.set(key, row || {}); continue; }
-      const q = moved(doc.date, key);
-      if (!row && !q) continue;
-      row = row || {};
-
-      const state = states.get(key) || { stock: 0, rate: 0, history: false, layers: [] };
-      const rate = row.r ?? state.rate;
-      const day = dayLayers(state.layers, state.history, row.p, row.n, rate);
-      const total = (state.history ? state.stock : row.p || 0) + (row.n || 0);
-      if (isMain) row = { ...row, l: round(total - q) }; // অবশিষ্ট = মোট স্টক − অন্য সেকশনে দেওয়া
-      state.stock = round(row.l ?? total - (row.u || 0));
-      state.layers = row.l == null ? day : fifo(day, round(total - row.l), rate).left;
-      state.rate = rate;
-      state.history = true;
-      states.set(key, state);
-    }
-  }
-  const rows = sectionItems.map((item, index) => {
-    const key = 'i' + item.id;
-    const state = states.get(key) || { stock: 0, rate: 0, history: false, layers: [] };
-    const today = todayRows.get(key) || {};
-    const f = state.layers.filter(layer => layer.q > 0).map(layer => ({ q: round(layer.q), r: layer.r }));
-    const p = state.history ? state.stock : today.p ?? null, n = today.n ?? null;
-    const u = isMain ? moved(date, key) : undefined;
-    return {
-      ...item,
-      no: index + 1,
-      history: state.history,
-      p,
-      n,
-      l: isMain ? round((p || 0) + (n || 0) - u) : today.l ?? null,
-      u,
-      r: today.r ?? state.rate,
-      f
-    };
+  const names = new Map(all.map(i => [i.id, i.name])), byItem = new Map(logs.map(l => [l.item, l]));
+  const rows = links.filter(l => names.has(l.item)).map((l, i) => {
+    const x = byItem.get(l.item) || {};
+    return { id: l.item, no: i + 1, name: names.get(l.item), given: x.given ?? null, returned: x.returned ?? null };
   });
-  return { date, section, rows };
+  const used = new Set(links.map(l => l.item));
+  return { date, section, rows, catalog: all.filter(i => !used.has(i.id)).map(i => ({ id: i.id, name: i.name })) };
 }
 
-// শুধু যে ঘরগুলো পাঠানো হয়েছে সেগুলোই বদলায়: স্টাফ ও অ্যাডমিন একই সারিতে আলাদা ঘর লিখলে একে অন্যেরটা মুছে যায় না
+// শুধু যে ঘরগুলো পাঠানো হয়েছে সেগুলোই বদলায়
 async function save(date, body) {
+  await ensureReady();
   const { section, id } = body;
-  if (!KEYS.includes(section) || !(await items(section)).some(i => i.id === id)) throw new Error('আইটেম সঠিক নয়');
-  const set = {};
-  for (const f of ['p', 'n', 'l', 'r']) if (body[f] !== undefined && !(f === 'l' && section === MAIN)) set['rows.i' + id + '.' + f] = num(body[f]);
-  if (!Object.keys(set).length) return;
-  await Inventory.updateOne({ date, section }, { $set: set }, { upsert: true });
+  checkSection(section);
+  if (date > main.today()) throw new Error('আজকের পরের তারিখে দেওয়া যাবে না');
+  if (!Number.isSafeInteger(id) || !(await Link.exists({ section, item: id }))) throw new Error('আইটেম সঠিক নয়');
+  const before = await main.Log.findOne({ date, section, item: id }).lean();
+  const next = { given: before ? before.given ?? null : null, returned: before ? before.returned ?? null : null };
+  let touched = false;
+  for (const f of ['given', 'returned']) if (body[f] !== undefined) { next[f] = num(body[f]); touched = true; }
+  if (!touched) return;
+  const write = async v => {
+    if (!v || ((v.given ?? null) === null && (v.returned ?? null) === null)) return main.Log.deleteOne({ date, section, item: id });
+    return main.Log.updateOne({ date, section, item: id }, { $set: { given: v.given, returned: v.returned } }, { upsert: true });
+  };
+  await write(next);
+  try { await main.validateItem(id); } catch (e) { await write(before); throw e; } // স্টক বা ফেরতের হিসাব না মিললে আগের অবস্থায় ফেরে
+}
+
+// ক্যাটাগরিতে মূল ভাণ্ডারের আইটেম যোগ (body: { section, item })
+async function saveItem(body) {
+  await ensureReady();
+  const { section, item } = body;
+  checkSection(section);
+  if (!Number.isSafeInteger(item) || !(await main.MItem.exists({ id: item }))) throw new Error('মূল ভাণ্ডারের আইটেম বেছে নিন');
+  if (await Link.exists({ section, item })) throw new Error('এই আইটেম আগে থেকেই আছে');
+  await Link.create({ section, item, ord: Date.now() });
+}
+
+// ক্যাটাগরি থেকে সারি সরানো (মূল ভাণ্ডারের আইটেম থেকে যায়); দেওয়া/ফেরতের হিসাব থাকলে সরানো যাবে না
+async function deleteItem(body) {
+  await ensureReady();
+  const { section, id } = body;
+  checkSection(section);
+  if (!Number.isSafeInteger(id) || !(await Link.exists({ section, item: id }))) throw new Error('আইটেম সঠিক নয়');
+  if (await main.Log.exists({ section, item: id, $or: [{ given: { $gt: 0 } }, { returned: { $gt: 0 } }] }))
+    throw new Error('এই আইটেমে দেওয়া/ফেরতের হিসাব আছে, তাই সারি সরানো যাবে না');
+  await main.Log.deleteMany({ section, item: id });
+  await Link.deleteOne({ section, item: id });
 }
 
 const allowed = list => KEYS.filter(k => (list || []).includes(k));
-const sectionList = keys => keys.map(key => ({ key, label: SECTIONS[key].label }));
 
 module.exports = { KEYS, read, save, saveItem, deleteItem, allowed, sectionList };
