@@ -310,6 +310,16 @@ app.put('/api/mainstock/purchase', wrap(async (q, s) => { await mainstock.setPur
 app.post('/api/mainstock/entry', wrap(async (q, s) => { await mainstock.addEntry(invDate(q.body.date), q.body); s.json({ ok: true }); }));
 app.delete('/api/mainstock/entry', wrap(async (q, s) => { await mainstock.deleteEntry(q.query.id); s.json({ ok: true }); }));
 
+// দোকান (শুধু ম্যানেজার): দোকানের নামে খাতা, প্রতিটির নিচে কেনা আইটেম
+const shops = require('../shop/shop');
+app.get('/api/shops', wrap(async (q, s) => { s.set('Cache-Control', 'no-store'); s.json(await shops.list()); }));
+app.get('/api/shops/detail', wrap(async (q, s) => { s.set('Cache-Control', 'no-store'); s.json(await shops.detail(q.query.id)); }));
+app.put('/api/shops', wrap(async (q, s) => s.json({ ok: true, id: await shops.saveShop(q.body) })));
+app.delete('/api/shops', wrap(async (q, s) => { await shops.deleteShop(q.query.id); s.json({ ok: true }); }));
+app.post('/api/shops/items', wrap(async (q, s) => { await shops.addItem(q.body); s.json({ ok: true }); }));
+app.put('/api/shops/items', wrap(async (q, s) => { await shops.saveItem(q.body); s.json({ ok: true }); }));
+app.delete('/api/shops/items', wrap(async (q, s) => { await shops.deleteItem(q.query.id); s.json({ ok: true }); }));
+
 
 app.get('/api/staff', wrap(async (q, s) => s.json(await idOrder(Staff.find(q.query.status ? { status: q.query.status } : {})))));
 
