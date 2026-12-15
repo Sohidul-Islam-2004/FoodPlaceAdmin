@@ -1,128 +1,283 @@
-/* ব্যালেন্স শিট — বেতন শিটের (.xl-book) মতো এক বই: এক বর্ডার, সবুজ হেডার, জেব্রা সারি, সোনালি মোট।
-   শুধু CSS বদলেছে — class / id / JS আগের মতোই। */
+/* ব্যালেন্স শিট — পরিষ্কার কার্ড লেআউট:
+   উপরে  Total Sales − Total Cost = Net Profit,  তারপর খরচের ভাগ-বার,  নিচে আয় ও ব্যয়ের কার্ড।
+   class / id / JS হুক আগের মতোই। */
 #bsheet {
-  --bs-green: #1d6f42;
-  --bs-line: #b6c4bc;
-  --bs-cell: #cfd8d3;
-  --bs-zebra: #f4f9f6;
-  --bs-title: #f1f7f3;
-  --bs-input: #fffbe6;
-  --bs-input-line: #e3d79a;
-  --bs-gold: #f3c969;
-  --bs-gold-soft: #fff1c7;
-  --bs-gold-ink: #24402f;
-  --bs-red: #a23b3b;
-  padding: .75rem;
+  --bs-ink: #1f1c1a;
+  --bs-mute: #7a7168;
+  --bs-line: #e9e2d7;
+  --bs-soft: #faf7f2;
+  --bs-card: #fff;
+  --bs-input: #fffaf0;
+  --bs-input-line: #eadfbf;
+  --bs-in: #1f8f55;
+  --bs-red: #b3434a;
+  --bs-sales: #1f8f55;
+  --bs-raw: #0f7b78;
+  --bs-variable: #8b8178;
+  --bs-salary: #c28a1d;
+  --bs-fixed: #b3434a;
+  padding: 0;
+  margin: -1rem -1rem 0;   /* ম্যানেজারের বাইরের ফাঁকা জায়গা কমানো */
   font-variant-numeric: tabular-nums;
+  color: var(--bs-ink);
 }
 
-/* ---- উপরের শিরোনাম বার = বইয়ের মাথা ---- */
+/* ---------- শিরোনাম বার ---------- */
 .bs-bar {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem;
-  margin: 0; padding: .8rem 1rem;
-  background: var(--bs-title);
-  border: 1px solid var(--bs-line); border-bottom: 0; border-radius: 10px 10px 0 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6rem;
+  margin: 0 0 .6rem;
 }
-.bs-bar h2 { margin: 0 auto 0 0; font-size: 1.3rem; font-weight: 700; color: #161515; }
+.bs-title { margin-right: auto; }
+.bs-title h2 { margin: 0; font-size: 1.3rem; font-weight: 700; letter-spacing: .2px; }
+.bs-title p { margin: 0; font-size: .85rem; color: var(--bs-mute); }
 .bs-bar input { width: auto; }
-#bsState { font-size: .85rem; color: #5b6b62; }
+.bs-datewrap { position: relative; display: inline-block; }
+.bs-datebtn {
+  height: 34px; padding: 0 .8rem; border: 1px solid var(--bs-line); border-radius: 8px; background: #fff; color: var(--bs-ink);
+  font: inherit; font-weight: 600; font-size: .93rem; cursor: pointer;
+}
+.bs-datebtn:hover { background: var(--bs-soft); }
+#bsheet .bs-datewrap input { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+#bsState { font-size: .85rem; color: var(--bs-mute); min-width: 5.5em; text-align: right; }
 
-/* ---- সব ইনপুট: একই উচ্চতা, একই ধার ---- */
 #bsheet input {
-  min-width: 0; margin: 0; height: 32px; padding: 0 .5rem;
-  border: 1px solid var(--bs-cell); border-radius: 6px;
-  background: #fff; color: #111; font: inherit; font-size: .92rem;
+  min-width: 0; margin: 0; height: 28px; padding: 0 .55rem;
+  border: 1px solid var(--bs-line); border-radius: 8px;
+  background: #fff; color: #111; font: inherit; font-size: .93rem;
 }
-#bsheet input:focus-visible { outline: 2px solid var(--bs-green); outline-offset: -1px; border-color: var(--bs-green); }
+#bsheet input:focus-visible { outline: 2px solid var(--brand-blue, #93641e); outline-offset: -1px; border-color: var(--brand-blue, #93641e); }
 
-/* ---- কলামগুলো: গ্যাপ নেই, মাঝে শুধু সরু রেখা; সব কলাম সমান উচ্চতা ---- */
-.bs-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0;
-  align-items: stretch; overflow: clip;
-  border: 1px solid var(--bs-line); border-top: 0; background: #fff;
+/* ---------- সারাংশ: বিক্রি − খরচ = নিট লাভ ---------- */
+.bs-sum {
+  display: grid; grid-template-columns: 1fr auto 1fr auto 1.25fr; align-items: stretch; gap: .6rem;
+  margin-bottom: .55rem;
 }
+.bs-op {
+  display: grid; place-items: center; font-style: normal; font-size: 1.7rem; font-weight: 300; color: var(--bs-mute);
+}
+.bs-kpi {
+  display: flex; flex-direction: column; gap: .1rem; justify-content: center;
+  padding: .5rem 1rem; border-radius: 12px;
+  background: var(--bs-card); border: 1px solid var(--bs-line);
+  box-shadow: 0 1px 2px rgba(32, 30, 30, .04), 0 6px 18px -10px rgba(32, 30, 30, .18);
+  border-left: 5px solid var(--bs-mute);
+}
+.bs-kpi span { font-size: .8rem; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--bs-mute); }
+.bs-kpi b { font-size: 1.45rem; font-weight: 700; line-height: 1.2; }
+.bs-kpi small { font-size: .82rem; color: var(--bs-mute); min-height: 1.1em; }
+.bs-kpi.in { border-left-color: var(--bs-sales); }
+.bs-kpi.in b { color: var(--bs-sales); }
+.bs-kpi.out { border-left-color: var(--bs-red); }
+.bs-kpi.out b { color: var(--bs-red); }
+.bs-kpi.net {
+  background: linear-gradient(135deg, #1b6f46, #1f8f55); border-color: transparent; border-left-color: #f3c969;
+  box-shadow: 0 10px 24px -12px rgba(31, 143, 85, .7);
+}
+.bs-kpi.net span, .bs-kpi.net small { color: rgba(255, 255, 255, .82); }
+.bs-kpi.net b { color: #fff; font-size: 1.7rem; }
+.bs-kpi.net.neg { background: linear-gradient(135deg, #9b2f37, #c0434b); box-shadow: 0 10px 24px -12px rgba(179, 67, 74, .7); }
+
+/* ---------- খরচের ভাগ-বার ---------- */
+.bs-share { margin-bottom: .7rem; }
+.bs-bar2 {
+  display: flex; height: 10px; overflow: hidden; border-radius: 99px; background: #eee8dd;
+}
+.bs-bar2 i { display: block; height: 100%; transition: width .3s ease; }
+.bs-bar2 i + i { box-shadow: -2px 0 0 #fff; }
+.bs-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .45rem; font-size: .82rem; color: var(--bs-mute); }
+.bs-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+.bs-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+/* ---------- আয় ও ব্যয়ের অংশ ---------- */
+.bs-body { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 4fr); gap: .8rem; align-items: start; }
+.bs-zone h4 {
+  margin: 0 0 .3rem; padding-left: .2rem; font-size: .9rem; font-weight: 700; color: var(--bs-mute);
+}
+.bs-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: .6rem; align-items: stretch; }
+.bs-zone.in .bs-cards { grid-template-columns: minmax(0, 1fr); }
+
 .bs-col {
-  display: flex; flex-direction: column;
-  margin: 0 -1px -1px 0;
-  background: #fff; color: #111;
-  border: 0; border-right: 1px solid var(--bs-line); border-bottom: 1px solid var(--bs-line); border-radius: 0;
-  overflow: hidden;
+  --acc: var(--bs-mute);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bs-card); border: 1px solid var(--bs-line); border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(32, 30, 30, .04), 0 6px 18px -12px rgba(32, 30, 30, .2);
 }
-.bs-col h3 {
-  margin: 0; padding: .7rem .6rem; text-align: center;
-  background: var(--bs-green); color: #fff; font-size: .95rem; font-weight: 600; line-height: 1.25;
-  border-bottom: 1px solid rgba(255, 255, 255, .25);
-}
-/* বেতন শিটের রঙিন কলাম-গ্রুপের মতো */
-.bs-col:nth-child(2) h3 { background: #0f7b78; }
-.bs-col:nth-child(3) h3 { background: #70675e; }
-.bs-col:nth-child(4) h3 { background: #7f571a; }
-.bs-col:nth-child(5) h3 { background: var(--bs-red); }
-.bs-col:nth-child(6) h3 { background: #8a5a06; }
+.bs-col[data-c="sales"] { --acc: var(--bs-sales); }
+.bs-col[data-c="raw"] { --acc: var(--bs-raw); }
+.bs-col[data-c="variable"] { --acc: var(--bs-variable); }
+.bs-col[data-c="salary"] { --acc: var(--bs-salary); }
+.bs-col[data-c="fixed"] { --acc: var(--bs-fixed); }
 
-/* ---- সারি: নাম | টাকা | × — সব কলামে একই মাপ, একই লাইনে ---- */
+.bs-col > header {
+  display: flex; align-items: baseline; justify-content: space-between; gap: .5rem;
+  padding: .5rem .85rem .45rem;
+  background: color-mix(in srgb, var(--acc) 9%, #fff);
+  border-bottom: 1px solid color-mix(in srgb, var(--acc) 25%, #fff);
+  border-top: 4px solid var(--acc);
+}
+.bs-col h3 { margin: 0; font-size: 1.02rem; font-weight: 700; color: color-mix(in srgb, var(--acc) 80%, #000); }
+.bs-col > header small { font-size: .78rem; color: var(--bs-mute); }
+
+/* ---------- সারি: নাম | টাকা | × ---------- */
+.bs-rows { padding: .15rem .45rem; }
 .bs-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) 96px 26px; gap: .3rem; align-items: center;
-  height: 40px; padding: 0 .4rem;
-  border-bottom: 1px solid #eef3ef;
+  display: grid; grid-template-columns: minmax(0, 1fr) 96px 24px; gap: .35rem; align-items: center;
+  min-height: 32px; padding: 2px 0;
 }
-.bs-row:nth-child(odd) { background: var(--bs-zebra); }
-.bs-row:hover { background: #e3f1e9; }
+.bs-row + .bs-row { border-top: 1px dashed #efe9de; }
+#bsheet .bs-row input[data-f="label"] { border-color: transparent; background: transparent; padding-left: .35rem; }
+#bsheet .bs-row input[data-f="label"]:hover { background: var(--bs-soft); }
+#bsheet .bs-row input[data-f="label"]:focus { background: #fff; border-color: var(--brand-blue, #93641e); }
 #bsheet .bs-row input[data-f="amount"] {
-  text-align: right; background: var(--bs-input); border-color: var(--bs-input-line);
+  text-align: right; font-weight: 600; background: var(--bs-input); border-color: var(--bs-input-line);
 }
-#bsheet .bs-row input[data-f="amount"]::placeholder { color: #a99f73; }
+#bsheet .bs-row input[data-f="amount"]::placeholder { color: #c4b98f; font-weight: 400; }
 .bs-row button {
-  all: unset; cursor: pointer; text-align: center; color: var(--bs-red); font-size: 1.15rem; line-height: 26px;
-  border-radius: 4px;
+  all: unset; cursor: pointer; text-align: center; color: var(--bs-red); font-size: 1.1rem; line-height: 24px;
+  border-radius: 6px; opacity: .35; transition: opacity .15s;
 }
+.bs-row:hover button, .bs-row button:focus-visible { opacity: 1; }
 .bs-row button:hover { background: #f8e4e4; }
 .bs-row button:focus-visible { outline: 2px solid var(--bs-red); }
 
 .bs-add {
-  display: block; width: 100%; padding: .55rem; border: 0; border-top: 1px dashed var(--bs-line);
-  background: none; color: var(--bs-green); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer;
+  display: block; width: calc(100% - .9rem); margin: .1rem .45rem .45rem; padding: .3rem;
+  border: 1px dashed color-mix(in srgb, var(--acc) 45%, #fff); border-radius: 8px;
+  background: none; color: color-mix(in srgb, var(--acc) 85%, #000); font: inherit; font-weight: 600; font-size: .88rem; cursor: pointer;
 }
-.bs-add:hover { background: #e3f1e9; }
+.bs-add:hover { background: color-mix(in srgb, var(--acc) 9%, #fff); }
 
-/* ---- মোট: সোনালি, সব কলামের নিচে একই লাইনে ---- */
+/* ---------- কার্ডের মোট ---------- */
 .bs-total {
-  margin-top: auto; padding: .65rem .7rem; text-align: right; font-weight: 700;
-  background: var(--bs-gold-soft); color: var(--bs-gold-ink);
-  border-top: 2px solid var(--bs-gold);
+  margin-top: auto; display: flex; align-items: baseline; gap: .5rem;
+  padding: .5rem .85rem; background: color-mix(in srgb, var(--acc) 12%, #fff);
+  border-top: 1px solid color-mix(in srgb, var(--acc) 28%, #fff);
+}
+.bs-total span { font-weight: 600; color: var(--bs-mute); font-size: .9rem; }
+.bs-total b { margin-left: auto; font-size: 1.12rem; color: color-mix(in srgb, var(--acc) 80%, #000); }
+.bs-total em {
+  font-style: normal; font-size: .76rem; font-weight: 700; padding: .05rem .45rem; border-radius: 99px;
+  background: var(--acc); color: #fff;
+}
+.bs-total em:empty { display: none; }
+
+.bs-chev, .bs-formula { display: none; }
+
+/* ---------- ট্যাবলেট ---------- */
+@media screen and (max-width: 1100px) {
+  .bs-body { grid-template-columns: minmax(0, 1fr); }
+  .bs-zone.in .bs-cards { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
 }
 
-/* ---- ফাইনাল: বইয়ের নিচে লাগানো ---- */
-.bs-final {
-  margin: 0; padding: .9rem 1rem;
-  background: #fff; color: #111;
-  border: 1px solid var(--bs-line); border-top: 0; border-radius: 0 0 10px 10px;
-  box-shadow: 0 8px 24px -12px rgba(22, 21, 21, .35);
-}
-.bs-final label { display: block; font-weight: 600; color: #3b4a41; }
-.bs-final label input { display: block; width: 100%; margin-top: .3rem; height: 36px; text-align: right; background: var(--bs-input); border-color: var(--bs-input-line); }
-.bs-final p { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: .55rem 0; border-bottom: 1px solid #e6eee9; }
-.bs-final p b { font-variant-numeric: tabular-nums; }
-.bs-final .net {
-  margin-top: .6rem; padding: .7rem .8rem; border: 0; border-radius: 8px;
-  background: var(--bs-gold-soft); color: var(--bs-gold-ink);
-  border-top: 2px solid var(--bs-gold); font-size: 1.15rem;
-}
-.bs-final small { display: block; margin-top: .5rem; color: #5b6b62; }
+/* ---------- ফোন (ম্যানেজারের নিচের নেভিগেশন চালু হওয়ার মাপ) ---------- */
+@media screen and (max-width: 800px) {
+  #bsheet { margin: 0; }
+  .bs-bar { gap: .5rem; }
+  .bs-title { flex: 1 1 100%; margin-right: 0; }
+  .bs-datewrap { flex: 1 1 auto; }
+  .bs-datebtn { width: 100%; height: 44px; }
+  #bsState { min-width: 0; }
+  .bs-bar .btn { min-height: 44px; }
 
-@media (max-width: 640px) {
-  .bs-grid { grid-template-columns: minmax(0, 1fr); }
-  .bs-col { margin: 0; }
-  .bs-row { grid-template-columns: minmax(0, 1fr) 90px 26px; }
+  .bs-sum { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; margin-bottom: .4rem; }
+  .bs-op { display: none; }
+  .bs-kpi { padding: .5rem .8rem; }
+  .bs-kpi b { font-size: 1.2rem; }
+  .bs-kpi.net { grid-column: 1 / -1; }
+  .bs-kpi.net b { font-size: 1.5rem; }
+  .bs-formula { display: block; margin: 0 0 .6rem; text-align: center; font-size: .8rem; color: var(--bs-mute); }
+
+  .bs-body { gap: .5rem; }
+  .bs-cards, .bs-zone.in .bs-cards { grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+
+  .bs-col > header { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .bs-col > header small { margin-left: auto; }
+  .bs-chev {
+    display: inline-block; width: 8px; height: 8px; margin: 0 .2rem 3px .5rem;
+    border-right: 2px solid var(--acc); border-bottom: 2px solid var(--acc);
+    transform: rotate(45deg); transition: transform .2s;
+  }
+  .bs-col.shut .bs-chev { transform: rotate(-45deg); margin-bottom: 0; }
+  .bs-col.shut .bs-rows, .bs-col.shut .bs-add { display: none; }
+  .bs-col.shut > header { border-bottom: 0; }
+
+  .bs-row { grid-template-columns: minmax(0, 1fr) 112px 34px; min-height: 44px; }
+  #bsheet input { height: 38px; font-size: 16px; }   /* আইফোনে ফোকাসে জুম না হওয়ার জন্য */
+  .bs-row button { opacity: .85; line-height: 34px; font-size: 1.35rem; }
+  .bs-add { padding: .55rem; font-size: .95rem; }
+  .bs-total { padding: .6rem .85rem; }
 }
 
+/* ---------- খুব ছোট ফোন ---------- */
+@media screen and (max-width: 380px) {
+  .bs-row { grid-template-columns: minmax(0, 1fr) 96px 30px; }
+  .bs-kpi { padding: .45rem .65rem; }
+  .bs-kpi b { font-size: 1.05rem; }
+  .bs-kpi.net b { font-size: 1.3rem; }
+  .bs-legend { font-size: .76rem; gap: .2rem .7rem; }
+}
+
+/* ---------- ট্যাব/ফোনের ছোঁয়ার জন্য বড় ছোঁয়ার জায়গা ---------- */
+@media screen and (pointer: coarse) {
+  .bs-row button { opacity: .85; }
+  .bs-add { min-height: 40px; }
+}
+
+/* ---------- প্রিন্ট: A4 landscape, পুরো পাতা ভরে এক পাতায়, সাদা-কালো ---------- */
 @media print {
-  @page { size: A4 landscape; margin: 8mm; }
-  body:has(#bsheet:not([hidden])) aside, body:has(#bsheet:not([hidden])) header { display: none !important; }
-  #bsheet { font-size: 10px; padding: 0; }
-  .bs-grid { grid-template-columns: repeat(6, 1fr); }
-  .bs-row { grid-template-columns: minmax(0, 1fr) 50px; height: auto; padding: 0 2px; }
-  #bsheet .bs-row input, #bsheet .bs-final input { border: 0; padding: 0; height: auto; background: transparent; }
-  .bs-row button, .bs-add, #bsPrint, #bsState { display: none !important; }
-  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { size: A4 landscape; margin: 7mm; }
+  body:has(#bsheet:not([hidden])) aside, body:has(#bsheet:not([hidden])) header:not(.bs-col > header) { display: none !important; }
+  body:has(#bsheet:not([hidden])) #app { display: block !important; }
+  body:has(#bsheet:not([hidden])) main { padding: 0 !important; margin: 0 !important; max-width: none !important; width: auto !important; }
+  html, body { background: #fff !important; }
+  #bsheet, #bsheet * { color: #000 !important; text-shadow: none !important; box-shadow: none !important; }
+
+  /* পাতার উচ্চতা জুড়ে: উপরে শিরোনাম+সারাংশ, নিচে কার্ডগুলো বাকি জায়গা ভরে */
+  #bsheet { margin: 0 !important; padding: 0; height: 100vh; max-height: 100vh; overflow: hidden; display: flex; flex-direction: column; font-size: 12px; }
+  .bs-bar { margin: 0 0 8px; padding-bottom: 5px; border-bottom: 2.5px solid #000; align-items: flex-end; }
+  .bs-title h2 { font-size: 22px; }
+  .bs-title p { font-size: 12px; }
+  .bs-sum { grid-template-columns: 1fr auto 1fr auto 1.2fr !important; margin: 0 0 8px; gap: 8px; }
+  .bs-op { display: block !important; font-size: 24px; font-weight: 700; }
+  .bs-kpi { padding: 7px 14px; border: 1.2px solid #000 !important; border-left: 1.2px solid #000 !important; border-radius: 6px; background: #fff !important; }
+  .bs-kpi span { font-size: 11px; font-weight: 700; }
+  .bs-kpi b { font-size: 22px; }
+  .bs-kpi small { font-size: 11px; }
+  .bs-kpi.net { grid-column: auto !important; border: 3px double #000 !important; background: #efefef !important; }
+  .bs-kpi.net b { font-size: 27px; }
+  .bs-formula, .bs-chev { display: none !important; }
+  .bs-share { margin: 0 0 8px; }
+  .bs-bar2 { height: 12px; border: 1px solid #000; border-radius: 0; background: #fff !important; }
+  .bs-bar2 i + i { border-left: 1px solid #000; box-shadow: none; }
+  .bs-bar2 i[data-k="raw"], .bs-legend i[data-k="raw"] { background: #222 !important; }
+  .bs-bar2 i[data-k="variable"], .bs-legend i[data-k="variable"] { background: #666 !important; }
+  .bs-bar2 i[data-k="salary"], .bs-legend i[data-k="salary"] { background: #999 !important; }
+  .bs-bar2 i[data-k="fixed"], .bs-legend i[data-k="fixed"] { background: #ccc !important; }
+  .bs-bar2 i[data-k="profit"], .bs-legend i[data-k="profit"] { background: #fff !important; }
+  .bs-legend i { border: 1px solid #000; }
+  .bs-legend { font-size: 11px; margin-top: 4px; }
+
+  .bs-body { flex: 1 1 0; min-height: 0; grid-template-columns: 1fr 4fr; gap: 10px; align-items: stretch; }
+  .bs-zone { display: flex; flex-direction: column; min-height: 0; }
+  .bs-zone h4 { margin: 0 0 3px; font-size: 12px; font-weight: 700; }
+  .bs-cards { flex: 1 1 0; min-height: 0; grid-template-columns: repeat(4, 1fr); grid-template-rows: minmax(0, 1fr); gap: 8px; }
+  .bs-zone.in .bs-cards { grid-template-columns: 1fr; }
+  .bs-col { min-height: 0; border: 1.2px solid #000; border-radius: 6px; break-inside: avoid; }
+  .bs-col > header { padding: 5px 9px; background: #e6e6e6 !important; border: 0; border-bottom: 1.2px solid #000; }
+  .bs-col h3 { font-size: 14px; }
+  .bs-col > header small { font-size: 10px; }
+
+  /* সারিগুলো কার্ডের বাকি উচ্চতা সমান ভাগ করে নেয়; সব কার্ডে সারি এক লাইনে মেলে */
+  .bs-col.shut .bs-rows { display: grid !important; }
+  .bs-rows { flex: 1 1 0; min-height: 0; max-height: calc(var(--nrows, 12) * 40px); padding: 0 7px; display: grid; grid-template-rows: repeat(var(--nrows, 12), minmax(0, 1fr)); align-content: stretch; overflow: hidden; }
+  .bs-row { grid-template-columns: minmax(0, 1fr) 78px; min-height: 0; height: auto; padding: 0; align-items: center; }
+  .bs-row + .bs-row { border-top: 1px dotted #777; }
+  .bs-row.blank { display: none !important; }
+  #bsheet .bs-row input { border: 0 !important; padding: 0 !important; height: auto; background: transparent !important; font-size: 12.5px; outline: none !important; }
+  #bsheet .bs-row input[data-f="amount"] { font-weight: 700; }
+  .bs-total { padding: 5px 9px; background: #e6e6e6 !important; border-top: 1.2px solid #000; }
+  .bs-total span { font-size: 12px; }
+  .bs-total b { font-size: 14px; }
+  .bs-total em { background: #fff !important; border: 1px solid #000; padding: 0 5px; font-size: 10px; }
+  .bs-row button, .bs-add, #bsPrint, #bsState, #bsDate, .bs-datewrap { display: none !important; }
 }
