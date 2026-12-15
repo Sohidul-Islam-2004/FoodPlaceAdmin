@@ -260,6 +260,11 @@ const invPortalDate = d => {
   if (d > invToday()) throw new Error('আজকের পরের তারিখে ইনভেন্টরি দেওয়া যাবে না');
   return d;
 };
+const mainstockPortalDate = d => {
+  if (d === undefined || d === null || d === '') return invToday();
+  if (!validDate(d)) throw new Error('তারিখ সঠিক নয়');
+  return d;
+};
 app.get('/api/portal/inventory/sections', invStaff(async (q, s, keys) => s.json({ sections: inventory.sectionList(keys) })));
 app.get('/api/portal/inventory', invStaff(async (q, s, keys) => s.json(await inventory.read(invPortalDate(q.query.date), invSection(keys, q.query.section)))));
 app.put('/api/portal/inventory', invStaff(async (q, s, keys) => {
@@ -297,10 +302,11 @@ app.get('/api/portal/access', staffOnly((q, s, st) => s.json({
 const mainstockP = require('../inventory/mainstock');
 const msStaff = portalNeed('mainstock', 'মূল ভাণ্ডারের অনুমতি নেই');
 const msPid = v => v === undefined || v === '' ? NaN : Number(v);
-app.get('/api/portal/mainstock', msStaff(async (q, s) => s.json(await mainstockP.read(invPortalDate(q.query.date)))));
+app.get('/api/portal/mainstock', msStaff(async (q, s) => s.json(await mainstockP.read(mainstockPortalDate(q.query.date)))));
 app.put('/api/portal/mainstock/item', msStaff(async (q, s) => { await mainstockP.saveItem(q.body); s.json({ ok: true }); }));
+app.put('/api/portal/mainstock/order', msStaff(async (q, s) => { await mainstockP.reorderItems(q.body.ids); s.json({ ok: true }); }));
 app.delete('/api/portal/mainstock/item', msStaff(async (q, s) => { await mainstockP.deleteItem(msPid(q.query.id)); s.json({ ok: true }); }));
-app.put('/api/portal/mainstock/purchase', msStaff(async (q, s) => { await mainstockP.setPurchase(invPortalDate(q.body.date), q.body); s.json({ ok: true }); }));
+app.put('/api/portal/mainstock/purchase', msStaff(async (q, s) => { await mainstockP.setPurchase(mainstockPortalDate(q.body.date), q.body); s.json({ ok: true }); }));
 const shopsP = require('../shop/shop');
 const shopStaff = portalNeed('shop', 'দোকানের অনুমতি নেই');
 app.get('/api/portal/shops', shopStaff(async (q, s) => s.json(await shopsP.list())));
@@ -319,6 +325,7 @@ app.use('/api', createManagerAuth(SECRET, {
 }));
 app.get('/api/auth/me', (q, s) => s.json({ name: q.admin.name }));
 const invDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
+const mainstockDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 app.get('/api/inventory/sections', wrap(async (q, s) => s.json({ sections: inventory.sectionList(inventory.KEYS) })));
 app.get('/api/inventory', wrap(async (q, s) => {
   if (!inventory.KEYS.includes(q.query.section)) throw new Error('সেকশন সঠিক নয়');
@@ -335,11 +342,12 @@ app.put('/api/inventory', wrap(async (q, s) => { await inventory.save(invDate(q.
 // মূল ভাণ্ডার (শুধু ম্যানেজার): আইটেম, ক্রয়, আর ক্যাটাগরি থেকে আসা দেওয়া/ফেরতের হিসাব
 const mainstock = require('../inventory/mainstock');
 const msId = v => v === undefined || v === '' ? NaN : Number(v);
-app.get('/api/mainstock', wrap(async (q, s) => { s.set('Cache-Control', 'no-store'); s.json(await mainstock.read(invDate(q.query.date))); }));
+app.get('/api/mainstock', wrap(async (q, s) => { s.set('Cache-Control', 'no-store'); s.json(await mainstock.read(mainstockDate(q.query.date))); }));
 app.put('/api/mainstock/item', wrap(async (q, s) => { await mainstock.saveItem(q.body); s.json({ ok: true }); }));
+app.put('/api/mainstock/order', wrap(async (q, s) => { await mainstock.reorderItems(q.body.ids); s.json({ ok: true }); }));
 app.delete('/api/mainstock/item', wrap(async (q, s) => { await mainstock.deleteItem(msId(q.query.id)); s.json({ ok: true }); }));
-app.put('/api/mainstock/purchase', wrap(async (q, s) => { await mainstock.setPurchase(invDate(q.body.date), q.body); s.json({ ok: true }); }));
-app.post('/api/mainstock/entry', wrap(async (q, s) => { await mainstock.addEntry(invDate(q.body.date), q.body); s.json({ ok: true }); }));
+app.put('/api/mainstock/purchase', wrap(async (q, s) => { await mainstock.setPurchase(mainstockDate(q.body.date), q.body); s.json({ ok: true }); }));
+app.post('/api/mainstock/entry', wrap(async (q, s) => { await mainstock.addEntry(mainstockDate(q.body.date), q.body); s.json({ ok: true }); }));
 app.delete('/api/mainstock/entry', wrap(async (q, s) => { await mainstock.deleteEntry(q.query.id); s.json({ ok: true }); }));
 
 // দোকান (শুধু ম্যানেজার): দোকানের নামে খাতা, প্রতিটির নিচে কেনা আইটেম

@@ -8,7 +8,7 @@ const { KEYS, sectionList, labelOf } = require('./sections');
 const UNITS = { pcs: 'পিস', gram: 'গ্রাম', kg: 'কেজি' };
 const unitOf = u => (Object.prototype.hasOwnProperty.call(UNITS, u) ? u : 'pcs');
 const unitList = () => Object.keys(UNITS).map(key => ({ key, label: UNITS[key] }));
-const MItem = mongoose.models.MainItem || mongoose.model('MainItem', new mongoose.Schema({ id: Number, name: String, unit: { type: String, enum: Object.keys(UNITS), default: 'pcs' } }));
+const MItem = mongoose.models.MainItem || mongoose.model('MainItem', new mongoose.Schema({ id: Number, name: String, unit: { type: String, enum: Object.keys(UNITS), default: 'pcs' }, sortOrder: Number }));
 const entrySchema = new mongoose.Schema({
   date: String, item: Number, type: { type: String, enum: ['in'], default: 'in' },
   qty: Number, rate: Number // ক্রয়ের পরিমাণ ও প্রতি একক দর
@@ -102,6 +102,7 @@ async function read(date) {
     Entry.find({ date: { $lte: date } }).sort({ date: 1, _id: 1 }).lean(),
     Log.find({ date: { $lte: date } }).lean()
   ]);
+  items.sort((a, b) => (a.sortOrder ?? a.id) - (b.sortOrder ?? b.id) || a.id - b.id);
   const names = new Map(items.map(i => [i.id, i.name])), unitLabels = new Map(items.map(i => [i.id, UNITS[unitOf(i.unit)]]));
   const sim = new Map(items.map(i => [i.id, simulate(purchases.filter(p => p.item === i.id), logs.filter(l => l.item === i.id), false)]));
   const rows = items.map((it, i) => {
@@ -151,6 +152,18 @@ async function saveItem(body) {
   } else await MItem.create({ id: newId(), name, unit: hasUnit ? body.unit : 'pcs' });
 }
 
+async function reorderItems(ids) {
+  if (!Array.isArray(ids) || !ids.every(Number.isSafeInteger) || new Set(ids).size !== ids.length)
+    throw new Error('আইটেমের সাজানো ক্রম সঠিক নয়');
+  const items = await MItem.find().select('id').lean();
+  const existing = new Set(items.map(item => item.id));
+  if (ids.length !== existing.size || ids.some(id => !existing.has(id)))
+    throw new Error('আইটেমের তালিকা বদলে গেছে — আবার চেষ্টা করুন');
+  if (ids.length) await MItem.bulkWrite(ids.map((id, sortOrder) => ({
+    updateOne: { filter: { id }, update: { $set: { sortOrder } } }
+  })));
+}
+
 // পুরনো ইনভেন্টরি থেকে আসা নাম: না থাকলে বানায়, থাকলে আগেরটার id দেয়
 async function ensureItem(name) {
   const clean = String(name || '').trim().slice(0, 80);
@@ -171,7 +184,6 @@ async function deleteItem(id) {
 }
 
 async function addEntry(date, body) {
-  if (date > today()) throw new Error('আজকের পরের তারিখে ক্রয় দেওয়া যাবে না');
   const item = await MItem.findOne({ id: body.item }).lean();
   if (!item) throw new Error('আইটেম সঠিক নয়');
   await Entry.create({ date, item: item.id, type: 'in', qty: round(positive(body.qty, 'পরিমাণ')), rate: money(positive(body.rate, 'দর')) });
@@ -190,7 +202,6 @@ async function deleteEntry(id) {
 
 // দিনের ক্রয় (আইটেম প্রতি একটি): পরিমাণ ফাঁকা/০ হলে ওই দিনের ক্রয় মুছে যায়
 async function setPurchase(date, body) {
-  if (date > today()) throw new Error('আজকের পরের তারিখে ক্রয় দেওয়া যাবে না');
   const item = await MItem.findOne({ id: body.item }).lean();
   if (!item) throw new Error('আইটেম সঠিক নয়');
   const empty = body.qty === '' || body.qty == null || Number(body.qty) === 0;
@@ -205,4 +216,4 @@ async function setPurchase(date, body) {
   }
 }
 
-module.exports = { UNITS, unitOf, unitList, setPurchase, read, saveItem, deleteItem, addEntry, deleteEntry, ensureItem, validateItem, simulate, MItem, Log, round, today };
+module.exports = { UNITS, unitOf, unitList, setPurchase, read, saveItem, reorderItems, deleteItem, addEntry, deleteEntry, ensureItem, validateItem, simulate, MItem, Log, round, today };
