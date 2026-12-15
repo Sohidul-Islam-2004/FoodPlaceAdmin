@@ -64,6 +64,7 @@
 @media screen {
   #poDlg .dlg-head { background: linear-gradient(100deg, #3d1212, #8b1e24); border-bottom: 3px solid #c9973f; }
   #poDlg .dlg-head h3 { color: #fff; }
+  #poDlg .po-title p { color: rgb(255 255 255 / .78); }
   #poDlg .dlg-body { background: #fbf7f0; }
   #poDlg .sec { background: #fff; border: 1px solid #eadfce; border-radius: 14px; }
   #poDlg .sec h4 { color: #6d1a1f; font-size: 1rem; margin: 0 0 .7rem; padding-bottom: .45rem; border-bottom: 2px solid #f0e2c4; }

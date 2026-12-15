@@ -31,8 +31,9 @@
     const r = S.rows[tr.dataset.i];
     const el = f => tr.querySelector(`[data-f="${f}"]`);
     const val = f => Number(parse(el(f) ? el(f).value : String(r[f] ?? ''))) || 0;
-    const total = val('p') + val('n'), counted = el('l').value.trim() !== '';
-    const used = counted ? total - val('l') : 0;
+    const main = S.section === 'main', total = val('p') + val('n'), counted = main || el('l').value.trim() !== '';
+    const used = main ? (r.u || 0) : counted ? total - val('l') : 0; // ফুল ভাণ্ডারে খরচ নিজে থেকে আসে (অন্য সেকশনের নতুন ক্রয়)
+    if (main) { const lq = tr.querySelector('.lq'); lq.textContent = fmt(total - used); lq.classList.toggle('neg', total - used < 0); }
     tr.querySelector('.t').textContent = fmt(total);
     tr.querySelector('.u').textContent = counted ? fmt(used) : '—';
     tr.querySelector('.u').classList.toggle('neg', used < 0);
@@ -59,13 +60,14 @@
     body.innerHTML = d.rows.map((r, i) => `<tr data-i="${i}"><th>${r.no.toLocaleString('bn-BD')}</th>
       <td class="name" data-l="আইটেম"><div class="inv-nm"><input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম"><button type="button" class="inv-del" title="সারি মুছুন" aria-label="${esc(r.name)} সারি মুছুন">${DEL}</button></div></td>
       ${r.history ? `<td class="auto" data-l="পূর্বের স্টক"${r.f && r.f.length ? ` title="${layerText(r)}"` : ''}>${fmt(r.p)}${r.f && r.f.length > 1 ? `<small class="inv-fifo">${layerText(r)}</small>` : ''}</td>` : cell(r, 'p', 'পূর্বের স্টক', r.p)}
-      ${cell(r, 'n', 'নতুন ক্রয়', r.n)}<td class="auto t" data-l="মোট স্টক"></td>${cell(r, 'l', 'অবশিষ্ট স্টক', r.l)}<td class="auto u" data-l="খরচ"></td>
+      ${cell(r, 'n', 'নতুন ক্রয়', r.n)}<td class="auto t" data-l="মোট স্টক"></td>${S.section === 'main' ? '<td class="auto lq" data-l="অবশিষ্ট স্টক"></td>' : cell(r, 'l', 'অবশিষ্ট স্টক', r.l)}<td class="auto u" data-l="খরচ"></td>
       ${cell(r, 'r', 'দর', r.r || '')}<td class="auto m" data-l="মোট টাকা"></td></tr>`).join('');
     dlg.querySelector('.inv-empty').hidden = d.rows.length > 0;
     dlg.querySelector('.inv-scroll').scrollTop = 0;
     body.querySelectorAll('[data-f]').forEach(banglifyInput);
     [...body.rows].forEach(calc);
     showSum(); // সারি না থাকলেও মোট দেখায়
+    if (S.section === 'main') status('খরচ ও অবশিষ্ট নিজে থেকে হয়: অন্য সেকশনে একই নামের আইটেমে "নতুন ক্রয়" দিলে এখান থেকে কমে');
   }
   function limitDate() { // আজকের পরের দিনে যাওয়া যাবে না
     const t = today(), box = dlg.querySelector('[type=date]'), next = dlg.querySelector('[data-step="1"]');
@@ -80,9 +82,9 @@
     let sum = 0;
     dlg.querySelectorAll('tbody tr').forEach(tr => {
       const r = S.rows[tr.dataset.i];
-      const num = f => { const el = tr.querySelector(`[data-f="${f}"]`); return Number(parse(el ? el.value : String(r[f] ?? ''))) || 0; };
+      const num = f => { if (S.section === 'main' && f === 'l') return num('p') + num('n') - (r.u || 0); const el = tr.querySelector(`[data-f="${f}"]`); return Number(parse(el ? el.value : String(r[f] ?? ''))) || 0; };
       const nameEl = tr.querySelector('.inv-name'), name = nameEl ? nameEl.value : tr.querySelector('.inv-nm span').textContent;
-      const counted = tr.querySelector('[data-f="l"]').value.trim() !== '';
+      const counted = S.section === 'main' || tr.querySelector('[data-f="l"]').value.trim() !== '';
       const total = num('p') + num('n'), used = counted ? total - num('l') : null;
       const c = counted ? cost(r, num('p'), num('n'), used, num('r')) : null, money = c ? c.money : null;
       sum += money || 0;

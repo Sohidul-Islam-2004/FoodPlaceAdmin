@@ -3875,6 +3875,34 @@ dialog form {
     width: min(560px, calc(100vw - 2rem));
 }
 
+#poForm {
+    height: min(760px, 92dvh);
+    max-height: min(760px, 92dvh);
+}
+
+#poForm .dlg-head,
+#poForm .po-acts {
+    flex: none;
+    background: #fff;
+}
+
+#poForm .dlg-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    overscroll-behavior: contain;
+}
+
+.po-title {
+    min-width: 0;
+}
+
+.po-title p {
+    margin: .2rem 0 0;
+    color: var(--mute);
+    font-size: .82rem;
+    font-weight: 400;
+}
+
 #poForm .btn {
     min-height: 46px;
 }
@@ -3882,6 +3910,9 @@ dialog form {
 .po-acts {
     display: flex;
     gap: .6rem;
+    padding: .85rem 1.25rem;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -5px 16px rgba(35,32,33, .04);
 }
 
 .po-acts .btn {
@@ -4751,6 +4782,11 @@ dialog form {
         max-height: 100dvh;
     }
 
+    #poForm {
+        height: 100dvh;
+        max-height: 100dvh;
+    }
+
     #dlg .dlg-body,
     #poDlg .dlg-body {
         flex: 1 1 auto;
@@ -4789,6 +4825,10 @@ dialog form {
     #dlg .actions,
     #poDlg .po-acts {
         padding: .75rem .9rem calc(.75rem + env(safe-area-inset-bottom));
+    }
+
+    #poDlg .po-acts {
+        padding: .7rem .9rem calc(.7rem + env(safe-area-inset-bottom));
     }
 
     #dlg .actions .btn,

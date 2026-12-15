@@ -1,0 +1,69 @@
+/* মূল ভাণ্ডার — বেতন শিটের (.xl-book) মতো: এক বর্ডার, সবুজ হেডার, জেব্রা সারি, সোনালি মোট */
+main.ms-on > :not(.ms):not(.m-top) { display: none !important; }
+.ms { --g: #1d6f42; --line: #b6c4bc; --cell: #cfd8d3; --zebra: #f4f9f6; --title: #f1f7f3; --input: #fffbe6; --input-line: #e3d79a;
+  --gold: #f3c969; --gold-soft: #fff1c7; --gold-ink: #24402f; --red: #a23b3b; color: #161515; font-variant-numeric: tabular-nums; padding: .75rem; }
+.ms * { box-sizing: border-box; }
+.ms-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .75rem; padding: .55rem .7rem; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.ms-status { margin-right: auto; font-size: .85rem; color: #5b6b62; }
+.ms-date { display: flex; align-items: center; gap: .3rem; }
+.ms button, .ms input, .ms select { font: inherit; }
+.ms-date button { width: 36px; height: 36px; border: 1px solid var(--cell); border-radius: 8px; background: #fff; cursor: pointer; font-size: 1.1rem; }
+.ms-date button:disabled { opacity: .4; cursor: default; }
+.ms input, .ms select { height: 36px; padding: 0 .55rem; border: 1px solid var(--cell); border-radius: 6px; background: #fff; color: #111; min-width: 0; }
+.ms input:focus-visible, .ms select:focus-visible, .ms button:focus-visible { outline: 2px solid var(--g); outline-offset: 1px; }
+.ms-print, .ms-go, .ms-additem button { height: 36px; padding: 0 1rem; border: 0; border-radius: 8px; background: var(--g); color: #fff; font-weight: 600; cursor: pointer; }
+.ms-print { background: #8a5a06; }
+.ms button:disabled { opacity: .6; cursor: default; }
+
+.ms-book { margin-bottom: .85rem; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: clip; box-shadow: 0 8px 24px -12px rgba(22, 21, 21, .35); }
+.ms-title { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .1rem .8rem; padding: .7rem 1rem; background: var(--title); border-bottom: 1px solid var(--line); text-align: center; }
+.ms-title h3 { margin: 0; font-size: 1.15rem; }
+.ms-title span { font-size: .84rem; color: #5b6b62; }
+.ms-scroll { overflow-x: auto; }
+.ms table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .92rem; }
+.ms th, .ms td { padding: .45rem .6rem; border-right: 1px solid #e3ebe6; border-bottom: 1px solid #e3ebe6; text-align: center; vertical-align: middle; white-space: nowrap; }
+.ms th:last-child, .ms td:last-child { border-right: 0; }
+.ms thead th { background: var(--g); color: #fff; font-weight: 600; font-size: .84rem; line-height: 1.25; padding: .65rem .5rem; border-right-color: rgba(255, 255, 255, .25); }
+.ms thead th.b { background: #7f571a; } .ms thead th.p { background: #70675e; } .ms thead th.t { background: #0f7b78; } .ms thead th.y { background: #8a5a06; }
+.ms tbody th { background: transparent; color: inherit; font-weight: 600; width: 56px; }
+.ms tbody tr:nth-child(even) { background: var(--zebra); }
+.ms tbody tr:hover { background: #e3f1e9; }
+.ms td.name { text-align: left; }
+.ms td.val { font-weight: 700; background: var(--gold-soft); }
+.ms td.bal { font-weight: 700; } .ms td.bal.zero { color: var(--red); }
+.ms td.empty { padding: 1.2rem; text-align: center; color: #5b6b62; white-space: normal; }
+.ms input.ms-name { width: 100%; min-width: 150px; height: 34px; background: transparent; border-color: transparent; font-weight: 600; }
+.ms input.ms-name:hover { border-color: var(--cell); background: #fff; }
+.ms .ms-del { width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: var(--red); cursor: pointer; font-size: 1.2rem; line-height: 1; }
+.ms .ms-del:hover { background: #f8e4e4; }
+.ms .tag { padding: .12rem .55rem; border-radius: 99px; font-size: .8rem; font-weight: 600; }
+.ms .tag.in { background: #dff0e6; color: #14532d; } .ms .tag.out { background: #efe6d6; color: #7f571a; }
+
+.ms-foot { display: flex; justify-content: space-between; align-items: center; padding: .7rem 1rem; background: var(--gold-soft); color: var(--gold-ink); border-top: 2px solid var(--gold); font-weight: 700; }
+.ms-additem { display: flex; gap: .5rem; padding: .7rem; border-top: 1px solid var(--line); }
+.ms-additem input { flex: 1; }
+
+.ms-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .7rem; padding: .9rem 1rem .3rem; }
+.ms-fields label { display: flex; flex-direction: column; gap: .25rem; font-size: .82rem; font-weight: 600; color: #3b4a41; }
+.ms-fields label[hidden] { display: none; }
+.ms-fields select { min-width: 170px; }
+.ms-fields input { width: 130px; text-align: right; background: var(--input); border-color: var(--input-line); }
+.ms-seg { display: flex; border: 1px solid var(--cell); border-radius: 8px; overflow: hidden; }
+.ms-seg button { height: 36px; padding: 0 1rem; border: 0; background: #fff; cursor: pointer; font-weight: 600; }
+.ms-seg button[aria-pressed="true"] { background: var(--g); color: #fff; }
+.ms-hint { margin: 0; padding: .3rem 1rem .9rem; min-height: 1.9rem; font-size: .88rem; color: #5b6b62; }
+
+.ms-two { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: .85rem; align-items: start; }
+.ms-two .ms-book { margin: 0; }
+.ms-sum { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; justify-content: space-between; margin-top: .85rem; padding: .85rem 1rem; border-radius: 10px; background: var(--g); color: #fff; }
+.ms-sum b { margin-left: .4rem; padding: .15rem .7rem; border-radius: 8px; background: var(--gold); color: var(--gold-ink); }
+@media (max-width: 900px) { .ms-two { grid-template-columns: minmax(0, 1fr); } .ms-fields input, .ms-fields select { width: 100%; } .ms-fields label { flex: 1 1 140px; } }
+
+@media print {
+  @page { size: A4 landscape; margin: 8mm; }
+  body:has(main.ms-on) aside, body:has(main.ms-on) header, .ms-bar, .ms-form, .ms-additem, .ms .ms-del { display: none !important; }
+  .ms { padding: 0; font-size: 10px; }
+  .ms-book { box-shadow: none; break-inside: avoid; }
+  .ms input.ms-name { border: 0; padding: 0; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
