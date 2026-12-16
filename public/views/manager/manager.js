@@ -266,9 +266,9 @@ const removePhoto = safe(async id => {
 });
 
 // ---- auth ----
-function logout() { localStorage.removeItem('token'); localStorage.removeItem('ptoken'); location.replace('/'); }
+function logout() { localStorage.removeItem('token'); location.replace('/?choose'); }
 function boot() {
-  localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff');
+  $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff');
   api('/auth/me').then(({ name }) => {
     const displayName = String(name || '').trim() || 'Admin';
     $('#meName').textContent = displayName;
@@ -880,7 +880,7 @@ $('#staffForm').onsubmit = async e => {
   btn.disabled = true; btn.textContent = 'অপেক্ষা করুন…'; $('#staffErr').textContent = '';
   try {
     localStorage.ptoken = (await portalApi('/login', 'POST', { staffId: $('#sid').value, pin: $('#spin').value })).token;
-    localStorage.removeItem('token'); localStorage.sid = $('#sid').value; $('#spin').value = ''; await openPortal();
+    localStorage.sid = $('#sid').value; $('#spin').value = ''; await openPortal();
   } catch (err) { $('#staffErr').textContent = err.message; }
   finally { btn.disabled = false; btn.textContent = 'প্রবেশ করুন'; }
 };
@@ -895,7 +895,7 @@ async function portalApi(url, method = 'GET', body) {
 }
 function portalOut() {
   localStorage.removeItem('ptoken'); $('#poInfo').innerHTML = $('#poAtt').innerHTML = ''; $('#poForm').reset(); $('#poDlg').close(); poProfile = {}; if (poPhotoUrl) { URL.revokeObjectURL(poPhotoUrl); poPhotoUrl = null; }
-  location.replace('/');
+  location.replace('/?choose');
 }
 $('#poOut').onclick = portalOut;
 function renderPoHero() {
@@ -2062,13 +2062,11 @@ window.logout = logout;
 
 // ---- start app ----
 if (location.pathname.startsWith('/staff')) {
-  localStorage.removeItem('token');
-  if (localStorage.ptoken) openPortal().catch(() => { localStorage.removeItem('ptoken'); location.replace('/'); });
-  else location.replace('/');
+  if (localStorage.ptoken) openPortal().catch(() => { localStorage.removeItem('ptoken'); location.replace('/?role=staff'); });
+  else location.replace('/?role=staff');
 } else {
-  localStorage.removeItem('ptoken');
   if (localStorage.token) boot();
-  else location.replace('/');
+  else location.replace('/?role=manager');
 }
 
 // ============================================================

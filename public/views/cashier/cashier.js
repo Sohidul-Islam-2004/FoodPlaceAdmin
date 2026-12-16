@@ -1,6 +1,6 @@
 const api = (u, m = 'GET', b) => {
   const headers = { 'Content-Type': 'application/json' };
-  const token = localStorage.getItem('ptoken');
+  const token = localStorage.getItem('ctoken');
   if (token) headers.Authorization = 'Bearer ' + token;
   return fetch('/cashier/api' + u, { method: m, headers, body: b ? JSON.stringify(b) : undefined }).then(async r => {
     const d = await r.json();
@@ -144,7 +144,7 @@ function init() {
   show(curDraft());
 }
 
-function showLogin() { location.replace('/'); }
+function showLogin() { location.replace('/?role=cashier'); }
 
 async function enterApp(user) {
   CURRENT_USER = user;
@@ -195,8 +195,8 @@ async function login(ev) {
     const identity = await identityResponse.json();
     if (!identityResponse.ok) throw new Error(identity.error || 'এই কর্মী ক্যাশিয়ার হিসেবে প্রবেশ করতে পারবেন না।');
     if (!identity.user) throw new Error('ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।');
-    localStorage.setItem('ptoken', auth.token);
-    localStorage.setItem('sid', staffId);
+    localStorage.setItem('ctoken', auth.token);
+    localStorage.setItem('csid', staffId);
     $('login-pin').value = '';
     await enterApp(identity.user);
   } catch (x) {
@@ -208,9 +208,9 @@ async function login(ev) {
 async function logout() {
   try { await api('/auth/logout', 'POST', {}); }
   catch (x) { toast(x.message, 1); }
-  localStorage.removeItem('ptoken');
-  localStorage.removeItem('sid');
-  showLogin();
+  localStorage.removeItem('ctoken');
+  localStorage.removeItem('csid');
+  location.replace('/?choose');
 }
 
 async function boot() {

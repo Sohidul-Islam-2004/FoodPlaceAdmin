@@ -234,8 +234,8 @@ const removePhoto = safe(async id => {
 });
 
 // ---- auth ----
-function logout() { localStorage.removeItem('token'); localStorage.removeItem('ptoken'); location.replace('/'); }
-function boot() { localStorage.removeItem('ptoken'); $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff'); }
+function logout() { localStorage.removeItem('token'); location.replace('/?choose'); }
+function boot() { $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff'); }
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();
   const btn = e.target.querySelector('.login-btn');
@@ -835,7 +835,7 @@ $('#staffForm').onsubmit = async e => {
   btn.disabled = true; btn.textContent = 'অপেক্ষা করুন…'; $('#staffErr').textContent = '';
   try {
     localStorage.ptoken = (await portalApi('/login', 'POST', { staffId: $('#sid').value, pin: $('#spin').value })).token;
-    localStorage.removeItem('token'); localStorage.sid = $('#sid').value; $('#spin').value = ''; await openPortal();
+    localStorage.sid = $('#sid').value; $('#spin').value = ''; await openPortal();
   } catch (err) { $('#staffErr').textContent = err.message; }
   finally { btn.disabled = false; btn.textContent = 'প্রবেশ করুন'; }
 };
@@ -850,7 +850,7 @@ async function portalApi(url, method = 'GET', body) {
 }
 function portalOut() {
   localStorage.removeItem('ptoken'); $('#poInfo').innerHTML = $('#poAtt').innerHTML = ''; $('#poForm').reset(); $('#poDlg').close(); poProfile = {}; if (poPhotoUrl) { URL.revokeObjectURL(poPhotoUrl); poPhotoUrl = null; }
-  location.replace('/');
+  location.replace('/?choose');
 }
 $('#poOut').onclick = portalOut;
 function renderPoHero() {
@@ -963,13 +963,11 @@ async function startPortal() {
 
 // ---- start app ----
 if (location.pathname.startsWith('/staff')) {
-  localStorage.removeItem('token');
   if (localStorage.ptoken) setTimeout(startPortal, 0); // অফলাইন সাপোর্ট তৈরি হওয়ার পর চালু হবে
-  else location.replace('/');
+  else location.replace('/?role=staff');
 } else {
-  localStorage.removeItem('ptoken');
   if (localStorage.token) boot();
-  else location.replace('/');
+  else location.replace('/?role=manager');
 }
 
 // ============================================================

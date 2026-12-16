@@ -552,6 +552,7 @@
     roleButtons.forEach(button => button.addEventListener('click', () => {
       selectRole(button.dataset.role);
       focusFirstField();
+      resumeSavedLogin([button.dataset.role]);
     }));
 
     document.querySelectorAll('.pw-toggle').forEach(toggle => {
@@ -570,68 +571,48 @@
       focusFirstField();
     });
 
-    async function resumeSavedLogin() {
-      const portalToken = localStorage.getItem('ptoken');
-      const managerToken = localStorage.getItem('token');
-      if (!portalToken && !managerToken) return;
+    // প্রতিটি রোলের লগইন আলাদা জায়গায় থাকে, তাই একটিতে ঢুকলে অন্যটি মোছে না
+    const SESSIONS = {
+      manager: { key: 'token', check: '/manager/api/auth/session', home: '/manager/' },
+      staff: { key: 'ptoken', check: '/manager/api/portal/session', home: '/staff/' },
+      cashier: { key: 'ctoken', check: '/cashier/api/auth/session', home: '/cashier/' }
+    };
+
+    // সেভ করা লগইন ঠিক থাকলে সেই পোর্টালে নিয়ে যায়
+    async function resumeSavedLogin(roles) {
+      const saved = roles.filter(role => localStorage.getItem(SESSIONS[role].key));
+      if (!saved.length) return;
 
       authSub.textContent = 'আগের লগইন যাচাই করা হচ্ছে…';
       authSub.classList.add('lp-checking');
       roleTabs.hidden = true;
       form.hidden = true;
       let redirected = false;
-      const redirectTo = path => {
-        redirected = true;
-        window.location.replace(path);
-      };
+      let failed = false;
 
       try {
-        if (portalToken) {
-          const cashierResponse = await fetch('/cashier/api/auth/session', {
-            headers: { Authorization: `Bearer ${portalToken}` }
+        for (const role of saved) {
+          const { key, check, home } = SESSIONS[role];
+          const response = await fetch(check, {
+            headers: { Authorization: `Bearer ${localStorage.getItem(key)}` }
           });
-          if (cashierResponse.ok) {
-            const cashierSession = await cashierResponse.json();
-            if (cashierSession.user) {
-              redirectTo('/cashier/');
-              return;
-            }
-          } else if (cashierResponse.status === 403) {
-            const staffResponse = await fetch('/manager/api/portal/session', {
-              headers: { Authorization: `Bearer ${portalToken}` }
-            });
-            if (staffResponse.ok) {
-              redirectTo('/staff/');
-              return;
-            }
-            if (staffResponse.status === 401) {
-              localStorage.removeItem('ptoken');
-              localStorage.removeItem('sid');
-            }
-          } else if (cashierResponse.status === 401) {
-            localStorage.removeItem('ptoken');
-            localStorage.removeItem('sid');
-          }
-        }
-
-        if (managerToken) {
-          const managerResponse = await fetch('/manager/api/auth/session', {
-            headers: { Authorization: `Bearer ${managerToken}` }
-          });
-          if (managerResponse.ok) {
-            redirectTo('/manager/');
+          if (response.ok && (role !== 'cashier' || (await response.json()).user)) {
+            redirected = true;
+            try { localStorage.setItem('lastRole', role); } catch {}
+            window.location.replace(home);
             return;
           }
-          if (managerResponse.status === 401) localStorage.removeItem('token');
+          if (response.status === 401 || response.status === 403) localStorage.removeItem(key);
         }
       } catch {
-        authSub.textContent = 'আগের লগইন যাচাই করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
+        failed = true;
       } finally {
-        authSub.classList.remove('lp-checking');
         if (!redirected) {
+          authSub.classList.remove('lp-checking');
           roleTabs.hidden = false;
           form.hidden = false;
-          if (authSub.textContent === 'আগের লগইন যাচাই করা হচ্ছে…') selectRole(selectedRole);
+          selectRole(selectedRole);
+          if (failed) authSub.textContent = 'আগের লগইন যাচাই করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
         }
       }
     }
@@ -667,7 +648,8 @@
       }
 
       try {
-        await fetch('/cashier/api/auth/logout', { method: 'POST' }).catch(() => {});
+        // পুরনো অ্যাডমিন কুকি যেন নতুন ক্যাশিয়ার লগইনকে ঢেকে না দেয়
+        if (role === 'cashier') await fetch('/cashier/api/auth/logout', { method: 'POST' }).catch(() => {});
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -683,23 +665,15 @@
           const identity = await identityResponse.json();
           if (!identityResponse.ok) throw new Error(identity.error || 'এই কর্মী ক্যাশিয়ার হিসেবে প্রবেশ করতে পারবেন না।');
           if (!identity.user) throw new Error('ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।');
-          localStorage.removeItem('token');
-          localStorage.setItem('ptoken', data.token);
-          if (!cashierAdminMode) localStorage.setItem('sid', staffId.value.trim());
-          else localStorage.removeItem('sid');
+          localStorage.setItem('ctoken', data.token);
+          if (!cashierAdminMode) localStorage.setItem('csid', staffId.value.trim());
+          else localStorage.removeItem('csid');
           window.location.assign(redirect);
           return;
         }
 
-        if (role === 'manager') {
-          localStorage.removeItem('ptoken');
-          localStorage.removeItem('sid');
-          localStorage.setItem('token', data.token);
-        } else if (role === 'staff') {
-          localStorage.removeItem('token');
-          localStorage.setItem('ptoken', data.token);
-          localStorage.setItem('sid', staffId.value.trim());
-        }
+        localStorage.setItem(SESSIONS[role].key, data.token);
+        if (role === 'staff') localStorage.setItem('sid', staffId.value.trim());
         window.location.assign(redirect);
       } catch (loginError) {
         error.textContent = loginError instanceof TypeError
@@ -713,8 +687,12 @@
       }
     });
 
-    selectRole(selectedRole);
-    resumeSavedLogin();
+    // /?choose = রোল বাছাই দেখাও; /?role=x = শুধু ওই রোল; নাহলে শেষ ব্যবহার করা রোল আগে
+    const params = new URLSearchParams(location.search);
+    const wanted = SESSIONS[params.get('role')] ? params.get('role') : null;
+    selectRole(wanted || selectedRole);
+    if (!params.has('choose'))
+      resumeSavedLogin(wanted ? [wanted] : [...new Set([selectedRole, ...Object.keys(SESSIONS)])]);
   </script>
 </body>
 </html>

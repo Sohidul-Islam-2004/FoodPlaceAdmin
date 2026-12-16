@@ -206,9 +206,9 @@ app.post('/api/auth/admin-login', rateLimit({
   const passwordMatches = cashierAdminPassword && safeEqualText(password, cashierAdminPassword);
   if (!usernameMatches || !passwordMatches) return res.status(401).json({ error: 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।' });
 
-  const token = jwt.sign({ sub: cashierAdminUsername, role: 'cashier-admin' }, cashierAdminSecret, { expiresIn: '12h' });
+  const token = jwt.sign({ sub: cashierAdminUsername, role: 'cashier-admin' }, cashierAdminSecret, { expiresIn: '30d' });
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  res.append('Set-Cookie', `cashier_admin=${token}; HttpOnly; SameSite=Strict; Path=/cashier; Max-Age=43200${secure}`);
+  res.append('Set-Cookie', `cashier_admin=${token}; HttpOnly; SameSite=Strict; Path=/cashier; Max-Age=2592000${secure}`);
   res.json({ token });
 });
 
