@@ -12,6 +12,7 @@ const SHELL_FILES = [
   '/manager/manager.css',
   '/shared/js/inventory.js',
   '/shared/css/inventory.css',
+  '/shared/js/portal-tabs.js',
   '/shared/js/mainstock.js',
   '/shared/css/mainstock.css',
   '/shared/js/shops.js',

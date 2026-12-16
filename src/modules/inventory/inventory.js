@@ -40,13 +40,13 @@ async function read(date, section) {
     main.Log.find({ section, date }).lean(),
     main.MItem.find().sort('id').lean()
   ]);
-  const names = new Map(all.map(i => [i.id, i.name])), byItem = new Map(logs.map(l => [l.item, l]));
+  const names = new Map(all.map(i => [i.id, i.name])), unitLabel = i => main.UNITS[main.unitOf(i.unit)], units = new Map(all.map(i => [i.id, unitLabel(i)])), byItem = new Map(logs.map(l => [l.item, l]));
   const rows = links.filter(l => names.has(l.item)).map((l, i) => {
     const x = byItem.get(l.item) || {};
-    return { id: l.item, no: i + 1, name: names.get(l.item), given: x.given ?? null, returned: x.returned ?? null };
+    return { id: l.item, no: i + 1, name: names.get(l.item), unitLabel: units.get(l.item), given: x.given ?? null, returned: x.returned ?? null };
   });
   const used = new Set(links.map(l => l.item));
-  return { date, section, rows, catalog: all.filter(i => !used.has(i.id)).map(i => ({ id: i.id, name: i.name })) };
+  return { date, section, rows, catalog: all.filter(i => !used.has(i.id)).map(i => ({ id: i.id, name: i.name, unitLabel: unitLabel(i) })) };
 }
 
 // শুধু যে ঘরগুলো পাঠানো হয়েছে সেগুলোই বদলায়

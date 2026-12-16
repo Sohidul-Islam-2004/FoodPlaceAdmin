@@ -1,3 +1,22 @@
 /* মূল ভাণ্ডার ইনভেন্টরির (.inv) স্টাইলই ব্যবহার করে; এখানে শুধু পাতা দেখানো/লুকানোর নিয়ম */
 main.ms-on > :not(.inv-ms):not(.m-top) { display: none !important; }
 .inv-ms[hidden] { display: none; }
+
+/* আইটেম খোঁজা */
+.inv-ms .ms-searchbar { display: flex; padding: 12px 12px 0; }
+.inv-ms .ms-search { flex: 1 1 260px; width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--inv-line, #cfd8d3); border-radius: 10px; background: #fff; color: inherit; font: inherit; }
+.inv-ms .ms-no-results { margin: 0; padding: 12px; color: #82786d; }
+
+/* আইটেমের ক্রম টেনে সাজানো */
+.inv-ms button.ms-drag { display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; min-height: 32px; padding: 0; border-color: transparent; background: transparent; color: #82786d; cursor: grab; touch-action: none; }
+.inv-ms button.ms-drag:active { cursor: grabbing; }
+.inv-ms tr.ms-dragging { opacity: .45; }
+
+/* একক (পিস / গ্রাম / কেজি) */
+.inv-ms .inv-nm > select.inv-unit { flex: 0 0 auto; width: 76px; min-height: 34px; padding: 2px 6px; border: 1px solid var(--inv-line, #cfd8d3); border-radius: 8px; background: #fff; color: inherit; font: inherit; font-size: .85em; }
+.inv-ms .inv-add select.ms-unit { flex: 0 0 110px; }
+@media (max-width: 720px) { .inv-ms .inv-nm > select.inv-unit { font-size: 16px; width: 84px; } }
+
+/* স্টাফ পোর্টাল: মূল ভাণ্ডার আলাদা স্ক্রিন (সাইডবার থেকে যায়) */
+.po-main.po-ms > :not(.inv-ms) { display: none !important; }
+.po-main > .inv-ms[hidden] { display: none !important; }

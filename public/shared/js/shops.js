@@ -1,8 +1,11 @@
 // দোকান: দোকানের নামে খাতা। দোকানে ক্লিক করলে তার নিচের সব আইটেম — নাম, পরিমাণ, দর, মোট টাকা
 (function () {
-  if (!location.pathname.startsWith('/manager')) return;
-  const nav = document.querySelector('aside nav'), main = document.querySelector('#app main');
-  if (!nav || !main) return;
+  // ম্যানেজার: সাইডবারের বোতাম; স্টাফ পোর্টাল: অনুমতি থাকলে আলাদা ট্যাব (portal-tabs.js)
+  const admin = location.pathname.startsWith('/manager');
+  if (!admin && !location.pathname.startsWith('/staff')) return;
+  const nav = admin ? document.querySelector('aside nav') : null, main = document.querySelector(admin ? '#app main' : '.po-main');
+  if (!main || (admin && !nav)) return;
+  const call = (url, method, body) => (admin ? api : portalApi)(url, method, body);
 
   const today = () => new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10);
   const bnDigits = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[Number(d)]);
@@ -39,7 +42,7 @@
   }
   async function showList() {
     S.shop = null; S.data = null;
-    S.list = await api('/shops');
+    S.list = await call('/shops');
     renderList();
   }
 
@@ -75,7 +78,7 @@
   }
   async function showShop(id) {
     S.shop = id;
-    S.data = await api('/shops/detail?id=' + encodeURIComponent(id));
+    S.data = await call('/shops/detail?id=' + encodeURIComponent(id));
     renderShop();
   }
   const reload = () => (S.shop ? showShop(S.shop) : showList());
@@ -101,7 +104,7 @@
     const v = f === 'name' || f === 'date' ? t.value.trim() : parse(t.value);
     try {
       status('সংরক্ষণ হচ্ছে…');
-      await api('/shops/items', 'PUT', { id: item.id, [f]: v });
+      await call('/shops/items', 'PUT', { id: item.id, [f]: v });
       item[f] = f === 'qty' || f === 'rate' ? Number(v) : v;
       tr.querySelector('.tot').textContent = fmt(item.qty * item.rate);
       totals(); status('সংরক্ষিত ✓');
@@ -121,11 +124,11 @@
     if (btn.disabled) return; btn.disabled = true;
     try {
       if (form.classList.contains('shp-new')) {
-        const r = await api('/shops', 'PUT', { name: form.elements.name.value.trim() });
+        const r = await call('/shops', 'PUT', { name: form.elements.name.value.trim() });
         await showShop(r.id);
       } else {
         const f = form.elements;
-        await api('/shops/items', 'POST', { shop: S.shop, name: f.name.value.trim(), qty: parse(f.qty.value), rate: parse(f.rate.value), date: f.date.value });
+        await call('/shops/items', 'POST', { shop: S.shop, name: f.name.value.trim(), qty: parse(f.qty.value), rate: parse(f.rate.value), date: f.date.value });
         await showShop(S.shop); status('আইটেম যোগ হয়েছে ✓');
         $('.shp-add input[name=name]').focus();
       }
@@ -140,16 +143,16 @@
       if (del) {
         const tr = del.closest('tr'), name = tr.querySelector('[data-f=name]').value;
         if (!confirm(`"${name}" আইটেমটি মুছবেন?`)) return;
-        await api('/shops/items?id=' + tr.dataset.id, 'DELETE'); return await showShop(S.shop);
+        await call('/shops/items?id=' + tr.dataset.id, 'DELETE'); return await showShop(S.shop);
       }
       if (t.closest('.shp-rename')) {
         const name = (prompt('দোকানের নতুন নাম', S.data.shop.name) || '').trim();
         if (!name || name === S.data.shop.name) return;
-        await api('/shops', 'PUT', { id: S.shop, name }); return await showShop(S.shop);
+        await call('/shops', 'PUT', { id: S.shop, name }); return await showShop(S.shop);
       }
       if (t.closest('.shp-delshop')) {
         if (!confirm(`"${S.data.shop.name}" দোকান এবং এর সব আইটেমের হিসাব স্থায়ীভাবে মুছবেন?`)) return;
-        await api('/shops?id=' + S.shop, 'DELETE'); return await showList();
+        await call('/shops?id=' + S.shop, 'DELETE'); return await showList();
       }
       if (t.closest('.shp-print')) return print();
     } catch (err) { fail(err); }
@@ -180,6 +183,7 @@
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'shp-open';
   btn.innerHTML = `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3M10 20v-5h4v5"/></svg><span>দোকান</span>`;
+  if (admin) {
   const after = nav.querySelector('.ms-open') || nav.querySelector('.inv-open');
   after ? after.after(btn) : nav.appendChild(btn);
   const hide = () => { sec.hidden = true; main.classList.remove('shp-on'); btn.classList.remove('on'); };
@@ -195,4 +199,10 @@
     main.classList.add('shp-on'); sec.hidden = false; window.scrollTo(0, 0);
     showList().catch(fail);
   };
+  } else {
+    window.PortalTabs && PortalTabs.add({ key: 'shp', cls: 'po-shp', need: 'shop', label: 'দোকান', sec,
+      icon: btn.querySelector('svg').outerHTML.replace(' class="nav-icon"', ''),
+      show() { sec.hidden = false; showList().catch(fail); },
+      hide() { sec.hidden = true; } });
+  }
 })();

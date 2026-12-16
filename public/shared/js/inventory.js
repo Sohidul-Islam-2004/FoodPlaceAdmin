@@ -25,7 +25,7 @@
   function fillCatalog() {
     const sel = dlg.querySelector('.inv-add select'), btn = dlg.querySelector('.inv-add button');
     sel.innerHTML = S.catalog.length
-      ? '<option value="">মূল ভাণ্ডারের আইটেম বেছে নিন</option>' + S.catalog.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('')
+      ? '<option value="">মূল ভাণ্ডারের আইটেম বেছে নিন</option>' + S.catalog.map(i => `<option value="${i.id}">${esc(i.name)} (${esc(i.unitLabel || 'পিস')})</option>`).join('')
       : '<option value="">যোগ করার মতো আইটেম নেই (মূল ভাণ্ডারে নতুন আইটেম যোগ করুন)</option>';
     sel.disabled = btn.disabled = !S.catalog.length;
   }
@@ -41,7 +41,7 @@
     dlg.querySelector('.inv-head h3').textContent = S.sections.find(x => x.key === S.section).label + ' — ইনভেন্টরি';
     dlg.querySelector('.inv-head span').textContent = new Date(d.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     body.innerHTML = d.rows.map((r, i) => `<tr data-i="${i}"><th>${r.no.toLocaleString('bn-BD')}</th>
-      <td class="name" data-l="আইটেম"><div class="inv-nm"><span>${esc(r.name)}</span><button type="button" class="inv-del" title="সারি সরান" aria-label="${esc(r.name)} সারি সরান">${DEL}</button></div></td>
+      <td class="name" data-l="আইটেম"><div class="inv-nm"><span>${esc(r.name)}</span><small class="inv-u">${esc(r.unitLabel || 'পিস')}</small><button type="button" class="inv-del" title="সারি সরান" aria-label="${esc(r.name)} সারি সরান">${DEL}</button></div></td>
       ${cell(r, 'given', 'দেওয়া হয়েছে', r.given)}${cell(r, 'returned', 'ফেরত আনা হয়েছে', r.returned)}</tr>`).join('');
     dlg.querySelector('.inv-empty').hidden = d.rows.length > 0;
     dlg.querySelector('.inv-scroll').scrollTop = 0;
@@ -60,7 +60,7 @@
     const rows = [];
     dlg.querySelectorAll('tbody tr').forEach(tr => {
       const r = S.rows[tr.dataset.i], val = f => { const v = parse(tr.querySelector(`[data-f="${f}"]`).value); return v === '' ? '—' : fmt(Number(v)); };
-      rows.push(`<tr><td>${r.no.toLocaleString('bn-BD')}</td><td>${esc(r.name)}</td><td>${val('given')}</td><td>${val('returned')}</td></tr>`);
+      rows.push(`<tr><td>${r.no.toLocaleString('bn-BD')}</td><td>${esc(r.name)} (${esc(r.unitLabel || 'পিস')})</td><td>${val('given')}</td><td>${val('returned')}</td></tr>`);
     });
     const frame = document.createElement('iframe');
     frame.title = 'ইনভেন্টরি PDF';
