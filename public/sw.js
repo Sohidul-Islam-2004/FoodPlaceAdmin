@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-place-pwa-v85';
+const CACHE_NAME = 'food-place-pwa-v86';
 const CACHE_PREFIX = 'food-place-pwa-';
 const LEGACY_CACHE_PREFIXES = ['food-place-root-', 'food-place-manager-', 'food-place-staff-', 'food-place-cashier-', 'karmi-hisab-staff-'];
 const SHELL_FILES = [
@@ -43,6 +43,7 @@ const SHELL_FILES = [
   '/shared/js/smooth.js',
   '/shared/js/utils.js',
   '/shared/js/calc.js',
+  '/shared/js/calc-input.js',
   '/shared/js/staff-pos.js',
   '/shared/images/logo.jpg',
   '/shared/images/icons/icon-192.png',

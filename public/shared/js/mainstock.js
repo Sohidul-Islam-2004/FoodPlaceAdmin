@@ -30,7 +30,7 @@
   const $ = s => sec.querySelector(s);
   const status = t => { $('.inv-status').textContent = t; };
   const fail = e => { status(e.message); if (window.toast) toast(e.message); };
-  const cell = (f, label, v, ph, name) => `<td data-l="${label}"><input data-f="${f}" value="${v ? bnDigits(v) : ''}" inputmode="decimal" placeholder="${ph || 'লিখুন'}" enterkeyhint="next" autocomplete="off" aria-label="${esc(name)} ${label}"></td>`;
+  const cell = (f, label, v, ph, name) => `<td data-l="${label}"><input data-f="${f}" value="${v ? bnDigits(v) : ''}" inputmode="decimal" data-calc placeholder="${ph || 'লিখুন'}" enterkeyhint="next" autocomplete="off" aria-label="${esc(name)} ${label}"></td>`;
   const rowsEls = () => [...sec.querySelectorAll('tbody tr[data-id]')];
 
   function paint(tr, r) { // হিসাবের ঘর (ইনপুট না ছুঁয়ে)

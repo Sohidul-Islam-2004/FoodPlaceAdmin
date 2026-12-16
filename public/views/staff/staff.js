@@ -431,7 +431,7 @@ function attDays(r) {
 }
 function xlRow(r, i, n) {
   const d = attDays(r);
-  const inp = (k, l) => `<input class="n" data-k="${k}" type="number" min="0" value="${r[k]}" aria-label="${esc(r.name)} — ${l}">`;
+  const inp = (k, l) => `<input class="n" data-k="${k}" type="text" inputmode="decimal" data-calc="num" autocomplete="off" value="${r[k]}" aria-label="${esc(r.name)} — ${l}">`;
   const sections = sectionList(r.section), shortSection = sections.length === 0 ? HEAD_OFFICE : sections.length > 1 ? ALL_DEPARTMENTS : sections[0].replace(' রেস্টুরেন্ট', '');
   return `<tr data-i="${i}"><td class="c seq">${bnNum(n)}</td><td class="nm">${esc(r.name)}</td><td class="role">${esc(rLabel(r.role))}</td><td class="secn"><span class="sec-tag" title="${esc(sectionText(sections))}">${esc(shortSection)}</span></td>
   <td class="num daily" data-l="দৈনিক বেতন">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att present" data-l="মোট উপস্থিতি">${bnNum(d.present)}</td><td class="c att off${r.used ? ' has' : ''}" data-l="মোট ছুটি">${bnNum(r.used)}</td><td class="c att paid" data-l="বেতনের দিন">${bnNum(d.paid)}</td><td class="num salary-c" data-l="বেতন">${money(r.salary)}</td><td class="num base-c" data-l="মোট বেতন">${money(r.base)}</td>

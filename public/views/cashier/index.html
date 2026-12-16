@@ -143,7 +143,7 @@
             <button type="button" id="addc-toggle" class="custom-toggle" onclick="toggleCustom('')">+ কাস্টম আইটেম</button>
             <div id="addc-box" class="addc" hidden>
               <input id="cn" placeholder="আইটেমের নাম" class="input" onkeydown="if(event.key==='Enter')$('cp').focus()">
-              <input id="cp" class="p input" type="number" min="0" placeholder="দাম" onkeydown="if(event.key==='Enter')ac('')">
+              <input id="cp" class="p input" type="text" inputmode="decimal" data-calc="num" autocomplete="off" placeholder="দাম" onkeydown="if(event.key==='Enter')ac('')">
               <button type="button" class="btn btn-primary" onclick="ac('')">যোগ</button>
             </div>
           </div>
@@ -180,7 +180,7 @@
               <button type="button" id="addc-toggle-m" class="custom-toggle" onclick="toggleCustom('-m')">+ কাস্টম আইটেম</button>
               <div id="addc-box-m" class="addc" hidden>
                 <input id="cn-m" placeholder="আইটেমের নাম" class="input" onkeydown="if(event.key==='Enter')$('cp-m').focus()">
-                <input id="cp-m" class="p input" type="number" min="0" placeholder="দাম" onkeydown="if(event.key==='Enter')ac('-m')">
+                <input id="cp-m" class="p input" type="text" inputmode="decimal" data-calc="num" autocomplete="off" placeholder="দাম" onkeydown="if(event.key==='Enter')ac('-m')">
                 <button type="button" class="btn btn-primary" onclick="ac('-m')">যোগ</button>
               </div>
             </div>
@@ -351,6 +351,7 @@
   <script src="/shared/js/api.js"></script>
   <script src="/shared/js/utils.js"></script>
   <script src="/shared/js/calc.js"></script>
+<script src="/shared/js/calc-input.js"></script>
   <script src="cashier.js"></script>
   <script src="voice-order.js"></script>
 </body>

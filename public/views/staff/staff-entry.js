@@ -37,7 +37,7 @@
     return `<div class="pe-row">
       <span class="pe-n">${bn(i + 1)}</span>
       <textarea class="pe-lab" rows="1" data-i="${i}" data-f="label" maxlength="120" placeholder="বিবরণ লিখুন" aria-label="বিবরণ">${esc(r.label)}</textarea>
-      <label class="pe-money"><span>৳</span><input data-i="${i}" data-f="amount" value="${r.amount ? fmt(r.amount) : ''}" inputmode="text" enterkeyhint="done" autocomplete="off" placeholder="০" aria-label="টাকা"></label>
+      <label class="pe-money"><span>৳</span><input data-i="${i}" data-f="amount" data-calc value="${r.amount ? fmt(r.amount) : ''}" inputmode="text" enterkeyhint="done" autocomplete="off" placeholder="০" aria-label="টাকা"></label>
       <button type="button" class="pe-x" data-pe-del="${i}" aria-label="সারিটি মুছুন">×</button>
     </div>`;
   }

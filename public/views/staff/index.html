@@ -149,7 +149,7 @@
         <fieldset class="department-picker wide"><legend>স্টাফ পোর্টাল থেকে যেসব সেকশনের ইনভেন্টরি দেখতে ও আপডেট করতে পারবে</legend><div class="department-options"><label class="department-option"><input name="invAccess" type="checkbox" value="bkitchen"><span>বাংলা কিচেন</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="tea"><span>চা স্ট্যান্ড</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="grill"><span>গ্রিল স্ট্যান্ড</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="ruti"><span>রুটি</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="paratha"><span>পরটা</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="chall"><span>চাইনিজ হল</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="bhall"><span>বাংলা হল</span></label></div></fieldset>
       </div></section>
       <section class="sec"><h4>কাজ ও বেতন</h4><div class="fields">
-        <label class="wide">মাসিক বেতন (৳)<input name="salary" type="number" inputmode="numeric" min="0" required></label>
+        <label class="wide">মাসিক বেতন (৳)<input name="salary" type="text" inputmode="decimal" data-calc="num" autocomplete="off" required></label>
         <label>দৈনিক কাজের সময় (ঘণ্টা)<input name="dutyHour" type="number" inputmode="numeric" min="1" max="24"></label>
         <label>যোগদানের তারিখ<input name="joinDate" type="date"></label>
       </div></section>
@@ -180,6 +180,7 @@
 <script src="/manager/idcard-print.js"></script>
 <script src="/shared/js/staff-pos.js"></script>
 <script src="/shared/js/calc.js"></script>
+<script src="/shared/js/calc-input.js"></script>
 <script src="/shared/js/inventory.js"></script>
 </body>
 </html>

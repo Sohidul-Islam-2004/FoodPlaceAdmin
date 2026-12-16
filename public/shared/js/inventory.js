@@ -19,7 +19,7 @@
   let dlg, queue = Promise.resolve(), loadId = 0;
 
   const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-  const cell = (r, f, label, v) => `<td data-l="${label}"><input data-f="${f}" value="${v == null ? '' : bnDigits(v)}" inputmode="decimal" placeholder="লিখুন" enterkeyhint="next" autocomplete="off" aria-label="${esc(r.name)} ${label}"></td>`;
+  const cell = (r, f, label, v) => `<td data-l="${label}"><input data-f="${f}" value="${v == null ? '' : bnDigits(v)}" inputmode="decimal" data-calc placeholder="লিখুন" enterkeyhint="next" autocomplete="off" aria-label="${esc(r.name)} ${label}"></td>`;
   const DEL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
   function fillCatalog() {

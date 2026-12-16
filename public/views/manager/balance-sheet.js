@@ -37,7 +37,7 @@
   const dayLabel = d => new Date(d + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   const shut = new Set();   // ফোনে বন্ধ করা কার্ড
-  const row = (k, r, i) => `<div class="bs-row" data-k="${k}" data-i="${i}"><input data-f="label" value="${esc(r.label)}" maxlength="80" placeholder="বিবরণ"><input data-f="amount" value="${r.amount ? bn(r.amount) : ''}" inputmode="decimal" placeholder="০"><button type="button" data-del aria-label="মুছুন">×</button></div>`;
+  const row = (k, r, i) => `<div class="bs-row" data-k="${k}" data-i="${i}"><input data-f="label" value="${esc(r.label)}" maxlength="80" placeholder="বিবরণ"><input data-f="amount" value="${r.amount ? bn(r.amount) : ''}" inputmode="decimal" data-calc placeholder="০"><button type="button" data-del aria-label="মুছুন">×</button></div>`;
   const card = ([k, title]) => `<section class="bs-col${shut.has(k) ? ' shut' : ''}" data-c="${k}"><header data-fold="${k}"><h3>${title}</h3><small>${BN[k]}</small><i class="bs-chev"></i></header><div class="bs-rows">${data.groups[k].map((r, i) => row(k, r, i)).join('')}</div><button type="button" class="bs-add" data-add="${k}">+ সারি যোগ</button><footer class="bs-total"><span>মোট</span><b data-total="${k}"></b><em data-pct="${k}"></em></footer></section>`;
   function render() {
     sec.innerHTML = `<div class="bs-bar"><div class="bs-title"><h2>ব্যালেন্স শিট</h2><p>${esc(dayLabel(date))}</p></div><span class="bs-datewrap"><button type="button" class="bs-datebtn" id="bsDateBtn">তারিখ: ${shortDate(date)}</button><input type="date" id="bsDate" value="${date}" tabindex="-1" aria-hidden="true"></span><span id="bsState"></span><button type="button" class="btn" id="bsPrint">প্রিন্ট</button></div>

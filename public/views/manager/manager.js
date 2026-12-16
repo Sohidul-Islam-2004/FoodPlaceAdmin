@@ -476,7 +476,7 @@ function attDays(r) {
 }
 function xlRow(r, i, n) {
   const d = attDays(r);
-  const inp = (k, l) => `<input class="n" data-k="${k}" type="number" min="0" value="${r[k]}" aria-label="${esc(r.name)} — ${l}">`;
+  const inp = (k, l) => `<input class="n" data-k="${k}" type="text" inputmode="decimal" data-calc="num" autocomplete="off" value="${r[k]}" aria-label="${esc(r.name)} — ${l}">`;
   const sections = sectionList(r.section), shortSection = sections.length === 0 ? HEAD_OFFICE : sections.length > 1 ? ALL_DEPARTMENTS : sections[0].replace(' রেস্টুরেন্ট', '');
   return `<tr data-i="${i}"><td class="c seq">${bnNum(n)}</td><td class="nm">${esc(r.name)}</td><td class="role">${esc(rLabel(r.role))}</td><td class="secn"><span class="sec-tag" title="${esc(sectionText(sections))}">${esc(shortSection)}</span></td>
   <td class="num daily" data-l="দৈনিক বেতন">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att present" data-l="মোট উপস্থিতি">${bnNum(d.present)}</td><td class="c att off${r.used ? ' has' : ''}" data-l="মোট ছুটি">${bnNum(r.used)}</td><td class="c att paid" data-l="বেতনের দিন">${bnNum(d.paid)}</td><td class="num salary-c" data-l="বেতন">${money(r.salary)}</td><td class="num base-c" data-l="মোট বেতন">${money(r.base)}</td>
@@ -1127,7 +1127,7 @@ function acCells(k, i, print, { fixed = null, bn = false, del = false } = {}) {
   const lab = fixed != null || chineseAuto
     ? `<td class="l">${esc(label)}</td>`
     : `<td class="l"><input data-k="${k}" data-i="${i}" data-f="label" value="${esc(label)}" maxlength="120" aria-label="বিবরণ">${del ? `<button type="button" class="ac-del" data-del="${k}" data-i="${i}" aria-label="সারিটি মুছুন" title="সারিটি মুছুন">×</button>` : ''}</td>`;
-  return `${lab}<td class="a ${state.cls}" title="${esc(state.title)}"><input data-k="${k}" data-i="${i}" data-f="amount" value="${amount}" inputmode="decimal" autocomplete="off" aria-label="${esc(label || 'টাকা')}"${readAmt ? ' readonly tabindex="-1" title="চাইনিজ শিট থেকে অটো"' : ''}></td>`;
+  return `${lab}<td class="a ${state.cls}" title="${esc(state.title)}"><input data-k="${k}" data-i="${i}" data-f="amount" data-calc value="${amount}" inputmode="decimal" autocomplete="off" aria-label="${esc(label || 'টাকা')}"${readAmt ? ' readonly tabindex="-1" title="চাইনিজ শিট থেকে অটো"' : ''}></td>`;
 }
 
 const AC_EMPTY3 = '<td class="none"></td><td class="none"></td><td class="none"></td>';
@@ -1873,7 +1873,7 @@ function mnRender() {
 }
 
 function mnAddVarRow(label = '', price = '', chinesePrice = '') {
-  $('#mnVars').insertAdjacentHTML('beforeend', `<div class="mn-vrow"><input class="mn-vl" placeholder="সাইজ (যেমন হাফ/ফুল)" value="${esc(label)}"><input class="mn-vp" type="number" min="0" inputmode="decimal" placeholder="দাম (৳)" value="${esc(price)}"><input class="mn-vc" type="number" min="0" inputmode="decimal" placeholder="চাইনিজ দাম (ঐচ্ছিক)" title="চাইনিজ সেকশনে অর্ডার হলে এই দাম বসবে; খালি রাখলে সাধারণ দাম" value="${esc(chinesePrice)}"><button type="button" class="mn-vx" aria-label="সাইজ সরান">×</button></div>`);
+  $('#mnVars').insertAdjacentHTML('beforeend', `<div class="mn-vrow"><input class="mn-vl" placeholder="সাইজ (যেমন হাফ/ফুল)" value="${esc(label)}"><input class="mn-vp" type="text" data-calc="num" autocomplete="off" inputmode="decimal" placeholder="দাম (৳)" value="${esc(price)}"><input class="mn-vc" type="text" data-calc="num" autocomplete="off" inputmode="decimal" placeholder="চাইনিজ দাম (ঐচ্ছিক)" title="চাইনিজ সেকশনে অর্ডার হলে এই দাম বসবে; খালি রাখলে সাধারণ দাম" value="${esc(chinesePrice)}"><button type="button" class="mn-vx" aria-label="সাইজ সরান">×</button></div>`);
 }
 
 function mnOpenForm(id = null) {
