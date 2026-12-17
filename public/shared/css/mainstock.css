@@ -94,3 +94,20 @@ body.ms-grabbing, body.ms-grabbing * { cursor: grabbing !important; user-select:
 @media (max-width: 900px) {
   .inv.inv-ms > .inv-head .inv-status { position: static; transform: none; flex: 1 1 100%; max-width: none; text-align: center; margin: 0; }
 }
+
+/* ===== নিজস্ব স্থির লেআউট: inv-on ক্লাসের উপর নির্ভর করে না, তাই সবসময় প্রথম ছবির মতো ===== */
+@media screen and (min-width: 801px) {
+  main.ms-on {
+    display: flex !important; flex-direction: column;
+    height: 100vh; height: 100dvh; max-height: 100dvh;
+    padding: .6rem .8rem !important; gap: 0; overflow: hidden !important;
+  }
+  main.ms-on > .inv-ms { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; height: auto; margin: 0; overflow: hidden; }
+  main.ms-on > .inv-ms[hidden] { display: none !important; }
+  main.ms-on > .inv-ms > .inv-bar, main.ms-on > .inv-ms > .inv-head { flex: 0 0 auto; }
+  main.ms-on > .inv-ms > .inv-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  main.ms-on > .inv-ms .inv-scroll { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; }
+  main.ms-on > .inv-ms .inv-add { flex: 0 0 auto; }
+}
+@media screen and (min-width: 1024px) { main.ms-on > .m-top { display: none !important; } }
+html:has(main.ms-on), body:has(main.ms-on) { overflow: hidden; }
