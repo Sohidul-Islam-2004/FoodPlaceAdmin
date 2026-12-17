@@ -252,7 +252,7 @@ const invStaff = f => staffOnly(async (q, s, st) => {
   return f(q, s, keys);
 });
 const invSection = (keys, k) => { if (!keys.includes(k)) throw new Error('এই সেকশনের অনুমতি নেই'); return k; };
-const invToday = () => bdNow().toISOString().slice(0, 10);
+const invToday = () => require("../inventory/mainstock").today(); // রাত ৩টা পর্যন্ত আগের দিন
 // স্টাফও অ্যাডমিনের মতো যেকোনো তারিখ (আজ পর্যন্ত) দেখতে ও আপডেট করতে পারবে; অনুমতি থাকা সেকশনে আইটেম যোগ/নাম বদল/মুছাও পারবে
 const invPortalDate = d => {
   if (d === undefined || d === null || d === '') return invToday();

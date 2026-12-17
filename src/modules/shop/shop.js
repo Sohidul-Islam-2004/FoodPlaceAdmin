@@ -8,7 +8,7 @@ const ShopItem = mongoose.models.ShopItem || mongoose.model('ShopItem', itemSche
 
 const round = n => Math.round(n * 1000) / 1000;
 const money = n => Math.round(n * 100) / 100;
-const today = () => new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10);
+const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10); // স্টকের দিন বাংলাদেশ সময় রাত ৩টায় বদলায় (UTC+6 − ৩ ঘণ্টা)
 const nameKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 const cleanName = (v, what) => {
   const n = String(v || '').trim().slice(0, 80);

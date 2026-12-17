@@ -1,6 +1,6 @@
 (function () {
   const admin = location.pathname.startsWith('/manager');
-  const today = () => new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+  const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10); // স্টকের দিন বাংলাদেশ সময় রাত ৩টায় বদলায় (UTC+6 − ৩ ঘণ্টা)
   const call = (url, method, body) => (admin ? api : portalApi)(url, method, body);
   const fmt = n => Number(Number(n).toFixed(3)).toLocaleString('bn-BD');
   const bnDigits = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[Number(d)]);

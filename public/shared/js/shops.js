@@ -7,7 +7,7 @@
   if (!main || (admin && !nav)) return;
   const call = (url, method, body) => (admin ? api : portalApi)(url, method, body);
 
-  const today = () => new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10);
+  const today = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10); // স্টকের দিন বাংলাদেশ সময় রাত ৩টায় বদলায় (UTC+6 − ৩ ঘণ্টা)
   const bnDigits = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[Number(d)]);
   const parse = v => String(v).trim().replace(/,/g, '').replace(/৳/g, '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
   const fmt = n => Number(Number(n || 0).toFixed(2)).toLocaleString('bn-BD');
