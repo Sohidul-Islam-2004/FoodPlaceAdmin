@@ -22,6 +22,10 @@ let M = [], W = [], CATS = [], CSEC = {}, CL = [], SEC = 'bangla';
 let sel = new Set(), cart = [], bill = null, dirty = true, Q = '', H = [], WD = [], tm;
 let CURRENT_USER = null, clockTimer = null;
 let DR = [], CUR = 0, PQ = 0, printing = false;
+// প্রিন্টার এলে এখানে true করলেই "সেভ ও প্রিন্ট" ফিরে আসবে
+const AUTO_PRINT = false;
+let disc = { type: 'tk', value: '' };
+const noDisc = () => ({ type: 'tk', value: '' });
 let HR = 'today', WR = 'today', CAT = '';
 
 try { const sv = localStorage.getItem('fpSec'); if (sv === 'bangla' || sv === 'chinese') SEC = sv; } catch (_) { }
@@ -286,6 +290,33 @@ function itemRow(m, i, fn, big) {
   </div>`;
 }
 
+// ---- প্রিয় আইটেম (বেশি বিক্রি হয় এমন আইটেম নিজের মতো সাজানো; এই ডিভাইসের ব্রাউজারে সেভ থাকে) ----
+let FAV = [];
+try { FAV = JSON.parse(localStorage.getItem('fpFav') || '[]'); if (!Array.isArray(FAV)) FAV = []; } catch (_) { FAV = []; }
+const favKey = m => String(m._id || m.name);
+const saveFav = () => { try { localStorage.setItem('fpFav', JSON.stringify(FAV)); } catch (_) { } };
+const favList = () => FAV.map(k => { const i = M.findIndex(m => favKey(m) === k); return i < 0 ? null : [M[i], i]; }).filter(Boolean);
+function favBar() {
+  const l = favList();
+  const cards = l.map(([m, i]) => gridCard(m, i, 0, true)).join('');
+  return `<div class="favbar${l.length ? '' : ' empty'}" id="favbar"><span class="favtag">⭐ প্রিয়</span>${cards || '<span class="favhint">বেশি বিক্রি হওয়া আইটেম এখানে টেনে এনে ছাড়ুন (অথবা কার্ডের কোণার ☆ চাপুন)</span>'}</div>`;
+}
+
+const starBtn = (m, fav) => fav
+  ? `<span class="gfx" role="button" tabindex="-1" title="প্রিয় থেকে সরান">×</span>`
+  : `<span class="gfstar${FAV.includes(favKey(m)) ? ' on' : ''}" role="button" tabindex="-1" title="প্রিয়তে যোগ/বাদ">${FAV.includes(favKey(m)) ? '★' : '☆'}</span>`;
+
+function gridCard(m, i, ci, fav) {
+  const sp = m.special ? '<b class="gstar" title="স্পেশাল">★</b>' : '';
+  const code = m.code ? `<i class="gcode">${e(m.code)}</i>` : '';
+  if (m.variants.length === 1) {
+    const v = m.variants[0], tip = `${m.name} — ৳${unitPrice(v) || '?'}`;
+    return `<button type="button" class="gc gb${fav ? ' gfav' : ''}" draggable="true" data-fk="${e(favKey(m))}" title="${e(tip)}" onclick="add(${i},0)">${code}<span class="gn">${e(m.name)}</span>${sp}${starBtn(m, fav)}</button>`;
+  }
+  const vb = m.variants.map((v, j) => `<button type="button" class="gb gv" title="${e(m.name + ' (' + v.label + ') — ৳' + (unitPrice(v) || '?'))}" onclick="add(${i},${j})">${e(v.label)}</button>`).join('');
+  return `<div class="gc gmulti${fav ? ' gfav' : ''}" draggable="true" data-fk="${e(favKey(m))}">${code}<span class="gn">${e(m.name)}</span>${sp}${starBtn(m, fav)}<span class="gvs">${vb}</span></div>`;
+}
+
 function rm() {
   const all = M.map((m, i) => [m, i]), res = findMenu(Q);
   const pool = res ? res.list : all.filter(([m]) => secOf(m) === SEC);
@@ -302,18 +333,45 @@ function rm() {
     cats.map(c => `<option value="${e(c)}"${c === CAT ? ' selected' : ''}>${e(c)} (${inCat(c).length})</option>`).join('');
   $('catpick').disabled = !cats.length;
 
-  $('grid').innerHTML = (CAT ? [CAT] : cats).map(c => {
+  const gridMode = !res && SEC === 'bangla';
+  const shown = CAT ? [CAT] : cats;
+  $('grid').innerHTML = (gridMode ? favBar() : '') + (gridMode ? (shown.length
+    ? `<section class="cat cg"><div class="gx">${shown.map(c => inCat(c).map(([m, i]) => gridCard(m, i, cats.indexOf(c))).join('')).join('')}</div></section>`
+    : '<p class="mu pad">কোনো আইটেম পাওয়া যায়নি</p>') : ((CAT ? [CAT] : cats).map(c => {
     const l = inCat(c), codes = l.map(([m]) => m.code).filter(Boolean);
     const range = codes.length > 1 ? `${e(codes[0])}–${e(codes[codes.length - 1])}` : codes.length ? e(codes[0]) : '';
     const lab = l.reduce((a, [m]) => m.variants.length > a.length ? m.variants.map(v => v.label) : a, []);
     const where = res ? ` · ${SECN[CSEC[c] || 'bangla']}` : '';
-    return `<section class="cat">
+    return `<section class="cat${!res && SEC === 'bangla' ? ' cg' : ''}">
       <h2>${e(c)}${range ? `<span class="cat-range">${range}</span>` : ''}<small class="lab">${lab.length > 1 ? e(lab.join(' / ')) : ''}${where}</small></h2>
-      <div class="ix">${l.map(([m, i]) => itemRow(m, i, 'add', res && res.exact)).join('')}</div>
+      ${!res && SEC === 'bangla' ? `<div class="gx">${l.map(([m, i]) => gridCard(m, i)).join('')}</div>` : `<div class="ix">${l.map(([m, i]) => itemRow(m, i, 'add', res && res.exact)).join('')}</div>`}
     </section>`;
-  }).join('') || '<p class="mu pad">কোনো আইটেম পাওয়া যায়নি</p>';
+  }).join('') || '<p class="mu pad">কোনো আইটেম পাওয়া যায়নি</p>'));
   markQty();
+  fitGrid();
 }
+
+// বাংলা গ্রিড: স্ক্রিনের উচ্চতা অনুযায়ী কার্ডের উচ্চতা ঠিক করে, যেন সব আইটেম ঠিক এক স্ক্রিনে ভরে যায় (নিচে ফাঁকা/স্ক্রল নয়)
+function fitGrid() {
+  const g = $('grid'); if (!g) return;
+  const reset = () => { g.style.removeProperty('--gh'); g.style.removeProperty('--gf'); };
+  const boxes = [...g.querySelectorAll('.cat.cg .gx')];
+  if (!boxes.length || innerWidth < 1025) return reset();
+  g.style.setProperty('--gh', '40px'); g.style.removeProperty('--gf');
+  const cols = Math.max(1, getComputedStyle(boxes[0]).gridTemplateColumns.split(' ').length);
+  const gap = parseFloat(getComputedStyle(boxes[0]).rowGap) || 6;
+  const rows = boxes.map(b => Math.ceil(b.children.length / cols));
+  const R = rows.reduce((a, b) => a + b, 0);
+  const overhead = g.scrollHeight - boxes.reduce((a, b) => a + b.offsetHeight, 0);
+  const top = g.getBoundingClientRect().top + scrollY;
+  const gaps = rows.reduce((a, r) => a + Math.max(0, r - 1) * gap, 0);
+  const avail = innerHeight - top - overhead - gaps - 30;
+  const gh = Math.max(38, Math.min(110, Math.floor(avail / R)));
+  g.style.setProperty('--gh', gh + 'px');
+  g.style.setProperty('--gf', gh >= 62 ? '1.04rem' : gh >= 52 ? '.96rem' : gh >= 44 ? '.9rem' : '.82rem');
+}
+addEventListener('resize', () => fitGrid());
+setTimeout(fitGrid, 400);
 
 function setCat(c) { CAT = c; rm(); }
 function setSec(k) {
@@ -334,6 +392,7 @@ function markQty() {
     b.dataset.q = cart.filter(x => x.n === n && x.p === unitPrice(v)).reduce((s, x) => s + x.q, 0) || '';
   });
   grid.querySelectorAll('.ir').forEach(it => it.classList.toggle('sel', !!it.querySelector('button[data-q]:not([data-q=""])')));
+  grid.querySelectorAll('.gmulti').forEach(it => it.classList.toggle('sel', !!it.querySelector('button[data-q]:not([data-q=""])')));
 }
 
 function syncSearchUi() {
@@ -380,6 +439,7 @@ const activeW = () => W.filter(w => w.active !== false);
 const idNum = w => parseInt(String((w && w.staffId) || '').slice(4), 10) || 1e9;
 const idLabel = n => { const w = W.find(x => x.name === n); return w && w.staffId ? `${String(idNum(w)).padStart(3, '0')} · ${n}` : n; };
 const sum = list => list.reduce((s, x) => s + x.p * x.q, 0);
+const netOf = d => sum(d.cart) - FPCalc.discount(d.dc, sum(d.cart)).amount;
 
 function storeDrafts() {
   try { localStorage.setItem('fpDrafts', JSON.stringify({ DR, CUR })); }
@@ -396,6 +456,7 @@ function restoreDrafts() {
 }
 function show(d) {
   CUR = d.k; cart = d.cart; sel = new Set(d.ws); bill = d.bill; dirty = d.dirty;
+  disc = d.dc || noDisc();
   rw(); rc(dirty);
 }
 function openDraft(d) {
@@ -440,12 +501,12 @@ function closeTab(k) {
   if (printing) return;
   const d = DR.find(x => x.k === k);
   if (!d) return;
-  if (d.cart.length && !saved(d) && !confirm(`“${draftName(d)}” ট্যাবে ${T(sum(d.cart))} টাকার আইটেম আছে। বন্ধ করবেন?`)) return;
+  if (d.cart.length && !saved(d) && !confirm(`“${draftName(d)}” ট্যাবে ${T(netOf(d))} টাকার আইটেম আছে। বন্ধ করবেন?`)) return;
   dropDraft(k);
 }
 const isEditBill = b => !!b && b.status !== 'open';
 const draftName = d => isEditBill(d.bill) ? `বিল #${d.bill.no} সংশোধন` : (d.ws.join(', ') || (d.parcel ? 'পার্সেল' : 'নতুন বিল'));
-const printLabel = () => isEditBill(bill) ? 'সংশোধন সেভ করুন' : 'সেভ ও প্রিন্ট';
+const printLabel = () => isEditBill(bill) ? 'সংশোধন সেভ করুন' : AUTO_PRINT ? 'সেভ ও প্রিন্ট' : 'সেভ';
 
 function renderDesk() {
   const now = curDraft(); if (!now) return;
@@ -465,7 +526,7 @@ function renderDesk() {
 function renderTabs() {
   const box = $('tabs');
   box.innerHTML = DR.map(d => {
-    const on = d.k === CUR, name = draftName(d), total = T(sum(d.cart));
+    const on = d.k === CUR, name = draftName(d), total = T(netOf(d));
     return `<div class="tab${on ? ' on' : ''}">
       <button type="button" class="tab-main" onclick="pickDraft(${d.k})" aria-pressed="${on}" title="${e(name)} • ${total}">
         <span class="tab-name">${e(name)}</span><span class="tab-total">• ${total}</span>
@@ -609,10 +670,12 @@ function calc() {
   const section = curSection();
   const lines = cart.map(x => ({ price: x.p, qty: x.q, special: x.sp, parcel: !!x.pr }));
   const r = FPCalc.bonus(lines, section, sel.size);
-  return { t: r.grandTotal, prc: r.parcelTotal, sq: r.starQty, ot: r.eligibleAmount, bl: r.slabBlocks, b: r.totalBonus, actual: r.actualSell, starBonus: r.starBonus, slabBonus: r.slabBonus };
+  const d = FPCalc.discount(disc, r.grandTotal);
+  return { t: r.grandTotal - d.amount, sub: r.grandTotal, dc: d, prc: r.parcelTotal, sq: r.starQty, ot: r.eligibleAmount, bl: r.slabBlocks, b: r.totalBonus, actual: r.actualSell, starBonus: r.starBonus, slabBonus: r.slabBonus };
 }
 
-function buildInvoiceHtml({ no, createdAt, waiters, lines, total, duplicate = false }) {
+function buildInvoiceHtml({ no, createdAt, waiters, lines, total, discount, duplicate = false }) {
+  const off = discount && discount.amount > 0 ? discount : null;
   const when = new Date(createdAt || Date.now());
   const n = lines.reduce((s, l) => s + l.qty, 0);
   const rows = lines.map(l => `<div class="li"><div>${e(l.name)}${l.parcel ? ' [পার্সেল]' : ''}</div><div class="rw"><span>${l.qty} × ${l.price}</span><span>${l.price * l.qty}</span></div></div>`).join('');
@@ -620,6 +683,7 @@ function buildInvoiceHtml({ no, createdAt, waiters, lines, total, duplicate = fa
 <div class="meta"><div class="rw"><b>বিল #${no || '—'}${duplicate ? ' [ডুপ্লিকেট]' : ''}</b><span>${when.toLocaleDateString('en-GB')} ${when.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span></div><div>ওয়েটার: ${e((waiters || []).join(', ') || '-')}</div></div>
 <div class="rw th"><span>আইটেম (পিস × দাম)</span><span>টাকা</span></div>${rows}
 <div class="rw"><span>মোট পিস</span><span>${n}</span></div>
+${off ? `<div class="rw"><span>সাবটোটাল</span><span>${T(total + off.amount)}</span></div><div class="rw"><span>ডিসকাউন্ট${off.type === 'pct' ? ` (${off.value}%)` : ''}</span><span>−${T(off.amount)}</span></div>` : ''}
 <div class="rw tot"><span>সর্বমোট</span><span>${T(total)}</span></div>
 <div class="ft">ধন্যবাদ, আবার আসবেন!</div>`;
 }
@@ -633,6 +697,13 @@ function ri(d = true) {
   const bonusText = (ws.length ? `ওয়েটার বোনাস ${T(k.b)}` : 'ওয়েটার বাছা হয়নি') + ptxt;
 
   ['', '-m'].forEach(x => {
+    const input = $('dc-val' + x);
+    if (input !== document.activeElement) input.value = disc.value;
+    document.querySelectorAll('#dc-type' + x + ' button').forEach(b => {
+      b.classList.toggle('on', b.dataset.t === disc.type);
+      b.setAttribute('aria-pressed', b.dataset.t === disc.type);
+    });
+    $('dc-info' + x).textContent = k.dc.amount ? `${T(k.sub)} − ${T(k.dc.amount)}` : '';
     $('item-cnt' + x).textContent = n + ' আইটেম';
     $('tt' + x).textContent = T(k.t);
     $('bn' + x).textContent = bonusText;
@@ -659,12 +730,16 @@ function ri(d = true) {
     waiters: ws,
     lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, parcel: !!x.pr })),
     total: k.t,
+    discount: k.dc,
     duplicate: false
   });
 
   const draft = curDraft();
-  if (draft) { Object.assign(draft, { ws, cart, bill, dirty }); storeDrafts(); renderDesk(); }
+  if (draft) { Object.assign(draft, { ws, cart, bill, dirty, dc: disc }); storeDrafts(); renderDesk(); }
 }
+
+function setDiscValue(v) { if (printing) return; disc = { ...disc, value: v }; ri(true); }
+function setDiscType(type) { if (printing) return; disc = { ...disc, type }; ri(true); }
 
 function openSlipSheet() {
   $('slip-backdrop').hidden = false;
@@ -716,6 +791,7 @@ async function pr() {
       section: curSection(),
       rev: bill ? bill.rev || 0 : undefined,
       waiters: [...sel],
+      discount: { type: disc.type, value: calc().dc.value },
       lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, special: x.sp, parcel: !!x.pr }))
     };
     const savedBill = await api(bill ? '/bills/' + bill._id : '/bills', bill ? 'PUT' : 'POST', body);
@@ -734,9 +810,10 @@ async function pr() {
       waiters: savedBill.waiters,
       lines: savedBill.lines,
       total: savedBill.total,
+      discount: savedBill.discount,
       duplicate: false
     });
-    window.print();
+    if (AUTO_PRINT) window.print();
     dropDraft(CUR);
     closeSlipSheet();
   } catch (x) {
@@ -826,7 +903,7 @@ function editNote(x) {
     eds.map(ed => `<div class="sr-edit-row">
       <b>${T(ed.oldTotal)} → ${T(ed.newTotal)}</b> <span class="${ed.diff < 0 ? 'dn' : 'up'}">(${editLabel(ed.diff)})</span>
       <span class="mu">সংশোধন করেছেন <b>${e(ed.by || 'Admin')}</b> · ${editTime(ed.at)}</span>
-      <div class="bc-items"><span class="mu">আগে:</span>${itemChips(ed.oldLines || [])}</div>
+      <div class="bc-items"><span class="mu">আগে:${ed.oldDiscount ? ` (ডিসকাউন্ট ${T(ed.oldDiscount)})` : ''}</span>${itemChips(ed.oldLines || [])}</div>
     </div>`).join('') + '</details>';
 }
 
@@ -838,6 +915,7 @@ function startEdit(i) {
     d = newDraft((b.waiters || []).slice(), {
       bill: b,
       parcel: false,
+      dc: b.discount && b.discount.amount ? { type: b.discount.type, value: String(b.discount.value) } : noDisc(),
       cart: b.lines.map(l => ({ n: l.name, b: l.name, p: l.price, q: l.qty, sp: !!l.special, pr: !!l.parcel }))
     });
   }
@@ -870,7 +948,7 @@ function rh() {
         <div class="bl-no"><span class="bno">#${x.no}</span><small>${clockTime(x.createdAt)}</small></div>
         <div class="bl-who"><b>${e((x.waiters || []).join(', ') || 'কাউন্টার / পার্সেল')}</b><small>ক্যাশিয়ার: ${e(c.name)}${c.id ? ' · ' + e(c.id) : ''}</small></div>
         <div class="bl-items"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}</div>
-        <div class="bl-amt"><b>${T(netSell(x))}</b>${cut ? `<small>বিল ${T(x.total)} · বোনাস ${T(x.totalBonus)}</small>` : ''}</div>
+        <div class="bl-amt"><b>${T(netSell(x))}</b>${x.discount && x.discount.amount ? `<small>ডিসকাউন্ট ${T(x.discount.amount)}</small>` : ''}${cut ? `<small>বিল ${T(x.total)} · বোনাস ${T(x.totalBonus)}</small>` : ''}</div>
         <div class="bl-acts">${admin ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm" onclick="reprintBill(${i})">প্রিন্ট</button></div>
       </div>`;
     }).join('') + '</div>'
@@ -886,6 +964,7 @@ function reprintBill(i) {
     waiters: b.waiters,
     lines: b.lines,
     total: b.total,
+    discount: b.discount,
     duplicate: true
   });
   window.print();
@@ -944,4 +1023,60 @@ function wd(i) {
 
 boot();
 
+// ---- সাইডবার লুকানো/দেখানো (৩ দাগের বোতাম) ----
+function toggleSide(force) {
+  const off = typeof force === 'boolean' ? force : !document.body.classList.contains('side-off');
+  document.body.classList.toggle('side-off', off);
+  setTimeout(fitGrid, 60); setTimeout(fitGrid, 300);
+  try { localStorage.setItem('fpSideOff', off ? '1' : '0'); } catch (_) { }
+}
+try { if (localStorage.getItem('fpSideOff') === '1') document.body.classList.add('side-off'); } catch (_) { }
 
+// ---- প্রিয় বারে টেনে এনে ছাড়া, ক্রম বদল, সরানো ----
+(function () {
+  const g = $('grid'); if (!g) return;
+  let drag = null;
+  const clearMarks = () => { g.querySelectorAll('.dropbefore').forEach(x => x.classList.remove('dropbefore')); const b = $('favbar'); if (b) b.classList.remove('over'); };
+  const toggleFav = k => { const at = FAV.indexOf(k); at < 0 ? FAV.push(k) : FAV.splice(at, 1); saveFav(); rm(); };
+  // ☆ / × বোতাম (ক্যাপচারে ধরি, যাতে কার্ডের "যোগ" ক্লিক না চলে)
+  g.addEventListener('click', ev => {
+    const x = ev.target.closest('.gfx'), st = ev.target.closest('.gfstar');
+    if (!x && !st) return;
+    ev.preventDefault(); ev.stopPropagation();
+    const k = (x || st).closest('[data-fk]').dataset.fk;
+    if (x) { FAV = FAV.filter(v => v !== k); saveFav(); rm(); } else toggleFav(k);
+  }, true);
+  g.addEventListener('dragstart', ev => {
+    const c = ev.target.closest && ev.target.closest('.gc[data-fk]'); if (!c) return;
+    drag = { k: c.dataset.fk, fromFav: !!c.closest('#favbar') };
+    ev.dataTransfer.effectAllowed = 'copyMove';
+    try { ev.dataTransfer.setData('text/plain', drag.k); } catch (_) { }
+    c.classList.add('dragging');
+    const b = $('favbar'); if (b) b.classList.add('arm');
+  });
+  g.addEventListener('dragover', ev => {
+    if (!drag) return;
+    const bar = ev.target.closest('#favbar');
+    clearMarks();
+    if (bar) {
+      ev.preventDefault(); ev.dataTransfer.dropEffect = drag.fromFav ? 'move' : 'copy';
+      bar.classList.add('over');
+      const over = ev.target.closest('.gc[data-fk]');
+      if (over && over.dataset.fk !== drag.k) over.classList.add('dropbefore');
+    } else if (drag.fromFav) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'move'; } // বাইরে ফেললে প্রিয় থেকে বাদ
+  });
+  g.addEventListener('drop', ev => {
+    if (!drag) return;
+    ev.preventDefault();
+    const bar = ev.target.closest('#favbar');
+    if (bar) {
+      const over = ev.target.closest('.gc[data-fk]');
+      FAV = FAV.filter(v => v !== drag.k);
+      const at = over && over.dataset.fk !== drag.k ? FAV.indexOf(over.dataset.fk) : -1;
+      at >= 0 ? FAV.splice(at, 0, drag.k) : FAV.push(drag.k);
+      saveFav();
+    } else if (drag.fromFav) { FAV = FAV.filter(v => v !== drag.k); saveFav(); }
+    drag = null; clearMarks(); rm();
+  });
+  g.addEventListener('dragend', () => { drag = null; clearMarks(); g.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging')); const b = $('favbar'); if (b) b.classList.remove('arm'); });
+})();

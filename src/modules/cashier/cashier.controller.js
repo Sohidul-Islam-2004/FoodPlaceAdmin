@@ -8,7 +8,7 @@ const express = require('express'),
   crypto = require('crypto'),
   jwt = require('jsonwebtoken');
 const { Staff, StaffLogin } = require('../../config/schema');
-const { bonus: calcBonus } = require('../../../public/shared/js/calc'); // ব্রাউজারের সাথে একই বোনাস নিয়ম
+const { bonus: calcBonus, discount: calcDiscount } = require('../../../public/shared/js/calc'); // ব্রাউজারের সাথে একই বোনাস নিয়ম
 const { Schema } = mongoose;
 const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace', { useCache: true });
 const model = (name, schema) => menuDb.models[name] || menuDb.model(name, schema);
@@ -33,8 +33,10 @@ const billSchema = new Schema({
   rev: { type: Number, default: 0 }, // goes up every time a waiter adds to an open table
   waiters: [String],
   lines: [{ name: String, price: Number, qty: Number, special: Boolean, parcel: { type: Boolean, default: false }, _id: false }],
-  total: Number, // grandTotal: গ্রাহকের রসিদের মোট (বোনাস বাদ যায় না)
-  actualSell: Number, // রেস্টুরেন্টের আসল নিট বিক্রি = total - totalBonus (হিসাব/রিপোর্টের আয়)
+  subtotal: Number, // ডিসকাউন্টের আগের মোট
+  discount: { type: { type: String, default: 'tk' }, value: { type: Number, default: 0 }, amount: { type: Number, default: 0 } },
+  total: Number, // grandTotal - ডিসকাউন্ট: গ্রাহকের রসিদের মোট (বোনাস বাদ যায় না)
+  actualSell: Number, // রেস্টুরেন্টের আসল নিট বিক্রি = total - totalBonus (ডিসকাউন্ট বাদে) (হিসাব/রিপোর্টের আয়)
   totalBonus: { type: Number, default: 0 }, // ওয়েটার বোনাস (সব ওয়েটারের মোট)
   bonus: { specialQty: Number, otherSales: Number, parcelSales: Number, blocks: Number, amount: Number, each: Number, starTotal: Number, starBonus: Number, eligibleAmount: Number, slabBonus: Number },
   section: { type: String, enum: SECTIONS, default: 'bangla' }, // বাংলা নাকি চাইনিজ রেস্টুরেন্টের বিক্রি
@@ -48,6 +50,7 @@ const billSchema = new Schema({
     newTotal: Number,
     diff: Number,
     oldWaiters: [String],
+    oldDiscount: Number,
     oldLines: [{ name: String, price: Number, qty: Number, special: Boolean, parcel: Boolean, _id: false }],
     _id: false
   }],
@@ -61,12 +64,17 @@ const Bill = model('Bill', billSchema);
 // ওয়েটার বোনাসের নিয়ম public/shared/js/calc.js-এ (ক্যাশিয়ার স্ক্রিনও একই ফাংশন ব্যবহার করে)।
 // স্টার পণ্য: প্রতি পিসে ৫ টাকা। বাকি নন-স্টার টাকায় প্রতি ৫০০-তে ৫ টাকা
 // (চাইনিজ: ডাইন-ইন + পার্সেল; বাংলা: শুধু ডাইন-ইন)। সার্ভার ক্লায়েন্টের পাঠানো কোনো মোট/বোনাস বিশ্বাস করে না — নিজেই হিসাব করে।
-function calc(lines, waiters, section) {
+function calc(lines, waiters, section, discountInput) {
   const r = calcBonus(lines, section, waiters.length);
+  const discount = calcDiscount(discountInput, r.grandTotal);
+  const money = n => Math.round(n * 100) / 100;
+  const total = money(r.grandTotal - discount.amount);
   return {
-    total: r.grandTotal,
+    subtotal: r.grandTotal,
+    discount,
+    total,
     totalBonus: r.totalBonus,
-    actualSell: r.actualSell,
+    actualSell: money(Math.max(0, total - r.totalBonus)),
     bonus: {
       specialQty: r.starQty, otherSales: r.eligibleAmount, parcelSales: r.parcelTotal, blocks: r.slabBlocks,
       amount: r.totalBonus, each: r.each,
@@ -86,7 +94,7 @@ function clean(b, section) {
   const waiters = [...new Set((b.waiters || []).map(String).filter(Boolean))];
   const tableNo = String(b.tableNo || '').trim();
   const status = b.status === 'open' ? 'open' : 'paid';
-  return { waiters, lines, tableNo, status, ...calc(lines, waiters, section) };
+  return { waiters, lines, tableNo, status, ...calc(lines, waiters, section, b.discount) };
 }
 
 const app = express();
@@ -345,7 +353,8 @@ async function editPaidBill(req, res, existing) {
   const old = existing.toObject();
   const sameLines = linesKey(old.lines) === linesKey(d.lines);
   const sameWaiters = [...(old.waiters || [])].sort().join('|') === [...d.waiters].sort().join('|');
-  if (sameLines && sameWaiters && old.actualSell != null) return res.status(400).json({ error: 'কোনো পরিবর্তন করা হয়নি।' });
+  const sameDiscount = (old.discount?.amount || 0) === d.discount.amount && old.total === d.total;
+  if (sameLines && sameWaiters && sameDiscount && old.actualSell != null) return res.status(400).json({ error: 'কোনো পরিবর্তন করা হয়নি।' });
 
   const rev = old.rev || 0;
   const stale = { error: 'বিলটি এর মধ্যে বদলে গেছে। "সব বিক্রি" পাতা নতুন করে খুলে আবার চেষ্টা করুন।' };
@@ -358,11 +367,12 @@ async function editPaidBill(req, res, existing) {
     newTotal: d.total,
     diff: Math.round((d.total - old.total) * 100) / 100,
     oldWaiters: old.waiters || [],
+    oldDiscount: old.discount?.amount || 0,
     oldLines: (old.lines || []).map(l => ({ name: l.name, price: l.price, qty: l.qty, special: !!l.special, parcel: !!l.parcel }))
   };
   const saved = await Bill.findOneAndUpdate(
     { _id: req.params.id, status: { $ne: 'open' }, rev: rev || { $in: [0, null] } },
-    { $set: { lines: d.lines, waiters: d.waiters, total: d.total, actualSell: d.actualSell, totalBonus: d.totalBonus, bonus: d.bonus, rev: rev + 1 }, $push: { edits: entry } },
+    { $set: { lines: d.lines, waiters: d.waiters, subtotal: d.subtotal, discount: d.discount, total: d.total, actualSell: d.actualSell, totalBonus: d.totalBonus, bonus: d.bonus, rev: rev + 1 }, $push: { edits: entry } },
     { new: true }
   );
   saved ? res.json(saved) : res.status(409).json(stale);

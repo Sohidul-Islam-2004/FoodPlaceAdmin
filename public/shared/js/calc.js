@@ -129,7 +129,18 @@
     return out;
   }
 
-  const api = { value, hasOp, pending, bonus, unitPrice, fifo, dayLayers };
+  // বিলের ডিসকাউন্ট: type 'pct' = শতাংশ, 'tk' = টাকা। পূর্ণ টাকায় রাউন্ড হয়, বিলের মোটের বেশি হয় না।
+  // ওয়েটার বোনাস ডিসকাউন্টের আগের দামেই হিসাব হয়।
+  function discount(d, subtotal) {
+    const type = d && d.type === 'pct' ? 'pct' : 'tk';
+    let v = value(d && d.value, true);
+    if (!(v > 0)) v = 0;
+    if (type === 'pct') v = Math.min(v, 100);
+    const amount = Math.min(Math.round(type === 'pct' ? (+subtotal || 0) * v / 100 : v), r2(subtotal));
+    return { type, value: v, amount };
+  }
+
+  const api = { value, hasOp, pending, discount, bonus, unitPrice, fifo, dayLayers };
   if (typeof window !== 'undefined') window.FPCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

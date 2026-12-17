@@ -94,6 +94,7 @@
       </div>
     </div>
   </header>
+  <button type="button" id="side-toggle" class="side-toggle" onclick="toggleSide()" aria-label="সাইডবার খুলুন/বন্ধ করুন" title="সাইডবার খুলুন/বন্ধ করুন"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 
   <main id="app-main" hidden>
     <!-- 1. CASHIER BILLING PAGE -->
@@ -102,11 +103,11 @@
         <div>
           <span class="workspace-kicker">ক্যাশ কাউন্টার</span>
           <h1>নতুন বিল তৈরি করুন</h1>
-          <p>মেনু থেকে আইটেম বাছুন, অর্ডার যাচাই করে বিল সেভ ও প্রিন্ট করুন।</p>
+          <p>মেনু থেকে আইটেম বাছুন, অর্ডার যাচাই করে বিল সেভ করুন।</p>
         </div>
         <div class="workspace-shortcuts" aria-label="কীবোর্ড শর্টকাট">
           <span><kbd>Alt+N</kbd> নতুন অর্ডার</span>
-          <span><kbd>F9</kbd> সেভ ও প্রিন্ট</span>
+          <span><kbd>F9</kbd> সেভ</span>
         </div>
       </div>
       <div class="pos">
@@ -149,15 +150,24 @@
           </div>
 
           <div class="slip-foot">
+          <div class="dc-row">
+            <label for="dc-val">ডিসকাউন্ট</label>
+            <div class="dc-type" id="dc-type" role="group" aria-label="ডিসকাউন্টের ধরন">
+              <button type="button" data-t="tk" class="on" onclick="setDiscType('tk')">৳ টাকা</button>
+              <button type="button" data-t="pct" onclick="setDiscType('pct')">%</button>
+            </div>
+            <input id="dc-val" class="input" type="text" inputmode="decimal" data-calc="num" autocomplete="off" placeholder="0" oninput="setDiscValue(this.value)">
+          </div>
             <div class="tot">
               <div>
                 <span class="tot-lbl">মোট · <span id="item-cnt">0 আইটেম</span></span>
+                <small id="dc-info" class="tot-sub"></small>
                 <small id="bn" class="tot-sub"></small>
               </div>
               <b id="tt">৳0</b>
             </div>
             <button type="button" id="print-btn" class="btn btn-primary go" onclick="pr()">
-              <span>সেভ ও প্রিন্ট</span>
+              <span>সেভ</span>
               <kbd>F9</kbd>
             </button>
           </div>
@@ -186,15 +196,24 @@
             </div>
 
             <div class="slip-foot">
+              <div class="dc-row">
+                <label for="dc-val-m">ডিসকাউন্ট</label>
+                <div class="dc-type" id="dc-type-m" role="group" aria-label="ডিসকাউন্টের ধরন">
+                  <button type="button" data-t="tk" class="on" onclick="setDiscType('tk')">৳ টাকা</button>
+                  <button type="button" data-t="pct" onclick="setDiscType('pct')">%</button>
+                </div>
+                <input id="dc-val-m" class="input" type="text" inputmode="decimal" data-calc="num" autocomplete="off" placeholder="0" oninput="setDiscValue(this.value)">
+              </div>
               <div class="tot">
                 <div>
                   <span class="tot-lbl">মোট · <span id="item-cnt-m">0 আইটেম</span></span>
-                  <small id="bn-m" class="tot-sub"></small>
+                  <small id="dc-info-m" class="tot-sub"></small>
+                <small id="bn-m" class="tot-sub"></small>
                 </div>
                 <b id="tt-m">৳0</b>
               </div>
               <button type="button" id="print-btn-m" class="btn btn-primary go" onclick="pr()">
-              <span>সেভ ও প্রিন্ট</span>
+              <span>সেভ</span>
               </button>
             </div>
           </div>

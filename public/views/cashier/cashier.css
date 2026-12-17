@@ -3071,3 +3071,125 @@ select {
 .cards .wc { flex-direction: row; align-items: center; text-align: left; }
 .cards .wc .wc-nums.one { margin-left: auto; }
 .cards .wc .pc-name .mu { white-space: nowrap; }
+
+/* ===== সাইডবার টগল (৩ দাগ) ===== */
+.side-toggle { display: none; }
+@media (min-width: 1025px) {
+  .side-toggle { position: fixed; z-index: 45; top: 16px; left: calc(var(--side) - 52px); display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid rgba(255, 255, 255, .16); border-radius: 10px; background: rgba(255, 255, 255, .07); color: #fff; cursor: pointer; transition: left .2s, background .15s; }
+  .side-toggle:hover { background: rgba(255, 255, 255, .16); }
+  body.has-tabs .side-toggle { top: calc(var(--tabs) + 16px); }
+  #app-header[hidden] ~ .side-toggle { display: none; }
+  #app-header { transition: transform .2s; }
+  body.side-off { --side: 0px; }
+  body.side-off #app-header { transform: translateX(-100%); visibility: hidden; }
+  body.side-off .side-toggle { left: 12px; background: #1b191a; border-color: #1b191a; box-shadow: 0 4px 14px rgba(27, 25, 26, .25); }
+  body.side-off #app-main { padding-left: 66px; }
+}
+
+/* ===== বাংলা মেনু: কমপ্যাক্ট গ্রিড — শুধু নাম, ক্লিকে কার্টে যোগ ===== */
+.cat.cg { padding-top: 10px; }
+.cat.cg h2 { margin-bottom: 6px; font-size: .95rem; }
+.gx { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.gc { position: relative; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 10px; border: 1px solid #ece5d8; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: .92rem; font-weight: 600; line-height: 1.2; text-align: left; cursor: pointer; transition: background .1s, border-color .1s, transform .05s; }
+.gc:hover { border-color: #cb8b2a; background: #fffaf0; }
+.gc:active { transform: scale(.97); }
+.gc .gn { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.gc .gcode { flex: none; padding: 1px 6px; border-radius: 6px; background: #f3ead9; color: #7f571a; font-size: .68rem; font-style: normal; font-weight: 700; }
+.gc .gstar { color: #cb8b2a; font-size: .8rem; }
+.gc.gb[data-q]:not([data-q=""]), .gc.gmulti.sel { border-color: #cb8b2a; background: #fff1c7; }
+.gc.gb[data-q]:not([data-q=""])::after { content: attr(data-q); position: absolute; top: -7px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #1d6f42; color: #fff; font-size: .72rem; font-weight: 700; line-height: 20px; text-align: center; }
+.gc.gmulti { flex-wrap: wrap; cursor: default; }
+.gc.gmulti:hover { transform: none; }
+.gvs { display: flex; flex: 1 0 100%; gap: 4px; }
+.gv { flex: 1; min-height: 28px; padding: 2px 6px; border: 1px solid #d8cdb8; border-radius: 7px; background: #fbf9f6; color: var(--ink); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.gv:hover { border-color: #cb8b2a; background: #fff1c7; }
+.gv[data-q]:not([data-q=""]) { border-color: #1d6f42; background: #e0efe6; color: #1d6f42; }
+.gv[data-q]:not([data-q=""])::after { content: ' ×' attr(data-q); }
+
+/* ===== বাংলা গ্রিড: সব আইটেম এক স্ক্রিনে — কার্ড ছোট, কলাম বেশি, উপরের বড় শিরোনাম কার্ড বাদ ===== */
+@media (min-width: 1025px) {
+  #pg-bill .workspace-head { display: none; }
+  #app-main { padding-top: 10px; padding-bottom: 12px; }
+  body.has-tabs #app-main { padding-top: 10px; }
+  body.side-off #app-main { padding-left: 62px; padding-right: 14px; }
+}
+.gx { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 5px; }
+.gc { min-height: 40px; padding: 4px 7px; gap: 5px; border-radius: 9px; font-size: .84rem; line-height: 1.15; }
+.gc .gcode { padding: 0 4px; font-size: .62rem; }
+.gc .gstar { font-size: .7rem; }
+.gc.gmulti { min-height: 40px; }
+.gv { min-height: 24px; font-size: .72rem; }
+.cat.cg { padding-top: 6px; }
+.cat.cg:first-child { padding-top: 2px; }
+.cat.cg h2 { margin: 0 0 4px; font-size: .88rem; }
+#grid { padding: 4px 12px 12px; }
+
+/* ===== সাইডবার বন্ধ হলে পুরো জায়গা নেয়; খুললে আবার সংকুচিত ===== */
+@media (min-width: 1025px) {
+  #app-main { transition: margin-left .22s ease, padding .22s ease; }
+  .page { transition: max-width .22s ease; }
+  body.side-off #pg-bill.page, body.side-off .page { max-width: none; }
+  body.side-off .pos { grid-template-columns: minmax(0, 1fr) clamp(400px, 24vw, 470px); gap: 14px; }
+  /* বেশি জায়গা থাকলে কার্ড একটু বড় ও পড়তে সুবিধার */
+  body.side-off .gx { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px; }
+  body.side-off .gc { min-height: 46px; padding: 5px 9px; font-size: .92rem; }
+  body.side-off .gc .gcode { font-size: .66rem; }
+  body.side-off .cat.cg h2 { font-size: .95rem; }
+  body.side-off #grid { padding: 6px 14px 14px; }
+}
+
+/* কার্ডের উচ্চতা/ফন্ট JS (fitGrid) ঠিক করে দেয় — স্ক্রিন ভরাট করতে */
+#grid .gc { min-height: var(--gh, 44px); font-size: var(--gf, .9rem); }
+#grid .gc .gn { line-height: 1.18; }
+#grid .gc.gmulti { align-content: center; }
+
+/* ===== বাংলা গ্রিড: ক্যাটাগরি হেডিং ছাড়া একটানা সাজানো কার্ড; রঙিন পাশের দাগ ক্যাটাগরি বোঝায় ===== */
+.cat.cg { padding: 0; }
+.gx { gap: 8px; }
+#grid { padding: 10px 14px 14px; }
+#grid .gc {
+  border: 1px solid #eee6d6; border-left: 4px solid var(--cc, #e6d8bd);
+  border-radius: 12px; padding: 6px 10px 6px 9px;
+  background: linear-gradient(180deg, #fff 0%, #fdfaf4 100%);
+  box-shadow: 0 1px 2px rgba(60, 45, 20, .06);
+  font-weight: 700; letter-spacing: .005em;
+  transition: transform .08s, box-shadow .15s, border-color .15s, background .15s;
+}
+#grid .gc:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(60, 45, 20, .12); border-color: #cb8b2a; border-left-color: var(--cc, #cb8b2a); background: #fffaf0; }
+#grid .gc:active { transform: scale(.97); box-shadow: none; }
+#grid .gc.c0 { --cc: #e0a73a; } #grid .gc.c1 { --cc: #2f9a63; } #grid .gc.c2 { --cc: #d2603f; }
+#grid .gc.c3 { --cc: #4d79c7; } #grid .gc.c4 { --cc: #9b63b8; } #grid .gc.c5 { --cc: #1aa0a0; }
+/* কোড: ছোট ও হালকা */
+#grid .gc .gcode { align-self: flex-start; margin: 1px 0 0; padding: 0; background: none; color: #b3a48a; font-size: .6rem; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+#grid .gc.gb[data-q]:not([data-q=""]), #grid .gc.gmulti.sel { background: #fff1c7; border-color: #cb8b2a; border-left-color: var(--cc, #cb8b2a); box-shadow: 0 0 0 2px rgba(203, 139, 42, .25); }
+
+/* সাইডে রঙ নেই: সাধারণ সাদা কার্ড, চারপাশে একই বর্ডার */
+#grid .gc, #grid .gc:hover, #grid .gc.gb[data-q]:not([data-q=""]), #grid .gc.gmulti.sel { border-left-width: 1px; border-left-color: #eee6d6; padding: 6px 10px; }
+#grid .gc:hover { border-color: #cb8b2a; }
+#grid .gc.gb[data-q]:not([data-q=""]), #grid .gc.gmulti.sel { border-color: #cb8b2a; }
+
+/* ===== প্রিয় আইটেম বার ===== */
+.favbar { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 0 0 10px; padding: 8px 10px; border: 1.5px dashed #e3c98f; border-radius: 14px; background: #fffaf0; transition: background .12s, border-color .12s; }
+.favbar.arm { border-color: #cb8b2a; }
+.favbar.over { background: #fff1c7; border-color: #cb8b2a; box-shadow: inset 0 0 0 2px rgba(203, 139, 42, .25); }
+.favtag { display: inline-flex; align-items: center; align-self: center; padding: 3px 10px; border-radius: 999px; background: #f3ead9; color: #7f571a; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.favhint { align-self: center; color: #9a8b73; font-size: .82rem; }
+.favbar.empty { min-height: 46px; }
+#grid .favbar .gc.gfav { flex: 0 0 140px; min-height: 46px; font-size: .92rem; border-color: #e3c98f; background: #fff; }
+#grid .favbar .gc.gfav.gmulti { min-height: 46px; }
+#grid .gc.dragging { opacity: .4; }
+#grid .gc.dropbefore { box-shadow: -5px 0 0 0 #cb8b2a; }
+.gc[draggable="true"] { user-select: none; -webkit-user-drag: element; }
+/* ☆ প্রিয় (কার্ডের কোণায়, হোভারে দেখা যায়) ও × (প্রিয় বারে) */
+.gfstar, .gfx { position: absolute; top: 1px; right: 4px; z-index: 2; padding: 0 4px; font-size: .85rem; line-height: 1.3; color: #cb8b2a; opacity: 0; cursor: pointer; transition: opacity .12s; }
+.gfx { font-size: 1rem; color: #b04a3a; }
+.gc:hover .gfstar, .gc:hover .gfx, .gfstar.on { opacity: 1; }
+.gfstar:hover, .gfx:hover { transform: scale(1.25); }
+
+/* ---------- ডিসকাউন্ট (টাকা / শতাংশ) ---------- */
+.dc-row { display: flex; align-items: center; gap: 8px; }
+.dc-row label { flex: 1; font-size: 14px; font-weight: 600; }
+.dc-type { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.dc-type button { min-height: 40px; min-width: 44px; padding: 0 10px; border: 0; border-radius: 0; background: #fff; color: var(--ink); font-size: 14px; font-weight: 700; }
+.dc-type button.on, .dc-type button.on:hover { background: var(--navy); color: #fff; }
+.dc-row .input { width: 92px; flex: none; min-height: 42px; text-align: right; font-size: 16px; font-weight: 700; }
