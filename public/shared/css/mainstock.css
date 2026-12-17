@@ -111,3 +111,28 @@ body.ms-grabbing, body.ms-grabbing * { cursor: grabbing !important; user-select:
 }
 @media screen and (min-width: 1024px) { main.ms-on > .m-top { display: none !important; } }
 html:has(main.ms-on), body:has(main.ms-on) { overflow: hidden; }
+
+
+/* ===== স্টাফ পোর্টাল: ম্যানেজারের মতোই স্থির লেআউট (মূল ভাণ্ডার ও ইনভেন্টরি) =====
+   উপরের বার ও শিরোনাম স্থির, টেবিলের হেডার স্থির, নিচে মোট ও "সারি যোগ" স্থির; শুধু সারিগুলো স্ক্রল করে */
+@media screen and (min-width: 860px) {
+  #portal:not([hidden]) > .po-main.po-ms,
+  #portal:not([hidden]) > .po-main.po-inv {
+    display: flex; flex-direction: column; gap: 0;
+    padding: .6rem .8rem; overflow: hidden;
+  }
+  #portal > .po-main.po-ms > .inv-ms:not([hidden]),
+  #portal > .po-main.po-inv > .inv:not([hidden]) {
+    display: flex; flex-direction: column; flex: 1 1 auto;
+    min-height: 0; height: auto; margin: 0; overflow: hidden;
+  }
+  .po-main.po-ms > .inv-ms > .inv-bar, .po-main.po-ms > .inv-ms > .inv-head,
+  .po-main.po-inv > .inv > .inv-bar, .po-main.po-inv > .inv > .inv-head { flex: 0 0 auto; }
+  .po-main.po-ms > .inv-ms > .inv-bar, .po-main.po-inv > .inv > .inv-bar { position: static; display: flex; align-items: center; gap: .6rem; margin: 0 0 .45rem; padding: .45rem .6rem; border-radius: 14px; }
+  .po-main.po-ms > .inv-ms > .inv-card, .po-main.po-inv > .inv > .inv-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; border-radius: 14px; }
+  .po-main.po-ms .inv-scroll, .po-main.po-inv .inv-scroll { flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; }
+  .po-main.po-ms .inv-add, .po-main.po-inv .inv-add { flex: 0 0 auto; margin: 0; padding: .4rem .6rem; border-top: 1px solid #ede7da; }
+  /* ইনভেন্টরির (দেওয়া/ফেরত) হেডার স্থির */
+  .po-main.po-inv .inv-scroll table { border-collapse: separate; border-spacing: 0; }
+  .po-main.po-inv .inv-scroll thead th { position: sticky; top: 0; z-index: 4; }
+}

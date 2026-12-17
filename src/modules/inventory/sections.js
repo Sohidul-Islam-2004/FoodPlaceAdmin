@@ -1,12 +1,14 @@
-// ইনভেন্টরির ৭টি ক্যাটাগরি — মূল ভাণ্ডার এখানে নেই, সেটা আলাদা সেকশন (mainstock.js)
+// ইনভেন্টরির ৯টি ক্যাটাগরি (দৈনিক মার্কেটিং টপ শিট অনুযায়ী) — মূল ভাণ্ডার এখানে নেই, সেটা আলাদা সেকশন (mainstock.js)
 const SECTIONS = {
-  bkitchen: { label: 'বাংলা কিচেন' },
-  tea: { label: 'চা স্ট্যান্ড' },
+  bkitchen: { label: 'বাংলা বাবুর্চি স্ট্যান্ড' },
+  ruti: { label: 'রুটি স্ট্যান্ড' },
+  paratha: { label: 'পরোটা স্ট্যান্ড' },
   grill: { label: 'গ্রিল স্ট্যান্ড' },
-  ruti: { label: 'রুটি' },
-  paratha: { label: 'পরটা' },
-  chall: { label: 'চাইনিজ হল' },
-  bhall: { label: 'বাংলা হল' }
+  faluda: { label: 'ফালুদা স্ট্যান্ড' },
+  tea: { label: 'চা স্ট্যান্ড' },
+  bhall: { label: 'বাংলা হল রুম' },
+  ckitchen: { label: 'চাইনিজ কিচেন' },
+  chall: { label: 'চাইনিজ হল রুম' }
 };
 const KEYS = Object.keys(SECTIONS);
 const sectionList = keys => keys.map(key => ({ key, label: SECTIONS[key].label }));

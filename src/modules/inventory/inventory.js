@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const { KEYS, sectionList } = require('./sections');
 const main = require('./mainstock');
 
-// ইনভেন্টরি: ৭টি ক্যাটাগরি। প্রতিটিতে মূল ভাণ্ডারের আইটেম বেছে নেওয়া হয়,
+// ইনভেন্টরি: ৯টি ক্যাটাগরি। প্রতিটিতে মূল ভাণ্ডারের আইটেম বেছে নেওয়া হয়,
 // আর প্রতিদিনের জন্য শুধু দুটি সংখ্যা: কত দেওয়া হয়েছে, কত ফেরত আনা হয়েছে।
 // দেওয়া → মূল ভাণ্ডারের খরচ বাড়ে; ফেরত → কমে (হিসাব mainstock.js-এ)।
 const linkSchema = new mongoose.Schema({ section: String, item: Number, ord: Number });
