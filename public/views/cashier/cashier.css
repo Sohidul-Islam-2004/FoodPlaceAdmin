@@ -478,7 +478,7 @@ button:focus-visible,
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #d28f2b, #22b8cf);
+    background: linear-gradient(135deg, #d28f2b, #a87424);
     color: #fff;
     font-weight: 700;
     font-size: 14px;
@@ -1694,7 +1694,7 @@ button.pc.active {
     width: 44px;
     height: 44px;
     border-radius: 13px;
-    background: linear-gradient(135deg, #c78829, #22b8cf);
+    background: linear-gradient(135deg, #c78829, #a87424);
     color: #fff;
     font-size: 17px;
     font-weight: 700;
@@ -2901,7 +2901,7 @@ select {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, var(--blue), #22b8cf);
+    background: linear-gradient(90deg, var(--blue), #a87424);
 }
 
 .cashier-summary-empty {

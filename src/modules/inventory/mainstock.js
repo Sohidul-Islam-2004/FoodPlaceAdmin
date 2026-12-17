@@ -34,6 +34,8 @@ const positive = (v, what) => {
   if (!Number.isFinite(n) || n <= 0 || n > 1e9) throw new Error(what + ' সঠিক নয়');
   return n;
 };
+// দর: পিস → প্রতি পিস, কেজি → প্রতি কেজি, গ্রাম → সবসময় প্রতি কেজি (তাই গ্রামের হিসাবে ÷১০০০)
+const rateFactor = u => (u === 'gram' ? 1 / 1000 : 1);
 const sum = layers => layers.reduce((a, l) => a + l.q, 0);
 
 // FIFO: পুরনো দরের মাল আগে বের হয়। strict = false হলে স্টকের বেশি চাইলেও যা আছে তাই নেয় (শুধু দেখানোর জন্য)
@@ -104,12 +106,13 @@ async function read(date) {
   ]);
   items.sort((a, b) => (a.sortOrder ?? a.id) - (b.sortOrder ?? b.id) || a.id - b.id);
   const names = new Map(items.map(i => [i.id, i.name])), unitLabels = new Map(items.map(i => [i.id, UNITS[unitOf(i.unit)]]));
-  const sim = new Map(items.map(i => [i.id, simulate(purchases.filter(p => p.item === i.id), logs.filter(l => l.item === i.id), false)]));
+  const fOf = new Map(items.map(i => [i.id, rateFactor(unitOf(i.unit))]));
+  const sim = new Map(items.map(i => [i.id, simulate(purchases.filter(p => p.item === i.id).map(p => ({ ...p, rate: p.rate * fOf.get(i.id) })), logs.filter(l => l.item === i.id), false)]));
   const rows = items.map((it, i) => {
     const s = sim.get(it.id), d = s.days.get(date), bal = round(sum(s.layers)), value = money(s.layers.reduce((a, l) => a + l.q * l.r, 0));
     const x = d || { p: bal, inQ: 0, inM: 0, outQ: 0, outM: 0, retQ: 0, retM: 0 };
-    return { id: it.id, name: it.name, unit: unitOf(it.unit), unitLabel: UNITS[unitOf(it.unit)], no: i + 1, p: x.p, inR: x.inQ ? money(x.inM / x.inQ) : 0, inQ: round(x.inQ), outQ: round(x.outQ), retQ: round(x.retQ), useQ: round(x.outQ - x.retQ),
-      bal, rate: bal ? money(value / bal) : 0, value, inM: money(x.inM), outM: money(x.outM), retM: money(x.retM), useM: money(x.outM - x.retM) };
+    return { id: it.id, name: it.name, unit: unitOf(it.unit), unitLabel: UNITS[unitOf(it.unit)], no: i + 1, p: x.p, inR: x.inQ ? money(x.inM / x.inQ / fOf.get(it.id)) : 0, inQ: round(x.inQ), outQ: round(x.outQ), retQ: round(x.retQ), useQ: round(x.outQ - x.retQ),
+      bal, rate: bal ? money(value / bal / fOf.get(it.id)) : 0, value, inM: money(x.inM), outM: money(x.outM), retM: money(x.retM), useM: money(x.outM - x.retM) };
   });
   const sections = sectionList(KEYS);
   const dayLogs = logs.filter(l => l.date === date && ((l.given || 0) > 0 || (l.returned || 0) > 0));
@@ -125,7 +128,7 @@ async function read(date) {
   const tot = k => money(rows.reduce((a, r) => a + r[k], 0));
   return {
     date, rows, units: unitList(), sections, moves, bySection,
-    entries: purchases.filter(e => e.date === date).map(e => ({ id: String(e._id), item: names.get(e.item) || '', unitLabel: unitLabels.get(e.item) || UNITS.pcs, qty: e.qty, rate: e.rate, money: money(e.qty * e.rate) })),
+    entries: purchases.filter(e => e.date === date).map(e => ({ id: String(e._id), item: names.get(e.item) || '', unitLabel: unitLabels.get(e.item) || UNITS.pcs, qty: e.qty, rate: e.rate, money: money(e.qty * e.rate * (fOf.get(e.item) || 1)) })),
     totals: { value: tot('value'), inM: tot('inM'), outM: tot('outM'), retM: tot('retM'), useM: tot('useM') }
   };
 }

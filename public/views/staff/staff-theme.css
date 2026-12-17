@@ -1,40 +1,18 @@
-/* Food Place স্টাফ পোর্টাল: ID card-এর সঙ্গে মিল রাখা maroon–golden চেহারা */
+/* Food Place স্টাফ পোর্টাল: ম্যানেজার পোর্টালের একই কালো–সোনালি চেহারা */
 @media screen {
-  #portal { --fp: #6d1a1f; --fp2: #8b1e24; --gold: #c9973f; --cream: #fbf7f0; --line: #eadfce; background: var(--cream); }
-  #portal .po-top { background: linear-gradient(100deg, #3d1212, #7a1c22 70%, #8b1e24); border-bottom: 3px solid var(--gold); box-shadow: 0 4px 14px rgb(61 18 18 / .18); }
-  #portal .po-top small { color: #f0cf8c; }
-  #portal .po-top-actions .btn { background: rgb(255 255 255 / .1); border: 1px solid rgb(240 207 140 / .5); color: #fff; border-radius: 999px; }
+  #portal { --fp: #1c1917; --fp2: #2e2924; --gold: #d9a752; --cream: #f7f3ec; --line: #eadfce; background: var(--cream); }
+  #portal .po-top { background: linear-gradient(100deg, #151314, #242021 70%, #2e2924); border-bottom: 3px solid var(--gold); box-shadow: 0 4px 14px rgb(21 19 20 / .18); }
+  #portal .po-top small { color: #d9a752; }
+  #portal .po-top-actions .btn { background: rgb(255 255 255 / .1); border: 1px solid rgb(217 167 82 / .5); color: #fff; border-radius: 999px; }
   #portal .po-nav button { border-radius: 12px; }
-  #portal .po-nav button.on { background: #f6e9e3; color: var(--fp2); box-shadow: inset 3px 0 0 var(--gold); }
+  #portal .po-nav button.on { background: #f7efe0; color: var(--fp2); box-shadow: inset 3px 0 0 var(--gold); }
   #portal .po-nav button.on::before { background: var(--gold); }
-  #portal .po-card { border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 6px 20px rgb(61 18 18 / .06); }
-  #portal .po-net { background: linear-gradient(120deg, #3d1212, #8b1e24 65%, #a9651f); color: #fff; border-radius: 14px; }
+  #portal .po-card { border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 6px 20px rgb(21 19 20 / .06); }
+  #portal .po-net { background: linear-gradient(120deg, #151314, #2e2924 65%, #8a5d17); color: #fff; border-radius: 14px; }
   #portal .po-info-item { background: var(--cream); border-color: var(--line); }
   #portal [data-po-edit] ~ button, #portal button[data-po-edit], #portal .po-pay-dl { background: #fff; border-color: var(--gold); color: var(--fp2); }
 
-  /* ইনভেন্টরি */
-  #portal .inv-bar { border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 4px 14px rgb(61 18 18 / .05); }
-  /* মাপ ও স্ক্রল শুধু বড় স্ক্রিনে; ফোনে inventory.css-এর কার্ড সাজানোই থাকবে */
-  @media (min-width: 860px) {
-    #portal .inv-card { border: 1px solid var(--line); border-radius: 0 0 16px 16px; flex: 1 1 auto; box-shadow: 0 6px 20px rgb(61 18 18 / .06); }
-    #portal .inv-scroll { flex: 1 1 auto; }
-  }
-  @media (max-width: 720px) {
-    #portal .inv-head { background: #fff; border-bottom: 3px solid var(--gold); }
-    #portal .inv-head h3 { color: #3d1212; }
-    #portal .inv thead th { background: var(--fp); color: #fff; border-color: #8f4a3c; }
-    #portal .inv tbody td { background: #fff; border-color: var(--line); }
-    #portal .inv tbody tr:nth-child(even) td { background: var(--cream); }
-    #portal .inv tbody tr:hover td { background: #fdf1dc; }
-    #portal .inv td.auto { color: var(--fp); font-weight: 700; }
-    #portal .inv td:last-child { background: #fff3d6; }
-    #portal .inv td input { border-color: #ddcdb4; border-radius: 9px; }
-    #portal .inv td input:focus { border-color: var(--fp2); box-shadow: 0 0 0 3px rgb(139 30 36 / .15); outline: 0; }
-  }
-  #portal .inv .inv-add { background: var(--cream); }
-  #portal .inv .inv-add button, #portal .inv .inv-print { background: var(--fp2); border-color: var(--fp2); color: #fff; border-radius: 10px; }
-  #portal .inv-total { background: linear-gradient(100deg, #3d1212, #8b1e24); color: #fff; border-radius: 16px; }
-}
+    }
 
 @media screen {
   #portal .po-edit-main { background: #fff; border: 1px solid var(--gold); color: var(--fp2); }
@@ -42,36 +20,29 @@
   #portal .po-cam-badge { background: var(--fp2); }
 }
 
-/* ইনভেন্টরি: পুরো পর্দা জুড়ে, মাথা ও টেবিল এক কার্ডের মতো */
-@media screen and (min-width: 860px) {
-  #portal .po-main > .inv { flex: 1 1 auto; min-height: 0; height: 100%; display: flex; flex-direction: column; }
-  #portal .inv .inv-head { margin-bottom: 0; border-radius: 16px 16px 0 0; }
-  #portal .inv .inv-card { margin-top: 0; border-top: 0; display: flex; flex-direction: column; }
-  #portal .inv .inv-add, #portal .inv .inv-total { flex: 0 0 auto; }
-}
 
 /* আগের নিয়মের !important ও ভুল class ঠিক করা */
 @media screen {
   #portal .po-edit-main { background: #fff !important; border-color: var(--gold) !important; color: var(--fp2) !important; }
   #portal .po-edit-main:hover { background: #fbf1e2 !important; }
-  #portal .po-cam-badge { background: var(--fp2) !important; box-shadow: 0 3px 10px rgb(109 26 31 / .35); }
+  #portal .po-cam-badge { background: var(--fp2) !important; box-shadow: 0 3px 10px rgb(21 19 20 / .35); }
   #portal .po-cal-card .cal .day.today { border-color: var(--fp2); }
-  #portal .po-month .mn { background: #f6e9e3; color: var(--fp2); }
+  #portal .po-month .mn { background: #f7efe0; color: var(--fp2); }
 }
 
 
 /* তথ্য বদলানোর ফর্ম */
 @media screen {
-  #poDlg .dlg-head { background: linear-gradient(100deg, #3d1212, #8b1e24); border-bottom: 3px solid #c9973f; }
+  #poDlg .dlg-head { background: linear-gradient(100deg, #151314, #2e2924); border-bottom: 3px solid #d9a752; }
   #poDlg .dlg-head h3 { color: #fff; }
   #poDlg .po-title p { color: rgb(255 255 255 / .78); }
-  #poDlg .dlg-body { background: #fbf7f0; }
+  #poDlg .dlg-body { background: #f7f3ec; }
   #poDlg .sec { background: #fff; border: 1px solid #eadfce; border-radius: 14px; }
-  #poDlg .sec h4 { color: #6d1a1f; font-size: 1rem; margin: 0 0 .7rem; padding-bottom: .45rem; border-bottom: 2px solid #f0e2c4; }
+  #poDlg .sec h4 { color: #1c1917; font-size: 1rem; margin: 0 0 .7rem; padding-bottom: .45rem; border-bottom: 2px solid #f0e2c4; }
   #poDlg .sec .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #poDlg .sec .fields .wide { grid-column: 1 / -1; }
-  #poDlg input:focus, #poDlg select:focus, #poDlg textarea:focus { border-color: #8b1e24; outline: 2px solid rgb(139 30 36 / .15); }
-  #poDlg .po-acts .btn:not(.ghost) { background: #8b1e24; border-color: #8b1e24; color: #fff; }
+  #poDlg input:focus, #poDlg select:focus, #poDlg textarea:focus { border-color: #2e2924; outline: 2px solid rgb(168 116 36 / .15); }
+  #poDlg .po-acts .btn:not(.ghost) { background: #2e2924; border-color: #2e2924; color: #fff; }
 }
 
 /* বড় স্ক্রিন: তিন কলাম; কার্ড স্বাভাবিক উচ্চতার, টেনে লম্বা করা হয় না */
@@ -118,10 +89,6 @@
   #portal .po-main.po-home #poAttCard { order: 1; min-width: 0; }
 }
 
-/* ইনভেন্টরি টেবিল: কম আইটেম থাকলে মোট সারি ঠিক নিচেই থাকে, ফাঁকা সাদা জায়গা থাকে না */
-@media screen and (min-width: 860px) {
-  #portal .po-main > .inv .inv-card { flex: 0 1 auto; }
-}
 
 /* ===== বড় স্ক্রিন: ৩টি অংশ পুরো পর্দা (চওড়া ও উচ্চতা) ভরে থাকবে ===== */
 @media screen and (min-width: 1100px) {
@@ -161,4 +128,31 @@
   #portal .po-main.po-home > #poInfo .po-info-item b { font-size: .8rem; line-height: 1.3; }
   #portal .po-main.po-home .po-cal-card .cal { grid-auto-rows: minmax(28px, 1fr); gap: .25rem; }
   #portal .po-main.po-home #poPayCard .po-cut { padding: .45rem .6rem; margin: .4rem 0; }
+}
+
+/* ===== ম্যানেজার পোর্টালের মতো কাঠামো: বাঁয়ে কালো সাইডবার ===== */
+@media screen {
+  #portal .po-nav { background: #151314 !important; border-color: #2c2829 !important; }
+  #portal .po-nav button { color: #d6cfc4; background: transparent; box-shadow: none; }
+  #portal .po-nav button:hover { background: #242021; color: #fff; }
+  #portal .po-nav button.on { background: #2e2924; color: #fff; box-shadow: inset 3px 0 0 #d9a752; }
+}
+@media screen and (min-width: 860px) {
+  #portal:not([hidden]) { grid-template-columns: 256px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  #portal .po-top { grid-column: 1; grid-row: 1; position: static; flex-direction: column; align-items: stretch; justify-content: space-between; height: 100%; box-sizing: border-box; padding: 1.3rem 1rem; border: 0; box-shadow: none; background: #151314; }
+  #portal .po-top > span { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: .75rem; align-items: center; }
+  #portal .po-top > span::before { content: ""; grid-row: 1 / 3; width: 48px; height: 48px; background: url(/shared/images/logo-clear.png) center / contain no-repeat; }
+  #portal .po-top-actions { flex-direction: column; align-items: stretch; gap: .35rem; }
+  #portal .po-top-actions .btn { min-height: 44px; border: 1px solid #3a3536; border-radius: 10px; background: #242021; color: #f5f0e8; }
+  #portal .po-top-actions .btn[hidden] { display: none; }
+  #portal .po-nav { grid-column: 1; grid-row: 1; position: relative !important; inset: auto !important; z-index: 11 !important; align-self: start; height: auto; max-height: calc(100dvh - 280px); margin-top: 96px; padding: 0 1rem; overflow-y: auto; border: 0; background: transparent !important; }
+  #portal .po-nav button.on::before { display: none; }
+  #portal:not([hidden]) > .po-main { grid-column: 2; grid-row: 1; }
+}
+@media screen {
+  #portal #poInfo .po-cover { background: linear-gradient(120deg, #151314, #2e2924 62%, #8a5d17) !important; }
+}
+/* সাধারণ শুভেচ্ছা মূল থিমে; সতর্কতার রং (সবুজ/হলুদ/লাল) আগের মতোই থাকবে */
+@media screen {
+  #portal .po-greet-banner.theme-teal, #portal .po-greet-banner.theme-indigo { background: linear-gradient(120deg, #151314, #2e2924 62%, #8a5d17) !important; color: #fff; }
 }
