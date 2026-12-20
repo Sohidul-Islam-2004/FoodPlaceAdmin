@@ -4579,6 +4579,8 @@ dialog form {
 
     .xl-book .xl td.daily,
     .xl-book .xl td.salary-c,
+    .xl-book .xl td.cutd-c,
+    .xl-book .xl td.cut-c,
     .xl-book .xl td.base-c,
     .xl-book .xl td.bonus-c,
     .xl-book .xl td.loan-c,
@@ -4596,6 +4598,8 @@ dialog form {
 
     .xl-book .xl td.daily::before,
     .xl-book .xl td.salary-c::before,
+    .xl-book .xl td.cutd-c::before,
+    .xl-book .xl td.cut-c::before,
     .xl-book .xl td.base-c::before,
     .xl-book .xl td.bonus-c::before,
     .xl-book .xl td.loan-c::before,
@@ -6466,6 +6470,8 @@ dialog form {
 
 .xl-book.xl-cards .xl td.daily,
 .xl-book.xl-cards .xl td.salary-c,
+.xl-book.xl-cards .xl td.cutd-c,
+.xl-book.xl-cards .xl td.cut-c,
 .xl-book.xl-cards .xl td.base-c,
 .xl-book.xl-cards .xl td.bonus-c,
 .xl-book.xl-cards .xl td.loan-c,
@@ -6483,6 +6489,8 @@ dialog form {
 
 .xl-book.xl-cards .xl td.daily::before,
 .xl-book.xl-cards .xl td.salary-c::before,
+.xl-book.xl-cards .xl td.cutd-c::before,
+.xl-book.xl-cards .xl td.cut-c::before,
 .xl-book.xl-cards .xl td.base-c::before,
 .xl-book.xl-cards .xl td.bonus-c::before,
 .xl-book.xl-cards .xl td.loan-c::before,
@@ -10482,3 +10490,142 @@ body {
 .sa-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .sa-newpass{flex:1 1 170px}
 @media(max-width:760px){.sa-form{grid-template-columns:1fr;padding:15px}.sa-row{grid-template-columns:1fr}.sa-heading{gap:10px}.sa-act>*{flex:1 1 130px}}
+
+.xl td.cutd-c,
+.xl td.cut-c,
+.xl tfoot td.cutd-c,
+.xl tfoot td.cut-c,
+.xl-book .xl td.cutd-c,
+.xl-book .xl td.cut-c {
+    color: var(--bad, #c0262d);
+}
+
+/* ===== বেতন শিট: কমপ্যাক্ট দুই-স্তরের হেডার (গ্রুপ + কলাম), গ্রুপ বিভাজন ও ফুটার ===== */
+.xl thead th {
+    min-width: 56px;
+    padding: .36rem .5rem;
+    font-size: .8rem;
+    line-height: 1.2;
+}
+
+.xl thead th.grp {
+    padding: .26rem .5rem;
+    font-size: .74rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    background-image: linear-gradient(rgba(0, 0, 0, .2), rgba(0, 0, 0, .2));
+    border-bottom: 1px solid rgba(255, 255, 255, .4);
+}
+
+.xl td.cutd-c.zero,
+.xl td.cut-c.zero {
+    color: #a39a8d;
+    font-weight: 500;
+}
+
+.xl tfoot td {
+    padding: .62rem .6rem;
+}
+
+.xl tfoot td.ttl {
+    text-align: left;
+    letter-spacing: .01em;
+}
+
+.xl tfoot td.days-tot {
+    text-align: center;
+}
+
+.xl tfoot td.cut-c,
+.xl tfoot td.cutd-c {
+    color: #ffd9d9;
+}
+
+@media (max-width: 800px) {
+    .xl-book .xl tfoot td.days-tot {
+        display: none;
+    }
+}
+
+.xl-book.xl-cards .xl tfoot td.days-tot {
+    display: none;
+}
+
+/* ===== বেতন শিট: নরম ও পরিষ্কার লাইন ===== */
+.xl thead th {
+    border-right-color: rgba(255, 255, 255, .16);
+}
+
+.xl thead th.grp {
+    border-bottom-color: rgba(255, 255, 255, .22);
+}
+
+.xl tbody td,
+.xl tbody th {
+    border-right-color: #f3eee4;
+    border-bottom-color: #f1ebdf;
+}
+
+.xl tfoot td {
+    border-top: 1px solid rgba(255, 255, 255, .28);
+    border-right-color: rgba(255, 255, 255, .1);
+}
+
+.xl tfoot td.cut-c,
+.xl tfoot td.cutd-c {
+    background: #8f3a3a;
+    color: #fff;
+}
+
+.xl td.cutd-c.zero,
+.xl td.cut-c.zero {
+    color: #bdb4a6;
+    font-weight: 500;
+}
+
+/* ===== ফোনের কার্ড: ক্রম (নাম → হাজিরা → বেতন হিসাব → সমন্বয় → প্রদেয়) ===== */
+.xl-book.xl-cards .xl tbody td.cutd-c,
+.xl-book.xl-cards .xl tbody td.cut-c {
+    order: 2;
+}
+
+.xl-book.xl-cards .xl tbody td.cutd-c:not(.zero),
+.xl-book.xl-cards .xl tbody td.cut-c:not(.zero) {
+    padding-right: .6rem;
+    padding-left: .6rem;
+    border-bottom-color: transparent;
+    border-radius: 8px;
+    background: #fff1f1;
+}
+
+.xl-book.xl-cards .xl tbody td.cutd-c:not(.zero) {
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.xl-book.xl-cards .xl tbody td.cut-c:not(.zero) {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+}
+
+.xl-book.xl-cards .xl tfoot td.cut-c,
+.xl-book.xl-cards .xl tfoot td.cutd-c {
+    background: #fff;
+    color: #a23b3b;
+}
+
+@media (max-width: 800px) {
+    .xl-book .xl tfoot td.cut-c,
+    .xl-book .xl tfoot td.cutd-c {
+        background: #fff;
+        color: #a23b3b;
+    }
+}
+
+/* ফুটার: ছুটি কর্তনের যোগফল বাকিদের মতোই সবুজ জমিনে */
+@media (min-width: 801px) {
+    .xl-book:not(.xl-cards) .xl tfoot td.cut-c {
+        background: #1d6f42;
+        color: #fff;
+    }
+}

@@ -67,6 +67,7 @@ const hasSection = (staff, sec) => { // নির্দিষ্ট এক ব�
 };
 async function calculatePayroll(ym) {
   const [Y, M] = ym.split('-').map(Number), days = new Date(Y, M, 0).getDate();
+  const todayBd = bdNow().toISOString().slice(0, 10), nowYm = todayBd.slice(0, 7), nowDay = +todayBd.slice(8); // বাংলাদেশের আজকের তারিখ
   const staff = await idOrder(Staff.find({ status: 'active' }));
   const offs = await Attendance.find({ date: { $lte: ym + '-31' }, status: { $ne: 'present' } });
   const adj = await Adjust.find({ month: ym });
@@ -88,10 +89,13 @@ async function calculatePayroll(ym) {
     const inMonth = r !== null; // এই মাসে স্টাফ যোগ দিয়েছিল কি না
     r = r || { avail: 0, used: 0, unpaid: 0, carry: 0 };
     const pre = (j.getUTCFullYear() === Y && j.getUTCMonth() + 1 === M) ? j.getUTCDate() - 1 : 0; // যোগদানের আগের দিন
-    const base = r.avail ? Math.round(daily * Math.max(0, days - pre - r.unpaid)) : 0;
+    const upto = ym === nowYm ? Math.min(days, nowDay) : days; // চলতি মাসে শুধু আজ পর্যন্ত দিনের বেতন, আগের মাসে পুরো মাস
+    const paid = r.avail ? Math.max(0, upto - pre - r.unpaid) : 0; // বেতনের দিন = আজ পর্যন্ত দিন − যোগদানের আগের দিন − বিনা বেতনের ছুটি
+    const leaveCut = r.avail ? Math.round(daily * r.unpaid) : 0; // ছুটির জন্য কর্তন
+    const base = Math.round(daily * paid), fullBase = r.avail ? Math.round(daily * Math.max(0, days - pre - r.unpaid)) : 0;
     return {
-      id: s._id, staffId: s.staffId, name: s.name, role: s.role, section: sectionValues(s.section), salary: s.salary, joinDate: s.joinDate, inMonth, pre, days, daily, ...r,
-      deduction: r.avail ? Math.round(daily * days) - base : 0, base, bonus: a.bonus || 0, loan: a.loan || 0, advance: a.advance || 0,
+      id: s._id, staffId: s.staffId, name: s.name, role: s.role, section: sectionValues(s.section), salary: s.salary, joinDate: s.joinDate, inMonth, pre, days, daily, ...r, upto, paid, leaveCut, fullBase,
+      deduction: leaveCut, base, bonus: a.bonus || 0, loan: a.loan || 0, advance: a.advance || 0,
       net: base + (a.bonus || 0) - (a.loan || 0) - (a.advance || 0)
     };
   });
@@ -205,8 +209,8 @@ app.get('/api/portal/me', staffOnly(async (q, s, st) => {
   const row = (await calculatePayroll(month)).find(r => String(r.id) === String(st._id));
   const recs = await Attendance.find({ staff: st._id, date: new RegExp('^' + month) });
   // বেতনের হিসাব বেতন শিটের হিসাব থেকেই আসে; শুধু এই কর্মীর নিজেরটা পাঠানো হয়
-  const leaveCut = row.days === 30 && !row.pre ? row.salary - row.base : Math.round(row.daily * row.unpaid);
-  const pay = row.inMonth ? { salary: row.salary, daily: row.daily, leaveCut, adjust: row.base - row.salary + leaveCut, pre: row.pre, base: row.base, bonus: row.bonus, loan: row.loan, advance: row.advance, net: row.net } : null;
+  const leaveCut = row.leaveCut;
+  const pay = row.inMonth ? { salary: row.salary, daily: row.daily, leaveCut, adjust: row.base - row.salary + leaveCut, pre: row.pre, upto: row.upto, base: row.base, bonus: row.bonus, loan: row.loan, advance: row.advance, net: row.net } : null;
   s.json({
     pay,
     profile: { name: st.name, hasPhoto: !!st.hasPhoto, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, age: st.age || '', dutyHour: st.dutyHour || '', ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },

@@ -462,7 +462,7 @@
         const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
         document.getElementById('rootInstallHelp').textContent = ios
           ? 'Safari-তে শেয়ার বোতাম (↑) চাপুন, তারপর “Add to Home Screen” নির্বাচন করুন।'
-          : 'ব্রাউজারের মেনু (⋮) খুলে “Install app” অথবা “Add to Home Screen” নির্বাচন করুন।';
+          : 'Chrome-এর মেনু (⋮) খুলে “Install app” বা “ইনস্টল করুন” চাপুন। শুধু “Add shortcut” এলে সেটা চাপবেন না, তাতে আইকনে Chrome-এর চিহ্ন থাকে। আগে পুরনো শর্টকাট মুছে এই পাতা একবার রিলোড করুন।';
         rootInstallDialog.showModal();
         return;
       }
@@ -571,9 +571,21 @@
       focusFirstField();
     });
 
+    // লগইন মুছে যাওয়া ঠেকাতে ব্রাউজারকে স্থায়ী স্টোরেজ চাওয়া হয়
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch {}
+
+    // ব্রাউজারের "পাসওয়ার্ড সেভ" তালিকায় রাখে, যাতে পরে নিজে থেকে ভরে যায়
+    async function rememberLogin(id, secret) {
+      try {
+        if (!id || !secret || !window.PasswordCredential || !navigator.credentials || !navigator.credentials.store) return;
+        const saving = navigator.credentials.store(new PasswordCredential({ id, password: secret, name: id }));
+        await Promise.race([saving, new Promise(resolve => setTimeout(resolve, 700))]);
+      } catch {}
+    }
+
     // প্রতিটি রোলের লগইন আলাদা জায়গায় থাকে, তাই একটিতে ঢুকলে অন্যটি মোছে না
     const SESSIONS = {
-      manager: { key: 'token', check: '/manager/api/auth/session', home: '/manager/' },
+      manager: { key: 'token', check: '/manager/api/auth/me', home: '/manager/' },
       staff: { key: 'ptoken', check: '/manager/api/portal/session', home: '/staff/' },
       cashier: { key: 'ctoken', check: '/cashier/api/auth/session', home: '/cashier/' }
     };
@@ -666,6 +678,7 @@
           if (!identityResponse.ok) throw new Error(identity.error || 'এই কর্মী ক্যাশিয়ার হিসেবে প্রবেশ করতে পারবেন না।');
           if (!identity.user) throw new Error('ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।');
           localStorage.setItem('ctoken', data.token);
+          await rememberLogin(body.username || body.staffId, body.password || body.pin);
           if (!cashierAdminMode) localStorage.setItem('csid', staffId.value.trim());
           else localStorage.removeItem('csid');
           window.location.assign(redirect);
@@ -673,6 +686,7 @@
         }
 
         localStorage.setItem(SESSIONS[role].key, data.token);
+        await rememberLogin(body.username || body.staffId, body.password || body.pin);
         if (role === 'staff') localStorage.setItem('sid', staffId.value.trim());
         window.location.assign(redirect);
       } catch (loginError) {

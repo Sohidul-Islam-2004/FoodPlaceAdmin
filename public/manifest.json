@@ -25,10 +25,11 @@
       "purpose": "any"
     },
     {
-      "src": "/shared/images/icons/icon-512.png",
+      "src": "/shared/images/icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "prefer_related_applications": false
 }
