@@ -239,12 +239,7 @@ app.put('/api/portal/profile', staffOnly(async (q, s, st) => {
     if (h !== null && !(Number.isInteger(h) && h >= 1 && h <= 24)) throw new Error('কাজের সময় ১ থেকে ২৪ ঘণ্টার মধ্যে লিখুন');
     set.dutyHour = h;
   }
-  if (typeof q.body.joinDate === 'string' && q.body.joinDate.trim() !== '') { // যোগদানের তারিখ (ফাঁকা থাকলে আগেরটাই থাকে)
-    const v = q.body.joinDate.trim(), today = bdNow().toISOString().slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(new Date(v).getTime()) || v < '2000-01-01') throw new Error('যোগদানের তারিখ সঠিক নয়');
-    if (v > today) throw new Error('যোগদানের তারিখ আজকের পরের হতে পারে না');
-    set.joinDate = new Date(v);
-  }
+  // যোগদানের তারিখ পোর্টাল থেকে বদলানো যায় না; শুধু ম্যানেজার স্টাফ ফর্ম থেকে বদলাবেন
   await Staff.findByIdAndUpdate(st._id, { $set: set });
   s.json({ ok: true });
 }));
