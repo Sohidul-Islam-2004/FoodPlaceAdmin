@@ -2420,3 +2420,57 @@ body.hs-print .ac-addrow {
     padding: 1rem .8rem .4rem;
     font-size: .84rem;
 }
+
+/* =====================================================================
+   সব খরচ — কার্ড বোর্ড। #acBody-র চওড়া অনুযায়ী ১ / ২ / ৩ কলাম
+   ===================================================================== */
+#acBody .cb { --cb-ink: #1f1a18; --cb-red: #9d3033; --cb-line: #e8e0d6; --cb-gold: #f2c766; color: var(--cb-ink); }
+#acBody .cb i { font-style: normal; }
+#acBody .cb h3, #acBody .cb h4, #acBody .cb p { margin: 0; }
+
+#acBody .cb-total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: 1rem 1.25rem; border-radius: 14px; background: var(--cb-ink); color: #fff; }
+#acBody .cb-total h3 { font-size: 1.2rem; color: #fff; }
+#acBody .cb-total span { font-size: .85rem; color: #cfc6bd; }
+#acBody .cb-total p { text-align: right; margin-left: auto; }
+#acBody .cb-total small { display: block; font-size: .8rem; color: #cfc6bd; }
+#acBody .cb-total p b { font-size: clamp(1.5rem, 4cqi, 2.1rem); color: var(--cb-gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+#acBody .cb-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin: .6rem 0 .9rem; }
+#acBody .cb-chip { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: .15rem; padding: .55rem .75rem; border: 1px solid var(--cb-line); border-radius: 10px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#acBody .cb-chip:hover { border-color: var(--cb-red); }
+#acBody .cb-chip span { font-size: .8rem; line-height: 1.35; color: #6b615a; }
+#acBody .cb-chip b { margin-top: auto; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+
+#acBody .cb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; align-items: start; }
+#acBody .cb-card { min-width: 0; overflow: hidden; border: 1px solid var(--cb-line); border-radius: 14px; background: #fff; scroll-margin-top: .75rem; }
+#acBody .cb-card header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .7rem .9rem; border-bottom: 2px solid var(--cb-red); }
+#acBody .cb-card h4 { font-size: 1rem; color: var(--cb-red); }
+#acBody .cb-card header b { font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+#acBody .cb table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+#acBody .cb tr + tr { border-top: 1px solid var(--cb-line); }
+#acBody .cb td { padding: .2rem .35rem; vertical-align: middle; }
+#acBody .cb td.l { display: table-cell; }
+#acBody .cb td.a { width: 7.75rem; background: #fffaf0; }
+#acBody .cb td.l:has(> .ac-del) { position: relative; padding-right: 2.25rem; }
+#acBody .cb input { box-sizing: border-box; width: 100%; min-height: 40px; padding: .3rem .5rem; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: .95rem; text-overflow: ellipsis; }
+#acBody .cb td.a input { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; border-color: #eadfc8; background: #fff; }
+#acBody .cb input:hover { border-color: var(--cb-line); }
+#acBody .cb input:focus { outline: 2px solid var(--cb-red); outline-offset: -1px; background: #fff; }
+#acBody .cb .ac-del { position: absolute; top: 50%; right: .25rem; width: 1.9rem; height: 1.9rem; padding: 0; transform: translateY(-50%); border: 0; border-radius: 8px; background: transparent; color: #a89d94; font-size: 1.15rem; line-height: 1; opacity: 1; cursor: pointer; }
+#acBody .cb .ac-del:hover, #acBody .cb .ac-del:focus-visible { background: #fbeaea; color: var(--cb-red); }
+#acBody .cb-empty { padding: 1rem; font-size: .88rem; text-align: center; color: #7b7169; }
+#acBody .cb .cb-add { display: block; width: calc(100% - 1rem); min-height: 40px; margin: .5rem; }
+
+@container (max-width: 1079px) {
+    #acBody .cb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #acBody .cb-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@container (max-width: 699px) {
+    #acBody .cb-grid { grid-template-columns: minmax(0, 1fr); }
+    #acBody .cb-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #acBody .cb-chip:last-child { grid-column: 1 / -1; }
+    #acBody .cb input { font-size: 16px; }
+    #acBody .cb td.a { width: 6.75rem; }
+}

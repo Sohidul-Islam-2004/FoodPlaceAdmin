@@ -1196,7 +1196,7 @@ function acBackSheet(print) {
 // ----- আলাদা আলাদা অংশ: বেতন শিটের মতো ডিজাইন -----
 const AC_SEGMENTS = {
   income: {
-    title: 'আয় — বাংলা + চাইনিজ + অন্যান্য বিক্রি', grid: 4, cards: [
+    title: 'সব বিক্রি — বাংলা + চাইনিজ + অন্যান্য', grid: 4, cards: [
       { k: 'breakfast', name: 'সকালের নাস্তা', slots: AC_SLOT_BN.breakfast },
       { k: 'lunch', name: 'দুপুরের লাঞ্চ', slots: AC_SLOT_BN.lunch },
       { k: 'dinner', name: 'সন্ধ্যা ও রাত', slots: AC_SLOT_BN.dinner },
@@ -1205,14 +1205,14 @@ const AC_SEGMENTS = {
     ], foot: [['সর্বমোট বিক্রি', 'totalSell']]
   },
   fr: {
-    title: 'ফাউন্ডেশন · রানিং কস্ট · নতুন ক্রয় · স্টাফ খরচ', grid: 4, cards: [
+    title: 'সব খরচ — ফাউন্ডেশন · রানিং · পার্টি · ক্রয় · স্টাফ', grid: 5, cards: [
       { k: 'foundation', name: 'দৈনিক ফাউন্ডেশন' },
       { k: 'running', name: 'রানিং কস্ট' },
+      { k: 'party', name: 'পার্টি খরচ / বিল' },
       { k: 'purchase', name: 'নতুন ক্রয়' },
       { k: 'staffCost', name: 'স্টাফ খরচ + বেতন + অগ্রিম' }
-    ], foot: [['মোট খরচ (ফাউন্ডেশন + রানিং + ক্রয় + স্টাফ)', 'frBuy']]
+    ], foot: [['সর্বমোট খরচ', 'totalCost']]
   },
-  party: { title: 'পার্টি খরচ / বিল', col: 'বিবরণ', groups: [['party']], foot: [['মোট পার্টি খরচ', 'partyCost']] },
   purchase: {
     title: 'নতুন ক্রয় ও স্টাফ খরচ', grid: 2, cards: [
       { k: 'purchase', name: 'নতুন ক্রয়' },
@@ -1242,10 +1242,32 @@ function acCard({ k, name, slots, split, lw }, print) {
   const addBar = !slots && !print ? `<div class="ac-addbar"><button type="button" class="ac-add" data-add="${k}">+ সারি যোগ</button></div>` : '';
   // ফাউন্ডেশনে: স্টাফ খরচ + বেতন + অগ্রিমের যোগফল 'স্টাফ বেতন' থেকে কাটা যায়
   const ded = k === 'foundation' ? '<div class="seg-ded" style="display:none;align-items:center;justify-content:space-between;gap:.5rem;padding:.6rem 1rem;border-top:1px dashed var(--hk-out-line);background:#fff;color:var(--hk-out-ink);font-size:.88rem;font-weight:600"><span>− স্টাফ খরচ + বেতন + অগ্রিম (স্টাফ বেতন থেকে বাদ)</span><b data-t="staffDeduct"></b></div>' : '';
-  return `<div class="seg-col${split ? ' wide' : ''}"><div class="seg-band">${name}</div>${body}${empty}${addBar}${ded}<div class="seg-sub"><span>মোট ${name}</span><b data-t="${k === 'other' ? 'otherOnly' : k}"></b></div></div>`;
+  return `<div class="seg-col${split ? ' wide' : ''}"><div class="seg-band">${name}</div>${body}${empty}${addBar}${ded}<div class="seg-sub"><span>মোট ${name}</span><b data-t="${k === 'other' ? 'otherOnly' : acTotalKey(k)}"></b></div></div>`;
+}
+// ----- সব খরচ: কার্ড বোর্ড (সব স্ক্রিন সাইজে) -----
+const acTotalKey = k => k === 'party' ? 'partyCost' : k;
+function acCostBoard(cfg) {
+  const chips = cfg.cards.map(c => `<button type="button" class="cb-chip" data-jump="${c.k}"><span>${c.name}</span><b>৳ <i data-t="${acTotalKey(c.k)}"></i></b></button>`).join('');
+  const cards = cfg.cards.map(({ k, name }) => {
+    const n = (ac.data[k] || []).length;
+    const rows = Array.from({ length: n }, (_, i) => `<tr>${acCells(k, i, false, { bn: true, del: true })}</tr>`).join('');
+    return `<section class="cb-card" data-card="${k}">
+      <header><h4>${name}</h4><b>৳ <i data-t="${acTotalKey(k)}"></i></b></header>
+      ${n ? `<table><tbody>${rows}</tbody></table>` : '<p class="cb-empty">এখনো কোনো খরচ লেখা হয়নি</p>'}
+      <button type="button" class="ac-add cb-add" data-add="${k}">+ সারি যোগ</button>
+    </section>`;
+  }).join('');
+  return `<div class="cb">
+    <div class="cb-top">
+      <div class="cb-total"><div><h3>সব খরচ</h3><span>${acDayName(ac.date)}</span></div><p><small>সর্বমোট খরচ</small><b>৳ <i data-t="totalCost"></i></b></p></div>
+      <nav class="cb-chips" aria-label="খরচের অংশ">${chips}</nav>
+    </div>
+    <div class="cb-grid">${cards}</div>
+  </div>`;
 }
 function acSegment(print) {
   const cfg = AC_SEGMENTS[ac.view];
+  if (ac.view === 'fr' && !print) return acCostBoard(cfg);
   if (cfg.cards) { // একাধিক অংশ এক পাতায়, পাশাপাশি
     const grand = cfg.foot.map(([label, key]) => `<span>${label}</span><b data-t="${key}"></b>`).join('');
     return `<div class="ac-seg"><div class="seg-title"><h3>${cfg.title}</h3><span>${acDayName(ac.date)}</span></div>
@@ -1365,7 +1387,7 @@ tr{break-inside:avoid}
 }
 const acPrintAmount = amount => '৳ ' + bnNum(amount, { maximumFractionDigits: 2 });
 // ---------- প্রিন্ট: প্রতিটি পাতা আলাদা সুন্দর A4 ছকে; "সব প্রিন্ট" = সব কিছু ২ পাতায় ----------
-const PR_TITLE = { income: 'আয় — বিক্রির হিসাব', fr: 'ফাউন্ডেশন, রানিং কস্ট ও নতুন ক্রয়', party: 'পার্টি খরচ / বিল', purchase: 'নতুন ক্রয় ও স্টাফ খরচ', final: 'ফাইনাল হিসাব' };
+const PR_TITLE = { income: 'সব বিক্রি', fr: 'সব খরচ', purchase: 'নতুন ক্রয় ও স্টাফ খরচ', final: 'ফাইনাল হিসাব' };
 const PR_CSS = `
 @page{size:A4 portrait;margin:0}
 *{box-sizing:border-box}
@@ -1610,6 +1632,7 @@ function printAccounts(mode) {
   let pages;
   if (all) pages = v2Page(v2Head(day), v2Income(t), 0, 2) + v2Page(v2Head2(day), v2Expense(t), 1, 2);
   else if (ac.view === 'income') pages = v2Page(v2Head(day), v2Income(t), 0, 1);
+  else if (ac.view === 'fr') pages = v2Page(`<header class="v2hd"><b>${PR_ORG}</b><small>${PR_ADDR}</small></header><div class="v2dl"></div>${v2Head2(day)}`, v2Expense(t), 0, 1); // সব খরচ এক পাতায়
   else {
     const sign = '<div class="sign"><span>প্রস্তুতকারক</span><span>ম্যানেজার</span><span>মালিক</span></div>';
     pages = `<div class="page"><div class="pin">${prHead(PR_TITLE[ac.view], day)}${PR_BODY[ac.view](t)}${sign}<div class="pf"><span>ফুড প্লেস · দৈনিক হিসাব</span><span>পাতা ${bnNum(1)} / ${bnNum(1)}</span></div></div></div>`;
@@ -1694,6 +1717,10 @@ $('#acDate').onchange = () => acGoDate($('#acDate').value);
 $('#acPrint').onclick = () => ac.view === 'month' ? printMonthlyAccounts() : printAccounts('view');
 $('#acPrintAll').onclick = () => printAccounts('all');
 $('#acView').onchange = () => acGoView($('#acView').value);
+$('#acBody').addEventListener('click', e => {
+  const chip = e.target.closest('[data-jump]');
+  if (chip) $(`#acBody [data-card="${chip.dataset.jump}"]`).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
 $('#acBody').addEventListener('input', e => {
   const inp = e.target.closest('input[data-k]'); if (!inp) return;
   const k = inp.dataset.k, i = +inp.dataset.i;
