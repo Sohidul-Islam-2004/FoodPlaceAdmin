@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="manager.css?v=20261221b">
-<link rel="stylesheet" href="hisab-sheet.css?v=20261222b">
+<link rel="stylesheet" href="hisab-sheet.css?v=20261222c">
 <link rel="stylesheet" href="balance-sheet.css">
 <link rel="stylesheet" href="/shared/css/theme.css">
 <link rel="stylesheet" href="/shared/css/inventory.css">
@@ -137,9 +137,17 @@
         <div class="ac-date" id="acDateBox"><button type="button" class="mn" id="acPrev" aria-label="আগের দিন">‹</button><input type="date" id="acDate" aria-label="তারিখ বাছুন"><button type="button" class="mn" id="acNext" aria-label="পরের দিন">›</button></div>
         <label class="ac-view-picker" for="acView"><span>ক্যাটাগরি</span><select id="acView" aria-label="হিসাবের ক্যাটাগরি"><option value="income">সব বিক্রি</option><option value="fr">সব খরচ</option><option value="final">ফাইনাল হিসাব</option><option value="month">মাসের তালিকা</option></select></label>
         <span class="ac-status" id="acStatus" role="status"></span>
+        <button type="button" class="btn ghost sm" id="acMonthBtn">মাসের তালিকা</button>
         <button type="button" class="btn ghost sm" id="acPrintAll" title="সব পাতা ২ পাতার ভেতরে প্রিন্ট হবে">সব প্রিন্ট (২ পাতা)</button>
         <button type="button" class="btn sm" id="acPrint">প্রিন্ট করুন</button>
       </div>
+      <nav id="acFlow" aria-label="দিনের হিসাব">
+        <button type="button" data-go="income" class="f-sell"><span>মোট বিক্রি</span><b>৳ <i data-t="totalSell">০</i></b></button>
+        <em aria-hidden="true">−</em>
+        <button type="button" data-go="fr" class="f-cost"><span>মোট খরচ</span><b>৳ <i data-t="totalCost">০</i></b></button>
+        <em aria-hidden="true">=</em>
+        <button type="button" data-go="final" class="f-net"><span id="acBalLabel">হাতে থাকল</span><b>৳ <i data-t="balance">০</i></b></button>
+      </nav>
       <div id="acKpi" hidden></div>
       <div id="acBody"></div>
     </section>
@@ -262,7 +270,7 @@
 <script src="/shared/js/utils.js"></script>
 <script src="/shared/js/calc.js"></script>
 <script src="/shared/js/calc-input.js"></script>
-<script src="manager.js?v=20261222b"></script>
+<script src="manager.js?v=20261222c"></script>
 <script src="menu-print.js"></script>
 <script src="/shared/js/qr.js"></script>
 <script src="idcard-print.js"></script>
@@ -316,10 +324,6 @@
     };
     var figures = function (view) {
       try {
-        if (view === 'final' && ac.data && ac.loadedDate === ac.date) {
-          var t = acTotals(ac.data);
-          return { bn: t.bangla, cn: t.chinese, cost: t.totalCost, net: t.balance, netLabel: 'অবশিষ্ট ব্যালেন্স', lossLabel: 'ঘাটতি' };
-        }
         if (view === 'month' && ac.monthRows && ac.monthRows.length) {
           var s = function (k) { return ac.monthRows.reduce(function (a, r) { return a + (+r[k] || 0); }, 0); };
           return { bn: s('bangla'), cn: s('chinese'), cost: s('totalCost'), net: s('balance'), netLabel: 'মাসে মোট অবশিষ্ট', lossLabel: 'মাসে মোট ঘাটতি' };
@@ -331,7 +335,7 @@
       queued = 0;
       var picker = document.getElementById('acView');
       var view = picker ? picker.value : '';
-      var f = (view === 'final' || view === 'month') ? figures(view) : null;
+      var f = view === 'month' ? figures(view) : null;
       if (!f) { kpi.hidden = true; return; }
       var loss = f.net < 0;
       kpi.dataset.view = view;

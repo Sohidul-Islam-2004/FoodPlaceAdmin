@@ -2422,55 +2422,76 @@ body.hs-print .ac-addrow {
 }
 
 /* =====================================================================
-   সব খরচ — কার্ড বোর্ড। #acBody-র চওড়া অনুযায়ী ১ / ২ / ৩ কলাম
+   দৈনিক হিসাব — বিক্রি − খরচ = অবশিষ্ট
    ===================================================================== */
-#acBody .cb { --cb-ink: #1f1a18; --cb-red: #9d3033; --cb-line: #e8e0d6; --cb-gold: #f2c766; color: var(--cb-ink); }
+#acct .ac-view-picker { display: none; }
+#acct i { font-style: normal; }
+
+#acFlow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: .5rem; margin-bottom: .75rem; }
+#acFlow[hidden] { display: none; }
+#acFlow em { align-self: center; font-size: 1.5rem; font-style: normal; font-weight: 700; color: #8b8178; }
+#acFlow button { --c: #1f6f43; min-width: 0; padding: .6rem 1rem; border: 2px solid #e8e0d6; border-radius: 14px; background: #fff; color: #1f1a18; font: inherit; text-align: left; cursor: pointer; }
+#acFlow .f-cost { --c: #9d3033; }
+#acFlow .f-net { --c: #1f1a18; }
+#acFlow button span { display: block; font-size: .85rem; font-weight: 600; color: var(--c); }
+#acFlow button b { display: block; font-size: 1.5rem; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#acFlow button:hover, #acFlow button:focus-visible { border-color: var(--c); }
+#acFlow button[aria-pressed="true"] { border-color: var(--c); background: var(--c); color: #fff; }
+#acFlow button[aria-pressed="true"] span { color: #fff; }
+#acFlow [data-t].neg { color: #c62828; }
+#acFlow [aria-pressed="true"] [data-t].neg { color: #ffb4a8; }
+
+#acBody .cb { --cb-main: #9d3033; --cb-line: #e8e0d6; color: #1f1a18; }
+#acBody .cb-sell { --cb-main: #1f6f43; }
 #acBody .cb i { font-style: normal; }
-#acBody .cb h3, #acBody .cb h4, #acBody .cb p { margin: 0; }
-
-#acBody .cb-total { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: 1rem 1.25rem; border-radius: 14px; background: var(--cb-ink); color: #fff; }
-#acBody .cb-total h3 { font-size: 1.2rem; color: #fff; }
-#acBody .cb-total span { font-size: .85rem; color: #cfc6bd; }
-#acBody .cb-total p { text-align: right; margin-left: auto; }
-#acBody .cb-total small { display: block; font-size: .8rem; color: #cfc6bd; }
-#acBody .cb-total p b { font-size: clamp(1.5rem, 4cqi, 2.1rem); color: var(--cb-gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-#acBody .cb-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin: .6rem 0 .9rem; }
-#acBody .cb-chip { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: .15rem; padding: .55rem .75rem; border: 1px solid var(--cb-line); border-radius: 10px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-#acBody .cb-chip:hover { border-color: var(--cb-red); }
-#acBody .cb-chip span { font-size: .8rem; line-height: 1.35; color: #6b615a; }
-#acBody .cb-chip b { margin-top: auto; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-
-#acBody .cb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; align-items: start; }
-#acBody .cb-card { min-width: 0; overflow: hidden; border: 1px solid var(--cb-line); border-radius: 14px; background: #fff; scroll-margin-top: .75rem; }
-#acBody .cb-card header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .7rem .9rem; border-bottom: 2px solid var(--cb-red); }
-#acBody .cb-card h4 { font-size: 1rem; color: var(--cb-red); }
+#acBody .cb h4, #acBody .cb p, #acBody .cb dl, #acBody .cb dd { margin: 0; }
+#acBody .cb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; align-items: start; }
+#acBody .cb-sell .cb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#acBody .cb-sell [data-card="other"] { grid-column: 1 / -1; }
+#acBody .cb-card { min-width: 0; overflow: hidden; border: 1px solid var(--cb-line); border-radius: 14px; background: #fff; }
+#acBody .cb-card header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .8rem; border-bottom: 2px solid var(--cb-main); }
+#acBody .cb-card h4 { font-size: 1rem; color: var(--cb-main); }
 #acBody .cb-card header b { font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 #acBody .cb table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 #acBody .cb tr + tr { border-top: 1px solid var(--cb-line); }
-#acBody .cb td { padding: .2rem .35rem; vertical-align: middle; }
-#acBody .cb td.l { display: table-cell; }
-#acBody .cb td.a { width: 7.75rem; background: #fffaf0; }
-#acBody .cb td.l:has(> .ac-del) { position: relative; padding-right: 2.25rem; }
-#acBody .cb input { box-sizing: border-box; width: 100%; min-height: 40px; padding: .3rem .5rem; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: .95rem; text-overflow: ellipsis; }
-#acBody .cb td.a input { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; border-color: #eadfc8; background: #fff; }
-#acBody .cb input:hover { border-color: var(--cb-line); }
-#acBody .cb input:focus { outline: 2px solid var(--cb-red); outline-offset: -1px; background: #fff; }
-#acBody .cb .ac-del { position: absolute; top: 50%; right: .25rem; width: 1.9rem; height: 1.9rem; padding: 0; transform: translateY(-50%); border: 0; border-radius: 8px; background: transparent; color: #a89d94; font-size: 1.15rem; line-height: 1; opacity: 1; cursor: pointer; }
-#acBody .cb .ac-del:hover, #acBody .cb .ac-del:focus-visible { background: #fbeaea; color: var(--cb-red); }
+#acBody .cb td { height: 38px; padding: .1rem .3rem; vertical-align: middle; }
+#acBody .cb td.l { font-size: .9rem; padding-left: .8rem; }
+#acBody .cb td.l:has(> input) { position: relative; padding-left: .3rem; padding-right: 2.1rem; }
+#acBody .cb td.a { width: 7.25rem; }
+#acBody .cb td.a.auto { background: #eaf5ee; }
+#acBody .cb td.a.diff { background: #fff1d6; }
+#acBody .cb input { box-sizing: border-box; width: 100%; min-height: 34px; padding: .2rem .5rem; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: .92rem; text-overflow: ellipsis; }
+#acBody .cb td.a input { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; border: 1px solid #d5cabd !important; border-radius: 8px !important; background: #fff !important; }
+#acBody .cb input:hover { border-color: #cfc4b8; }
+#acBody .cb input:focus { outline: 2px solid var(--cb-main); outline-offset: -1px; background: #fff; }
+#acBody .cb .ac-del { position: absolute; top: 50%; right: .2rem; width: 1.8rem; height: 1.8rem; padding: 0; transform: translateY(-50%); border: 0; border-radius: 8px; background: transparent; color: #a89d94; font-size: 1.15rem; line-height: 1; opacity: 1; cursor: pointer; }
+#acBody .cb .ac-del:hover, #acBody .cb .ac-del:focus-visible { background: #fbeaea; color: #9d3033; }
 #acBody .cb-empty { padding: 1rem; font-size: .88rem; text-align: center; color: #7b7169; }
-#acBody .cb .cb-add { display: block; width: calc(100% - 1rem); min-height: 40px; margin: .5rem; }
+#acBody .cb .cb-add { display: block; width: calc(100% - 1rem); min-height: 36px; margin: .5rem; }
+
+#acBody .cb-final { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-items: stretch; }
+#acBody .cb-final .is-sell { --cb-main: #1f6f43; }
+#acBody .cb-final .cb-card { display: flex; flex-direction: column; }
+#acBody .cb-final dl div { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; border-bottom: 1px solid var(--cb-line); }
+#acBody .cb-final dd { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#acBody .cb-final footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: auto; padding: .8rem 1rem; background: var(--cb-main); color: #fff; font-weight: 700; }
+#acBody .cb-final footer b { font-size: 1.3rem; white-space: nowrap; }
 
 @container (max-width: 1079px) {
-    #acBody .cb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    #acBody .cb-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #acBody .cb-grid, #acBody .cb-sell .cb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @container (max-width: 699px) {
-    #acBody .cb-grid { grid-template-columns: minmax(0, 1fr); }
-    #acBody .cb-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    #acBody .cb-chip:last-child { grid-column: 1 / -1; }
+    #acBody .cb-grid, #acBody .cb-sell .cb-grid, #acBody .cb-final { grid-template-columns: minmax(0, 1fr); }
     #acBody .cb input { font-size: 16px; }
     #acBody .cb td.a { width: 6.75rem; }
+}
+
+@media (max-width: 599px) {
+    #acFlow { gap: .25rem; }
+    #acFlow em { font-size: 1rem; }
+    #acFlow button { padding: .4rem .35rem; border-radius: 10px; text-align: center; }
+    #acFlow button span { font-size: .72rem; }
+    #acFlow button b { font-size: .95rem; }
 }
