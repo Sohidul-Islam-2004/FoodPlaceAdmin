@@ -2076,3 +2076,11 @@ dialog.inv {
 
 /* আইটেমের নামের পাশে একক */
 .inv .inv-nm > small.inv-u { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: var(--inv-canvas, #f1f7f3); color: #526357; font-size: .78em; font-weight: 600; white-space: nowrap; }
+
+.inv-scroll{overflow:auto}
+.inv-stock{width:100%;min-width:820px;border-collapse:collapse;text-align:center}
+.inv-stock th,.inv-stock td{border:1px solid #d5ddd8;padding:6px}
+.inv-stock thead th{position:sticky;top:0;background:#1d6f42;color:#fff}
+.inv-stock input{width:100%;min-width:64px;text-align:center}
+.inv-stock .neg,.inv-stock input.bad{color:#b3261e;font-weight:700}
+.inv-sum{font-weight:700;text-align:right;padding:8px}

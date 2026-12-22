@@ -276,6 +276,11 @@ app.put('/api/portal/inventory/item', invStaff(async (q, s, keys) => {
   await inventory.saveItem(q.body);
   s.json({ ok: true });
 }));
+app.put('/api/portal/inventory/order', invStaff(async (q, s, keys) => {
+  invSection(keys, q.body.section);
+  await inventory.reorderItems(q.body);
+  s.json({ ok: true });
+}));
 app.delete('/api/portal/inventory/item', invStaff(async (q, s, keys) => {
   invSection(keys, q.query.section);
   const id = q.query.id === undefined || q.query.id === '' ? NaN : Number(q.query.id);
@@ -331,6 +336,7 @@ app.get('/api/inventory', wrap(async (q, s) => {
   s.json(await inventory.read(invDate(q.query.date), q.query.section));
 }));
 app.put('/api/inventory/item', wrap(async (q, s) => { await inventory.saveItem(q.body); s.json({ ok: true }); }));
+app.put('/api/inventory/order', wrap(async (q, s) => { await inventory.reorderItems(q.body); s.json({ ok: true }); }));
 app.delete('/api/inventory/item', wrap(async (q, s) => {
   const id = q.query.id === undefined || q.query.id === '' ? NaN : Number(q.query.id);
   await inventory.deleteItem({ section: q.query.section, id });

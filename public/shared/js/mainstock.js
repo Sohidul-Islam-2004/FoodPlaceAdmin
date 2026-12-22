@@ -308,7 +308,7 @@
   nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b !== btn) hide(); }, true);
   btn.onclick = e => {
     e.stopPropagation();
-    document.querySelectorAll('main > section.inv:not(.inv-ms)').forEach(x => { x.hidden = true; });
+    document.querySelectorAll('main > section.inv').forEach(x => { x.hidden = true; });
     main.classList.remove('inv-on');
     document.querySelectorAll('aside nav button').forEach(b => b.classList.toggle('on', b === btn));
     ['staff', 'att', 'logins', 'acct', 'menu', 'bsheet'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
