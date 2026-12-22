@@ -3079,11 +3079,6 @@ select {
   .side-toggle:hover { background: rgba(255, 255, 255, .16); }
   body.has-tabs .side-toggle { top: calc(var(--tabs) + 16px); }
   #app-header[hidden] ~ .side-toggle { display: none; }
-  #app-header { transition: transform .2s; }
-  body.side-off { --side: 0px; }
-  body.side-off #app-header { transform: translateX(-100%); visibility: hidden; }
-  body.side-off .side-toggle { left: 12px; background: #1b191a; border-color: #1b191a; box-shadow: 0 4px 14px rgba(27, 25, 26, .25); }
-  body.side-off #app-main { padding-left: 66px; }
 }
 
 /* ===== বাংলা মেনু: কমপ্যাক্ট গ্রিড — শুধু নাম, ক্লিকে কার্টে যোগ ===== */
@@ -3111,7 +3106,6 @@ select {
   #pg-bill .workspace-head { display: none; }
   #app-main { padding-top: 10px; padding-bottom: 12px; }
   body.has-tabs #app-main { padding-top: 10px; }
-  body.side-off #app-main { padding-left: 62px; padding-right: 14px; }
 }
 .gx { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 5px; }
 .gc { min-height: 40px; padding: 4px 7px; gap: 5px; border-radius: 9px; font-size: .84rem; line-height: 1.15; }
@@ -3193,3 +3187,78 @@ select {
 .dc-type button { min-height: 40px; min-width: 44px; padding: 0 10px; border: 0; border-radius: 0; background: #fff; color: var(--ink); font-size: 14px; font-weight: 700; }
 .dc-type button.on, .dc-type button.on:hover { background: var(--navy); color: #fff; }
 .dc-row .input { width: 92px; flex: none; min-height: 42px; text-align: right; font-size: 16px; font-weight: 700; }
+
+/* ===== কর্মীর ছবি ===== */
+.user-avatar, .av { overflow: hidden; flex: none; }
+.user-avatar img, .av img { width: 100%; height: 100%; object-fit: cover; }
+.bl-who { gap: 5px; }
+.bl-person { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.bl-person .av { width: 38px; height: 38px; border-radius: 50%; font-size: 14px; }
+.bl-person .av.av-s { width: 24px; height: 24px; font-size: 11px; }
+#wdlg-name { display: flex; align-items: center; gap: 10px; }
+.wc .av, #wdlg-name .av { border-radius: 50%; }
+
+/* ===== তারিখ বাছাই ===== */
+.datenav { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.dn-btn, .dn-date { height: 44px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.dn-btn { width: 44px; border-radius: 50%; font-size: 24px; line-height: 1; }
+.dn-date { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 260px; padding: 0 18px; border-radius: 999px; }
+.dn-date svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; flex: none; }
+.dn-btn:hover:not(:disabled), .dn-date:hover { border-color: #cb8b2a; background: #fffaf0; }
+.dn-btn:disabled { opacity: .35; cursor: default; }
+.dn-input { position: absolute; left: 50%; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+@media (max-width: 640px) {
+  .datenav { display: flex; width: 100%; }
+  .dn-date { flex: 1; min-width: 0; padding: 0 10px; font-size: 13.5px; }
+}
+
+/* ===== Spotify-ধাঁচের সাইডবার: খোলা = আইকন + নাম, বন্ধ = সরু আইকন বার ===== */
+@media (min-width: 1025px) {
+  body #app-header { padding: 16px 10px 12px; background: #000 !important; border-right: 0; overflow-x: hidden; transition: width .22s ease; }
+  body.has-tabs #app-header { padding-top: 16px; }
+  body #app-header .wm { margin: 0 0 12px; padding: 2px 56px 2px 8px; min-height: 44px; }
+  body #app-header nav { flex: 0 0 auto; gap: 2px; padding: 8px; border-radius: 10px; background: #121212; }
+  body #app-header .nv { gap: 16px; min-height: 46px; padding: 10px 14px; border-radius: 6px; background: transparent; box-shadow: none; color: #b3b3b3; font-weight: 700; white-space: nowrap; }
+  body #app-header .nv .nav-icon { width: 24px; height: 24px; }
+  body #app-header .nv:hover { color: #fff; background: #1f1f1f; }
+  body #app-header .nv.on { color: #fff; background: #282828; box-shadow: none; }
+  body #app-header .nv.on .nav-icon { color: #e0a84a; }
+  body #app-header .user-actions { margin: auto 0 0; padding: 10px; border: 0; border-radius: 10px; background: #121212; }
+  body #app-header .user-avatar { width: 44px; height: 44px; }
+  body #app-header .btn-logout { border: 0; border-radius: 999px; background: #282828 !important; white-space: nowrap; }
+  body.has-tabs .side-toggle, .side-toggle { top: 22px; left: calc(var(--side) - 56px); border: 0; border-radius: 50%; background: transparent; }
+  body.has-tabs .side-toggle { top: calc(var(--tabs) + 22px); }
+  .side-toggle:hover { background: #1f1f1f; }
+
+  body.side-off { --side: 80px; }
+  body.side-off .side-toggle { left: 21px; }
+  body.side-off #app-header { padding-left: 8px; padding-right: 8px; }
+  body.side-off #app-header .wm { visibility: hidden; padding: 0; }
+  body.side-off #app-header .wm-copy, body.side-off #app-header .nv span,
+  body.side-off #app-header .user-meta, body.side-off #app-header .clock-pill { display: none; }
+  body.side-off #app-header nav { padding: 8px 6px; }
+  body.side-off #app-header .nv { justify-content: center; padding: 10px 0; }
+  body.side-off #app-header .user-actions { padding: 8px 4px; }
+  body.side-off #app-header .user-summary { justify-content: center; padding: 0; }
+  body.side-off #app-header .btn-logout { gap: 0; padding: 0; font-size: 0; }
+  body.side-off #app-main { padding-left: 14px; padding-right: 14px; }
+}
+@media (min-width: 1025px) { .side-toggle { color: #fff !important; } }
+
+/* ===== চালু ট্যাব স্পষ্ট করে চেনা: থিম রঙ + নম্বর ===== */
+.tab-no, .slip-no { display: inline-grid; place-items: center; flex: none; border-radius: 7px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.tab-no { min-width: 22px; height: 22px; padding: 0 5px; background: #ddd4c4; color: var(--ink); font-size: 12px; }
+.tab:not(.on) { opacity: .8; }
+.tab:not(.on):hover { opacity: 1; }
+.tab.on { height: 40px; background: var(--blue); color: #fff; box-shadow: 0 -2px 10px rgba(32,30,30, .18); }
+.tab.on::before { background: radial-gradient(circle at 0 0, transparent 8px, var(--blue) 8.5px); }
+.tab.on::after { background: radial-gradient(circle at 100% 0, transparent 8px, var(--blue) 8.5px); }
+.tab.on .tab-main { font-size: 14px; font-weight: 800; }
+.tab.on .tab-no { background: #fff; color: var(--blue); }
+.tab.on .tab-x { color: #fff; }
+.tab.on .tab-x:hover { background: rgba(255,255,255, .22); color: #fff; }
+.tabbar { border-bottom: 3px solid var(--blue); height: calc(var(--tabs) + var(--safe-t)); }
+#wl, #wl-m { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+#wl .wpick, #wl-m .wpick { flex: 1; min-width: 0; }
+.slip-no { min-width: 40px; height: 40px; padding: 0 8px; background: var(--blue); color: #fff; font-size: 17px; }
+.bl-cashier { align-self: flex-start; padding: 2px 10px; border: 1px solid var(--blue-line); border-radius: 999px; background: var(--blue-soft); color: var(--blue-d); font-size: 12px; font-weight: 700; }

@@ -1,0 +1,50 @@
+/* সব পোর্টালের একই থিম (ম্যানেজার পোর্টালের কালো–সোনালি), খোলা/বন্ধ সাইডবার ও বিল কার্ড।
+   সবার শেষে লোড হয়। */
+.fp-side-btn { display: none; }
+
+@media screen and (min-width: 1024px) {
+  /* ---------- ম্যানেজার ও স্টাফ ---------- */
+  #app > aside { transition: width .22s ease, flex-basis .22s ease; overflow-x: hidden; }
+  #app > aside .fp-side-btn { display: grid; place-items: center; flex: none; align-self: flex-end; width: 40px; height: 40px; min-height: 40px; margin: 0 0 6px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #f5f0e8; cursor: pointer; }
+  #app > aside .fp-side-btn:hover { background: #242021; }
+  .fp-side-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+  body.side-off #app > aside { width: 76px; min-width: 0; flex-basis: 76px; padding-left: 8px; padding-right: 8px; }
+  body.side-off #app > aside .fp-side-btn { align-self: center; }
+  body.side-off #app > aside :is(.brand, nav span, .nav-install, .me-txt, .si-txt) { display: none !important; }
+  body.side-off #app > aside nav button { justify-content: center; gap: 0; padding-left: 0; padding-right: 0; }
+  body.side-off #app > aside nav .nav-icon { width: 22px; height: 22px; margin: 0; }
+  body.side-off #app > aside :is(.me, .side-install) { justify-content: center; padding-left: 0; padding-right: 0; }
+  body.side-off #app > aside .out-btn { justify-content: center; gap: 0; padding-left: 0; padding-right: 0; font-size: 0; }
+  body.side-off #app > main { min-width: 0; }
+  #app > main { min-width: 0; }
+}
+
+/* ---------- ক্যাশিয়ার: ম্যানেজারের একই রঙ ---------- */
+@media screen and (min-width: 1025px) {
+  html body #app-header { background: #151314 !important; }
+  html body #app-header nav,
+  html body #app-header .user-actions { background: transparent; padding-left: 0; padding-right: 0; }
+  html body #app-header .user-actions { border-top: 1px solid rgba(255,255,255,.09); border-radius: 0; }
+  html body #app-header .nv { color: #d6cfc4; border-radius: 10px; }
+  html body #app-header .nv:hover { color: #fff; background: #242021; }
+  html body #app-header .nv.on { color: #fff; background: #2e2924; box-shadow: inset 3px 0 0 #d9a752; }
+  html body #app-header .nv.on .nav-icon { color: #d9a752; }
+  html body #app-header .btn-logout { background: #242021 !important; }
+  html body .side-toggle:hover { background: #242021; }
+}
+
+/* ---------- বিল / হিসাব কার্ড ---------- */
+@media screen {
+  .slip { border: 1px solid #e8d7b4; border-top: 3px solid #d9a752; }
+  .slip-foot { background: #faf7f1; }
+  .slip-foot .dc-row { padding: 8px 10px; border: 1px solid #ebe5da; border-radius: 12px; background: #fff; flex-wrap: wrap; }
+  .slip-foot .dc-row label { min-width: 80px; }
+  .slip-foot .tot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; padding: 14px 16px; border-radius: 14px; background: linear-gradient(120deg, #151314, #2e2924); color: #fff; }
+  .slip-foot .tot > div { min-width: 0; }
+  .slip-foot .tot .tot-lbl, .slip-foot .tot .tot-lbl span { display: inline; color: #f5f0e8; font-weight: 700; }
+  .slip-foot .tot .tot-sub { display: block; color: #b5ada2; }
+  .slip-foot .tot .tot-sub:empty { display: none; }
+  .slip-foot .tot > b { flex: none; color: #e7b75f; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .slip-foot .go { width: 100%; min-height: 52px; }
+}

@@ -7,7 +7,7 @@ const express = require('express'),
   path = require('path'),
   crypto = require('crypto'),
   jwt = require('jsonwebtoken');
-const { Staff, StaffLogin } = require('../../config/schema');
+const { Staff, StaffLogin, StaffPhoto } = require('../../config/schema');
 const { bonus: calcBonus, discount: calcDiscount } = require('../../../public/shared/js/calc'); // ব্রাউজারের সাথে একই বোনাস নিয়ম
 const { Schema } = mongoose;
 const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace', { useCache: true });
@@ -314,6 +314,17 @@ app.get('/api/waiters', ah(async (req, res) => {
       active: true
     }));
   res.json(waiters);
+}));
+
+// ক্যাশিয়ার ও ওয়েটারদের ছোট ছবি (পুরোনো বিলের জন্য নিষ্ক্রিয় কর্মীও থাকে)
+app.get('/api/photos', ah(async (req, res) => {
+  const staff = await Staff.find({ hasPhoto: true }).select('staffId name role').lean();
+  const wanted = staff.filter(s => isWaiterRole(s.role) || isCashierRole(s.role) || s.staffId === req.user.staffId);
+  const photos = await StaffPhoto.find({ staff: { $in: wanted.map(s => s._id) } }).select('staff thumb');
+  const byStaff = new Map(photos.map(p => [String(p.staff), p.thumb]));
+  res.json(wanted.filter(s => byStaff.has(String(s._id))).map(s => ({
+    staffId: s.staffId || '', name: s.name, photo: byStaff.get(String(s._id)).toString('base64')
+  })));
 }));
 
 const managerOnlyWaiterError = (req, res) =>

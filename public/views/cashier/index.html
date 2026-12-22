@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/shared/css/theme.css">
   <link rel="stylesheet" href="voice-order.css">
 <link rel="stylesheet" href="/shared/css/frontdesk.css">
+<link rel="stylesheet" href="/shared/css/sidebar.css">
 </head>
 <body>
   <!-- LOGIN SCREEN -->
@@ -62,15 +63,15 @@
     </div>
 
     <nav aria-label="প্রধান নেভিগেশন">
-      <a id="n-bill" class="nv on" onclick="return go('bill')">
+      <a id="n-bill" title="বিলিং (POS)" class="nv on" onclick="return go('bill')">
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z"></path><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
         <span>বিলিং (POS)</span>
       </a>
-      <a id="n-hist" class="nv" onclick="return go('hist')">
+      <a id="n-hist" title="সব বিক্রি" class="nv" onclick="return go('hist')">
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"></path><path d="m7 15 4-4 3 2 6-7"></path></svg>
         <span>সব বিক্রি</span>
       </a>
-      <a id="n-wtr" class="nv" onclick="return go('wtr')">
+      <a id="n-wtr" title="ওয়েটার" class="nv" onclick="return go('wtr')">
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"></path></svg>
         <span>ওয়েটার</span>
       </a>
@@ -90,7 +91,7 @@
       </div>
       <div class="user-foot">
         <span id="clock" class="clock-pill" aria-label="বর্তমান সময়"></span>
-        <button type="button" class="btn-logout" onclick="logout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button>
+        <button type="button" class="btn-logout" onclick="logout()" title="বের হন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M15 8l4 4-4 4M19 12H9"></path></svg>বের হন</button>
       </div>
     </div>
   </header>
@@ -241,16 +242,14 @@
       </div>
 
       <div class="bar">
-        <div class="seg" id="hrange">
-          <button type="button" data-r="today" onclick="hrange('today')">আজ</button>
-          <button type="button" data-r="yesterday" onclick="hrange('yesterday')">গতকাল</button>
-          <button type="button" data-r="week" onclick="hrange('week')">৭ দিন</button>
-          <button type="button" data-r="month" onclick="hrange('month')">এই মাস</button>
+        <div class="datenav">
+          <button type="button" class="dn-btn" onclick="stepDay('h', -1)" aria-label="আগের দিন">‹</button>
+          <button type="button" class="dn-date" onclick="openCal('h')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M8 3v4M16 3v4"/></svg><span id="hlabel"></span></button>
+          <input id="hdate" class="dn-input" type="date" tabindex="-1" aria-label="তারিখ বাছুন" onchange="pickDay('h', this.value)">
+          <button type="button" class="dn-btn" id="hnext" onclick="stepDay('h', 1)" aria-label="পরের দিন">›</button>
         </div>
         <span class="grow"></span>
         <div class="bar-inputs">
-          <input id="hf" type="date" aria-label="থেকে" hidden>
-          <input id="ht" type="date" aria-label="পর্যন্ত" hidden>
           <select id="hcashier" aria-label="ক্যাশিয়ার অনুযায়ী ফিল্টার" onchange="rh()">
             <option value="">সব ক্যাশিয়ার</option>
           </select>
@@ -272,17 +271,15 @@
       </div>
 
       <div class="bar">
-        <div class="seg" id="wrange">
-          <button type="button" data-r="today" onclick="wrange('today')">আজ</button>
-          <button type="button" data-r="yesterday" onclick="wrange('yesterday')">গতকাল</button>
-          <button type="button" data-r="week" onclick="wrange('week')">৭ দিন</button>
-          <button type="button" data-r="month" onclick="wrange('month')">এই মাস</button>
+        <div class="datenav">
+          <button type="button" class="dn-btn" onclick="stepDay('w', -1)" aria-label="আগের দিন">‹</button>
+          <button type="button" class="dn-date" onclick="openCal('w')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M8 3v4M16 3v4"/></svg><span id="wlabel"></span></button>
+          <input id="wdate" class="dn-input" type="date" tabindex="-1" aria-label="তারিখ বাছুন" onchange="pickDay('w', this.value)">
+          <button type="button" class="dn-btn" id="wnext" onclick="stepDay('w', 1)" aria-label="পরের দিন">›</button>
         </div>
         <span class="grow"></span>
         <div class="bar-inputs">
-          <input id="wf" type="date" aria-label="থেকে" onchange="wcustom()">
-          <input id="wto" type="date" aria-label="পর্যন্ত" onchange="wcustom()">
-          <input id="wsearch" class="search" placeholder="ওয়েটারের নাম বা আইডি খুঁজুন" oninput="rwp()">
+          <input id="wsearch" class="search" placeholder="ওয়েটারের নাম খুঁজুন" oninput="rwp()">
         </div>
       </div>
 
@@ -372,7 +369,7 @@
   <script src="/shared/js/calc.js"></script>
 <script src="/shared/js/calc-input.js"></script>
   <script src="cashier.js"></script>
-  <script src="voice-order.js"></script>
+<script src="voice-order.js"></script>
 </body>
 </html>
 

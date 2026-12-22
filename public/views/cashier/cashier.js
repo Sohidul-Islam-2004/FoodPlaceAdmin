@@ -6,7 +6,7 @@ const api = (u, m = 'GET', b) => {
     const d = await r.json();
     if (!r.ok) {
       if (r.status === 401 || (r.status === 403 && u === '/auth/session')) {
-        showLogin('আপনার সেশন শেষ হয়েছে। আবার প্রবেশ করুন।');
+        showLogin();
       }
       throw new Error(d.error || 'সমস্যা হয়েছে');
     }
@@ -26,7 +26,9 @@ let DR = [], CUR = 0, PQ = 0, printing = false;
 const AUTO_PRINT = false;
 let disc = { type: 'tk', value: '' };
 const noDisc = () => ({ type: 'tk', value: '' });
-let HR = 'today', WR = 'today', CAT = '';
+let CAT = '';
+const DAY = { h: '', w: '' }; // '' = আজ (রাত ১২টার পর নিজে থেকেই নতুন তারিখ)
+let PH = { id: {}, name: {} }; // কর্মীদের ছবি
 
 try { const sv = localStorage.getItem('fpSec'); if (sv === 'bangla' || sv === 'chinese') SEC = sv; } catch (_) { }
 try { localStorage.removeItem('fpUse'); } catch (_) { }
@@ -140,8 +142,8 @@ function updateClock() {
 }
 
 function init() {
-  setRange('h', 'today');
-  setRange('w', 'today');
+  setDay('h', '');
+  setDay('w', '');
   updateClock();
   clearInterval(clockTimer);
   clockTimer = setInterval(updateClock, 1000);
@@ -165,9 +167,10 @@ async function enterApp(user) {
   $('login-screen').hidden = true;
   $('app-header').hidden = false;
   $('app-main').hidden = false;
-  $('who').textContent = user.staffId ? `${user.name} · #${user.staffId}` : user.name;
+  $('who').textContent = user.name;
   $('who').title = [user.staffRole, ...uSecs].filter(Boolean).join(' · ');
-  $('who-avatar').textContent = user.name.trim().charAt(0) || '•';
+  paintMe();
+  loadPhotos();
   restoreDrafts();
   init();
   await load();
@@ -238,8 +241,8 @@ function go(p, refresh = true) {
   if (p !== 'bill') closeSlipSheet();
   if (p === 'bill' && refresh) load();
   // রাত ১২টার পরেও "আজ" যেন নতুন তারিখই দেখায়
-  if (p === 'hist') { if (HR) setRange('h', HR); hl(); }
-  if (p === 'wtr') { if (WR) setRange('w', WR); wp(); }
+  if (p === 'hist') { setDay('h', DAY.h); loadPhotos(); hl(); }
+  if (p === 'wtr') { setDay('w', DAY.w); loadPhotos(); wp(); }
   $('tabbar').hidden = p !== 'bill';
   document.body.classList.toggle('has-tabs', p === 'bill');
   if (p === 'bill') renderDesk();
@@ -441,7 +444,17 @@ const idLabel = n => { const w = W.find(x => x.name === n); return w && w.staffI
 const sum = list => list.reduce((s, x) => s + x.p * x.q, 0);
 const netOf = d => sum(d.cart) - FPCalc.discount(d.dc, sum(d.cart)).amount;
 
+// প্রতিটি ট্যাবের স্থায়ী নম্বর: অন্য ট্যাব বন্ধ হলেও নম্বর বদলায় না
+function numberDrafts() {
+  DR.forEach(d => {
+    if (d.n) return;
+    let n = 1;
+    while (DR.some(x => x.n === n)) n++;
+    d.n = n;
+  });
+}
 function storeDrafts() {
+  numberDrafts();
   try { localStorage.setItem('fpDrafts', JSON.stringify({ DR, CUR })); }
   catch (_) { toast('চলমান বিল এই কম্পিউটারে রাখা যাচ্ছে না', 1); }
 }
@@ -520,16 +533,19 @@ function renderDesk() {
     ${option('#parcel', 'পার্সেল (কাউন্টার)')}
   </select>`;
   renderTabs();
-  ['', '-m'].forEach(x => { $('wl' + x).innerHTML = box; });
+  // স্লিপের উপরেও চালু ট্যাবের একই নম্বর, যাতে কোন বিলে কাজ হচ্ছে বোঝা যায়
+  const mark = `<span class="slip-no" title="চালু ট্যাব">${now.n}</span>`;
+  ['', '-m'].forEach(x => { $('wl' + x).innerHTML = mark + box; });
 }
 
 function renderTabs() {
+  numberDrafts();
   const box = $('tabs');
   box.innerHTML = DR.map(d => {
     const on = d.k === CUR, name = draftName(d), total = T(netOf(d));
     return `<div class="tab${on ? ' on' : ''}">
-      <button type="button" class="tab-main" onclick="pickDraft(${d.k})" aria-pressed="${on}" title="${e(name)} • ${total}">
-        <span class="tab-name">${e(name)}</span><span class="tab-total">• ${total}</span>
+      <button type="button" class="tab-main" onclick="pickDraft(${d.k})" aria-pressed="${on}" title="${d.n} নম্বর ট্যাব • ${e(name)} • ${total}">
+        <span class="tab-no">${d.n}</span><span class="tab-name">${e(name)}</span><span class="tab-total">• ${total}</span>
       </button>
       <button type="button" class="tab-x" onclick="closeTab(${d.k})" aria-label="${e(name)} ট্যাব বন্ধ করুন">×</button>
     </div>`;
@@ -828,31 +844,59 @@ async function pr() {
 const day = d => d.toLocaleDateString('en-CA');
 const startISO = v => new Date(v + 'T00:00:00').toISOString();
 const endISO = v => new Date(v + 'T23:59:59.999').toISOString();
-// ওয়েটার পাতায় 'wt' আইডিটি কার্ডের তালিকার, তাই শেষ তারিখের ঘর 'wto'
-const toId = x => x === 'w' ? 'wto' : x + 't';
-function setRange(x, r) {
-  const from = new Date(), to = new Date();
-  if (r === 'yesterday') { from.setDate(from.getDate() - 1); to.setDate(to.getDate() - 1); }
-  if (r === 'week') from.setDate(from.getDate() - 6);
-  if (r === 'month') from.setDate(1);
-  $(x + 'f').value = day(from); $(toId(x)).value = day(to);
-  x === 'h' ? HR = r : WR = r;
-  markRange(x);
+function setDay(x, v) {
+  const today = day(new Date());
+  if (!v || v > today) v = today;
+  DAY[x] = v === today ? '' : v;
+  const input = $(x + 'date');
+  input.value = v; input.max = today;
+  $(x + 'next').disabled = v === today;
+  $(x + 'label').textContent = new Date(v + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
-function markRange(x) {
-  const r = x === 'h' ? HR : WR;
-  document.querySelectorAll('#' + x + 'range button').forEach(b => b.classList.toggle('on', b.dataset.r === r));
+const reloadDay = x => x === 'h' ? hl() : wp();
+function pickDay(x, v) { setDay(x, v); reloadDay(x); }
+function stepDay(x, n) {
+  const d = new Date($(x + 'date').value + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  pickDay(x, day(d));
 }
-const rangeQuery = x => $(x + 'f').value && $(toId(x)).value
-  ? new URLSearchParams({ from: startISO($(x + 'f').value), to: endISO($(toId(x)).value) }).toString()
-  : '';
+function openCal(x) {
+  const input = $(x + 'date');
+  try { input.showPicker(); } catch (_) { input.focus(); input.click(); }
+}
+const rangeQuery = x => {
+  const v = $(x + 'date').value;
+  return v ? new URLSearchParams({ from: startISO(v), to: endISO(v) }).toString() : '';
+};
 const stat = (label, value) => `<div class="st"><small>${label}</small><b>${value}</b></div>`;
-const avatar = name => `<span class="av">${e(name.trim().charAt(0) || '•')}</span>`;
+const photoOf = (name, id) => (id && PH.id[id]) || PH.name[name] || '';
+const avatar = (name, id, cls = '') => {
+  const src = photoOf(name, id);
+  return `<span class="av ${cls}">${src ? `<img src="${src}" alt="">` : e(name.trim().charAt(0) || '•')}</span>`;
+};
+function paintMe() {
+  const u = CURRENT_USER; if (!u) return;
+  const src = photoOf(u.name, u.staffId);
+  $('who-avatar').innerHTML = src ? `<img src="${src}" alt="">` : e(u.name.trim().charAt(0) || '•');
+}
+async function loadPhotos() {
+  try {
+    const rows = await api('/photos');
+    const next = { id: {}, name: {} };
+    rows.forEach(r => {
+      const src = 'data:image/jpeg;base64,' + r.photo;
+      if (r.staffId) next.id[r.staffId] = src;
+      next.name[r.name] = src;
+    });
+    PH = next;
+    paintMe();
+    if (!$('pg-hist').hidden) rh();
+    if (!$('pg-wtr').hidden) rwp();
+  } catch (_) { } // ছবি না এলে নামের অক্ষরই থাকবে
+}
 const clockTime = d => new Date(d).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
 /* ---------- All Sales (Hard-locked: View & Duplicate Reprint) ---------- */
-function hrange(r) { setRange('h', r); hl(); }
-function hcustom() { HR = ''; markRange('h'); hl(); }
 const hl = G(async () => {
   const q = rangeQuery('h'); if (!q) return;
   H = await api('/bills?' + q);
@@ -929,7 +973,7 @@ function rh() {
   const groups = cashierSummary(H);
   $('hcashier').innerHTML = '<option value="">সব ক্যাশিয়ার</option>' +
     groups.slice().sort((a, b) => a.name.localeCompare(b.name, 'bn'))
-      .map(g => `<option value="${e(g.key)}">${e(g.name)}${g.id ? ' · ' + e(g.id) : ''}</option>`).join('');
+      .map(g => `<option value="${e(g.key)}">${e(g.name)}</option>`).join('');
   if (groups.some(g => g.key === selectedCashier)) $('hcashier').value = selectedCashier;
   const activeCashier = $('hcashier').value;
   const list = H.map((x, i) => [x, i]).filter(([x]) => {
@@ -946,7 +990,9 @@ function rh() {
       const cut = x.actualSell != null && +x.totalBonus > 0;
       return `<div class="bl">
         <div class="bl-no"><span class="bno">#${x.no}</span><small>${clockTime(x.createdAt)}</small></div>
-        <div class="bl-who"><b>${e((x.waiters || []).join(', ') || 'কাউন্টার / পার্সেল')}</b><small>ক্যাশিয়ার: ${e(c.name)}${c.id ? ' · ' + e(c.id) : ''}</small></div>
+        <div class="bl-who">${(x.waiters || []).length
+          ? x.waiters.map(n => `<span class="bl-person">${avatar(n)}<b>${e(n)}</b></span>`).join('')
+          : '<b>কাউন্টার / পার্সেল</b>'}<span class="bl-cashier">ক্যাশিয়ার: ${e(c.name)}</span></div>
         <div class="bl-items"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}</div>
         <div class="bl-amt"><b>${T(netSell(x))}</b>${x.discount && x.discount.amount ? `<small>ডিসকাউন্ট ${T(x.discount.amount)}</small>` : ''}${cut ? `<small>বিল ${T(x.total)} · বোনাস ${T(x.totalBonus)}</small>` : ''}</div>
         <div class="bl-acts">${admin ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm" onclick="reprintBill(${i})">প্রিন্ট</button></div>
@@ -971,8 +1017,6 @@ function reprintBill(i) {
 }
 
 /* ---------- Waiters: অর্ডার, বিক্রি, বোনাস ও বিস্তারিত ---------- */
-function wrange(r) { setRange('w', r); wp(); }
-function wcustom() { WR = ''; markRange('w'); wp(); }
 const wp = G(async () => {
   const q = rangeQuery('w'); if (!q) return;
   const [waiterList, r] = await Promise.all([api('/waiters'), api('/reports/waiters?' + q)]);
@@ -990,15 +1034,18 @@ const wp = G(async () => {
   rwp();
 });
 
+// ক্যাশিয়ার এক বিভাগের হলে ওয়েটারও সেই বিভাগের, তাই নামের নিচে বিভাগ দেখানোর দরকার নেই
+const oneSection = () => Array.isArray(CURRENT_USER && CURRENT_USER.section) && CURRENT_USER.section.length === 1;
+
 function rwp() {
   const q = $('wsearch').value.trim().toLowerCase();
-  const list = WD.map((w, i) => [w, i]).filter(([w]) => w.name.toLowerCase().includes(q) || w.staffId.toLowerCase().includes(q));
+  const list = WD.map((w, i) => [w, i]).filter(([w]) => w.name.toLowerCase().includes(q));
   $('wt').innerHTML = list.map(([w, i]) => `<button type="button" class="pc wc${w.bills.length ? '' : ' idle'}" onclick="wd(${i})">
     <span class="pc-top">
-      ${avatar(w.name)}
+      ${avatar(w.name, w.staffId)}
       <span class="pc-name">
         <b>${e(w.name)}</b>
-        <span class="mu">${e([w.staffId, ...w.section].filter(Boolean).join(' · ') || 'ওয়েটার')}</span>
+        ${oneSection() ? '' : `<span class="mu">${e(w.section.join(' · ') || 'ওয়েটার')}</span>`}
       </span>
     </span>
     <span class="wc-nums one"><span class="bonus"><small>বোনাস</small><b>${T(w.bonus)}</b></span></span>
@@ -1008,8 +1055,8 @@ function rwp() {
 function wd(i) {
   const w = WD[i];
   if (!w) return;
-  $('wdlg-name').textContent = w.name;
-  $('wdlg-sub').textContent = [w.staffId, ...w.section].filter(Boolean).join(' · ');
+  $('wdlg-name').innerHTML = avatar(w.name, w.staffId) + e(w.name);
+  $('wdlg-sub').textContent = oneSection() ? '' : w.section.join(' · ');
   $('wdlg-body').innerHTML = `<div class="wc-nums one"><span class="bonus"><small>মোট বোনাস</small><b>${T(w.bonus)}</b></span></div>` + (byDay(w.bills, b => b.at).map(([k, bills]) =>
     `<h4 class="wd-day">${k}</h4>` + bills.map(b => `<div class="wd-bill">
       <div class="wd-top"><b>${clockTime(b.at)}</b><span class="mu">বিল #${b.no}</span><b class="wd-amt">${T(b.total)}</b></div>
