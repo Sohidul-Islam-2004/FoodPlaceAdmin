@@ -334,7 +334,9 @@
       const tr = e.target.closest('tbody tr');
       if (e.key !== 'Enter' || !tr) return;
       e.preventDefault();
-      const next = tr.nextElementSibling?.querySelector(e.target.dataset.f ? `[data-f="${e.target.dataset.f}"]` : '.inv-name'); // Enter = একই কলামের নিচের ঘর
+      // Enter = একই সারির পরের লেখার ঘর (নতুন স্টক → অবশিষ্ট → দর), শেষে পরের সারি
+      const boxes = rowsEls().filter(r => !r.hidden).flatMap(r => [...r.querySelectorAll('input[data-f]')]);
+      const next = e.target.dataset.f ? boxes[boxes.indexOf(e.target) + 1] : tr.querySelector('input[data-f]');
       if (next) next.focus(); else e.target.blur();
     });
     dlg.addEventListener('submit', e => {
