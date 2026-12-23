@@ -1152,12 +1152,13 @@ renderPortalMonth = function (d) {
   const [Y, M] = d.month.split('-').map(Number), first = new Date(Y, M - 1, 1).getDay(), cur = d.today.slice(0, 7);
   const offs = new Map(d.offs.map(o => [o.date, o]));
   let paidOffLeft = Math.max(0, d.used - d.unpaid);
+  const presents = new Set(d.presents || []); // ম্যানেজার পোর্টালের মতো: হাজিরা দিলে তবেই উপস্থিত
   const days = Array.from({ length: d.days }, (_, k) => {
     const date = `${d.month}-${pad(k + 1)}`, o = offs.get(date);
     const paidOff = o && paidOffLeft > 0;
     if (paidOff) paidOffLeft--;
-    const st = date < d.profile.joinDate ? 'pre' : date > d.today ? 'fut' : o ? (paidOff ? 'paid-off' : 'off') : 'ok';
-    const tip = { pre: 'যোগদানের আগে', fut: 'সামনের দিন', 'paid-off': 'ছুটি — বেতন কাটা হবে না', off: 'অনুপস্থিত — বেতন কাটা হবে', ok: 'উপস্থিত' }[st];
+    const st = date < d.profile.joinDate ? 'pre' : date > d.today ? 'fut' : o ? (paidOff ? 'paid-off' : 'off') : presents.has(date) ? 'ok' : 'none';
+    const tip = { pre: 'যোগদানের আগে', fut: 'সামনের দিন', 'paid-off': 'ছুটি — বেতন কাটা হবে না', off: 'অনুপস্থিত — বেতন কাটা হবে', ok: 'উপস্থিত', none: 'হাজিরা নেওয়া হয়নি' }[st];
     return `<span class="day ${st}${date === d.today ? ' today' : ''}" aria-label="${bnNum(k + 1)} তারিখ, ${tip}">${bnNum(k + 1)}</span>`;
   }).join('');
 
@@ -1196,7 +1197,7 @@ renderPortalMonth = function (d) {
       <div class="mpick po-month"><button type="button" class="mn" data-m="${shiftYm(d.month, -1)}" ${d.month <= d.start ? 'disabled' : ''} aria-label="আগের মাস">‹</button><select aria-label="মাস বাছুন">${monthOptions(d.month, d.start < cur ? d.start : cur)}</select><button type="button" class="mn" data-m="${shiftYm(d.month, 1)}" ${d.month >= cur ? 'disabled' : ''} aria-label="পরের মাস">›</button></div>
       ${d.inMonth ? `<div class="po-stats">${stat('এ মাসে ছুটি', d.used, d.used ? 'bad' : '')}${stat('জমা ছুটি', d.carry, 'good')}${stat('অতিরিক্ত ছুটি', d.unpaid, d.unpaid ? 'warn' : '')}</div>
       <div class="cal">${W.map((w, k) => `<i class="dow ${k === 5 ? 'wk' : ''}">${w}</i>`).join('')}${'<span></span>'.repeat(first)}${days}</div>
-      <div class="legend"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot paid-off"></i>ছুটি (বেতন কাটবে না)</span><span><i class="legend-dot off"></i>ছুটি (বেতন কাটবে)</span>${d.profile.joinDate > `${d.month}-01` ? '<span><i class="legend-dot pre"></i>যোগদানের আগে</span>' : ''}<span><i class="legend-dot fut"></i>সামনের দিন</span></div>
+      <div class="legend"><span><i class="legend-dot present"></i>উপস্থিত</span><span><i class="legend-dot none"></i>হাজিরা নেওয়া হয়নি</span><span><i class="legend-dot paid-off"></i>ছুটি (বেতন কাটবে না)</span><span><i class="legend-dot off"></i>ছুটি (বেতন কাটবে)</span>${d.profile.joinDate > `${d.month}-01` ? '<span><i class="legend-dot pre"></i>যোগদানের আগে</span>' : ''}<span><i class="legend-dot fut"></i>সামনের দিন</span></div>
       <p class="po-note">মাসে ২ দিন ছুটি বেতনসহ।</p>` : '<p class="po-note">এই মাসের হিসাব এখনো শুরু হয়নি।</p>'}
     </div>
   </div>${payHtml}`;

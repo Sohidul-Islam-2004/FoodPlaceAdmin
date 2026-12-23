@@ -215,7 +215,8 @@ app.get('/api/portal/me', staffOnly(async (q, s, st) => {
     pay,
     profile: { name: st.name, hasPhoto: !!st.hasPhoto, staffId: st.staffId, role: st.role || '', section: sectionValues(st.section), joinDate: join, age: st.age || '', dutyHour: st.dutyHour || '', ...Object.fromEntries(SELF_FIELDS.map(k => [k, st[k] || ''])) },
     today, month, start, days: row.days, inMonth: row.inMonth, used: row.used, carry: row.carry, unpaid: row.unpaid,
-    offs: recs.filter(r => r.status !== 'present').map(r => ({ date: r.date, approx: r.note === 'excel' }))
+    offs: recs.filter(r => r.status !== 'present').map(r => ({ date: r.date, approx: r.note === 'excel' })),
+    presents: recs.filter(r => r.status === 'present').map(r => r.date)
   });
 }));
 
@@ -306,7 +307,7 @@ app.get('/api/portal/access', staffOnly((q, s, st) => s.json({
 const mainstockP = require('../inventory/mainstock');
 const msStaff = portalNeed('mainstock', 'মূল ভাণ্ডারের অনুমতি নেই');
 const msPid = v => v === undefined || v === '' ? NaN : Number(v);
-app.get('/api/portal/mainstock', msStaff(async (q, s) => s.json(await mainstockP.read(mainstockPortalDate(q.query.date)))));
+app.get('/api/portal/mainstock', msStaff(async (q, s) => s.json(await inventory.summary(mainstockPortalDate(q.query.date)))));
 app.put('/api/portal/mainstock/item', msStaff(async (q, s) => { await mainstockP.saveItem(q.body); s.json({ ok: true }); }));
 app.put('/api/portal/mainstock/order', msStaff(async (q, s) => { await mainstockP.reorderItems(q.body.ids); s.json({ ok: true }); }));
 app.delete('/api/portal/mainstock/item', msStaff(async (q, s) => { await mainstockP.deleteItem(msPid(q.query.id)); s.json({ ok: true }); }));
@@ -347,7 +348,7 @@ app.put('/api/inventory', wrap(async (q, s) => { await inventory.save(invDate(q.
 // মূল ভাণ্ডার (শুধু ম্যানেজার): আইটেম, ক্রয়, আর ক্যাটাগরি থেকে আসা দেওয়া/ফেরতের হিসাব
 const mainstock = require('../inventory/mainstock');
 const msId = v => v === undefined || v === '' ? NaN : Number(v);
-app.get('/api/mainstock', wrap(async (q, s) => { s.set('Cache-Control', 'no-store'); s.json(await mainstock.read(mainstockDate(q.query.date))); }));
+app.get('/api/mainstock', wrap(async (q, s) => { s.set('Cache-Control', 'no-store'); s.json(await inventory.summary(mainstockDate(q.query.date))); }));
 app.put('/api/mainstock/item', wrap(async (q, s) => { await mainstock.saveItem(q.body); s.json({ ok: true }); }));
 app.put('/api/mainstock/order', wrap(async (q, s) => { await mainstock.reorderItems(q.body.ids); s.json({ ok: true }); }));
 app.delete('/api/mainstock/item', wrap(async (q, s) => { await mainstock.deleteItem(msId(q.query.id)); s.json({ ok: true }); }));

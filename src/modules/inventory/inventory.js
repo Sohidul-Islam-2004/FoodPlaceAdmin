@@ -158,6 +158,39 @@ async function reorderItems({ section, ids }) {
   if (ids.length) await Link.bulkWrite(ids.map((item, ord) => ({ updateOne: { filter: { section, item }, update: { $set: { ord } } } })));
 }
 
+// মূল ভাণ্ডার = সব স্ট্যান্ডের যোগফল। একই নাম এক সারি; গ্রাম আর কেজি একসাথে হলে কেজিতে, পিস আলাদা সারি
+const sameName = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+function combine(sheets) {
+  const groups = new Map();
+  for (const { section, rows } of sheets) for (const r of rows) {
+    const key = sameName(r.name) + '|' + (r.unit === 'pcs' ? 'pcs' : 'weight');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ ...r, section });
+  }
+  const rows = [...groups.values()].map((list, i) => {
+    const unit = list.every(r => r.unit === list[0].unit) ? list[0].unit : 'kg';
+    const t = { prev: 0, added: 0, total: 0, left: 0, used: 0, money: 0, useMoney: 0 };
+    let priced = 0; // দর দেওয়া আছে এমন অবশিষ্ট (গড় দরের জন্য)
+    for (const r of list) {
+      const f = r.unit === 'gram' && unit === 'kg' ? 1 / 1000 : 1, left = r.left ?? r.total;
+      t.prev += r.prev * f; t.added += (r.added || 0) * f; t.total += r.total * f; t.left += left * f; t.used += r.used * f;
+      if (r.rate != null) { t.money += left * r.rate; t.useMoney += Math.max(r.used, 0) * r.rate; priced += left * f; }
+    }
+    for (const k of Object.keys(t)) t[k] = round(t[k]);
+    return {
+      no: i + 1, name: list[0].name, unit, unitLabel: main.UNITS[unit], ...t, rate: priced > 0 ? round(t.money / priced) : null,
+      stands: sectionList(list.map(r => r.section)).map(x => x.label)
+    };
+  });
+  const sum = k => round(rows.reduce((a, r) => a + r[k], 0));
+  return { rows, totals: { value: sum('money'), use: sum('useMoney') } };
+}
+async function summary(date) {
+  await ensureReady();
+  const sheets = await Promise.all(KEYS.map(section => read(date, section)));
+  return { date, ...combine(sheets) };
+}
+
 const allowed = list => KEYS.filter(k => (list || []).includes(k));
 
-module.exports = { KEYS, read, save, saveItem, deleteItem, reorderItems, allowed, sectionList };
+module.exports = { KEYS, read, combine, summary, save, saveItem, deleteItem, reorderItems, allowed, sectionList };

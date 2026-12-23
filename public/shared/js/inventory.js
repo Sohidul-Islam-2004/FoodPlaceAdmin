@@ -69,16 +69,20 @@
     });
     $('.inv-sum').textContent = money(stock); $('.inv-use').textContent = money(spent);
   }
-  async function load() {
+  // fresh = আগেই আনা ডাটা (sync থেকে)। একই ক্যাটাগরি ও তারিখ হলে টেবিল না মুছে চুপচাপ বদলায়।
+  async function load(fresh) {
     const id = ++loadId, body = dlg.querySelector('tbody');
-    body.innerHTML = '';
+    const same = S.shown === S.section + '|' + S.date;
     const note = t => { body.innerHTML = `<tr><td colspan="${COLS.length}">${esc(t)}</td></tr>`; };
-    note('লোড হচ্ছে…');
+    if (!same) { S.shown = null; note('লোড হচ্ছে…'); }
     await queue;
-    let d;
-    try { d = await call(`/inventory?section=${S.section}&date=${S.date}`); }
-    catch (e) { if (id === loadId) note('লোড হয়নি: ' + e.message); throw e; }
+    let d = fresh;
+    try { if (!d) d = await call(`/inventory?section=${S.section}&date=${S.date}`); }
+    catch (e) { if (id === loadId && !same) note('লোড হয়নি: ' + e.message); throw e; }
     if (id !== loadId || drag) return;
+    // আনার ফাঁকে কিছু লেখা হয়ে থাকলে আগে সেভ, তারপর আবার আনা; যাতে লেখাটা হারিয়ে না যায়
+    if (same && pending.size) { flushPending(); return load(); }
+    const act = document.activeElement, keep = same && body.contains(act) && act.dataset.f ? { id: act.closest('tr').dataset.id, f: act.dataset.f } : null;
     S.rows = d.rows; S.date = d.date; S.snap = JSON.stringify(d.rows);
     dlg.querySelector('[type=date]').value = d.date;
     limitDate();
@@ -88,9 +92,11 @@
       <td class="name" data-l="আইটেম"><div class="inv-nm"><button type="button" class="ms-drag" title="টেনে সাজান (কিবোর্ডে ↑ ↓)" aria-label="${esc(r.name)} টেনে সাজান">${DRAG}</button><input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম"><select class="inv-unit" aria-label="${esc(r.name)} একক">${unitOpts(r.unit)}</select><button type="button" class="inv-del" title="সারি সরান" aria-label="${esc(r.name)} সারি সরান">${DEL}</button></div></td>
       <td class="auto p0" data-l="পূর্বের" data-o="prev">${fmt(r.prev)}</td>${cell(r, 'added', 'নতুন স্টক', r.added)}<td class="auto t" data-l="মোট" data-o="total"></td>${cell(r, 'left', 'অবশিষ্ট', r.left)}<td class="auto u" data-l="খরচ" data-o="used"></td>${cell(r, 'rate', 'দর', r.rate)}<td class="auto m" data-l="মোট টাকা" data-o="amount"></td></tr>`).join('') + GROUPS.map(([g, l]) => `<tr class="inv-new" data-g="${g}"><td colspan="${COLS.length}"><div><input class="inv-new-name" value="${esc(drafts[g]?.name || '')}" maxlength="80" autocomplete="off" placeholder="${l}-এ নতুন আইটেমের নাম" aria-label="${l}-এ নতুন আইটেমের নাম"><select class="inv-new-unit" aria-label="${l} একক">${unitOpts(drafts[g]?.unit || 'kg')}</select><button type="button" class="inv-new-add">+ যোগ করুন</button></div></td></tr>`).join('');
     layout();
-    dlg.querySelector('.inv-scroll').scrollTop = 0;
+    if (!same) dlg.querySelector('.inv-scroll').scrollTop = 0;
+    S.shown = S.section + '|' + d.date;
     recalc();
     filterRows();
+    if (keep) body.querySelector(`tr[data-id="${keep.id}"] [data-f="${keep.f}"]`)?.focus({ preventScroll: true });
     status(HINT);
   }
   function limitDate() { // আজকের পরের দিনে যাওয়া যাবে না
@@ -158,7 +164,8 @@
   function flushPending() { for (const [tr, t] of pending) { clearTimeout(t); pending.delete(tr); save(tr); } }
   function status(text) { dlg.querySelector('.inv-status').textContent = text; }
   function save(tr) {
-    const data = { section: S.section, id: S.rows[tr.dataset.i].id, date: S.date };
+    const row = S.rows[tr.dataset.i];
+    const data = { section: S.section, id: row.id, date: S.date };
     const fields = dirty.get(tr) || new Set(); dirty.delete(tr);
     if (!fields.size) return;
     for (const el of tr.querySelectorAll('[data-f]')) {
@@ -169,13 +176,21 @@
       data[el.dataset.f] = v;
     }
     status('সংরক্ষণ হচ্ছে…');
-    queue = queue.then(() => call('/inventory', 'PUT', data)).then(() => status('সংরক্ষিত ✓'), e => {
+    queue = queue.then(() => call('/inventory', 'PUT', data)).then(() => { remember(row, data); status('সংরক্ষিত ✓'); }, e => {
       status('সংরক্ষণ হয়নি: ' + e.message);
       if (window.toast) toast(e.message);
       setTimeout(() => load().then(() => status('সংরক্ষণ হয়নি: ' + e.message)).catch(fail), 0); // সার্ভারের আসল সংখ্যা ফিরিয়ে আনে
     });
   }
   const fail = e => status(e.message);
+  // নিজের সেভ করা সংখ্যা মনে রাখে, যাতে পরের sync এটাকে "অন্যের আপডেট" ভেবে টেবিল আবার না আঁকে
+  function remember(row, data) {
+    const round = n => Math.round(n * 1000) / 1000;
+    for (const f of ['added', 'left', 'rate']) if (data[f] !== undefined) row[f] = data[f] === '' ? null : Number(data[f]);
+    row.total = round(row.prev + (row.added || 0));
+    row.used = round(row.total - (row.left ?? row.total));
+    S.snap = JSON.stringify([...S.rows].sort((a, b) => a.no - b.no));
+  }
 
   async function removeRow(tr) {
     const r = S.rows[tr.dataset.i];
@@ -401,12 +416,12 @@
       if (id !== loadId || pending.size || dirty.size || typing()) return;
       if (JSON.stringify(d.rows) === S.snap) return;
       const top = dlg.querySelector('.inv-scroll').scrollTop, win = window.scrollY;
-      await load();
+      await load(d);
       dlg.querySelector('.inv-scroll').scrollTop = top; window.scrollTo(0, win);
       status('অন্যের আপডেট এসেছে ✓');
     } catch { /* পরের বারে আবার চেষ্টা */ } finally { syncing = false; }
   }
-  setInterval(sync, 5000);
+  setInterval(sync, 30000); // এখন একজনই লেখেন, তাই ঘন ঘন দেখার দরকার নেই
   window.addEventListener('focus', sync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   function pick(key) {

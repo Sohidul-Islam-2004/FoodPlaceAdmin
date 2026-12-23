@@ -7802,3 +7802,8 @@ dialog.install-modal {
         color: #fff;
     }
 }
+
+.legend-dot.none {
+  background: #fff;
+  border: 1px dashed #b5ada2;
+}
