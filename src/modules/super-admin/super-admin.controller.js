@@ -8,7 +8,8 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 
-const { Admin } = require('../../config/schema');
+const { Admin, Staff } = require('../../config/schema');
+const { isWaiterRole } = require('../../utils/roles');
 
 const router = express.Router();
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
@@ -148,6 +149,31 @@ router.put('/api/admins/:id', wrap(async (req, res) => {
 router.delete('/api/admins/:id', wrap(async (req, res) => {
   const admin = await Admin.findByIdAndDelete(adminId(req));
   if (!admin) throw new Error('অ্যাডমিন অ্যাকাউন্ট পাওয়া যায়নি');
+  res.json({ ok: true });
+}));
+
+// ---------- কর্মী অনুমতি ----------
+router.get('/api/staff', superAdminAuth, wrap(async (req, res) => {
+  const list = await Staff.find({ status: 'active' }).collation({ locale: 'en', numericOrdering: true })
+    .sort('staffId').select('staffId name role cashierPerm managerPerm show_in_pos').lean();
+  res.json(list.map(x => ({ ...x, isWaiter: isWaiterRole(x.role), isCashier: /cashier|ক্যাশ/i.test(String(x.role || '').normalize('NFC')) })));
+}));
+
+router.put('/api/staff/:id', superAdminAuth, wrap(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) throw new Error('কর্মী পাওয়া যায়নি');
+  const staff = await Staff.findById(req.params.id).select('role');
+  if (!staff) throw new Error('কর্মী পাওয়া যায়নি');
+  const b = req.body || {}, set = {};
+  if (['auto', 'on', 'off'].includes(b.access)) set['cashierPerm.access'] = b.access;
+  ['bill', 'edit', 'report'].forEach(k => { if (typeof b[k] === 'boolean') set['cashierPerm.' + k] = b[k]; });
+  if (b.manager && typeof b.manager === 'object') {
+    const perm = { on: b.manager.on === true };
+    ['staff', 'att', 'pay', 'logins', 'acct', 'menu', 'inventory', 'mainstock', 'shop', 'balance']
+      .forEach(k => { perm[k] = ['view', 'edit'].includes(b.manager[k]) ? b.manager[k] : 'none'; });
+    set.managerPerm = perm;
+  }
+  if (typeof b.show_in_pos === 'boolean') set.show_in_pos = b.show_in_pos && isWaiterRole(staff.role);
+  await Staff.updateOne({ _id: staff._id }, { $set: set }, { runValidators: true });
   res.json({ ok: true });
 }));
 

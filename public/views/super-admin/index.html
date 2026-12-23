@@ -8,6 +8,21 @@
   <link rel="icon" type="image/jpeg" href="/shared/images/logo.jpg">
   <link rel="stylesheet" href="/views/super-admin/super-admin.css">
   <script src="/views/super-admin/super-admin.js" defer></script>
+  <script src="/views/super-admin/staff-perm.js" defer></script>
+  <style>
+    .perm-panel { margin-top: 1.25rem; padding: 1.5rem; }
+    .perm-row { padding: .9rem 0; border-top: 1px solid rgba(128,128,128,.25); }
+    .perm-head, .perm-sub { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem; }
+    .perm-head > div { flex: 1 1 14rem; }
+    .perm-row small { display: block; opacity: .7; }
+    .perm-row label { display: flex; align-items: center; gap: .4rem; }
+    .perm-row input { width: auto; }
+    .perm-row select { padding: .3rem .5rem; border-radius: 8px; }
+    .perm-box { margin-top: .7rem; padding: .8rem 1rem; border-radius: 12px; background: rgba(216,165,75,.12); }
+    .perm-box > b { display: block; margin-bottom: .5rem; }
+    .perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .5rem 1.25rem; }
+    .perm-grid label { justify-content: space-between; }
+  </style>
 <link rel="stylesheet" href="/shared/css/frontdesk.css">
 </head>
 <body>
@@ -69,6 +84,13 @@
           <div id="adminList" class="admin-list" aria-live="polite"></div>
         </section>
       </div>
+      <section class="panel perm-panel">
+        <h2>কর্মী অনুমতি</h2>
+        <p class="muted">কে ব্যবস্থাপক, কে ক্যাশিয়ার এবং কী করতে পারবে। বদলালেই সেভ হয়।</p>
+        <label class="field"><span>খুঁজুন</span><input id="permQ" placeholder="নাম, আইডি বা পদ"></label>
+        <p id="permMsg" role="status"></p>
+        <div id="permList"></div>
+      </section>
     </section>
   </main>
   <footer>Food Place · Super Admin Portal</footer>

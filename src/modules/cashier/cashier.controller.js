@@ -151,11 +151,13 @@ async function readStaffSession(req) {
   if (!token.sid) return { user: null };
 
   const [staff, login] = await Promise.all([
-    Staff.findOne({ _id: token.sid, status: 'active' }).select('staffId name role section'),
+    Staff.findOne({ _id: token.sid, status: 'active' }).select('staffId name role section cashierPerm'),
     StaffLogin.findOne({ staff: token.sid }).select('ver enabled')
   ]);
   if (!staff || !login || !login.enabled || login.ver !== token.v) return { user: null };
-  if (!isCashierRole(staff.role)) return { user: null, forbidden: true };
+  const perm = staff.cashierPerm || {};
+  const allowed = perm.access === 'on' || (perm.access !== 'off' && isCashierRole(staff.role));
+  if (!allowed) return { user: null, forbidden: true };
 
   return {
     user: {
@@ -164,7 +166,8 @@ async function readStaffSession(req) {
       role: 'cashier',
       staffId: staff.staffId,
       staffRole: staff.role,
-      section: Array.isArray(staff.section) ? staff.section : []
+      section: Array.isArray(staff.section) ? staff.section : [],
+      perm: { bill: perm.bill !== false, edit: perm.edit !== false, report: perm.report !== false }
     }
   };
 }
@@ -191,7 +194,7 @@ function authMiddleware(req, res, next) {
   }
 
   readStaffSession(req).then(result => {
-    if (result.forbidden) return res.status(403).json({ error: 'শুধু ক্যাশিয়ার পদে থাকা কর্মীরা এই প্যানেলে প্রবেশ করতে পারবেন।' });
+    if (result.forbidden) return res.status(403).json({ error: 'আপনার ক্যাশিয়ার প্যানেলে প্রবেশের অনুমতি নেই।' });
     if (!result.user) return res.status(401).json({ error: 'সেশন শেষ হয়েছে। আবার প্রবেশ করুন।' });
     req.user = result.user;
     next();
@@ -221,6 +224,18 @@ app.post('/api/auth/admin-login', rateLimit({
 });
 
 app.use('/api', authMiddleware);
+
+// কর্মী ক্যাশিয়ারের অনুমতি সার্ভারেই যাচাই হয় (অ্যাডমিন লগইনে perm থাকে না, তাই সব পারে)
+const need = key => (req, res, next) => req.user && req.user.perm && !req.user.perm[key]
+  ? res.status(403).json({ error: 'এই কাজের অনুমতি আপনার নেই।' })
+  : next();
+app.post('/api/bills', need('bill'));
+app.put('/api/bills/:id', (req, res, next) => {
+  Bill.findById(req.params.id).select('status')
+    .then(b => need(b && b.status !== 'open' ? 'edit' : 'bill')(req, res, next))
+    .catch(next);
+});
+app.use('/api/reports', need('report'));
 
 app.get('/api/auth/session', (req, res) => {
   res.json({

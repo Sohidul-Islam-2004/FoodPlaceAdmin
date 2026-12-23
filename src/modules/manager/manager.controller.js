@@ -301,6 +301,7 @@ const portalNeed = (key, msg) => f => staffOnly(async (q, s, st) => {
 // পোর্টাল কোন কোন ট্যাব দেখাবে
 app.get('/api/portal/access', staffOnly((q, s, st) => s.json({
   inventory: inventory.allowed(st.invAccess).length > 0,
+  manager: !!(st.managerPerm && st.managerPerm.on),
   mainstock: portalKeys(st.portalAccess).includes('mainstock'),
   shop: portalKeys(st.portalAccess).includes('shop')
 })));
@@ -325,10 +326,38 @@ app.delete('/api/portal/shops/items', shopStaff(async (q, s) => { await shopsP.d
 app.use('/api/portal', (q, s) => s.status(404).json({ error: 'পাওয়া যায়নি' }));
 
 // Auth Middleware for all routes below
-app.use('/api', createManagerAuth(SECRET, {
+const adminAuth = createManagerAuth(SECRET, {
   loadAdmin: id => mongoose.isValidObjectId(id) ? Admin.findById(id).select('name username active ver').lean() : null
-}));
-app.get('/api/auth/me', (q, s) => s.json({ name: q.admin.name }));
+});
+
+// ব্যবস্থাপক দায়িত্ব পাওয়া কর্মী নিজের স্টাফ টোকেনেই ঢোকেন; প্রতিটি অনুরোধে অনুমতি যাচাই হয়
+const API_MODULE = { staff: 'staff', 'idcard-links': 'staff', attendance: 'att', payroll: 'pay', adjust: 'pay', logins: 'logins', daily: 'acct', menu: 'menu', inventory: 'inventory', mainstock: 'mainstock', shops: 'shop', 'balance-sheet': 'balance' };
+app.use('/api', async (q, s, next) => {
+  let t;
+  try { t = jwt.verify((q.headers.authorization || '').replace(/^Bearer\s+/i, ''), STAFF_SECRET); } catch { }
+  if (!t || !t.sid) return adminAuth(q, s, next);
+  try {
+    const [rec, st] = await Promise.all([StaffLogin.findOne({ staff: t.sid }), Staff.findById(t.sid)]);
+    if (!rec || !rec.enabled || rec.ver !== t.v || !st || st.status !== 'active') return s.status(401).json({ error: 'আবার প্রবেশ করুন' });
+    const perm = st.managerPerm || {};
+    const [first, second] = q.path.toLowerCase().split('/').filter(Boolean);
+    const read = q.method === 'GET' || q.method === 'HEAD';
+    let ok = false;
+    if (perm.on) {
+      const level = perm[API_MODULE[first]];
+      ok = level === 'edit' || (level === 'view' && read);
+      // কর্মী তালিকা ও ছবি হাজিরা/বেতন পাতাতেও লাগে
+      if (!ok && read && (first === 'staff' || first === 'photos')) ok = ['staff', 'att', 'pay'].some(k => perm[k] === 'view' || perm[k] === 'edit');
+      if (first === 'auth' && second === 'me') ok = true;
+    }
+    if (!ok) return s.status(403).json({ error: 'এই কাজের অনুমতি আপনার নেই।' });
+    q.admin = { name: st.name, perm };
+    next();
+  } catch {
+    s.status(503).json({ error: 'যাচাই করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।' });
+  }
+});
+app.get('/api/auth/me', (q, s) => s.json({ name: q.admin.name, perm: q.admin.perm || null }));
 const invDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 const mainstockDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 app.get('/api/inventory/sections', wrap(async (q, s) => s.json({ sections: inventory.sectionList(inventory.KEYS) })));
@@ -382,6 +411,7 @@ app.post('/api/staff', wrap(async (q, s) => {
   if (!validSections(q.body.section)) throw new Error('বিভাগ সঠিক নয়');
   q.body.section = normalizeSections(q.body.section);
   if (!String(q.body.role || '').trim()) throw new Error('পদবী লিখুন'); // নাম, পদবী ও বেতন বাধ্যতামূলক, বাকি সব ঐচ্ছিক
+  delete q.body.cashierPerm; delete q.body.managerPerm; // শুধু সুপার অ্যাডমিন বদলাতে পারেন
   q.body.show_in_pos = isWaiterRole(q.body.role) && isTruthyFlag(q.body.show_in_pos); // ওয়েটার না হলে সবসময় false
   q.body.invAccess = inventory.allowed([].concat(q.body.invAccess || []));
   q.body.portalAccess = portalKeys(q.body.portalAccess);
@@ -423,6 +453,8 @@ app.put('/api/staff/:id', wrap(async (q, s) => {
     q.body.section = normalizeSections(q.body.section);
   }
   if (q.body.invAccess !== undefined) q.body.invAccess = inventory.allowed([].concat(q.body.invAccess));
+  delete q.body.cashierPerm; delete q.body.managerPerm;
+  Object.keys(q.body).filter(k => /^(cashier|manager)Perm\./.test(k)).forEach(k => delete q.body[k]);
   if (q.body.portalAccess !== undefined) q.body.portalAccess = portalKeys(q.body.portalAccess);
   if (q.body.role !== undefined || q.body.show_in_pos !== undefined) {
     const current = await Staff.findById(q.params.id).select('role show_in_pos');

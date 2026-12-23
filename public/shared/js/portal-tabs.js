@@ -38,6 +38,13 @@
     busy = true;
     try {
       const a = await portalApi('/access');
+      const out = document.getElementById('poOut');
+      if (a.manager && out && !document.getElementById('poManage')) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.id = 'poManage'; b.className = 'btn ghost'; b.textContent = 'ব্যবস্থাপনা';
+        b.onclick = () => { localStorage.token = localStorage.ptoken; location.href = '/manager/'; };
+        out.before(b);
+      }
       wrap();
       tabs.forEach(t => { if (a[t.need]) addButton(nav, t); });
     } catch { /* অনুমতি নেই বা নেট সমস্যা — ট্যাব আসবে না */ }

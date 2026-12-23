@@ -33,6 +33,14 @@ const staffSchema = new Schema({
   hasPhoto: { type: Boolean, default: false }, // ছবি আছে কি না (ছবি নিজে StaffPhoto-তে থাকে)
   invAccess: { type: [String], default: [] }, // যেসব ইনভেন্টরি সেকশনে স্টাফের অনুমতি
   portalAccess: { type: [String], default: [] }, // স্টাফ পোর্টালে অতিরিক্ত অনুমতি: 'mainstock' (মূল ভাণ্ডার), 'shop' (দোকান)
+  // সুপার অ্যাডমিন ঠিক করেন। access 'auto' = পদবী ক্যাশিয়ার হলে ঢুকতে পারবে
+  cashierPerm: {
+    access: { type: String, enum: ['auto', 'on', 'off'], default: 'auto' },
+    bill: { type: Boolean, default: true },
+    edit: { type: Boolean, default: true },
+    report: { type: Boolean, default: true }
+  },
+  managerPerm: { type: Object }, // ব্যবস্থাপক অনুমতি: { on, staff: 'none'|'view'|'edit', ... }
   show_in_pos: { type: Boolean, default: false } // শুধু ওয়েটারের জন্য: true হলে ক্যাশিয়ার/বিলিং পোর্টালের ওয়েটার তালিকায় আসে
 }, { timestamps: true });
 
