@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-place-pwa-v117';
+const CACHE_NAME = 'food-place-pwa-v120';
 const CACHE_PREFIX = 'food-place-pwa-';
 const LEGACY_CACHE_PREFIXES = ['food-place-root-', 'food-place-manager-', 'food-place-staff-', 'food-place-cashier-', 'karmi-hisab-staff-'];
 const SHELL_FILES = [
@@ -38,8 +38,6 @@ const SHELL_FILES = [
   '/cashier/index.html',
   '/cashier/cashier.css',
   '/cashier/cashier.js',
-  '/cashier/voice-order.js',
-  '/cashier/voice-order.css',
   '/shared/css/theme.css',
   '/shared/css/sidebar.css',
   '/shared/js/sidebar.js',

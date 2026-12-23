@@ -2,42 +2,51 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 const inventory = require('../src/modules/inventory/inventory');
+const main = require('../src/modules/inventory/mainstock');
 
-test('inventory read preserves FIFO history, current values, and items without history', async () => {
-  const Inventory = mongoose.models.Inventory;
-  const Item = mongoose.models.InventoryItem;
-  const docs = [
-    { date: '2025-01-01', rows: { i1: { p: 10, n: 5, r: 2, l: 12, u: 3 }, i2: { p: 4, n: 1, r: 5, l: 5 } } },
-    { date: '2025-01-02', rows: { i1: { p: 12, n: 4, r: 3, l: 13, u: 3 } } },
-    { date: '2025-01-03', rows: { i1: { p: 13, n: 7, r: 4 }, i2: { p: 5, n: 2, l: 6, r: 3 }, i3: { p: 8, n: 1, r: 6 } } }
-  ];
-  const itemList = [
-    { id: 1, name: 'Rice' },
-    { id: 2, name: 'Oil' },
-    { id: 3, name: 'Eggs' },
-    { id: 4, name: 'Spice' }
-  ];
-
-  Inventory.collection.deleteMany = async () => ({ deletedCount: 0 });
-  Inventory.find = filter => {
-    assert.deepEqual(filter, { section: 'bkitchen', date: { $lte: '2025-01-03' } });
-    return {
-      select(fields) { assert.equal(fields, 'date rows'); return this; },
-      sort(field) { assert.equal(field, 'date'); return this; },
-      lean: async () => docs
-    };
+test('inventory read groups stock history per item and keeps items without history', async () => {
+  const Link = mongoose.models.InventoryLink;
+  const Stock = mongoose.models.CategoryStock;
+  const Meta = mongoose.models.InventoryMeta;
+  const { MItem } = main;
+  const original = {
+    metaExists: Meta.exists,
+    linkFind: Link.find,
+    stockFind: Stock.find,
+    itemFind: MItem.find
   };
-  Item.deleteMany = async () => ({ deletedCount: 0 });
-  Item.find = filter => {
+  const links = [
+    { section: 'bkitchen', item: 1, ord: 0, name: 'Rice', unit: 'kg' },
+    { section: 'bkitchen', item: 2, ord: 1, name: 'Oil', unit: 'pcs' },
+    { section: 'bkitchen', item: 3, ord: 2, name: 'Eggs', unit: 'pcs' }
+  ];
+  const records = [
+    { section: 'bkitchen', item: 1, date: '2025-01-01', added: 10, left: 7, rate: 2 },
+    { section: 'bkitchen', item: 1, date: '2025-01-02', added: 4, left: 8, rate: 3 },
+    { section: 'bkitchen', item: 2, date: '2025-01-02', added: 5, left: 5, rate: 4 }
+  ];
+  Meta.exists = async () => true;
+  Link.find = filter => {
     assert.deepEqual(filter, { section: 'bkitchen' });
-    return { sort() { return this; }, lean: async () => itemList };
+    return { sort: () => ({ lean: async () => links }) };
   };
+  Stock.find = filter => {
+    assert.deepEqual(filter, { section: 'bkitchen', date: { $lte: '2025-01-02' } });
+    return { sort: () => ({ lean: async () => records }) };
+  };
+  MItem.find = () => ({ lean: async () => [] });
 
-  const result = await inventory.read('2025-01-03', 'bkitchen');
-  assert.deepEqual(result.rows, [
-    { id: 1, name: 'Rice', no: 1, history: true, p: 13, n: 7, l: null, r: 4, f: [{ q: 4, r: 2 }, { q: 5, r: 2 }, { q: 4, r: 3 }] },
-    { id: 2, name: 'Oil', no: 2, history: true, p: 5, n: 2, l: 6, r: 3, f: [{ q: 4, r: 5 }, { q: 1, r: 5 }] },
-    { id: 3, name: 'Eggs', no: 3, history: false, p: 8, n: 1, l: null, r: 6, f: [] },
-    { id: 4, name: 'Spice', no: 4, history: false, p: null, n: null, l: null, r: 0, f: [] }
-  ]);
+  try {
+    const result = await inventory.read('2025-01-02', 'bkitchen');
+    assert.deepEqual(result.rows, [
+      { id: 1, no: 1, group: 'grocery', name: 'Rice', unit: 'kg', unitLabel: 'কেজি', prev: 7, added: 4, total: 11, left: 8, used: 3, rate: 3 },
+      { id: 2, no: 2, group: 'grocery', name: 'Oil', unit: 'pcs', unitLabel: 'পিস', prev: 0, added: 5, total: 5, left: 5, used: 0, rate: 4 },
+      { id: 3, no: 3, group: 'grocery', name: 'Eggs', unit: 'pcs', unitLabel: 'পিস', prev: 0, added: null, total: 0, left: null, used: 0, rate: null }
+    ]);
+  } finally {
+    Meta.exists = original.metaExists;
+    Link.find = original.linkFind;
+    Stock.find = original.stockFind;
+    MItem.find = original.itemFind;
+  }
 });

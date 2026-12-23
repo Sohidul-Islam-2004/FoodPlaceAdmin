@@ -2084,3 +2084,58 @@ dialog.inv {
 .inv-stock input{width:100%;min-width:64px;text-align:center}
 .inv-stock .neg,.inv-stock input.bad{color:#b3261e;font-weight:700}
 .inv-sum{font-weight:700;text-align:right;padding:8px}
+
+/* ভাগের নতুন আইটেমের সারি */
+.inv tbody tr.inv-new td {
+  text-align: left;
+  background: #f1f7f3;
+  padding: 8px 16px 18px
+}
+
+.inv .inv-new div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 640px
+}
+
+.inv tbody .inv-new input,
+.inv .inv-new select {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #cfd8d3;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  text-align: left
+}
+
+.inv tbody .inv-new input {
+  flex: 1 1 200px;
+  width: auto
+}
+
+.inv .inv-new select {
+  width: 96px
+}
+
+.inv .inv-new button {
+  background: #1d6f42;
+  border-color: #1d6f42;
+  color: #fff;
+  font-weight: 700
+}
+
+.inv.inv-cat tbody tr.inv-new td input.inv-new-name {
+  border: 1px solid #b9c8c0 !important;
+  background: #fff !important;
+  color: #161515 !important;
+  text-align: left !important;
+  height: auto;
+  opacity: 1
+}
+
+.inv.inv-cat tbody tr.inv-new td input.inv-new-name::placeholder {
+  color: #6b7a71 !important;
+  opacity: 1 !important
+}

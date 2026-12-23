@@ -5,14 +5,19 @@ const main = require('./mainstock');
 // ইনভেন্টরি: ৯টি ক্যাটাগরি। প্রতিটিতে মূল ভাণ্ডারের আইটেম বেছে নেওয়া হয়,
 // আর প্রতিদিনের জন্য শুধু দুটি সংখ্যা: কত দেওয়া হয়েছে, কত ফেরত আনা হয়েছে।
 // দেওয়া → মূল ভাণ্ডারের খরচ বাড়ে; ফেরত → কমে (হিসাব mainstock.js-এ)।
-const linkSchema = new mongoose.Schema({ section: String, item: Number, ord: Number, name: String, unit: String });
+const linkSchema = new mongoose.Schema({ section: String, item: Number, ord: Number, name: String, unit: String, group: String });
 linkSchema.index({ section: 1, item: 1 }, { unique: true });
+linkSchema.index({ section: 1, ord: 1, item: 1 });
 const Link = mongoose.models.InventoryLink || mongoose.model('InventoryLink', linkSchema);
 // ক্যাটাগরির নিজস্ব স্টক (মূল ভাণ্ডারের হিসাবের সাথে যুক্ত নয়)
 const stockSchema = new mongoose.Schema({ section: String, item: Number, date: String, added: Number, left: Number, rate: Number });
 stockSchema.index({ section: 1, item: 1, date: 1 }, { unique: true });
+stockSchema.index({ section: 1, date: 1, item: 1 });
 const Stock = mongoose.models.CategoryStock || mongoose.model('CategoryStock', stockSchema);
 const round = n => Math.round(n * 1000) / 1000;
+// স্ট্যান্ডের ভেতরের ভাগ (এই ক্রমেই দেখায়); কিছু বাছা না থাকলে মুদি মাল
+const GROUPS = ['grocery', 'kacha', 'other'];
+const groupOf = g => (GROUPS.includes(g) ? g : GROUPS[0]);
 // তারিখ অনুযায়ী সাজানো রেকর্ড থেকে ওই দিনের পূর্বের স্টক, নতুন, অবশিষ্ট, খরচ
 function dayOf(records, date) {
   let bal = 0, rate = null, today = {};
@@ -79,9 +84,16 @@ async function read(date, section) {
     main.MItem.find().lean()
   ]);
   const catalog = new Map(all.map(i => [i.id, i]));
-  const rows = links.map(l => ({ l, src: l.name ? l : catalog.get(l.item) })).filter(x => x.src).map(({ l, src }, i) => ({
-    id: l.item, no: i + 1, name: src.name, unit: main.unitOf(src.unit), unitLabel: main.UNITS[main.unitOf(src.unit)],
-    ...dayOf(records.filter(r => r.item === l.item), date)
+  const recordsByItem = new Map();
+  for (const record of records) {
+    let itemRecords = recordsByItem.get(record.item);
+    if (!itemRecords) recordsByItem.set(record.item, itemRecords = []);
+    itemRecords.push(record);
+  }
+  const rank = x => GROUPS.indexOf(groupOf(x.l.group));
+  const rows = links.map(l => ({ l, src: l.name ? l : catalog.get(l.item) })).filter(x => x.src).sort((a, b) => rank(a) - rank(b)).map(({ l, src }, i) => ({
+    id: l.item, no: i + 1, group: groupOf(l.group), name: src.name, unit: main.unitOf(src.unit), unitLabel: main.UNITS[main.unitOf(src.unit)],
+    ...dayOf(recordsByItem.get(l.item) || [], date)
   }));
   return { date, section, rows };
 }
@@ -107,7 +119,7 @@ async function save(date, body) {
   await Stock.updateOne({ section, item: id, date }, { $set: change }, { upsert: true });
 }
 
-// নতুন আইটেম (body: { section, name, unit })
+// নতুন আইটেম (body: { section, name, unit, group })
 async function saveItem(body) {
   await ensureReady();
   const { section, unit } = body;
@@ -119,10 +131,10 @@ async function saveItem(body) {
   if (rows.some(r => r.name === name && r.id !== id)) throw new Error('এই আইটেম আগে থেকেই আছে');
   if (id !== undefined) { // নাম বা একক বদল
     if (!rows.some(r => r.id === id)) throw new Error('আইটেম সঠিক নয়');
-    return void await Link.updateOne({ section, item: id }, { $set: { name, unit: main.unitOf(unit) } });
+    return void await Link.updateOne({ section, item: id }, { $set: { name, unit: main.unitOf(unit), ...(body.group && { group: groupOf(body.group) }) } });
   }
   const item = Date.now();
-  await Link.create({ section, item, ord: item, name, unit: main.unitOf(unit) });
+  await Link.create({ section, item, ord: item, name, unit: main.unitOf(unit), group: groupOf(body.group) });
 }
 
 // স্টকের হিসাব থাকলে সারি সরানো যাবে না

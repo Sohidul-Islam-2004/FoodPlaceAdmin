@@ -15,7 +15,7 @@
     }
   };
   const HINT = 'নতুন স্টক ও অবশিষ্ট লিখুন, খরচ নিজে হিসাব হবে';
-  const S = { sections: [], section: '', date: '', rows: [] };
+  const S = { sections: [], section: '', group: 'grocery', date: '', rows: [] };
   let dlg, queue = Promise.resolve(), loadId = 0;
 
   const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -25,11 +25,27 @@
   const DRAG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="8" cy="5" r="1.5"/><circle cx="16" cy="5" r="1.5"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/><circle cx="8" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg>';
   const UNITS = [['pcs', 'পিস'], ['gram', 'গ্রাম'], ['kg', 'কেজি']];
   const unitOpts = sel => UNITS.map(([k, l]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${l}</option>`).join('');
+  const GROUPS = [['grocery', 'মুদি মাল'], ['kacha', 'কাঁচা বাজার'], ['other', 'অন্যান্য']];
   const $ = x => dlg.querySelector(x);
   const rowsEls = () => [...dlg.querySelectorAll('tbody tr[data-id]')];
-  function filterRows() {    const query = $('.ms-search').value.trim(), rows = rowsEls();
+  const groupOfRow = tr => S.rows[tr.dataset.i].group;
+  const inGroup = g => rowsEls().filter(tr => groupOfRow(tr) === g);
+  const addRow = g => dlg.querySelector(`tr.inv-new[data-g="${g}"]`);
+  const drafts = {}; // লেখা চলছে এমন নতুন আইটেম; পাতা নতুন করে আঁকলেও থাকে
+  // প্রতিটি ভাগের ক্রমিক ১ থেকে; order দিলে সেই ক্রমে বসায়, নতুন আইটেমের সারি সবার নিচে
+  function layout(order = rowsEls()) {
+    const body = $('tbody');
+    GROUPS.forEach(([g]) => {
+      order.filter(tr => groupOfRow(tr) === g).forEach((tr, i) => { tr.querySelector('.ms-no').textContent = fmt(i + 1); body.appendChild(tr); });
+    });
+    GROUPS.forEach(([g]) => body.appendChild(addRow(g)));
+  }
+  function filterRows() {
+    const query = $('.ms-search').value.trim(), all = rowsEls(), rows = inGroup(S.group); // শুধু বাছাই করা ভাগ দেখায়
     const found = bnSearch(query, rows.map(tr => tr.querySelector('.inv-name').value));
+    all.forEach(tr => { tr.hidden = true; });
     rows.forEach((tr, i) => { tr.hidden = !found.has(i); });
+    GROUPS.forEach(([g]) => { const add = addRow(g); if (add) add.hidden = !!query || g !== S.group; });
     dlg.classList.toggle('ms-filtering', !!query);
     $('.ms-clear').hidden = !query;
     $('.ms-count').textContent = query ? fmt(found.size) + 'টি' : '';
@@ -48,6 +64,7 @@
       tr.querySelector('[data-o="total"]').textContent = fmt(total);
       const u = tr.querySelector('[data-o="used"]'); u.textContent = fmt(used); u.classList.toggle('neg', used < -1e-9);
       tr.querySelector('[data-o="amount"]').textContent = rate == null ? '—' : money(left * rate);
+      if (r.group !== S.group) return;
       stock += left * (rate || 0); spent += Math.max(used, 0) * (rate || 0);
     });
     $('.inv-sum').textContent = money(stock); $('.inv-use').textContent = money(spent);
@@ -69,8 +86,8 @@
     dlg.querySelector('.inv-head .ms-date').textContent = new Date(d.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     body.innerHTML = d.rows.map((r, i) => `<tr data-i="${i}" data-id="${r.id}"><th><button type="button" class="ms-no" title="নম্বর লিখে জায়গা বদলান" aria-label="${esc(r.name)} ক্রমিক বদলান">${r.no.toLocaleString('bn-BD')}</button></th>
       <td class="name" data-l="আইটেম"><div class="inv-nm"><button type="button" class="ms-drag" title="টেনে সাজান (কিবোর্ডে ↑ ↓)" aria-label="${esc(r.name)} টেনে সাজান">${DRAG}</button><input class="inv-name" value="${esc(r.name)}" maxlength="80" aria-label="আইটেমের নাম"><select class="inv-unit" aria-label="${esc(r.name)} একক">${unitOpts(r.unit)}</select><button type="button" class="inv-del" title="সারি সরান" aria-label="${esc(r.name)} সারি সরান">${DEL}</button></div></td>
-      <td class="auto p0" data-l="পূর্বের" data-o="prev">${fmt(r.prev)}</td>${cell(r, 'added', 'নতুন স্টক', r.added)}<td class="auto t" data-l="মোট" data-o="total"></td>${cell(r, 'left', 'অবশিষ্ট', r.left)}<td class="auto u" data-l="খরচ" data-o="used"></td>${cell(r, 'rate', 'দর', r.rate)}<td class="auto m" data-l="মোট টাকা" data-o="amount"></td></tr>`).join('');
-    dlg.querySelector('.inv-empty').hidden = d.rows.length > 0;
+      <td class="auto p0" data-l="পূর্বের" data-o="prev">${fmt(r.prev)}</td>${cell(r, 'added', 'নতুন স্টক', r.added)}<td class="auto t" data-l="মোট" data-o="total"></td>${cell(r, 'left', 'অবশিষ্ট', r.left)}<td class="auto u" data-l="খরচ" data-o="used"></td>${cell(r, 'rate', 'দর', r.rate)}<td class="auto m" data-l="মোট টাকা" data-o="amount"></td></tr>`).join('') + GROUPS.map(([g, l]) => `<tr class="inv-new" data-g="${g}"><td colspan="${COLS.length}"><div><input class="inv-new-name" value="${esc(drafts[g]?.name || '')}" maxlength="80" autocomplete="off" placeholder="${l}-এ নতুন আইটেমের নাম" aria-label="${l}-এ নতুন আইটেমের নাম"><select class="inv-new-unit" aria-label="${l} একক">${unitOpts(drafts[g]?.unit || 'kg')}</select><button type="button" class="inv-new-add">+ যোগ করুন</button></div></td></tr>`).join('');
+    layout();
     dlg.querySelector('.inv-scroll').scrollTop = 0;
     recalc();
     filterRows();
@@ -86,11 +103,12 @@
     await queue;
     const label = S.sections.find(x => x.key === S.section).label;
     const rows = [];
-    rowsEls().forEach(tr => {
+    inGroup(S.group).forEach(tr => {
       const r = S.rows[tr.dataset.i];
       const cells = [...tr.children].slice(2).map(td => { const i = td.querySelector('input'); return (i ? i.value || '—' : td.textContent); });
-      rows.push(`<tr><td>${r.no.toLocaleString('bn-BD')}</td><td>${esc(r.name)} (${esc(r.unitLabel)})</td>${cells.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`);
+      rows.push(`<tr><td>${esc(tr.querySelector('.ms-no').textContent)}</td><td>${esc(r.name)} (${esc(r.unitLabel)})</td>${cells.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`);
     });
+    const groupLabel = GROUPS.find(g => g[0] === S.group)[1];
     const frame = document.createElement('iframe');
     frame.title = 'ইনভেন্টরি PDF';
     frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:800px;border:0';
@@ -123,7 +141,7 @@
         tbody tr:nth-child(even){background:#f1f7f3}
         tr{break-inside:avoid}
       </style></head><body>
-      <header><h1>ফুড প্লেস — ${esc(label)} ইনভেন্টরি</h1><p>${new Date(S.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
+      <header><h1>ফুড প্লেস — ${esc(label)} ইনভেন্টরি (${groupLabel})</h1><p>${new Date(S.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
       <table><thead><tr><th rowspan="2">ক্রমিক নং</th><th rowspan="2">আইটেমের নাম</th><th colspan="3" class="g">স্টক</th><th colspan="2" class="r">ব্যবহার</th><th rowspan="2">দর</th><th rowspan="2" class="g">মোট টাকা (অবশিষ্ট × দর)</th></tr><tr><th class="g">পূর্বের</th><th class="g">নতুন স্টক</th><th class="g">মোট</th><th class="r">অবশিষ্ট</th><th class="r">খরচ</th></tr></thead>
       <tbody>${rows.join('')}</tbody></table><p>সর্বমোট টাকা: ${esc($('.inv-sum').textContent)} | খরচের টাকা: ${esc($('.inv-use').textContent)}</p>
       </body></html>`;
@@ -173,30 +191,27 @@
 
   // ---- ক্রম সাজানো: টেনে, নম্বর লিখে, অথবা কিবোর্ডে ↑ ↓ ----
   let drag = null;
-  // tr-কে to নম্বর জায়গায় (০ থেকে) বসায়: সাথে সাথে দেখায়, তারপর সার্ভারে রাখে
-  function moveRow(tr, to) {
-    const rows = rowsEls(), from = rows.indexOf(tr);
-    to = Math.max(0, Math.min(rows.length - 1, to));
-    if (from < 0 || from === to) return;
+  // tr-কে নিজের ভাগের at নম্বর জায়গায় (০ থেকে) বসায়: সাথে সাথে দেখায়, তারপর সার্ভারে রাখে
+  function moveRow(tr, at) {
+    const group = groupOfRow(tr), list = inGroup(group), from = list.indexOf(tr);
+    at = Math.max(0, Math.min(list.length - 1, at));
+    if (from < 0 || from === at) return;
     flushPending();
-    rows.splice(from, 1); rows.splice(to, 0, tr);
-    const body = $('tbody');
-    rows.forEach((row, i) => {
-      body.appendChild(row);
-      row.querySelector('.ms-no').textContent = fmt(i + 1);
-      S.rows[row.dataset.i].no = i + 1;
-    });
+    list.splice(from, 1); list.splice(at, 0, tr);
+    const order = GROUPS.flatMap(([g]) => g === group ? list : inGroup(g));
+    layout(order);
+    order.forEach((row, i) => { S.rows[row.dataset.i].no = i + 1; });
     tr.classList.remove('ms-moved'); void tr.offsetWidth; tr.classList.add('ms-moved');
     S.snap = JSON.stringify([...S.rows].sort((a, b) => a.no - b.no));
-    const ids = rows.map(row => Number(row.dataset.id));
+    const ids = order.map(row => Number(row.dataset.id));
     const section = S.section;
     status('ক্রম সংরক্ষণ হচ্ছে…');
     queue = queue.then(() => call('/inventory/order', 'PUT', { section, ids }))
-      .then(() => status(`ক্রম সংরক্ষিত ✓ (${fmt(to + 1)} নম্বরে)`), e => { fail(e); setTimeout(() => load().catch(fail), 0); });
+      .then(() => status(`ক্রম সংরক্ষিত ✓ (${fmt(at + 1)} নম্বরে)`), e => { fail(e); setTimeout(() => load().catch(fail), 0); });
   }
 
   function editNumber(btn) {
-    const tr = btn.closest('tr'), now = rowsEls().indexOf(tr) + 1;
+    const tr = btn.closest('tr'), now = inGroup(groupOfRow(tr)).indexOf(tr) + 1;
     const input = document.createElement('input');
     input.className = 'ms-no-edit'; input.inputMode = 'numeric'; input.value = bnDigits(now);
     input.setAttribute('aria-label', 'নতুন ক্রমিক নম্বর');
@@ -221,12 +236,12 @@
 
   // টানার সময় কোথায় বসবে: নিজেকে বাদ দিয়ে প্রথম যে সারির মাঝখান পয়েন্টারের নিচে
   function aim() {
-    const others = rowsEls().filter(r => r !== drag.tr);
+    const others = inGroup(S.group).filter(r => r !== drag.tr);
     let i = others.findIndex(r => { const b = r.getBoundingClientRect(); return drag.y < b.top + b.height / 2; });
     if (i < 0) i = others.length;
     drag.to = i;
-    const next = others[i], b = (next || others[i - 1] || drag.tr).getBoundingClientRect(), box = $('.inv-scroll').getBoundingClientRect();
-    Object.assign(drag.line.style, { top: (next ? b.top : b.bottom) - 2 + 'px', left: box.left + 'px', width: box.width + 'px' });
+    const b = (others[i] || addRow(S.group)).getBoundingClientRect(), box = $('.inv-scroll').getBoundingClientRect();
+    Object.assign(drag.line.style, { top: b.top - 2 + 'px', left: box.left + 'px', width: box.width + 'px' });
     drag.ghost.style.transform = `translate(${drag.x + 14}px, ${drag.y - 20}px)`;
     drag.ghost.querySelector('b').textContent = fmt(i + 1);
   }
@@ -270,21 +285,36 @@
   function editItem(tr) {
     const r = S.rows[tr.dataset.i], name = tr.querySelector('.inv-name').value.trim(), section = S.section;
     const unit = tr.querySelector('.inv-unit').value;
+    const top = $('.inv-scroll').scrollTop;
     if (!name) { tr.querySelector('.inv-name').value = r.name; return; }
     flushPending();
-    queue = queue.then(() => call('/inventory/item', 'PUT', { section, id: r.id, name, unit }))
-      .then(() => load()).then(() => status('সংরক্ষিত ✓'), e => { fail(e); if (window.toast) toast(e.message); setTimeout(() => load().catch(fail), 0); });
+    const saved = queue.then(() => call('/inventory/item', 'PUT', { section, id: r.id, name, unit }));
+    queue = saved.catch(() => {});
+    saved.then(() => load()).then(() => { $('.inv-scroll').scrollTop = top; }).then(() => status('সংরক্ষিত ✓'), e => { fail(e); if (window.toast) toast(e.message); setTimeout(() => load().catch(fail), 0); });
+  }
+  function addItem(tr) {
+    const group = tr.dataset.g, btn = tr.querySelector('.inv-new-add'), box = tr.querySelector('.inv-new-name');
+    const name = box.value.trim(), unit = tr.querySelector('.inv-new-unit').value, section = S.section;
+    if (!name) return box.focus();
+    if (btn.disabled) return;
+    btn.disabled = true;
+    flushPending();
+    const saved = queue.then(() => call('/inventory/item', 'PUT', { section, name, unit, group }));
+    queue = saved.catch(() => {});
+    saved.then(() => { delete drafts[group]; box.value = ''; clearSearch(); return load(); })
+      .then(() => { const next = addRow(group); next.querySelector('.inv-new-unit').value = unit; next.querySelector('.inv-new-name').focus(); next.scrollIntoView({ block: 'nearest' }); })
+      .catch(e => { fail(e); if (window.toast) toast(e.message); })
+      .finally(() => { btn.disabled = false; });
   }
   function build() {
     dlg = document.createElement('section');
     dlg.className = 'inv inv-ms inv-cat';
-    dlg.innerHTML = `<div class="inv-bar"><div class="inv-date"><button type="button" data-step="-1" aria-label="আগের দিন">‹</button><input type="date" aria-label="তারিখ"><button type="button" data-step="1" aria-label="পরের দিন">›</button></div><label class="inv-pick"><span>ক্যাটাগরি</span><select aria-label="ক্যাটাগরি"></select></label>
+    dlg.innerHTML = `<div class="inv-bar"><div class="inv-date"><button type="button" data-step="-1" aria-label="আগের দিন">‹</button><input type="date" aria-label="তারিখ"><button type="button" data-step="1" aria-label="পরের দিন">›</button></div><label class="inv-pick"><span>ক্যাটাগরি</span><select aria-label="ক্যাটাগরি"></select></label><label class="inv-pick inv-sub"><span>ভাগ</span><select aria-label="ভাগ">${GROUPS.map(([g, l]) => `<option value="${g}"${g === S.group ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="ms-find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="ms-search" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="খুঁজুন: chal, tel, চিনি" aria-label="আইটেম খুঁজুন"><span class="ms-count" role="status"></span><button type="button" class="ms-clear" aria-label="খোঁজা মুছুন" hidden>×</button></div><button type="button" class="inv-print">প্রিন্ট করুন</button></div>
       <div class="inv-head"><h3></h3><span class="ms-date"></span><span class="inv-status" role="status"></span></div>
       <div class="inv-card"><div class="inv-scroll"><table><colgroup><col class="c-no"><col class="c-name"><col><col><col><col><col><col><col class="c-money"></colgroup><thead><tr><th rowspan="2" class="hx-green">ক্রমিক<br>নং</th><th rowspan="2" class="hx-green">আইটেমের নাম</th><th colspan="3" class="hx-blue">স্টক</th><th colspan="2" class="hx-purple">ব্যবহার</th><th rowspan="2" class="hx-teal">দর</th><th rowspan="2" class="hx-brown">মোট টাকা<br><small>অবশিষ্ট × দর</small></th></tr><tr><th class="hx-blue">পূর্বের</th><th class="hx-blue">নতুন স্টক</th><th class="hx-blue">মোট</th><th class="hx-purple">অবশিষ্ট</th><th class="hx-purple">খরচ</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="8">সর্বমোট টাকা (অবশিষ্ট × দর)</td><td><b class="inv-sum"></b></td></tr><tr class="ms-use-row"><td colspan="8">সর্বমোট খরচের টাকা (খরচ × দর)</td><td><b class="inv-use"></b></td></tr></tfoot></table></div>
       <p class="ms-no-results" role="status" hidden>কোনো আইটেম পাওয়া যায়নি।</p>
-      <p class="inv-empty" hidden>এই ক্যাটাগরিতে এখনো কোনো আইটেম নেই। নিচে নাম লিখে সারি যোগ করুন।</p>
-      <form class="inv-add"><input name="item" required maxlength="80" placeholder="নতুন আইটেমের নাম" aria-label="নতুন আইটেমের নাম"><select name="unit" class="ms-unit" aria-label="একক">${unitOpts('kg')}</select><button>+ সারি যোগ করুন</button></form></div>`;
+      <p class="inv-empty" hidden>এই ক্যাটাগরিতে এখনো কোনো আইটেম নেই। নিচে নাম লিখে সারি যোগ করুন।</p></div>`;
     if (admin) {
       dlg.hidden = true;
       document.querySelector('#app main').appendChild(dlg);
@@ -292,6 +322,8 @@
     } else { dlg.hidden = true; document.querySelector('.po-main').appendChild(dlg); }
     dlg.addEventListener('input', e => {
       if (e.target.matches('.ms-search')) return filterRows();
+      const added = e.target.closest('tr.inv-new');
+      if (added) { drafts[added.dataset.g] = { name: added.querySelector('.inv-new-name').value, unit: added.querySelector('.inv-new-unit').value }; return; }
       const tr = e.target.closest('tbody tr');
       if (!tr) return;
       banglifyInput(e.target);
@@ -313,7 +345,7 @@
       if (!handle || !['ArrowUp', 'ArrowDown'].includes(e.key) || dlg.classList.contains('ms-filtering')) return;
       e.preventDefault();
       const tr = handle.closest('tr');
-      moveRow(tr, rowsEls().indexOf(tr) + (e.key === 'ArrowUp' ? -1 : 1));
+      moveRow(tr, inGroup(S.group).indexOf(tr) + (e.key === 'ArrowUp' ? -1 : 1));
       handle.focus({ preventScroll: true }); tr.scrollIntoView({ block: 'nearest' });
     });
     $('.ms-search').addEventListener('keydown', e => { if (e.key === 'Escape') clearSearch(); });
@@ -324,6 +356,9 @@
     // ঘরে ঢুকলেই পুরনো সংখ্যা সিলেক্ট হয়, তাই সরাসরি নতুন সংখ্যা লেখা যায়
     dlg.addEventListener('focusin', e => { if (e.target.matches('tbody input[data-f]')) setTimeout(() => { if (document.activeElement === e.target) e.target.select(); }); });
     dlg.addEventListener('change', e => {
+      if (e.target.matches('.inv-sub select')) {
+        flushPending(); S.group = e.target.value; clearSearch(); recalc(); $('.inv-scroll').scrollTop = 0; return;
+      }
       if (e.target.matches('.inv-pick select')) return pick(e.target.value);
       if (e.target.type === 'date') { if (e.target.value) { flushPending(); S.date = e.target.value > today() ? today() : e.target.value; load().catch(fail); } return; }
       const tr = e.target.closest('tbody tr'); if (!tr) return;
@@ -334,25 +369,17 @@
       const tr = e.target.closest('tbody tr');
       if (e.key !== 'Enter' || !tr) return;
       e.preventDefault();
+      if (tr.matches('.inv-new')) return addItem(tr);
       // Enter = একই সারির পরের লেখার ঘর (নতুন স্টক → অবশিষ্ট → দর), শেষে পরের সারি
       const boxes = rowsEls().filter(r => !r.hidden).flatMap(r => [...r.querySelectorAll('input[data-f]')]);
       const next = e.target.dataset.f ? boxes[boxes.indexOf(e.target) + 1] : tr.querySelector('input[data-f]');
       if (next) next.focus(); else e.target.blur();
     });
-    dlg.addEventListener('submit', e => {
-      e.preventDefault();
-      const form = e.target, btn = form.querySelector('button'), name = form.elements.item.value.trim(), unit = form.elements.unit.value;
-      if (!name || btn.disabled) return;
-      btn.disabled = true;
-      flushPending();
-      queue.then(() => call('/inventory/item', 'PUT', { section: S.section, name, unit })).then(() => { form.reset(); clearSearch(); return load(); })
-        .then(() => { const s = dlg.querySelector('.inv-scroll'); s.scrollTop = s.scrollHeight; }).catch(e => { fail(e); if (window.toast) toast(e.message); })
-        .finally(() => { btn.disabled = false; });
-    });
     dlg.addEventListener('click', e => {
       if (e.target.closest('.inv-close')) { flushPending(); return dlg.close(); }
       if (e.target.closest('.inv-print')) { download().catch(fail); return; }
       if (e.target.closest('.ms-clear')) { clearSearch(); return $('.ms-search').focus(); }
+      if (e.target.closest('.inv-new-add')) return addItem(e.target.closest('tr'));
       if (e.target.closest('.ms-no')) return editNumber(e.target.closest('.ms-no'));
       const del = e.target.closest('.inv-del');
       if (del) { removeRow(del.closest('tr')); return; }
@@ -384,7 +411,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   function pick(key) {
     flushPending();
-    S.section = key; status(''); clearSearch();
+    S.section = key; Object.keys(drafts).forEach(k => delete drafts[k]); status(''); clearSearch();
     dlg.querySelector('.inv-pick select').innerHTML = S.sections.map(x => `<option value="${x.key}"${x.key === key ? ' selected' : ''}>${x.label}</option>`).join('');
     load().catch(fail);
   }
