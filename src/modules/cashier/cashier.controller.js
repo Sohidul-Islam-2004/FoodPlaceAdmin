@@ -6,8 +6,9 @@ const express = require('express'),
   mongoose = require('mongoose'),
   path = require('path'),
   crypto = require('crypto'),
-  jwt = require('jsonwebtoken');
-const { Staff, StaffLogin, StaffPhoto } = require('../../config/schema');
+  jwt = require('jsonwebtoken'),
+  bcrypt = require('bcryptjs');
+const { Admin, Staff, StaffPhoto } = require('../../config/schema');
 const { bonus: calcBonus, discount: calcDiscount } = require('../../../public/shared/js/calc'); // ব্রাউজারের সাথে একই বোনাস নিয়ম
 const { Schema } = mongoose;
 const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace', { useCache: true });
@@ -116,6 +117,7 @@ function readCashierAdminSession(req) {
   for (const token of [bearer && bearer[1], cookieToken].filter(Boolean)) {
     try {
       const session = jwt.verify(token, cashierAdminSecret);
+      if (session.role === 'cashier-admin' && session.id) return session; // সুপার অ্যাডমিনের বানানো অ্যাকাউন্ট
       if (session.role === 'cashier-admin' && cashierAdminUsername && session.sub === cashierAdminUsername) return session;
     } catch (_) {
       // Try the other credential source, if present.
@@ -141,64 +143,27 @@ const isCashierRole = role => {
   return key.includes('cashier') || key.includes('ক্যাশ');
 };
 
-async function readStaffSession(req) {
-  const authorization = String(req.headers.authorization || '');
-  const match = authorization.match(/^Bearer\s+(.+)$/i);
-  if (!match) return { user: null };
-
-  let token;
-  try { token = jwt.verify(match[1], STAFF_SECRET); } catch (_) { return { user: null }; }
-  if (!token.sid) return { user: null };
-
-  const [staff, login] = await Promise.all([
-    Staff.findOne({ _id: token.sid, status: 'active' }).select('staffId name role section'),
-    StaffLogin.findOne({ staff: token.sid }).select('ver enabled')
-  ]);
-  if (!staff || !login || !login.enabled || login.ver !== token.v) return { user: null };
-  if (!isCashierRole(staff.role)) return { user: null, forbidden: true };
-
-  return {
-    user: {
-      id: String(staff._id),
-      name: staff.name,
-      role: 'cashier',
-      staffId: staff.staffId,
-      staffRole: staff.role,
-      section: Array.isArray(staff.section) ? staff.section : []
-    }
-  };
-}
-
-function authMiddleware(req, res, next) {
+async function authMiddleware(req, res, next) {
   if (req.path === '/auth/logout') return next();
-
-  const adminSession = readCashierAdminSession(req);
-  if (adminSession) {
-    req.user = {
-      name: adminSession.sub,
-      role: 'cashier',
-      staffRole: 'Administrator',
-      section: [],
-      isAdmin: true
-    };
-    return next();
-  }
-
-  if (!req.headers.authorization) {
-    req.user = null;
-    if (req.path === '/auth/session') return next();
-    return res.status(401).json({ error: 'সেশন শেষ হয়েছে। আবার প্রবেশ করুন।' });
-  }
-
-  readStaffSession(req).then(result => {
-    if (result.forbidden) return res.status(403).json({ error: 'শুধু ক্যাশিয়ার পদে থাকা কর্মীরা এই প্যানেলে প্রবেশ করতে পারবেন।' });
-    if (!result.user) return res.status(401).json({ error: 'সেশন শেষ হয়েছে। আবার প্রবেশ করুন।' });
-    req.user = result.user;
-    next();
-  }).catch(error => {
+  const expired = () => res.status(401).json({ error: 'সেশন শেষ হয়েছে। আবার প্রবেশ করুন।' });
+  try {
+    const session = readCashierAdminSession(req);
+    let user = null;
+    if (session && session.id) {
+      const admin = await Admin.findById(session.id).select('name username active ver perm').lean();
+      const perm = admin && admin.perm && admin.perm.cashier;
+      if (admin && admin.active && (admin.ver || 0) === session.v && perm && perm.on)
+        user = { name: admin.name || admin.username, role: 'cashier', staffRole: 'Cashier', section: [], isAdmin: true, perm };
+    } else if (session) {
+      user = { name: session.sub, role: 'cashier', staffRole: 'Administrator', section: [], isAdmin: true };
+    }
+    req.user = user;
+    if (user || req.path === '/auth/session') return next();
+    return expired();
+  } catch (error) {
     console.error('ক্যাশিয়ার পরিচয় যাচাই করা যায়নি:', error);
     res.status(500).json({ error: 'ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।' });
-  });
+  }
 }
 
 app.post('/api/auth/admin-login', rateLimit({
@@ -207,20 +172,41 @@ app.post('/api/auth/admin-login', rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' }
-}), (req, res) => {
+}), async (req, res) => {
   const username = String(req.body.username || '').trim();
   const password = String(req.body.password || '');
   const usernameMatches = cashierAdminUsername && safeEqualText(username, cashierAdminUsername);
   const passwordMatches = cashierAdminPassword && safeEqualText(password, cashierAdminPassword);
-  if (!usernameMatches || !passwordMatches) return res.status(401).json({ error: 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।' });
+  let claims = usernameMatches && passwordMatches ? { sub: cashierAdminUsername } : null;
+  try {
+    const admin = !claims && username && await Admin.findOne({ username, active: true }).lean();
+    if (admin && await bcrypt.compare(password, admin.password || '')) {
+      if (!(admin.perm && admin.perm.cashier && admin.perm.cashier.on)) return res.status(403).json({ error: 'এই অ্যাকাউন্টের ক্যাশিয়ার প্যানেলে অনুমতি নেই।' });
+      claims = { sub: admin.username, id: String(admin._id), v: admin.ver || 0 };
+    }
+  } catch (_) {
+    return res.status(503).json({ error: 'যাচাই করা যায়নি। আবার চেষ্টা করুন।' });
+  }
+  if (!claims) return res.status(401).json({ error: 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।' });
 
-  const token = jwt.sign({ sub: cashierAdminUsername, role: 'cashier-admin' }, cashierAdminSecret, { expiresIn: '30d' });
+  const token = jwt.sign({ ...claims, role: 'cashier-admin' }, cashierAdminSecret, { expiresIn: '30d' });
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
   res.append('Set-Cookie', `cashier_admin=${token}; HttpOnly; SameSite=Strict; Path=/cashier; Max-Age=2592000${secure}`);
   res.json({ token });
 });
 
 app.use('/api', authMiddleware);
+
+const need = key => (req, res, next) => req.user && req.user.perm && !req.user.perm[key]
+  ? res.status(403).json({ error: 'এই কাজের অনুমতি আপনার নেই।' })
+  : next();
+app.post('/api/bills', need('bill'));
+app.put('/api/bills/:id', (req, res, next) => {
+  Bill.findById(req.params.id).select('status')
+    .then(b => need(b && b.status !== 'open' ? 'edit' : 'bill')(req, res, next))
+    .catch(next);
+});
+app.use('/api/reports', need('report'));
 
 app.get('/api/auth/session', (req, res) => {
   res.json({

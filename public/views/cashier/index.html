@@ -30,13 +30,13 @@
       <p class="mu">কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন</p>
       <form onsubmit="return login(event)">
         <div class="f">
-          <label for="login-id">কর্মী আইডি</label>
-          <input id="login-id" inputmode="numeric" autocomplete="username" placeholder="কর্মী আইডি লিখুন" required>
+          <label for="login-id">ইউজারনেম</label>
+          <input id="login-id" autocapitalize="none" autocomplete="username" placeholder="ইউজারনেম লিখুন" required>
         </div>
         <div class="f">
-          <label for="login-pin">পিন</label>
+          <label for="login-pin">পাসওয়ার্ড</label>
           <div class="pw">
-            <input id="login-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="৬ অঙ্কের পিন লিখুন" required>
+            <input id="login-pin" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড লিখুন" required>
             <button id="pw-toggle" type="button" onclick="togglePw()">দেখান</button>
           </div>
         </div>
@@ -368,7 +368,7 @@
   <script src="/shared/js/utils.js"></script>
   <script src="/shared/js/calc.js"></script>
 <script src="/shared/js/calc-input.js"></script>
-  <script src="cashier.js"></script>
+  <script src="cashier.js?v=20261223d"></script>
 <script src="voice-order.js"></script>
 </body>
 </html>

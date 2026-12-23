@@ -111,6 +111,7 @@ app.post('/api/auth/login', wrap(async (q, s) => {
   const ok = await bcrypt.compare(password, admin && admin.password ? admin.password : DUMMY_HASH);
   if (!admin || !ok) return wrong();
   if (admin.active !== true) return s.status(403).json({ error: 'এই অ্যাকাউন্টের ম্যানেজার পোর্টাল অ্যাক্সেস বন্ধ আছে' });
+  if (admin.perm && admin.perm.manager && !admin.perm.manager.on) return s.status(403).json({ error: 'এই অ্যাকাউন্টের ব্যবস্থাপক পোর্টালে অনুমতি নেই।' });
   return s.json({ token: jwt.sign({ id: String(admin._id), v: admin.ver || 0 }, SECRET, { expiresIn: '30d' }), username: admin.username, super: false });
 }));
 
@@ -326,9 +327,23 @@ app.use('/api/portal', (q, s) => s.status(404).json({ error: 'পাওয়া
 
 // Auth Middleware for all routes below
 app.use('/api', createManagerAuth(SECRET, {
-  loadAdmin: id => mongoose.isValidObjectId(id) ? Admin.findById(id).select('name username active ver').lean() : null
+  loadAdmin: id => mongoose.isValidObjectId(id) ? Admin.findById(id).select('name username active ver perm').lean() : null
 }));
-app.get('/api/auth/me', (q, s) => s.json({ name: q.admin.name }));
+// সুপার অ্যাডমিনের দেওয়া অনুমতি প্রতিটি অনুরোধে সার্ভারে যাচাই হয়
+const API_MODULE = { staff: 'staff', 'idcard-links': 'staff', attendance: 'att', payroll: 'pay', adjust: 'pay', logins: 'logins', daily: 'acct', menu: 'menu', inventory: 'inventory', mainstock: 'mainstock', shops: 'shop', 'balance-sheet': 'balance' };
+app.use('/api', (q, s, next) => {
+  const perm = q.admin.perm && q.admin.perm.manager;
+  if (!perm) return next(); // পুরোনো অ্যাকাউন্ট: সব আগের মতো
+  const [first, second] = q.path.toLowerCase().split('/').filter(Boolean);
+  const read = q.method === 'GET' || q.method === 'HEAD';
+  const level = perm[API_MODULE[first]];
+  let ok = level === 'edit' || (level === 'view' && read) || (first === 'auth' && second === 'me');
+  // কর্মী তালিকা ও ছবি হাজিরা/বেতন পাতাতেও লাগে
+  if (!ok && read && (first === 'staff' || first === 'photos')) ok = ['staff', 'att', 'pay'].some(k => perm[k] === 'view' || perm[k] === 'edit');
+  if (!perm.on || !ok) return s.status(403).json({ error: 'এই কাজের অনুমতি আপনার নেই।' });
+  next();
+});
+app.get('/api/auth/me', (q, s) => s.json({ name: q.admin.name, perm: (q.admin.perm && q.admin.perm.manager) || null }));
 const invDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 const mainstockDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 app.get('/api/inventory/sections', wrap(async (q, s) => s.json({ sections: inventory.sectionList(inventory.KEYS) })));

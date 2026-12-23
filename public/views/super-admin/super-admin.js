@@ -40,6 +40,39 @@
     if (label) button.textContent = busy ? 'অপেক্ষা করুন…' : label;
   }
 
+  const MODULES = { staff: 'কর্মী', att: 'হাজিরা', pay: 'বেতন শিট', logins: 'কর্মী লগইন (PIN)', acct: 'দৈনিক হিসাব', menu: 'রেস্টুরেন্ট মেনু', inventory: 'ইনভেন্টরি', mainstock: 'মূল ভাণ্ডার', shop: 'দোকান', balance: 'ব্যালেন্স শিট' };
+  const tick = (key, label, on) => `<label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" data-perm="${key}" style="width:auto"${on ? ' checked' : ''}>${label}</label>`;
+  function permHtml(admin) {
+    const perm = admin.perm || { manager: { on: true, ...Object.fromEntries(Object.keys(MODULES).map(k => [k, 'edit'])) }, cashier: {} };
+    const m = perm.manager || {}, c = perm.cashier || {};
+    const rows = Object.entries(MODULES).map(([k, t]) => `<label style="display:flex;justify-content:space-between;gap:.5rem">${t}<select data-perm="${k}">${[['none', 'বন্ধ'], ['view', 'শুধু দেখা'], ['edit', 'দেখা ও এডিট']]
+      .map(([v, l]) => `<option value="${v}"${(m[k] || 'none') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
+    return `<div class="perm-box" style="grid-column:1/-1;flex-basis:100%;display:grid;gap:.6rem;padding:1rem 0">
+      ${tick('manager', '<b>ব্যবস্থাপক পোর্টাল</b>', m.on)}
+      <div class="perm-mods" style="display:${m.on ? 'grid' : 'none'};grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.5rem 1.25rem">${rows}</div>
+      ${tick('cashier', '<b>ক্যাশিয়ার প্যানেল</b>', c.on)}
+      <div class="perm-cash" style="display:${c.on ? 'flex' : 'none'};flex-wrap:wrap;gap:1.25rem">${tick('bill', 'বিল করা', c.bill)}${tick('edit', 'বিল এডিট', c.edit)}${tick('report', 'রিপোর্ট', c.report)}</div>
+    </div>`;
+  }
+
+  $('#adminList').addEventListener('change', async event => {
+    if (!event.target.dataset.perm) return;
+    const card = event.target.closest('.admin-card'), box = card.querySelector('.perm-box');
+    const get = k => box.querySelector(`[data-perm="${k}"]`);
+    const manager = { on: get('manager').checked };
+    Object.keys(MODULES).forEach(k => { manager[k] = get(k).value; });
+    const cashier = { on: get('cashier').checked, bill: get('bill').checked, edit: get('edit').checked, report: get('report').checked };
+    box.querySelector('.perm-mods').style.display = manager.on ? 'grid' : 'none';
+    box.querySelector('.perm-cash').style.display = cashier.on ? 'flex' : 'none';
+    try {
+      await request('/admins/' + card.dataset.id + '/perm', 'PUT', { manager, cashier });
+      $('#listError').textContent = '';
+    } catch (error) {
+      await loadAdmins();
+      $('#listError').textContent = error.message;
+    }
+  });
+
   async function loadAdmins() {
     const list = await request('/admins');
     $('#adminCount').textContent = list.length.toLocaleString('bn-BD');
@@ -58,7 +91,8 @@
           <button type="button" class="secondary" data-action="save-profile">নাম / username সংরক্ষণ</button>
           <button type="button" class="secondary" data-action="toggle">${admin.active ? 'অ্যাক্সেস বন্ধ করুন' : 'অ্যাক্সেস চালু করুন'}</button>
           <label class="password-change"><input class="new-password" type="password" placeholder="নতুন password (১২+ অক্ষর)" minlength="12" maxlength="72" autocomplete="new-password"><button type="button" class="secondary" data-action="password">Password বদল</button></label>
-          <button type="button" class="danger" data-action="delete">Admin মুছুন</button>
+          ${permHtml(admin)}
+        <button type="button" class="danger" data-action="delete">Admin মুছুন</button>
         </div>
       </article>
     `).join('') : '<div class="empty-state">এখনো কোনো Admin account নেই।<br>বাম পাশের ফর্ম থেকে প্রথম Admin তৈরি করুন—তারপর সে Manager portal-এ ঢুকতে পারবে।</div>';

@@ -268,12 +268,26 @@ const removePhoto = safe(async id => {
 // ---- auth ----
 function logout() { localStorage.removeItem('token'); location.replace('/?choose'); }
 function boot() {
-  $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff');
-  api('/auth/me').then(({ name }) => {
+  $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
+  api('/auth/me').then(({ name, perm }) => {
+    if (perm) limitNav(perm); else show('staff');
     const displayName = String(name || '').trim() || 'Admin';
     $('#meName').textContent = displayName;
     $('#meAv').innerHTML = avSvg('person');
   }).catch(error => toast(error.message));
+}
+// অনুমতি নেই এমন মেনু লুকানো (আসল যাচাই সার্ভারে)
+function limitNav(perm) {
+  const EXTRA = { 'ইনভেন্টরি': 'inventory', 'মূল ভাণ্ডার': 'mainstock', 'দোকান': 'shop', 'ব্যালেন্স': 'balance' };
+  const keyOf = b => b.dataset.tab ? (b.dataset.view === 'sheet' ? 'pay' : b.dataset.tab)
+    : EXTRA[Object.keys(EXTRA).find(t => b.textContent.includes(t))];
+  const allowed = k => perm[k] === 'view' || perm[k] === 'edit';
+  const nav = $('#app aside nav');
+  const apply = () => nav.querySelectorAll('button').forEach(b => { const k = keyOf(b); if (k) b.style.display = allowed(k) ? '' : 'none'; });
+  apply();
+  new MutationObserver(apply).observe(nav, { childList: true });
+  const first = [...nav.querySelectorAll('button')].find(b => allowed(keyOf(b)));
+  if (first) first.click(); else toast('কোনো অনুমতি দেওয়া নেই');
 }
 $('#loginForm').onsubmit = async e => {
   e.preventDefault();

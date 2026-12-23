@@ -515,7 +515,7 @@
 
     function selectRole(role) {
       selectedRole = role;
-      if (role !== 'cashier') cashierAdminMode = false;
+      cashierAdminMode = role === 'cashier'; // ক্যাশিয়ার শুধু অ্যাডমিন অ্যাকাউন্টে
       roleButtons.forEach(button => {
         const selected = button.dataset.role === role;
         button.classList.toggle('on', selected);
@@ -526,7 +526,7 @@
       staffCredentials.hidden = !usesStaffLogin;
       username.required = password.required = !usesStaffLogin;
       staffId.required = pin.required = usesStaffLogin;
-      cashierModeToggle.hidden = role !== 'cashier';
+      cashierModeToggle.hidden = true;
       cashierModeToggle.textContent = cashierAdminMode ? 'কর্মী আইডি ও পিন দিয়ে প্রবেশ' : 'অ্যাডমিন অ্যাকাউন্ট দিয়ে প্রবেশ';
       error.textContent = '';
       authSub.textContent = role === 'manager'

@@ -188,11 +188,10 @@ async function login(ev) {
   $('login-error').textContent = '';
   button.disabled = true;
   try {
-    const staffId = $('login-id').value.trim();
-    const response = await fetch('/manager/api/portal/login', {
+    const response = await fetch('/cashier/api/auth/admin-login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ staffId, pin: $('login-pin').value })
+      body: JSON.stringify({ username: $('login-id').value.trim(), password: $('login-pin').value })
     });
     const auth = await response.json();
     if (!response.ok) throw new Error(auth.error || 'প্রবেশ করা যায়নি।');
@@ -203,7 +202,7 @@ async function login(ev) {
     if (!identityResponse.ok) throw new Error(identity.error || 'এই কর্মী ক্যাশিয়ার হিসেবে প্রবেশ করতে পারবেন না।');
     if (!identity.user) throw new Error('ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।');
     localStorage.setItem('ctoken', auth.token);
-    localStorage.setItem('csid', staffId);
+    localStorage.removeItem('csid');
     $('login-pin').value = '';
     await enterApp(identity.user);
   } catch (x) {

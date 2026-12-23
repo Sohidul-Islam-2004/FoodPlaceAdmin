@@ -24,7 +24,7 @@ function createManagerAuth(secret, options = {}) {
       return res.status(503).json({ error: 'যাচাই করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।' });
     }
 
-    req.admin = { ...claims, name: admin.name || admin.username };
+    req.admin = { ...claims, name: admin.name || admin.username, perm: admin.perm };
     next();
   };
 }

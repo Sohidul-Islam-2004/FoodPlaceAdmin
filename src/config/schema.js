@@ -10,7 +10,8 @@ const Admin = mongoose.model('Admin', new Schema({
   username: { type: String, unique: true, trim: true },
   password: String,
   active: { type: Boolean, default: false },
-  ver: { type: Number, default: 0 }
+  ver: { type: Number, default: 0 },
+  perm: { type: Object } // সুপার অ্যাডমিনের দেওয়া অনুমতি { manager, cashier }; না থাকলে (পুরোনো অ্যাকাউন্ট) শুধু ম্যানেজার পোর্টাল পুরো
 }, { timestamps: true }));
 
 const staffSchema = new Schema({
