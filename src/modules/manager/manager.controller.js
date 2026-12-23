@@ -15,6 +15,8 @@ const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SH
 const { BANGLA_BREAKFAST_SLOTS, BANGLA_LUNCH_SLOTS, BANGLA_DINNER_SLOTS, CHINESE_SLOTS, isChineseSellRow, emptyCashierDay, getCashierDaySales, getCashierMonthSales, mergeCashierIntoSheet, sheetTotals } = require('./dailyHisab.service');
 const { createManagerAuth } = require('../../middlewares/auth.middleware');
 const { openPin, setPin } = require('../../utils/pin');
+const { staffPerms, hasAny } = require('../../utils/perms');
+const { canBill } = require('../../utils/roles');
 const { cardPath } = require('../../utils/cardKey');
 
 const app = express();
@@ -116,22 +118,21 @@ app.post('/api/auth/login', wrap(async (q, s) => {
 
 // ---------- কর্মী পোর্টাল (আইডি + PIN) ----------
 const STAFF_SECRET = crypto.createHmac('sha256', SECRET).update('staff-portal').digest('hex'); // ম্যানেজারের টোকেন থেকে আলাদা
+const MAX_FAILS = 5, LOCK_MS = 15 * 60 * 1000; // ৫ বার ভুল PIN দিলে ১৫ মিনিট আটকানো
 const enDigits = v => String(v ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\s+/g, '');
 const normStaffId = v => { // "12", "012", "emp-012", "১২" সবই EMP-012
   const m = enDigits(v).toUpperCase().match(/^(?:EMP-?)?(\d{1,6})$/);
   return m ? 'EMP-' + String(+m[1]).padStart(3, '0') : null;
 };
-const ACCESS_FIELDS = ['invAccess', 'portalAccess', 'show_in_pos', 'cashierAccess'];
+const ACCESS_FIELDS = ['adminPerms', 'invAccess', 'portalAccess', 'show_in_pos', 'cashierAccess'];
 const dupIdMsg = id => `আইডি ${id} অন্য কর্মীর আছে, অন্য নম্বর দিন`;
 const idOrder = q => q.collation({ locale: 'en', numericOrdering: true }).sort('staffId'); // EMP-2 < EMP-10: সংখ্যার ক্রমে
 
-app.post('/api/portal/login', rateLimit({
-  windowMs: 15 * 60 * 1000, max: 50, skipSuccessfulRequests: true,
-  message: { error: 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' }
-}), wrap(async (q, s) => {
-  const id = normStaffId(q.body.staffId), pin = enDigits(q.body.pin);
-  const wrong = () => s.status(401).json({ error: 'আইডি অথবা PIN ভুল' });
-  const locked = () => s.status(429).json({ error: 'কয়েকবার ভুল PIN দেওয়া হয়েছে। ১৫ মিনিট পর চেষ্টা করুন অথবা ম্যানেজারকে বলুন।' });
+// PIN যাচাই (ভুল গোনা ও সাময়িক আটকানোসহ)
+async function checkPin(rawId, rawPin) {
+  const id = normStaffId(rawId), pin = enDigits(rawPin);
+  const wrong = () => ({ status: 401, error: 'আইডি অথবা PIN ভুল' });
+  const locked = () => ({ status: 429, error: 'কয়েকবার ভুল PIN দেওয়া হয়েছে। ১৫ মিনিট পর চেষ্টা করুন অথবা ম্যানেজারকে বলুন।' });
   const st = id && await Staff.findOne({ staffId: id, status: 'active' });
   let rec = st && await StaffLogin.findOne({ staff: st._id });
   if (!rec || !rec.enabled) return wrong();
@@ -145,7 +146,36 @@ app.post('/api/portal/login', rateLimit({
     return locked();
   }
   await StaffLogin.findOneAndUpdate({ _id: rec._id }, { $set: { fails: 0, lockUntil: null } });
-  s.json({ token: jwt.sign({ sid: String(st._id), v: rec.ver }, STAFF_SECRET, { expiresIn: '30d' }) });
+  return { st, rec };
+}
+const staffToken = (st, rec) => jwt.sign({ sid: String(st._id), v: rec.ver }, STAFF_SECRET, { expiresIn: '30d' });
+
+app.post('/api/portal/login', rateLimit({
+  windowMs: 15 * 60 * 1000, max: 50, skipSuccessfulRequests: true,
+  message: { error: 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' }
+}), wrap(async (q, s) => {
+  const r = await checkPin(q.body.staffId, q.body.pin);
+  if (r.error) return s.status(r.status).json({ error: r.error });
+  s.json({ token: staffToken(r.st, r.rec) });
+}));
+
+// ---------- সবার এক লগইন: কর্মী = আইডি + PIN, বাইরের অ্যাকাউন্ট = ইউজারনেম + পাসওয়ার্ড ----------
+app.post('/api/login', rateLimit({
+  windowMs: 15 * 60 * 1000, max: 30, skipSuccessfulRequests: true,
+  message: { error: 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' }
+}), wrap(async (q, s) => {
+  const id = String(q.body.id || '').trim(), secret = String(q.body.secret || '');
+  const admin = id ? await Admin.findOne({ username: id }) : null;
+  if (await bcrypt.compare(secret, admin && admin.password ? admin.password : DUMMY_HASH) && admin) {
+    if (admin.active !== true) return s.status(403).json({ error: 'এই অ্যাকাউন্টের অ্যাক্সেস বন্ধ আছে' });
+    return s.json({ tokens: { manager: jwt.sign({ id: String(admin._id), v: admin.ver || 0 }, SECRET, { expiresIn: '30d' }) } });
+  }
+  const r = await checkPin(id, secret);
+  if (r.error) return s.status(r.status).json({ error: r.status === 401 ? 'আইডি অথবা PIN/পাসওয়ার্ড ভুল' : r.error });
+  const token = staffToken(r.st, r.rec), tokens = { staff: token };
+  if (canBill(r.st)) tokens.cashier = token;
+  if (hasAny(staffPerms(r.st))) tokens.manager = jwt.sign({ sid: String(r.st._id), v: r.rec.ver }, SECRET, { expiresIn: '30d' });
+  s.json({ tokens, staffId: r.st.staffId });
 }));
 
 // কর্মীর পরিচয় শুধু টোকেন থেকে নেওয়া হয়; ক্লায়েন্টের পাঠানো কোনো আইডি ব্যবহার হয় না
@@ -310,9 +340,16 @@ app.use('/api/portal', (q, s) => s.status(404).json({ error: 'পাওয়া
 
 // Auth Middleware for all routes below
 app.use('/api', createManagerAuth(SECRET, {
-  loadAdmin: id => mongoose.isValidObjectId(id) ? Admin.findById(id).select('name username active ver readOnly').lean() : null
+  loadStaffAdmin: async sid => {
+    if (!mongoose.isValidObjectId(sid)) return null;
+    const [st, rec] = await Promise.all([Staff.findById(sid).lean(), StaffLogin.findOne({ staff: sid }).lean()]);
+    if (!st || !rec) return null;
+    const perms = staffPerms(st);
+    return { active: st.status === 'active' && rec.enabled && hasAny(perms), ver: rec.ver, name: st.name, perms };
+  },
+  loadAdmin: id => mongoose.isValidObjectId(id) ? Admin.findById(id).select('name username active ver readOnly perms').lean() : null
 }));
-app.get('/api/auth/me', (q, s) => s.json({ name: q.admin.name, readOnly: q.admin.readOnly }));
+app.get('/api/auth/me', (q, s) => s.json({ name: q.admin.name, perms: q.admin.perms }));
 const invDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 const mainstockDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 app.get('/api/inventory/sections', wrap(async (q, s) => s.json({ sections: inventory.sectionList(inventory.KEYS) })));

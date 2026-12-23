@@ -11,6 +11,7 @@ const Admin = mongoose.model('Admin', new Schema({
   password: String,
   active: { type: Boolean, default: false },
   readOnly: { type: Boolean, default: false }, // true হলে ম্যানেজার শুধু দেখতে পারেন (Super Admin ঠিক করেন)
+  perms: { type: Schema.Types.Mixed }, // বিভাগ ধরে অনুমতি (utils/perms.js)
   ver: { type: Number, default: 0 }
 }, { timestamps: true }));
 
@@ -34,6 +35,7 @@ const staffSchema = new Schema({
   hasPhoto: { type: Boolean, default: false }, // ছবি আছে কি না (ছবি নিজে StaffPhoto-তে থাকে)
   invAccess: { type: [String], default: [] }, // যেসব ইনভেন্টরি সেকশনে স্টাফের অনুমতি
   portalAccess: { type: [String], default: [] }, // স্টাফ পোর্টালে অতিরিক্ত অনুমতি: 'mainstock' (মূল ভাণ্ডার), 'shop' (দোকান)
+  adminPerms: { type: Schema.Types.Mixed }, // ম্যানেজার পোর্টালের বিভাগ ধরে অনুমতি (utils/perms.js)
   cashierAccess: Boolean, // Super Admin ঠিক করেন; ফাঁকা থাকলে পদবী দেখে
   show_in_pos: { type: Boolean, default: false } // শুধু ওয়েটারের জন্য: true হলে ক্যাশিয়ার/বিলিং পোর্টালের ওয়েটার তালিকায় আসে
 }, { timestamps: true });

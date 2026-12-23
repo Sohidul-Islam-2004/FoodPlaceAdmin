@@ -267,14 +267,31 @@ const removePhoto = safe(async id => {
 
 // ---- auth ----
 function logout() { localStorage.removeItem('token'); location.replace('/?choose'); }
+// অনুমতি অনুযায়ী মেনু: বন্ধ বিভাগ লুকানো, শুধু দেখার বিভাগে নোটিশ (আসল আটকানো সার্ভারে)
+const NAV = { staff: '[data-tab="staff"]', att: '[data-tab="att"]', acct: '[data-tab="acct"]', bsheet: '[data-tab="bsheet"]', menu: '[data-tab="menu"]', inventory: '.inv-open', mainstock: '.ms-open', shop: '.shp-open' };
+let myPerms = {};
+function readOnlyNote(area) {
+  $('#readOnlyNote')?.remove();
+  if (myPerms[area] === 'read') $('#app main').insertAdjacentHTML('afterbegin', '<p id="readOnlyNote" role="status" style="margin:0 0 12px;padding:.6rem .9rem;border-radius:10px;background:#fff1c7;color:#6b4300;font-weight:600">শুধু দেখার অনুমতি: এখানে কিছু বদলালে সংরক্ষণ হবে না</p>');
+}
+document.querySelector('aside nav')?.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) readOnlyNote(Object.keys(NAV).find(k => b.matches(NAV[k])));
+}, true);
 function boot() {
-  $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false; show('staff');
-  api('/auth/me').then(({ name, readOnly }) => {
-    $('#readOnlyNote')?.remove();
-    if (readOnly) $('#app main').insertAdjacentHTML('afterbegin', '<p id="readOnlyNote" role="status" style="margin:0 0 12px;padding:.6rem .9rem;border-radius:10px;background:#fff1c7;color:#6b4300;font-weight:600">শুধু দেখার অনুমতি: এখানে কিছু বদলালে সংরক্ষণ হবে না</p>');
+  $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
+  api('/auth/me').then(({ name, perms }) => {
+    myPerms = perms || {};
+    let style = $('#permStyle');
+    if (!style) { style = document.createElement('style'); style.id = 'permStyle'; document.head.appendChild(style); }
+    style.textContent = Object.keys(NAV).filter(k => myPerms[k] === 'none').map(k => `aside nav ${NAV[k]}{display:none!important}`).join('');
     const displayName = String(name || '').trim() || 'Admin';
     $('#meName').textContent = displayName;
     $('#meAv').innerHTML = avSvg('person');
+    const first = Object.keys(NAV).find(k => myPerms[k] !== 'none' && document.querySelector(`aside nav ${NAV[k]}`));
+    if (!first) return toast('আপনাকে কোনো বিভাগের অনুমতি দেওয়া হয়নি');
+    if (['staff', 'att', 'acct', 'menu'].includes(first)) { show(first); readOnlyNote(first); }
+    else { ['staff', 'att', 'acct', 'menu'].forEach(id => $('#' + id).hidden = true); $('#pageToolbar').hidden = true; document.querySelector(`aside nav ${NAV[first]}`).click(); }
   }).catch(error => toast(error.message));
 }
 $('#loginForm').onsubmit = async e => {

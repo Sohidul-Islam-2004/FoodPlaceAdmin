@@ -54,7 +54,7 @@
           <label class="field"><span>Admin-এর নাম</span><input class="edit-name" value="${esc(admin.name)}" maxlength="60" aria-label="Admin-এর নাম"></label>
           <label class="field"><span>Login username</span><input class="edit-username" value="${esc(admin.username)}" maxlength="40" autocapitalize="none" aria-label="Login username"></label>
         </div>
-        <label class="field"><span>Manager portal-এ অনুমতি</span><select class="edit-mode" aria-label="অনুমতি"><option value="write"${admin.readOnly ? '' : ' selected'}>দেখা ও বদলানো</option><option value="read"${admin.readOnly ? ' selected' : ''}>শুধু দেখা (read only)</option></select></label>
+        <div class="perm-grid">${admin.areas.map(area => `<label class="field"><span>${esc(area.label)}</span><select class="edit-perm" data-area="${esc(area.key)}">${[['none', 'বন্ধ'], ['read', 'শুধু দেখা'], ['write', 'দেখা ও বদলানো']].map(([value, text]) => `<option value="${value}"${admin.perms[area.key] === value ? ' selected' : ''}>${text}</option>`).join('')}</select></label>`).join('')}</div>
         <div class="card-buttons">
           <button type="button" class="secondary" data-action="save-profile">নাম / username সংরক্ষণ</button>
           <button type="button" class="secondary" data-action="toggle">${admin.active ? 'অ্যাক্সেস বন্ধ করুন' : 'অ্যাক্সেস চালু করুন'}</button>
@@ -137,12 +137,12 @@
   });
 
   $('#adminList').addEventListener('change', async event => {
-    const select = event.target.closest('.edit-mode');
+    const select = event.target.closest('.edit-perm');
     if (!select) return;
     $('#listError').textContent = '';
     select.disabled = true;
     try {
-      await request('/admins/' + encodeURIComponent(select.closest('.admin-card').dataset.id), 'PUT', { readOnly: select.value === 'read' });
+      await request('/admins/' + encodeURIComponent(select.closest('.admin-card').dataset.id), 'PUT', { perm: { area: select.dataset.area, level: select.value } });
       await loadAdmins();
     } catch (error) {
       $('#listError').textContent = error.message;

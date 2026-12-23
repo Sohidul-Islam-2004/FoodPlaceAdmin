@@ -372,60 +372,23 @@
     <section class="lp-panel">
       <main class="lp-card">
         <h1 class="lp-title">প্রবেশ করুন</h1>
-        <p class="lp-sub" id="authSub">আপনার পরিচয় বেছে নিয়ে প্রবেশ করুন</p>
-
-        <div class="auth-tabs roles" role="group" aria-label="প্রবেশের ধরন নির্বাচন">
-          <button type="button" class="on" data-role="manager" aria-pressed="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>
-            ব্যবস্থাপক
-          </button>
-          <button type="button" data-role="staff" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg>
-            কর্মী
-          </button>
-          <button type="button" data-role="cashier" aria-pressed="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="6" rx="1.5"/><path d="M4 21v-8a2 2 0 012-2h12a2 2 0 012 2v8z"/><path d="M8 15h2M12 15h2M8 18h2M12 18h2"/></svg>
-            ক্যাশিয়ার
-          </button>
-        </div>
-
+        <p class="lp-sub" id="authSub">আপনার আইডি ও পিন দিন</p>
         <form id="loginForm">
-          <div id="credentials">
-            <label class="lf" for="username">ব্যবহারকারীর নাম
-              <span class="lf-box">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></svg>
-                <input id="username" name="username" placeholder="ব্যবহারকারীর নাম লিখুন" autocomplete="username" autocapitalize="none" spellcheck="false" required />
-              </span>
-            </label>
-            <label class="lf" for="password">পাসওয়ার্ড
-              <span class="lf-box has-toggle">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>
-                <input id="password" name="password" type="password" placeholder="পাসওয়ার্ড লিখুন" autocomplete="current-password" required />
-                <button type="button" class="pw-toggle" data-toggle="password" aria-label="পাসওয়ার্ড দেখান">দেখান</button>
-              </span>
-            </label>
-          </div>
-
-          <div id="staffCredentials" hidden>
-            <label class="lf" for="staffId">কর্মী আইডি
-              <span class="lf-box">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.1"/><path d="M5.8 16c.5-1.7 1.8-2.5 3.2-2.5s2.7.8 3.2 2.5M15 10h3M15 13.5h3"/></svg>
-                <input id="staffId" name="staffId" inputmode="numeric" placeholder="কর্মী আইডি লিখুন" autocomplete="username" />
-              </span>
-            </label>
-            <label class="lf" for="pin">পিন
-              <span class="lf-box has-toggle">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>
-                <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="6" placeholder="৬ অঙ্কের পিন লিখুন" autocomplete="current-password" />
-                <button type="button" class="pw-toggle" data-toggle="pin" aria-label="পিন দেখান">দেখান</button>
-              </span>
-            </label>
-          </div>
-
+          <label class="lf" for="loginId">আইডি
+            <span class="lf-box">
+              <input id="loginId" name="username" placeholder="কর্মী আইডি বা ইউজারনেম" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+            </span>
+          </label>
+          <label class="lf" for="password">পিন / পাসওয়ার্ড
+            <span class="lf-box has-toggle">
+              <input id="password" name="password" type="password" placeholder="পিন বা পাসওয়ার্ড" autocomplete="current-password" required />
+              <button type="button" class="pw-toggle" data-toggle="password" aria-label="পিন দেখান">দেখান</button>
+            </span>
+          </label>
           <small class="auth-err" id="error" role="alert"></small>
-          <button class="login-btn" id="submitButton" type="submit">ব্যবস্থাপক হিসেবে প্রবেশ</button>
-          <button type="button" class="auth-mode-link" id="cashierModeToggle" hidden>অ্যাডমিন অ্যাকাউন্ট দিয়ে প্রবেশ</button>
+          <button class="login-btn" id="submitButton" type="submit">প্রবেশ করুন</button>
         </form>
+        <div id="chooser" hidden style="display:none;gap:.7rem"></div>
         <p class="lp-note">পিন ভুলে গেলে ব্যবস্থাপকের সঙ্গে যোগাযোগ করুন</p>
       </main>
     </section>
@@ -499,214 +462,131 @@
       });
     }
 
-    const roleButtons = [...document.querySelectorAll('[data-role]')];
-    const roleTabs = document.querySelector('.auth-tabs.roles');
-    const credentials = document.getElementById('credentials');
-    const staffCredentials = document.getElementById('staffCredentials');
     const authSub = document.getElementById('authSub');
-    const username = document.getElementById('username');
+    const loginId = document.getElementById('loginId');
     const password = document.getElementById('password');
-    const staffId = document.getElementById('staffId');
-    const pin = document.getElementById('pin');
     const form = document.getElementById('loginForm');
+    const chooser = document.getElementById('chooser');
     const error = document.getElementById('error');
     const submitButton = document.getElementById('submitButton');
-    const cashierModeToggle = document.getElementById('cashierModeToggle');
-
-    function selectRole(role) {
-      selectedRole = role;
-      if (role !== 'cashier') cashierAdminMode = false;
-      roleButtons.forEach(button => {
-        const selected = button.dataset.role === role;
-        button.classList.toggle('on', selected);
-        button.setAttribute('aria-pressed', String(selected));
-      });
-      const usesStaffLogin = role === 'staff' || (role === 'cashier' && !cashierAdminMode);
-      credentials.hidden = usesStaffLogin;
-      staffCredentials.hidden = !usesStaffLogin;
-      username.required = password.required = !usesStaffLogin;
-      staffId.required = pin.required = usesStaffLogin;
-      cashierModeToggle.hidden = role !== 'cashier';
-      cashierModeToggle.textContent = cashierAdminMode ? 'কর্মী আইডি ও পিন দিয়ে প্রবেশ' : 'অ্যাডমিন অ্যাকাউন্ট দিয়ে প্রবেশ';
-      error.textContent = '';
-      authSub.textContent = role === 'manager'
-        ? 'ব্যবস্থাপকের ব্যবহারকারীর নাম ও পাসওয়ার্ড দিন'
-        : role === 'staff'
-          ? 'কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন'
-          : cashierAdminMode
-            ? 'ক্যাশিয়ার অ্যাডমিনের ইউজারনেম ও পাসওয়ার্ড দিন'
-            : 'ক্যাশিয়ারের কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন';
-      submitButton.textContent = submitText(role);
-      try { localStorage.setItem('lastRole', role); } catch {}
-    }
-
-    function submitText(role) {
-      return role === 'manager' ? 'ব্যবস্থাপক হিসেবে প্রবেশ' : role === 'staff' ? 'কর্মী হিসেবে প্রবেশ' : 'ক্যাশিয়ার হিসেবে প্রবেশ';
-    }
-
-    function focusFirstField() {
-      const target = [username, staffId].find(input => input.offsetParent !== null);
-      if (target) target.focus();
-    }
-
-    roleButtons.forEach(button => button.addEventListener('click', () => {
-      selectRole(button.dataset.role);
-      focusFirstField();
-      resumeSavedLogin([button.dataset.role]);
-    }));
 
     document.querySelectorAll('.pw-toggle').forEach(toggle => {
       toggle.addEventListener('click', () => {
-        const input = document.getElementById(toggle.dataset.toggle);
-        const show = input.type === 'password';
-        input.type = show ? 'text' : 'password';
+        const show = password.type === 'password';
+        password.type = show ? 'text' : 'password';
         toggle.textContent = show ? 'লুকান' : 'দেখান';
-        toggle.setAttribute('aria-label', (input.id === 'pin' ? 'পিন ' : 'পাসওয়ার্ড ') + (show ? 'লুকান' : 'দেখান'));
-        input.focus();
+        password.focus();
       });
-    });
-    cashierModeToggle.addEventListener('click', () => {
-      cashierAdminMode = !cashierAdminMode;
-      selectRole('cashier');
-      focusFirstField();
     });
 
     // লগইন মুছে যাওয়া ঠেকাতে ব্রাউজারকে স্থায়ী স্টোরেজ চাওয়া হয়
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch {}
 
-    // ব্রাউজারের "পাসওয়ার্ড সেভ" তালিকায় রাখে, যাতে পরে নিজে থেকে ভরে যায়
+    // ব্রাউজারের "পাসওয়ার্ড সেভ" তালিকায় রাখে
     async function rememberLogin(id, secret) {
       try {
-        if (!id || !secret || !window.PasswordCredential || !navigator.credentials || !navigator.credentials.store) return;
+        if (!window.PasswordCredential || !navigator.credentials || !navigator.credentials.store) return;
         const saving = navigator.credentials.store(new PasswordCredential({ id, password: secret, name: id }));
         await Promise.race([saving, new Promise(resolve => setTimeout(resolve, 700))]);
       } catch {}
     }
 
-    // প্রতিটি রোলের লগইন আলাদা জায়গায় থাকে, তাই একটিতে ঢুকলে অন্যটি মোছে না
     const SESSIONS = {
-      manager: { key: 'token', check: '/manager/api/auth/me', home: '/manager/' },
-      staff: { key: 'ptoken', check: '/manager/api/portal/session', home: '/staff/' },
-      cashier: { key: 'ctoken', check: '/cashier/api/auth/session', home: '/cashier/' }
+      manager: { key: 'token', check: '/manager/api/auth/me', home: '/manager/', label: 'ম্যানেজার পোর্টাল' },
+      cashier: { key: 'ctoken', check: '/cashier/api/auth/session', home: '/cashier/', label: 'ক্যাশিয়ার বিলিং' },
+      staff: { key: 'ptoken', check: '/manager/api/portal/session', home: '/staff/', label: 'আমার হাজিরা ও কাজ' }
     };
+    const go = role => { try { localStorage.setItem('lastRole', role); } catch {} window.location.assign(SESSIONS[role].home); };
+    function clearSessions() {
+      [...Object.values(SESSIONS).map(x => x.key), 'sid', 'csid'].forEach(key => localStorage.removeItem(key));
+      return fetch('/cashier/api/auth/logout', { method: 'POST' }).catch(() => {});
+    }
 
-    // সেভ করা লগইন ঠিক থাকলে সেই পোর্টালে নিয়ে যায়
-    async function resumeSavedLogin(roles) {
-      const saved = roles.filter(role => localStorage.getItem(SESSIONS[role].key));
-      if (!saved.length) return;
-
-      authSub.textContent = 'আগের লগইন যাচাই করা হচ্ছে…';
-      authSub.classList.add('lp-checking');
-      roleTabs.hidden = true;
+    // একাধিক জায়গায় অনুমতি থাকলে কোথায় যাবেন তা বেছে নেন
+    function choose(roles) {
+      if (roles.length === 1) return go(roles[0]);
       form.hidden = true;
-      let redirected = false;
-      let failed = false;
+      chooser.hidden = false;
+      chooser.style.display = 'grid';
+      authSub.textContent = 'কোথায় যাবেন?';
+      chooser.innerHTML = roles.map(role => `<button type="button" class="login-btn" data-go="${role}">${SESSIONS[role].label}</button>`).join('')
+        + '<button type="button" class="auth-mode-link" data-out>অন্য আইডি দিয়ে প্রবেশ</button>';
+    }
+    chooser.addEventListener('click', async event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button.dataset.go) return go(button.dataset.go);
+      await clearSessions();
+      location.replace('/?choose');
+    });
 
+    async function resume(wanted) {
+      if (!Object.values(SESSIONS).some(x => localStorage.getItem(x.key))) return;
+      authSub.textContent = 'আগের লগইন যাচাই করা হচ্ছে…';
+      form.hidden = true;
+      const valid = [];
       try {
-        for (const role of saved) {
-          const { key, check, home } = SESSIONS[role];
-          const response = await fetch(check, {
-            headers: { Authorization: `Bearer ${localStorage.getItem(key)}` }
-          });
-          if (response.ok && (role !== 'cashier' || (await response.json()).user)) {
-            redirected = true;
-            try { localStorage.setItem('lastRole', role); } catch {}
-            window.location.replace(home);
-            return;
-          }
-          if (response.status === 401 || response.status === 403) localStorage.removeItem(key);
+        for (const [role, { key, check }] of Object.entries(SESSIONS)) {
+          const token = localStorage.getItem(key);
+          if (!token) continue;
+          const response = await fetch(check, { headers: { Authorization: `Bearer ${token}` } });
+          if (response.ok && (role !== 'cashier' || (await response.json()).user)) valid.push(role);
+          else if (response.status === 401 || response.status === 403) localStorage.removeItem(key);
         }
       } catch {
-        failed = true;
-      } finally {
-        if (!redirected) {
-          authSub.classList.remove('lp-checking');
-          roleTabs.hidden = false;
-          form.hidden = false;
-          selectRole(selectedRole);
-          if (failed) authSub.textContent = 'আগের লগইন যাচাই করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
-        }
+        authSub.textContent = 'আগের লগইন যাচাই করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।';
+        form.hidden = false;
+        return;
       }
+      if (valid.includes(wanted)) return go(wanted);
+      if (valid.length) return choose(valid);
+      authSub.textContent = 'আপনার আইডি ও পিন দিন';
+      form.hidden = false;
+    }
+
+    async function post(url, body) {
+      const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await response.json();
+      return { ok: response.ok, data };
     }
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      const role = selectedRole;
+      const id = loginId.value.trim(), secret = password.value;
       error.textContent = '';
       submitButton.disabled = true;
-      submitButton.classList.add('busy');
       submitButton.textContent = 'অপেক্ষা করুন…';
-      roleButtons.forEach(button => { button.disabled = true; });
-
-      let endpoint;
-      let body;
-      let redirect;
-      if (role === 'staff') {
-        endpoint = '/manager/api/portal/login';
-        body = { staffId: staffId.value.trim(), pin: pin.value };
-        redirect = '/staff/';
-      } else if (role === 'cashier' && !cashierAdminMode) {
-        endpoint = '/manager/api/portal/login';
-        body = { staffId: staffId.value.trim(), pin: pin.value };
-        redirect = '/cashier/';
-      } else if (role === 'cashier' && cashierAdminMode) {
-        endpoint = '/cashier/api/auth/admin-login';
-        body = { username: username.value.trim(), password: password.value };
-        redirect = '/cashier/';
-      } else {
-        endpoint = '/manager/api/auth/login';
-        body = { username: username.value.trim(), password: password.value };
-        redirect = '/manager/';
-      }
-
       try {
-        // পুরনো অ্যাডমিন কুকি যেন নতুন ক্যাশিয়ার লগইনকে ঢেকে না দেয়
-        if (role === 'cashier') await fetch('/cashier/api/auth/logout', { method: 'POST' }).catch(() => {});
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'প্রবেশ করা যায়নি। আবার চেষ্টা করুন।');
-
-        if (role === 'cashier') {
-          const identityResponse = await fetch('/cashier/api/auth/session', {
-            headers: { Authorization: `Bearer ${data.token}` }
-          });
-          const identity = await identityResponse.json();
-          if (!identityResponse.ok) throw new Error(identity.error || 'এই কর্মী ক্যাশিয়ার হিসেবে প্রবেশ করতে পারবেন না।');
-          if (!identity.user) throw new Error('ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।');
-          localStorage.setItem('ctoken', data.token);
-          await rememberLogin(body.username || body.staffId, body.password || body.pin);
-          if (!cashierAdminMode) localStorage.setItem('csid', staffId.value.trim());
-          else localStorage.removeItem('csid');
-          window.location.assign(redirect);
-          return;
+        await clearSessions(); // আগের জনের লগইন যেন থেকে না যায়
+        const { ok, data } = await post('/manager/api/login', { id, secret });
+        if (!ok) {
+          // .env-এ রাখা ক্যাশিয়ার অ্যাডমিন অ্যাকাউন্ট
+          const cashierAdmin = await post('/cashier/api/auth/admin-login', { username: id, password: secret });
+          if (!cashierAdmin.ok) throw new Error(data.error || 'প্রবেশ করা যায়নি।');
+          await rememberLogin(id, secret);
+          if (cashierAdmin.data.token) localStorage.setItem('ctoken', cashierAdmin.data.token);
+          return go('cashier');
         }
-
-        localStorage.setItem(SESSIONS[role].key, data.token);
-        await rememberLogin(body.username || body.staffId, body.password || body.pin);
-        if (role === 'staff') localStorage.setItem('sid', staffId.value.trim());
-        window.location.assign(redirect);
+        const roles = Object.keys(SESSIONS).filter(role => data.tokens[role]);
+        roles.forEach(role => localStorage.setItem(SESSIONS[role].key, data.tokens[role]));
+        if (data.staffId) { localStorage.setItem('sid', data.staffId); localStorage.setItem('csid', data.staffId); }
+        await rememberLogin(id, secret);
+        password.value = '';
+        choose(roles);
       } catch (loginError) {
         error.textContent = loginError instanceof TypeError
           ? 'সার্ভারের সঙ্গে সংযোগ করা যায়নি। পরে আবার চেষ্টা করুন।'
           : loginError.message || 'প্রবেশ করা যায়নি। আবার চেষ্টা করুন।';
       } finally {
         submitButton.disabled = false;
-        submitButton.classList.remove('busy');
-        roleButtons.forEach(button => { button.disabled = false; });
-        submitButton.textContent = submitText(selectedRole);
+        submitButton.textContent = 'প্রবেশ করুন';
       }
     });
 
-    // /?choose = রোল বাছাই দেখাও; /?role=x = শুধু ওই রোল; নাহলে শেষ ব্যবহার করা রোল আগে
+    // /?choose = লগ আউট করে নতুন করে প্রবেশ; /?role=x = ওই পোর্টাল থেকে ফেরত এসেছে
     const params = new URLSearchParams(location.search);
-    const wanted = SESSIONS[params.get('role')] ? params.get('role') : null;
-    selectRole(wanted || selectedRole);
-    if (!params.has('choose'))
-      resumeSavedLogin(wanted ? [wanted] : [...new Set([selectedRole, ...Object.keys(SESSIONS)])]);
+    if (params.has('choose')) clearSessions();
+    else resume(params.get('role'));
   </script>
 </body>
 </html>

@@ -12,6 +12,7 @@ const { Admin, Staff, StaffLogin } = require('../../config/schema');
 const { openPin, setPin } = require('../../utils/pin');
 const { canBill } = require('../../utils/roles');
 const inventory = require('../inventory/inventory');
+const { AREAS, LEVELS, permsOf, staffPerms } = require('../../utils/perms');
 
 const router = express.Router();
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
@@ -82,7 +83,8 @@ const adminView = admin => ({
   name: admin.name || admin.username,
   username: admin.username,
   active: admin.active === true,
-  readOnly: admin.readOnly === true,
+  perms: permsOf(admin),
+  areas: AREAS.map(({ key, label }) => ({ key, label })),
   createdAt: admin.createdAt
 });
 const cleanName = value => {
@@ -134,7 +136,13 @@ router.put('/api/admins/:id', wrap(async (req, res) => {
     inc.ver = 1;
   }
   if (body.active !== undefined) set.active = body.active === true;
-  if (body.readOnly !== undefined) set.readOnly = body.readOnly === true;
+  if (body.perm !== undefined) { // একটি বিভাগের অনুমতি
+    const { area, level } = body.perm || {};
+    if (!AREAS.some(a => a.key === area) || !LEVELS.includes(level)) throw new Error('অনুমতি সঠিক নয়');
+    const current = await Admin.findById(adminId(req)).lean();
+    if (!current) throw new Error('অ্যাডমিন অ্যাকাউন্ট পাওয়া যায়নি');
+    set.perms = { ...permsOf(current), [area]: level };
+  }
   if (body.password !== undefined) {
     set.password = await bcrypt.hash(cleanPassword(body.password), 10);
     inc.ver = 1;
@@ -171,13 +179,14 @@ router.get('/api/staff-access', wrap(async (req, res) => {
   const map = new Map(logins.map(l => [String(l.staff), l]));
   res.json({
     sections: inventory.sectionList(inventory.KEYS),
+    areas: AREAS.map(({ key, label }) => ({ key, label })),
     staff: staff.map(st => {
       const l = map.get(String(st._id));
       return {
         id: st._id, staffId: st.staffId, name: st.name, role: st.role || '',
         pin: l ? openPin(l.pin) : null, enabled: !!(l && l.enabled),
         cashier: canBill(st), waiter: !!st.show_in_pos,
-        invAccess: st.invAccess || [], portalAccess: st.portalAccess || []
+        perms: staffPerms(st), invAccess: st.invAccess || [], portalAccess: st.portalAccess || []
       };
     })
   });
@@ -191,6 +200,11 @@ router.put('/api/staff-access/:id', wrap(async (req, res) => {
   if (typeof body.waiter === 'boolean') set.show_in_pos = body.waiter;
   if (Array.isArray(body.invAccess)) set.invAccess = inventory.allowed(body.invAccess);
   if (Array.isArray(body.portalAccess)) set.portalAccess = ['mainstock', 'shop'].filter(k => body.portalAccess.includes(k));
+  if (body.perm !== undefined) {
+    const { area, level } = body.perm || {};
+    if (!AREAS.some(a => a.key === area) || !LEVELS.includes(level)) throw new Error('অনুমতি সঠিক নয়');
+    set.adminPerms = { ...staffPerms(await Staff.findById(id).lean()), [area]: level };
+  }
   if (Object.keys(set).length) await Staff.updateOne({ _id: id }, { $set: set });
   if (body.regenerate === true) await setPin(id); // PIN সবসময় নিজে থেকে তৈরি হয়
   else if (typeof body.enabled === 'boolean')
