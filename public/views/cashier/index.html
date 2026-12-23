@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="ফুড প্লেস">
   <title>ফুড প্লেস · ক্যাশিয়ার POS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/jpeg" href="/shared/images/logo.jpg">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/shared/images/icons/icon-192.png">
@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="voice-order.css">
 <link rel="stylesheet" href="/shared/css/frontdesk.css">
 <link rel="stylesheet" href="/shared/css/sidebar.css">
+<link rel="stylesheet" href="tables.css">
 <script src="/shared/js/theme.js" defer></script>
 </head>
 <body>
@@ -68,6 +69,7 @@
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z"></path><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
         <span>বিলিং (POS)</span>
       </a>
+      <a id="n-tables" title="টেবিল" class="nv" onclick="return openTables()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h18M6 9v10M18 9v10M8 5h8"/></svg><span>টেবিল</span></a>
       <a id="n-hist" title="সব বিক্রি" class="nv" onclick="return go('hist')">
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"></path><path d="m7 15 4-4 3 2 6-7"></path></svg>
         <span>সব বিক্রি</span>
@@ -309,6 +311,7 @@
       <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z"></path><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
       <span class="bn-label">বিলিং</span>
     </a>
+    <a class="bn-item" onclick="return openTables()" aria-label="টেবিল"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h18M6 9v10M18 9v10M8 5h8"/></svg><span>টেবিল</span></a>
     <a class="bn-item" data-page="hist" onclick="return go('hist')" aria-label="সব বিক্রি">
       <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h17"></path><path d="m7 15 4-4 3 2 6-7"></path></svg>
       <span class="bn-label">বিক্রি</span>
@@ -385,6 +388,7 @@
 <script src="/shared/js/calc-input.js"></script>
   <script src="/shared/js/bangla-menu-codes.js"></script>
   <script src="cashier.js?v=20261223f"></script>
+<script src="tables.js"></script>
 <script src="voice-order.js"></script>
 </body>
 </html>

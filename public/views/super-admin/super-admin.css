@@ -1,7 +1,7 @@
 /* Super Admin console: one font, one spacing scale, colours from the system theme */
 :root{--a:var(--fp-accent,#a26f21);--ai:var(--fp-accent-ink,#fff);--s:var(--fp-surface,#fff);--c:var(--fp-canvas,#f7f4ee);--t:var(--fp-text,#1f1c1d);--side:var(--fp-sidebar,#242122);--side-ink:var(--fp-sidebar-ink,#fff);--line:color-mix(in srgb,var(--t) 12%,var(--s));--mu:color-mix(in srgb,var(--t) 66%,var(--s));--soft:color-mix(in srgb,var(--a) 9%,var(--s));--r:var(--fp-radius,16px);--sa-accent:var(--a);--sa-surface:var(--s);--sa-canvas:var(--c);--sa-text:var(--t);--sa-line:var(--line);--sa-muted:var(--mu);--sa-danger:#b42336;--sa-success:#147a47}
 *{box-sizing:border-box}
-body{margin:0;min-width:320px;background:var(--c);color:var(--t);font:400 15px/1.6 "Noto Sans Bengali","Nirmala UI",system-ui,sans-serif}
+body{margin:0;min-width:320px;background:var(--c);color:var(--t);font:400 15px/1.6 "Hind Siliguri","Nirmala UI",system-ui,sans-serif}
 button,input,output{font:inherit}
 [hidden]{display:none!important}
 :focus-visible{outline:2px solid var(--a);outline-offset:2px}
@@ -104,3 +104,10 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--a)}
 @media(max-width:1150px){.theme-layout{grid-template-columns:1fr}}
 @media(max-width:900px){.topbar{position:static;width:auto;gap:12px;padding:14px}.nav{flex-direction:row;flex-wrap:wrap}.nav button{gap:8px}.nav .out{margin:0 0 0 auto}.shell{margin:0;padding:18px 12px}.master{grid-template-columns:1fr}.people{position:static;max-height:230px}}
 @media(max-width:560px){.panel,.admin-card{padding:16px}.edit-grid,.theme-fields{grid-template-columns:1fr}.radius-field{grid-column:auto}.theme-presets{grid-template-columns:1fr 1fr}.password-change{flex-direction:column}.theme-actions{flex-direction:column}}
+
+.act-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.act-stats div{display:grid;padding:14px;border:1px solid var(--line);border-radius:12px}.act-stats b{font-size:28px;color:var(--a)}
+.act-online{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.act-online span{padding:5px 12px;border-radius:99px;background:var(--soft)}
+#actPortal{height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--s);color:var(--t);font:inherit}
+.act-log{overflow:auto;max-height:60vh}.act-log table{width:100%;border-collapse:collapse;font-size:14px}
+.act-log th,.act-log td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}.act-log th{position:sticky;top:0;background:var(--s)}.act-log tr.bad td{color:#b42336}

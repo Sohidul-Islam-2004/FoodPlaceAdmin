@@ -68,6 +68,8 @@ const superAdminAuth = (req, res, next) => {
 
 router.get('/api/session', superAdminAuth, (req, res) => res.json({ authenticated: true }));
 
+router.get('/api/activity', superAdminAuth, require('../activity/activity').report);
+
 router.use('/api/admins', superAdminAuth, (req, res, next) => {
   if (mongoose.connection.readyState !== 1)
     return fail(res, 503, 'ডাটাবেসের সঙ্গে সংযোগ হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।');

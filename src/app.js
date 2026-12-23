@@ -27,6 +27,7 @@ app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
+app.use(require('./modules/activity/activity').track);
 app.use('/manager', managerRoutes);
 app.use('/super-admin', superAdminRoutes);
 app.use('/staff', staffRoutes);

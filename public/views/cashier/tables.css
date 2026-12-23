@@ -1,0 +1,18 @@
+.tm{--a:var(--fp-accent,#a26f21);--s:var(--fp-surface,#fff);--t:var(--fp-text,#1f1c1d);--line:color-mix(in srgb,var(--t) 14%,var(--s));width:min(1200px,96vw);height:min(820px,92vh);padding:0;border:0;border-radius:var(--fp-radius,16px);background:var(--fp-canvas,#fbf8f3);color:var(--t);font-family:"Hind Siliguri",sans-serif}
+.tm[open]{display:flex;flex-direction:column}
+.tm::backdrop{background:#0008}
+.tm button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--s);padding:8px 14px}
+.tm header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.tm h2{margin:0;font-size:22px}.tm header div{display:flex;gap:6px}
+.tm header [aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--fp-accent-ink,#fff)}
+.tm-body{flex:1;min-height:0;display:grid;grid-template-columns:250px 1fr}
+.tm aside{overflow:auto;padding:12px;border-right:1px solid var(--line)}
+.tm aside button{display:grid;grid-template-columns:1fr auto;width:100%;margin-bottom:8px;text-align:left}
+.tm aside strong{grid-area:1/2/3/3;align-self:center}.tm aside span{font-size:13px;opacity:.7}
+.tm-floor{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;padding:22px;align-content:start}
+.tm .tm-table{--c:color-mix(in srgb,var(--t) 22%,var(--s));position:relative;display:grid;place-content:center;height:96px;margin:14px;overflow:visible;background:var(--s)}
+.tm-table::before,.tm-table::after{content:"";position:absolute;left:18%;right:18%;height:10px;border-radius:6px;background:linear-gradient(90deg,var(--c) 40%,transparent 40% 60%,var(--c) 60%)}
+.tm-table::before{top:-15px}.tm-table::after{bottom:-15px}
+.tm .tm-table.busy{--c:var(--a);background:color-mix(in srgb,var(--a) 18%,var(--s));border-color:var(--a)}
+.tm .tm-table.now{outline:3px solid var(--a);outline-offset:2px}
+@media(max-width:700px){.tm-body{grid-template-columns:1fr;grid-template-rows:auto 1fr}.tm aside{max-height:150px;border-right:0;border-bottom:1px solid var(--line)}.tm-floor{grid-template-columns:repeat(2,1fr);padding:10px;gap:6px}}

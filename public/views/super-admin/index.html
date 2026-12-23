@@ -7,7 +7,7 @@
   <title>Super Admin — Food Place</title>
   <link rel="icon" type="image/jpeg" href="/shared/images/logo.jpg">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/views/super-admin/super-admin.css">
   <script src="/shared/js/theme.js" defer></script>
   <script src="/views/super-admin/super-admin.js" defer></script>
@@ -20,6 +20,7 @@
     </a>
     <nav id="nav" class="nav" hidden>
       <button type="button" data-view="accounts" class="on">অ্যাডমিন অ্যাকাউন্ট <b id="adminCount">০</b></button>
+      <button type="button" data-view="activity">অ্যাক্টিভিটি</button>
       <button type="button" data-view="create">নতুন Admin</button>
       <button type="button" data-view="theme">থিম</button>
       <button type="button" id="logoutButton" class="out">লগ আউট</button>
@@ -47,6 +48,14 @@
 
     <section id="dashboard" hidden>
       <b id="welcomeName" hidden></b>
+
+      <section data-page="activity" hidden class="panel">
+        <div class="section-title"><div><h2>সিস্টেম অ্যাক্টিভিটি</h2><p class="muted" id="actStatus">লোড হচ্ছে…</p></div>
+          <select id="actPortal" aria-label="পোর্টাল"><option value="">সব পোর্টাল</option><option value="manager">Manager</option><option value="cashier">Cashier</option><option value="staff">Staff</option><option value="super-admin">Super Admin</option></select></div>
+        <div id="actStats" class="act-stats"></div>
+        <div id="actOnline" class="act-online"></div>
+        <div class="act-log"><table><thead><tr><th>সময়</th><th>কে</th><th>পোর্টাল</th><th>কী হয়েছে</th></tr></thead><tbody id="actRows"></tbody></table></div>
+      </section>
 
       <section data-page="theme" hidden class="panel theme-panel" aria-labelledby="themeTitle">
         <div class="section-title theme-title">

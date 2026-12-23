@@ -278,6 +278,24 @@
     }
   });
 
+  async function loadActivity() {
+    if (dashboard.hidden || $('[data-page="activity"]').hidden) return;
+    try {
+      const a = await request('/activity?portal=' + $('#actPortal').value);
+      const n = v => v.toLocaleString('bn-BD');
+      $('#actStats').innerHTML = [['এখন সক্রিয়', a.online.length], ['আজ ঢুকেছে', a.visitors], ['আজ লগইন', a.logins], ['ব্যর্থ লগইন', a.failed], ['আজ পরিবর্তন', a.changes]]
+        .map(([label, v]) => `<div><b>${n(v)}</b><span>${label}</span></div>`).join('');
+      $('#actOnline').innerHTML = a.online.map(o => `<span>${esc(o.who)} <small>${esc(o.portal)}</small></span>`).join('') || '<small>গত ৫ মিনিটে কেউ সক্রিয় নেই।</small>';
+      $('#actRows').innerHTML = a.logs.map(l => `<tr class="${l.ok ? '' : 'bad'}"><td>${new Date(l.at).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</td><td>${esc(l.who)}</td><td>${esc(l.portal)}</td><td>${esc(l.what)}</td></tr>`).join('') || '<tr><td colspan="4">এখনো কোনো রেকর্ড নেই।</td></tr>';
+      $('#actStatus').textContent = 'প্রতি ৩০ সেকেন্ডে হালনাগাদ হয়';
+    } catch (error) {
+      $('#actStatus').textContent = error.message;
+    }
+  }
+  $('#nav').addEventListener('click', () => setTimeout(loadActivity));
+  $('#actPortal').addEventListener('change', loadActivity);
+  setInterval(loadActivity, 30000);
+
   async function restoreSession() {
     if (!token()) return;
     try {
