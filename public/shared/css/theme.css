@@ -64,6 +64,27 @@
   --sh-hover: 0 10px 26px rgba(32,30,30, .1);
 }
 
+/* Values are updated by the Super Admin's saved system theme. */
+body {
+  background-color: var(--fp-canvas, var(--bg));
+  color: var(--fp-text, var(--ink));
+}
+#app > aside,
+#app-header,
+#portal .po-top,
+.topbar {
+  background-color: var(--fp-sidebar, var(--navy)) !important;
+  color: var(--fp-sidebar-ink, #fff) !important;
+}
+#app > aside nav button.on,
+#app-header .nv.on {
+  background-color: var(--accent) !important;
+  color: var(--fp-accent-ink, #fff) !important;
+}
+@media (min-width: 860px) {
+  #portal .po-nav { background-color: var(--fp-sidebar, var(--navy)); }
+}
+
 /* ---- global polish ---- */
 html { -webkit-text-size-adjust: 100%; }
 

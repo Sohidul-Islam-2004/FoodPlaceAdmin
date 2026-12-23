@@ -6,9 +6,11 @@
   <meta name="theme-color" content="#151314">
   <title>Super Admin — Food Place</title>
   <link rel="icon" type="image/jpeg" href="/shared/images/logo.jpg">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/views/super-admin/super-admin.css">
+  <script src="/shared/js/theme.js" defer></script>
   <script src="/views/super-admin/super-admin.js" defer></script>
-<link rel="stylesheet" href="/shared/css/frontdesk.css">
 </head>
 <body>
   <header class="topbar">
@@ -16,7 +18,12 @@
       <img src="/shared/images/logo-clear.png" alt="">
       <span><b>ফুড প্লেস</b><small>Super Admin Console</small></span>
     </a>
-    <span class="secure-mark"><i></i> সুরক্ষিত অ্যাক্সেস</span>
+    <nav id="nav" class="nav" hidden>
+      <button type="button" data-view="accounts" class="on">অ্যাডমিন অ্যাকাউন্ট <b id="adminCount">০</b></button>
+      <button type="button" data-view="create">নতুন Admin</button>
+      <button type="button" data-view="theme">থিম</button>
+      <button type="button" id="logoutButton" class="out">লগ আউট</button>
+    </nav>
   </header>
 
   <main class="shell">
@@ -39,19 +46,53 @@
     </section>
 
     <section id="dashboard" hidden>
-      <div class="dash-head">
-        <div><span class="eyebrow">SUPER ADMIN</span><h1>অ্যাডমিন অ্যাক্সেস</h1><p class="muted">অন্য সব manager account এখান থেকেই তৈরি ও নিয়ন্ত্রণ করুন।</p></div>
-        <button id="logoutButton" class="secondary" type="button">লগ আউট</button>
-      </div>
-      <div class="summary">
-        <div class="summary-icon">✓</div>
-        <div><b id="welcomeName">Super Admin</b><span>.env credentials দিয়ে প্রবেশ করেছেন</span></div>
-        <div class="count"><b id="adminCount">০</b><span>টি অ্যাকাউন্ট</span></div>
-      </div>
+      <b id="welcomeName" hidden></b>
 
-      <div class="dashboard-grid">
-        <section class="panel create-panel">
-          <div class="section-title"><span class="step">01</span><div><h2>নতুন Admin তৈরি</h2><p class="muted">তৈরি করার পর admin সরাসরি Manager portal-এ লগইন করতে পারবে।</p></div></div>
+      <section data-page="theme" hidden class="panel theme-panel" aria-labelledby="themeTitle">
+        <div class="section-title theme-title">
+          <div><h2 id="themeTitle">সিস্টেম থিম কাস্টমাইজ</h2><p class="muted">এখানে সেভ করা থিম Manager, Staff, Cashier এবং Super Admin—সব portal-এ প্রয়োগ হবে।</p></div>
+          <span class="global-badge"><i></i> পুরো সিস্টেম</span>
+        </div>
+        <div class="theme-layout">
+          <form id="themeForm">
+            <div class="preset-heading"><b>একটি থিম বেছে নিন</b><span>পরে রঙগুলো নিজের মতো বদলাতে পারবেন</span></div>
+            <div class="theme-presets" role="group" aria-label="প্রস্তুত থিম">
+              <button type="button" class="preset on" data-theme-preset="food"><i style="--swatch:#a26f21"></i><span>Food Place</span></button>
+              <button type="button" class="preset" data-theme-preset="ocean"><i style="--swatch:#117c83"></i><span>Ocean</span></button>
+              <button type="button" class="preset" data-theme-preset="forest"><i style="--swatch:#278158"></i><span>Forest</span></button>
+              <button type="button" class="preset" data-theme-preset="royal"><i style="--swatch:#5956a4"></i><span>Royal</span></button>
+              <button type="button" class="preset" data-theme-preset="rose"><i style="--swatch:#b24d66"></i><span>Rose</span></button>
+            </div>
+            <div class="theme-fields">
+              <label class="field"><span>থিমের নাম</span><input id="themeName" maxlength="40" required></label>
+              <label class="field color-field"><span>প্রধান রঙ</span><input id="themeAccent" type="color" aria-label="প্রধান রঙ"></label>
+              <label class="field color-field"><span>পেজের ব্যাকগ্রাউন্ড</span><input id="themeCanvas" type="color" aria-label="পেজের ব্যাকগ্রাউন্ড"></label>
+              <label class="field color-field"><span>কার্ড / প্যানেল</span><input id="themeSurface" type="color" aria-label="কার্ড বা প্যানেলের রঙ"></label>
+              <label class="field color-field"><span>লেখার রঙ</span><input id="themeText" type="color" aria-label="লেখার রঙ"></label>
+              <label class="field color-field"><span>সাইডবার</span><input id="themeSidebar" type="color" aria-label="সাইডবারের রঙ"></label>
+              <label class="field radius-field"><span>কার্ডের কোণ <output id="themeRadiusValue">১৬px</output></span><input id="themeRadius" type="range" min="10" max="24" step="1"></label>
+            </div>
+            <div class="theme-actions">
+              <span id="themeStatus" role="status" aria-live="polite">থিম লোড হচ্ছে…</span>
+              <button class="primary save-theme" type="submit">থিম সেভ ও প্রয়োগ করুন</button>
+            </div>
+          </form>
+          <aside id="themePreview" class="theme-preview" aria-label="থিমের নমুনা">
+            <div class="preview-top"><span class="preview-mark">FP</span><span><b>Food Place</b><small>Manager workspace</small></span><i></i></div>
+            <div class="preview-body">
+              <div class="preview-label">আজকের সারাংশ</div>
+              <div class="preview-stat"><span>মোট বিক্রি</span><b>৳ ২৪,৮৫০</b></div>
+              <div class="preview-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <button type="button" tabindex="-1">থিম প্রিভিউ</button>
+            </div>
+            <small class="preview-caption">লাইভ প্রিভিউ · পরিবর্তন সেভ না করলেও দেখা যাবে</small>
+          </aside>
+        </div>
+      </section>
+
+      <div>
+        <section data-page="create" hidden class="panel create-panel">
+          <div class="section-title"><div><h2>নতুন Admin তৈরি</h2><p class="muted">তৈরি করার পর admin সরাসরি Manager portal-এ লগইন করতে পারবে।</p></div></div>
           <form id="createForm" autocomplete="off">
             <label class="field"><span>Admin-এর নাম</span><input id="createName" placeholder="যেমন: আব্দুল করিম" autocomplete="name" required minlength="2" maxlength="60"></label>
             <label class="field"><span>Login username</span><input id="createUsername" placeholder="ইউনিক username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="40"></label>
@@ -63,10 +104,11 @@
           <p class="security-hint">পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে। শক্তিশালী password ব্যবহার করুন।</p>
         </section>
 
-        <section class="accounts-panel">
-          <div class="section-title accounts-title"><span class="step">02</span><div><h2>Admin account তালিকা</h2><p class="muted">Username/password পরিবর্তন ও access control শুধু এখান থেকে।</p></div></div>
+        <section data-page="accounts">
+          <div class="section-title accounts-title"><div><h2>অ্যাডমিন অ্যাকাউন্ট</h2><p class="muted">তালিকা থেকে একজনকে বেছে নিয়ে তার তথ্য ও অনুমতি বদলান।</p></div></div>
           <p id="listError" class="error" role="alert"></p>
-          <div id="adminList" class="admin-list" aria-live="polite"></div>
+          <p id="listOk" class="ok" role="status"></p>
+          <div class="master"><div id="people" class="people"></div><div id="adminList" aria-live="polite"></div></div>
         </section>
       </div>
     </section>

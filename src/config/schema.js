@@ -87,6 +87,17 @@ const CashierEditPin = mongoose.model('CashierEditPin', new Schema({
   hash: { type: String, required: true }
 }, { timestamps: true }));
 
+const SiteTheme = mongoose.model('SiteTheme', new Schema({
+  _id: { type: String, default: 'global-theme' },
+  name: { type: String, default: 'Food Place' },
+  accent: { type: String, default: '#a26f21' },
+  canvas: { type: String, default: '#fbf8f3' },
+  surface: { type: String, default: '#ffffff' },
+  text: { type: String, default: '#1f1c1d' },
+  sidebar: { type: String, default: '#242122' },
+  radius: { type: Number, default: 16, min: 10, max: 24 }
+}, { timestamps: true }));
+
 // কর্মীর ছবি আলাদা collection-এ, যাতে কর্মীর তালিকা ভারী না হয়
 const StaffPhoto = mongoose.model('StaffPhoto', new Schema({
   staff: { type: Schema.Types.ObjectId, ref: 'Staff', required: true, unique: true },
@@ -120,6 +131,6 @@ const BalanceSheet = mongoose.model('BalanceSheet', new mongoose.Schema({
   balanceFood: { type: Number, default: 0 }
 }, { timestamps: true, minimize: false }));
 
-module.exports = { BalanceSheet, Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
+module.exports = { BalanceSheet, Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, SiteTheme, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
 
 

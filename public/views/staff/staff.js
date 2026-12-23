@@ -541,17 +541,21 @@ const renderAtt = () => {
   fitSheet();
   if (isDayView()) renderDay();
 };
-// বেতন শিট জানালায় আঁটে কি না মেপে নিজে থেকে ছোট রূপ বেছে নেয় (পূর্ণ → চাপা → আরও চাপা → কার্ড)
+// বেতনের টেবিল পড়ার উপযোগী রাখে; দরকার হলে ছোট ফন্টের বদলে আড়াআড়ি স্ক্রল দেখায়
 let fitW = 0;
 function fitSheet() {
   const book = $('#sheetView .xl-book'); if (!book || $('#sheetView').hidden) return;
   const sc = book.querySelector('.xl-scroll'), main = $('#app main'), desk = matchMedia('(min-width: 801px)').matches;
   main.classList.toggle('sheet-fit', desk); // ডেস্কটপে শিট পর্দার উচ্চতায় আঁটে, ভেতরে স্ক্রল
-  for (const l of ['', 'xl-t1', 'xl-t1 xl-t2', 'xl-cards']) {
-    book.className = 'xl-book ' + l;
-    if (l === 'xl-cards' || sc.scrollWidth <= sc.clientWidth + 1) break;
+  if (!desk) {
+    for (const l of ['', 'xl-t1', 'xl-t1 xl-t2', 'xl-cards']) {
+      book.className = 'xl-book ' + l;
+      if (l === 'xl-cards' || sc.scrollWidth <= sc.clientWidth + 1) break;
+    }
+    return;
   }
-  if (book.classList.contains('xl-cards')) main.classList.remove('sheet-fit');
+  book.className = 'xl-book';
+  if (sc.scrollWidth > sc.clientWidth + 1) book.classList.add('xl-t1');
 }
 new ResizeObserver(() => { const w = $('#sheetView').clientWidth; if (w && w !== fitW) { fitW = w; fitSheet(); } }).observe($('#sheetView'));
 if (document.fonts) document.fonts.ready.then(fitSheet);

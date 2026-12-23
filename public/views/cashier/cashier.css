@@ -3286,12 +3286,14 @@ select {
   body #app-header .user-actions { margin: auto 0 0; padding: 10px; border: 0; border-radius: 10px; background: #121212; }
   body #app-header .user-avatar { width: 44px; height: 44px; }
   body #app-header .btn-logout { border: 0; border-radius: 999px; background: #282828 !important; white-space: nowrap; }
-  body.has-tabs .side-toggle, .side-toggle { top: 22px; left: calc(var(--side) - 56px); border: 0; border-radius: 50%; background: transparent; }
-  body.has-tabs .side-toggle { top: calc(var(--tabs) + 22px); }
-  .side-toggle:hover { background: #1f1f1f; }
+  body.has-tabs .side-toggle, .side-toggle { top: 50%; left: var(--side); width: 26px; height: 58px; border: 1px solid rgba(255,255,255,.16); border-left: 0; border-radius: 0 12px 12px 0; background: #242021; transform: translate(-50%, -50%); }
+  body.has-tabs .side-toggle { top: 50%; }
+  .side-toggle:hover { height: 68px; background: #332c25; }
+  .side-toggle svg { width: 18px; height: 18px; transition: transform .22s ease; }
 
   body.side-off { --side: 80px; }
-  body.side-off .side-toggle { left: 21px; }
+  body.side-off .side-toggle { left: 80px; }
+  body.side-off .side-toggle svg { transform: rotate(180deg); }
   body.side-off #app-header { padding-left: 8px; padding-right: 8px; }
   body.side-off #app-header .wm { visibility: hidden; padding: 0; }
   body.side-off #app-header .wm-copy, body.side-off #app-header .nv span,

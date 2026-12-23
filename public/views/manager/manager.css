@@ -5273,6 +5273,10 @@ dialog form {
 
 @media (min-width: 801px) {
     #app main.sheet-active {
+        width: 100%;
+        max-width: none;
+        margin-right: 0;
+        margin-left: 0;
         padding-top: 2.4rem;
     }
 

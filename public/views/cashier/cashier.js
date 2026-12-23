@@ -1205,10 +1205,22 @@ boot();
 function toggleSide(force) {
   const off = typeof force === 'boolean' ? force : !document.body.classList.contains('side-off');
   document.body.classList.toggle('side-off', off);
+  const button = $('side-toggle');
+  const label = off ? 'সাইডবার খুলুন' : 'সাইডবার ছোট করুন';
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-expanded', String(!off));
   setTimeout(fitGrid, 60); setTimeout(fitGrid, 300);
   try { localStorage.setItem('fpSideOff', off ? '1' : '0'); } catch (_) { }
 }
-try { if (localStorage.getItem('fpSideOff') === '1') document.body.classList.add('side-off'); } catch (_) { }
+try {
+  const sideOff = localStorage.getItem('fpSideOff') === '1';
+  document.body.classList.toggle('side-off', sideOff);
+  $('side-toggle').setAttribute('aria-expanded', String(!sideOff));
+  const label = sideOff ? 'সাইডবার খুলুন' : 'সাইডবার ছোট করুন';
+  $('side-toggle').title = label;
+  $('side-toggle').setAttribute('aria-label', label);
+} catch (_) { }
 
 // ---- প্রিয় বারে টেনে এনে ছাড়া, ক্রম বদল, সরানো ----
 (function () {

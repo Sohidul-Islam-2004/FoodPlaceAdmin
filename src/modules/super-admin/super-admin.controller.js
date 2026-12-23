@@ -8,7 +8,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 
-const { Admin } = require('../../config/schema');
+const { Admin, SiteTheme } = require('../../config/schema');
 
 const router = express.Router();
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
@@ -102,11 +102,72 @@ const adminId = req => {
   if (!mongoose.isValidObjectId(req.params.id)) throw new Error('অ্যাডমিন অ্যাকাউন্ট পাওয়া যায়নি');
   return req.params.id;
 };
-const MANAGER_MODULES = ['staff', 'att', 'pay', 'logins', 'acct', 'menu', 'inventory', 'mainstock', 'shop', 'balance'];
+const MANAGER_MODULES = ['staff', 'att', 'pay', 'logins', 'acct', 'menu', 'inventory', 'mainstock'];
 const defaultManagerPermissions = () => ({
   on: true,
   ...Object.fromEntries(MANAGER_MODULES.map(module => [module, 'edit']))
 });
+const DEFAULT_THEME = {
+  name: 'Food Place',
+  accent: '#a26f21',
+  canvas: '#fbf8f3',
+  surface: '#ffffff',
+  text: '#1f1c1d',
+  sidebar: '#242122',
+  radius: 16
+};
+const themeView = theme => Object.fromEntries(Object.keys(DEFAULT_THEME).map(key => [
+  key,
+  theme && theme[key] !== undefined ? theme[key] : DEFAULT_THEME[key]
+]));
+const relativeLuminance = color => {
+  const rgb = color.slice(1).match(/.{2}/g).map(part => parseInt(part, 16) / 255)
+    .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+  return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+};
+const contrastRatio = (a, b) => {
+  const [light, dark] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+  return (light + .05) / (dark + .05);
+};
+const cleanTheme = body => {
+  const theme = {};
+  const name = String(body.name || '').trim();
+  if (!name || name.length > 40) throw new Error('থিমের নাম ১ থেকে ৪০ অক্ষরের মধ্যে লিখুন');
+  theme.name = name;
+  for (const key of ['accent', 'canvas', 'surface', 'text', 'sidebar']) {
+    const color = String(body[key] || '').trim();
+    if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('থিমের রঙ সঠিক নয়');
+    theme[key] = color.toLowerCase();
+  }
+  const radius = Number(body.radius);
+  if (!Number.isInteger(radius) || radius < 10 || radius > 24)
+    throw new Error('কোণের গোলাকার মাপ ১০ থেকে ২৪-এর মধ্যে দিন');
+  theme.radius = radius;
+  if (contrastRatio(theme.text, theme.surface) < 4.5 || contrastRatio(theme.text, theme.canvas) < 4.5)
+    throw new Error('লেখার রঙটি ব্যাকগ্রাউন্ডের তুলনায় আরও গাঢ় বা উজ্জ্বল করুন');
+  if (contrastRatio(theme.accent, theme.surface) < 3)
+    throw new Error('প্রধান রঙটি সাদা প্যানেলে স্পষ্ট দেখা যায় এমন রঙ বাছুন');
+  return theme;
+};
+
+router.get('/api/theme', wrap(async (req, res) => {
+  if (mongoose.connection.readyState !== 1)
+    return fail(res, 503, 'ডাটাবেসের সঙ্গে সংযোগ হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+  const theme = await SiteTheme.findById('global-theme').lean();
+  res.json({ theme: themeView(theme) });
+}));
+
+router.put('/api/theme', superAdminAuth, wrap(async (req, res) => {
+  if (mongoose.connection.readyState !== 1)
+    return fail(res, 503, 'ডাটাবেসের সঙ্গে সংযোগ হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+  const theme = cleanTheme(req.body || {});
+  const saved = await SiteTheme.findOneAndUpdate(
+    { _id: 'global-theme' },
+    { $set: theme },
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+  ).lean();
+  res.json({ theme: themeView(saved) });
+}));
 
 router.get('/api/admins', wrap(async (req, res) => {
   const admins = await Admin.find({}).sort({ createdAt: 1 }).lean();

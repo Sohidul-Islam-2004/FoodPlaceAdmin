@@ -6,18 +6,73 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[char]));
   const loginView = $('#loginView'), dashboard = $('#dashboard');
+  const THEME_PRESETS = {
+    food: { name: 'Food Place', accent: '#a26f21', canvas: '#fbf8f3', surface: '#ffffff', text: '#1f1c1d', sidebar: '#242122', radius: 16 },
+    ocean: { name: 'Ocean', accent: '#117c83', canvas: '#f2f8f8', surface: '#ffffff', text: '#183235', sidebar: '#112b31', radius: 16 },
+    forest: { name: 'Forest', accent: '#278158', canvas: '#f3f8f3', surface: '#ffffff', text: '#202922', sidebar: '#172b22', radius: 16 },
+    royal: { name: 'Royal', accent: '#5956a4', canvas: '#f5f5fb', surface: '#ffffff', text: '#25243b', sidebar: '#24233d', radius: 16 },
+    rose: { name: 'Rose', accent: '#b24d66', canvas: '#fdf5f6', surface: '#ffffff', text: '#30232a', sidebar: '#33232a', radius: 16 }
+  };
+  const themeFields = {
+    name: $('#themeName'), accent: $('#themeAccent'), canvas: $('#themeCanvas'),
+    surface: $('#themeSurface'), text: $('#themeText'), sidebar: $('#themeSidebar'),
+    radius: $('#themeRadius')
+  };
 
   function showLogin(message = '') {
     sessionStorage.removeItem(tokenKey);
     loginView.hidden = false;
+    $('#nav').hidden = true;
     dashboard.hidden = true;
     $('#loginError').textContent = message;
   }
 
   function showDashboard() {
     loginView.hidden = true;
+    $('#nav').hidden = false;
     dashboard.hidden = false;
     $('#welcomeName').textContent = 'Super Admin';
+  }
+
+  function themeFromForm() {
+    return Object.fromEntries(Object.entries(themeFields).map(([key, input]) => [
+      key, key === 'radius' ? Number(input.value) : input.value
+    ]));
+  }
+
+  function setThemeForm(theme) {
+    Object.entries(themeFields).forEach(([key, input]) => {
+      input.value = theme[key];
+    });
+    $('#themeRadiusValue').textContent = Number(theme.radius).toLocaleString('bn-BD') + 'px';
+    updateThemePreview();
+    document.querySelectorAll('[data-theme-preset]').forEach(button => button.classList.remove('on'));
+    const preset = Object.keys(THEME_PRESETS).find(key => THEME_PRESETS[key].name === theme.name);
+    if (preset) document.querySelector(`[data-theme-preset="${preset}"]`).classList.add('on');
+  }
+
+  function updateThemePreview() {
+    const theme = themeFromForm(), preview = $('#themePreview');
+    preview.style.setProperty('--preview-accent', theme.accent);
+    preview.style.setProperty('--preview-canvas', theme.canvas);
+    preview.style.setProperty('--preview-surface', theme.surface);
+    preview.style.setProperty('--preview-text', theme.text);
+    preview.style.setProperty('--preview-sidebar', theme.sidebar);
+    preview.style.setProperty('--preview-accent-ink', window.FoodPlaceTheme
+      ? window.FoodPlaceTheme.readableText(theme.accent) : '#ffffff');
+    preview.style.setProperty('--preview-radius', theme.radius + 'px');
+    $('#themeRadiusValue').textContent = Number(theme.radius).toLocaleString('bn-BD') + 'px';
+  }
+
+  async function loadTheme() {
+    try {
+      const { theme } = await request('/theme');
+      setThemeForm(theme);
+      if (window.FoodPlaceTheme) window.FoodPlaceTheme.apply(theme);
+      $('#themeStatus').textContent = `বর্তমান থিম: ${theme.name}`;
+    } catch (error) {
+      $('#themeStatus').textContent = error.message;
+    }
   }
 
   async function request(url, method = 'GET', body) {
@@ -40,7 +95,7 @@
     if (label) button.textContent = busy ? 'অপেক্ষা করুন…' : label;
   }
 
-  const MODULES = { staff: 'কর্মী', att: 'হাজিরা', pay: 'বেতন শিট', logins: 'কর্মী লগইন (PIN)', acct: 'দৈনিক হিসাব', menu: 'রেস্টুরেন্ট মেনু', inventory: 'ইনভেন্টরি', mainstock: 'মূল ভাণ্ডার', shop: 'দোকান', balance: 'ব্যালেন্স শিট' };
+  const MODULES = { staff: 'কর্মী', att: 'হাজিরা', pay: 'বেতন শিট', logins: 'কর্মী লগইন (PIN)', acct: 'দৈনিক হিসাব', menu: 'রেস্টুরেন্ট মেনু', inventory: 'ইনভেন্টরি', mainstock: 'মূল ভাণ্ডার' };
   const tick = (key, label, on) => `<label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" data-perm="${key}" style="width:auto"${on ? ' checked' : ''}>${label}</label>`;
   function permHtml(admin) {
     const savedManager = admin.perm && admin.perm.manager;
@@ -50,12 +105,12 @@
     const m = hasModulePermissions
       ? savedManager
       : { on: true, ...Object.fromEntries(Object.keys(MODULES).map(k => [k, 'edit'])) };
-    const rows = Object.entries(MODULES).map(([k, t]) => `<label style="display:flex;justify-content:space-between;gap:.5rem">${t}<select data-perm="${k}">${[['none', 'বন্ধ'], ['view', 'শুধু দেখা'], ['edit', 'দেখা ও এডিট']]
-      .map(([v, l]) => `<option value="${v}"${(m[k] || 'none') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
-    return `<div class="perm-box" style="grid-column:1/-1;flex-basis:100%;display:grid;gap:.6rem;padding:1rem 0">
-      ${tick('manager', '<b>ব্যবস্থাপক পোর্টাল</b>', m.on)}
-      <div class="perm-mods" style="display:${m.on ? 'grid' : 'none'};grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.5rem 1.25rem">${rows}</div>
-    </div>`;
+    const rows = Object.entries(MODULES).map(([k, t]) => `<fieldset class="perm-row"><legend>${t}</legend><div class="seg">${[['none', 'বন্ধ'], ['view', 'শুধু দেখা'], ['edit', 'দেখা ও এডিট']]
+      .map(([v, l]) => `<label><input type="radio" name="p-${esc(admin.id)}-${k}" data-perm="${k}" value="${v}"${(m[k] || 'none') === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>`).join('');
+    return `<section class="perm-box">
+      <label class="perm-main"><input type="checkbox" data-perm="manager"${m.on ? ' checked' : ''}> ব্যবস্থাপক পোর্টালের অনুমতি</label>
+      <div class="perm-mods"${m.on ? '' : ' hidden'}>${rows}</div>
+    </section>`;
   }
 
   $('#adminList').addEventListener('change', async event => {
@@ -63,16 +118,31 @@
     const card = event.target.closest('.admin-card'), box = card.querySelector('.perm-box');
     const get = k => box.querySelector(`[data-perm="${k}"]`);
     const manager = { on: get('manager').checked };
-    Object.keys(MODULES).forEach(k => { manager[k] = get(k).value; });
-    box.querySelector('.perm-mods').style.display = manager.on ? 'grid' : 'none';
+    $('#listOk').textContent = '';
+    Object.keys(MODULES).forEach(k => { manager[k] = box.querySelector(`[data-perm="${k}"]:checked`)?.value || 'none'; });
+    box.querySelector('.perm-mods').hidden = !manager.on;
     try {
       await request('/admins/' + card.dataset.id + '/perm', 'PUT', { manager });
       $('#listError').textContent = '';
+      $('#listOk').textContent = 'অনুমতি সেভ হয়েছে';
     } catch (error) {
       await loadAdmins();
       $('#listError').textContent = error.message;
     }
   });
+
+  let selected = '';
+  function select(id) {
+    selected = id;
+    document.querySelectorAll('.admin-card').forEach(c => { c.hidden = c.dataset.id !== id; });
+    document.querySelectorAll('#people button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+  }
+  function showView(view) {
+    document.querySelectorAll('[data-page]').forEach(p => { p.hidden = p.dataset.page !== view; });
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+  }
+  $('#nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) showView(b.dataset.view); });
+  $('#people').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('#listOk').textContent = ''; select(b.dataset.id); } });
 
   async function loadAdmins() {
     const list = await request('/admins');
@@ -89,14 +159,16 @@
           <label class="field"><span>Login username</span><input class="edit-username" value="${esc(admin.username)}" maxlength="40" autocapitalize="none" aria-label="Login username"></label>
         </div>
         <div class="card-buttons">
-          <button type="button" class="secondary" data-action="save-profile">নাম / username সংরক্ষণ</button>
+          <button type="button" class="primary" data-action="save-profile">নাম / username সংরক্ষণ</button>
           <button type="button" class="secondary" data-action="toggle">${admin.active ? 'অ্যাক্সেস বন্ধ করুন' : 'অ্যাক্সেস চালু করুন'}</button>
           <label class="password-change"><input class="new-password" type="password" placeholder="নতুন password (১২+ অক্ষর)" minlength="12" maxlength="72" autocomplete="new-password"><button type="button" class="secondary" data-action="password">Password বদল</button></label>
           ${permHtml(admin)}
         <button type="button" class="danger" data-action="delete">Admin মুছুন</button>
         </div>
       </article>
-    `).join('') : '<div class="empty-state">এখনো কোনো Admin account নেই।<br>বাম পাশের ফর্ম থেকে প্রথম Admin তৈরি করুন—তারপর সে Manager portal-এ ঢুকতে পারবে।</div>';
+    `).join('') : '<div class="empty-state">এখনো কোনো Admin account নেই।<br>“নতুন Admin” থেকে প্রথম Admin তৈরি করুন—তারপর সে Manager portal-এ ঢুকতে পারবে।</div>';
+    $('#people').innerHTML = list.map(a => `<button type="button" data-id="${esc(a.id)}"><i class="${a.active ? 'on' : ''}"></i><span><b>${esc(a.name)}</b><small>@${esc(a.username)}${a.active ? '' : ' (বন্ধ)'}</small></span></button>`).join('');
+    select(list.some(a => String(a.id) === selected) ? selected : String(list[0]?.id || ''));
   }
 
   $('#loginForm').addEventListener('submit', async event => {
@@ -123,6 +195,7 @@
     $('#createError').textContent = '';
     setBusy(button, true);
     try {
+      const username = $('#createUsername').value.trim();
       await request('/admins', 'POST', {
         name: $('#createName').value,
         username: $('#createUsername').value,
@@ -132,6 +205,9 @@
       event.target.reset();
       $('#createActive').checked = true;
       await loadAdmins();
+      const last = [...document.querySelectorAll('#people button')].find(b => b.querySelector('small').textContent.startsWith('@' + username));
+      if (last) select(last.dataset.id);
+      showView('accounts');
     } catch (error) {
       $('#createError').textContent = error.message;
     } finally {
@@ -172,6 +248,34 @@
 
   $('#logoutButton').addEventListener('click', () => showLogin());
 
+  document.querySelectorAll('[data-theme-preset]').forEach(button => {
+    button.addEventListener('click', () => {
+      setThemeForm(THEME_PRESETS[button.dataset.themePreset]);
+      $('#themeStatus').textContent = 'প্রিভিউ দেখছেন · সেভ করলে সব portal-এ প্রয়োগ হবে';
+    });
+  });
+  Object.values(themeFields).forEach(input => input.addEventListener('input', () => {
+    updateThemePreview();
+    document.querySelectorAll('[data-theme-preset]').forEach(button => button.classList.remove('on'));
+    $('#themeStatus').textContent = 'পরিবর্তন সেভ করা হয়নি';
+  }));
+  $('#themeForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = $('#themeForm [type="submit"]');
+    $('#themeStatus').textContent = '';
+    setBusy(button, true);
+    try {
+      const { theme } = await request('/theme', 'PUT', themeFromForm());
+      setThemeForm(theme);
+      if (window.FoodPlaceTheme) window.FoodPlaceTheme.apply(theme);
+      $('#themeStatus').textContent = `“${theme.name}” থিম সব portal-এ সেভ ও প্রয়োগ হয়েছে`;
+    } catch (error) {
+      $('#themeStatus').textContent = error.message;
+    } finally {
+      setBusy(button, false, 'থিম সেভ ও প্রয়োগ করুন');
+    }
+  });
+
   async function restoreSession() {
     if (!token()) return;
     try {
@@ -183,5 +287,6 @@
     }
   }
 
+  loadTheme();
   restoreSession();
 })();

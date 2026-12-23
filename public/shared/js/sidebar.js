@@ -7,12 +7,12 @@
   var btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'fp-po-btn';
-  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M16 9l-3 3 3 3"/></svg>';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
   top.insertBefore(btn, top.firstChild);
 
   function apply(off) {
     document.body.classList.toggle('side-off', off);
-    btn.title = off ? 'সাইডবার বড় করুন' : 'সাইডবার ছোট করুন';
+    btn.title = off ? 'সাইডবার খুলুন' : 'সাইডবার ছোট করুন';
     btn.setAttribute('aria-label', btn.title);
     btn.setAttribute('aria-expanded', String(!off));
   }
@@ -41,13 +41,13 @@
   var btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'fp-side-btn';
-  btn.title = 'সাইডবার খুলুন/বন্ধ করুন';
-  btn.setAttribute('aria-label', btn.title);
-  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>';
   side.insertBefore(btn, side.firstChild);
 
   function apply(off) {
     document.body.classList.toggle('side-off', off);
+    btn.title = off ? 'সাইডবার খুলুন' : 'সাইডবার ছোট করুন';
+    btn.setAttribute('aria-label', btn.title);
     btn.setAttribute('aria-expanded', String(!off));
     // বন্ধ অবস্থায় আইকনের উপর মাউস রাখলে নাম দেখা যাবে
     side.querySelectorAll('nav button, .out-btn').forEach(function (b) {
