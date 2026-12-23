@@ -6,13 +6,13 @@
    রঙ/দাগ একজায়গা থেকে বদলাতে চাইলে নিচের --ie-* ভ্যারিয়েবল বদলান।
    ===================================================================== */
 :root {
-  --ie-hover-bg: rgba(203, 139, 42, .08);
-  --ie-hover-line: #eadfc2;
-  --ie-focus-bg: #fff;
-  --ie-focus-line: #1d6f42;
-  --ie-focus-ring: rgba(29, 111, 66, .2);
+  --ie-hover-bg: color-mix(in srgb,var(--fp-accent,#cb8b2a) 8%,transparent);
+  --ie-hover-line: color-mix(in srgb,var(--fp-accent,#a26f21) 32%,var(--fp-surface,#fff));
+  --ie-focus-bg: var(--fp-surface,#fff);
+  --ie-focus-line: var(--fp-accent,#1d6f42);
+  --ie-focus-ring: color-mix(in srgb,var(--fp-accent,#1d6f42) 20%,transparent);
   --ie-bad: #b42318;
-  --ie-hint: #efe7d6;
+  --ie-hint: color-mix(in srgb,var(--fp-accent,#a26f21) 17%,var(--fp-surface,#fff));
 }
 
 /* ---------- ১. সাধারণ অবস্থা: বক্স নেই, শুধু লেখা ---------- */

@@ -16,14 +16,14 @@
 
 /* ---------- 1. Tokens ---------- */
 :root {
-    --hk-canvas: #fcfbf8;
-    --hk-surface: #FFFFFF;
-    --hk-line: #f0ebe2;
+    --hk-canvas: var(--fp-canvas,#fcfbf8);
+    --hk-surface: var(--fp-surface,#fff);
+    --hk-line: color-mix(in srgb,var(--fp-accent,#a26f21) 13%,var(--fp-surface,#fff));
     --hk-line-soft: #f9f6f1;
-    --hk-ink: #161515;
-    --hk-ink-2: #4a443e;
-    --hk-mute: #82786d;
-    --hk-navy: #161515;
+    --hk-ink: var(--fp-text,#161515);
+    --hk-ink-2: color-mix(in srgb,var(--fp-text,#161515) 92%,var(--fp-surface,#fff));
+    --hk-mute: color-mix(in srgb,var(--fp-text,#161515) 88%,var(--fp-surface,#fff));
+    --hk-navy: var(--fp-sidebar,#161515);
 
     --hk-in: #059669;
     --hk-in-soft: #ECFDF5;
@@ -37,10 +37,10 @@
     --hk-out-ink: #BE123C;
     --hk-out-bright: #FDA4AF;
 
-    --hk-cta: #cb8b2a;
-    --hk-cta-h: #b77d25;
-    --hk-cta-soft: #fbf8f3;
-    --hk-ring: rgba(203,139,42, .22);
+    --hk-cta: var(--fp-accent,#cb8b2a);
+    --hk-cta-h: var(--fp-accent,#b77d25);
+    --hk-cta-soft: color-mix(in srgb,var(--fp-accent,#cb8b2a) 10%,var(--fp-surface,#fff));
+    --hk-ring: color-mix(in srgb,var(--fp-accent,#cb8b2a) 22%,transparent);
 
     --hk-amber-soft: #FFFBEB;
     --hk-amber-line: #FDE68A;
@@ -48,7 +48,7 @@
 
     --hk-shadow: 0 2px 8px rgba(22,21,21, .04);
     --hk-text: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
-    --hk-num: 'Noto Sans Bengali', system-ui, sans-serif;
+    --hk-num: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
 
     /* height of whatever is stuck above the toolbar (mobile top bar) */
     --hk-top: 0px;
@@ -92,7 +92,7 @@
     min-width: 40px;
     min-height: 40px;
     border-radius: 9px;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     box-shadow: 0 0 0 1px var(--hk-line);
     color: var(--hk-ink-2);
     font-size: 1.25rem;
@@ -206,7 +206,7 @@
 #acct .ac-bar .btn.ghost,
 #acct #acPrint {
     border-color: var(--hk-line);
-    background: #fff;
+    background: var(--fp-surface,#fff);
     box-shadow: none;
     color: var(--hk-ink-2);
 }
@@ -259,7 +259,7 @@
     padding: .95rem 1.1rem;
     border: 1px solid var(--hk-line);
     border-radius: 14px;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     box-shadow: var(--hk-shadow);
 }
 
@@ -500,7 +500,7 @@
     gap: .55rem;
     padding: .8rem 1rem;
     border-bottom: 1px solid var(--hk-line-soft);
-    background: #fff;
+    background: var(--fp-surface,#fff);
     color: var(--hk-ink);
     font-size: .98rem;
     font-weight: 700;
@@ -679,7 +679,7 @@
 
 .ac-seg input:focus {
     border-color: var(--hk-cta);
-    background: #fff;
+    background: var(--fp-surface,#fff);
     box-shadow: 0 0 0 3px var(--hk-ring);
 }
 
@@ -710,7 +710,7 @@
 .ac-seg td.a input {
     padding-left: 1.9rem;
     border-color: var(--hk-line);
-    background: #fff;
+    background: var(--fp-surface,#fff);
     font-family: var(--hk-num);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -929,7 +929,7 @@
     padding: .55rem .7rem;
     border: 1px solid var(--hk-line);
     border-radius: 14px;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     box-shadow: var(--hk-shadow);
 }
 
@@ -951,7 +951,7 @@
     overscroll-behavior-x: contain;
     border: 1px solid var(--hk-line);
     border-radius: 16px;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     box-shadow: var(--hk-shadow);
     -webkit-overflow-scrolling: touch;
 }
@@ -980,7 +980,7 @@
     left: 0;
     z-index: 1;
     min-width: 8.5rem;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     box-shadow: 1px 0 0 var(--hk-line-soft);
     font-family: var(--hk-text);
     text-align: left;
@@ -1311,7 +1311,7 @@
 
 body.hs-print {
     margin: 0;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
     font-family: var(--hk-text);
@@ -1334,7 +1334,7 @@ body.hs-print .ac-seg {
 }
 
 body.hs-print .ac-seg:has(.seg-cols) {
-    background: #fff;
+    background: var(--fp-surface,#fff);
 }
 
 body.hs-print .ac-seg .seg-title {
@@ -1431,7 +1431,7 @@ body.hs-print .ac-seg tbody td.a {
     width: 860px;
     margin: 0 auto;
     padding: 8px 12px 10px;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     color: #000;
     font: 13px/1.2 Calibri, Carlito, 'Noto Sans Bengali', 'Nirmala UI', Arial, sans-serif;
     box-shadow: 0 2px 10px rgba(35,32,33, .12);
@@ -1554,7 +1554,7 @@ body.hs-print .ac-seg tbody td.a {
 .hs-sheet .hs-table input:focus {
     background: #fff7c2;
     box-shadow: none;
-    outline: 1px solid #d28f2b;
+    outline: 1px solid var(--fp-accent,#d28f2b);
 }
 
 .hs-sheet .hs-table td.a input {
@@ -1639,7 +1639,7 @@ body.hs-print .hs-sheet .hs-table td.a:not(.shade) {
 .ac-add:hover,
 .ac-add:focus-visible {
     border-color: var(--hk-cta);
-    background: #f5efe4;
+    background: color-mix(in srgb,var(--fp-accent,#a26f21) 11%,var(--fp-surface,#fff));
 }
 
 .ac-addbar {
@@ -1680,14 +1680,14 @@ body.hs-print .ac-addrow {
    নিয়মগুলোকে ছাপিয়ে যায়।
    ===================================================================== */
 :root {
-    --sx-green: #1d6f42;
-    --sx-green-soft: #e0efe6;
-    --sx-line: #b6c4bc;
-    --sx-cell: #cfd8d3;
-    --sx-zebra: #f4f9f6;
-    --sx-hover: #e3f1e9;
-    --sx-title: #f1f7f3;
-    --sx-blue: #7f571a;
+    --sx-green: var(--fp-accent,#1d6f42);
+    --sx-green-soft: color-mix(in srgb,var(--fp-accent,#a26f21) 13%,var(--fp-surface,#fff));
+    --sx-line: color-mix(in srgb,var(--fp-accent,#a26f21) 35%,var(--fp-surface,#fff));
+    --sx-cell: color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
+    --sx-zebra: color-mix(in srgb,var(--fp-accent,#a26f21) 4%,var(--fp-surface,#fff));
+    --sx-hover: color-mix(in srgb,var(--fp-accent,#a26f21) 12%,var(--fp-surface,#fff));
+    --sx-title: color-mix(in srgb,var(--fp-accent,#a26f21) 5%,var(--fp-surface,#fff));
+    --sx-blue: var(--fp-accent,#7f571a);
     --sx-purple: #70675e;
     --sx-teal: #0f7b78;
     --sx-red: #a23b3b;
@@ -1696,7 +1696,7 @@ body.hs-print .ac-addrow {
     --sx-input-line: #e3d79a;
     --sx-gold: #f3c969;
     --sx-gold-soft: #fff1c7;
-    --sx-gold-ink: #24402f;
+    --sx-gold-ink: var(--fp-accent,#24402f);
     --sx-shadow: 0 8px 24px -12px rgba(22,21,21, .35);
 }
 
@@ -1734,7 +1734,7 @@ body.hs-print .ac-addrow {
 }
 
 :is(#acBody, html) .ac-seg .seg-title h3 {
-    color: #161515;
+    color: var(--fp-text,#161515);
     font-size: 1.3rem;
     text-align: center;
 }
@@ -1786,7 +1786,7 @@ body.hs-print .ac-addrow {
 }
 
 :is(#acBody, html) .seg-cols tbody tr {
-    background: #fff;
+    background: var(--fp-surface,#fff);
 }
 
 :is(#acBody, html) .seg-cols tbody tr:nth-child(even) {
@@ -1802,7 +1802,7 @@ body.hs-print .ac-addrow {
 }
 
 :is(#acBody, html) .seg-cols td.l {
-    color: #161515;
+    color: var(--fp-text,#161515);
     font-weight: 600;
 }
 
@@ -1812,7 +1812,7 @@ body.hs-print .ac-addrow {
 
 /* কার্ডের মোট = সবুজ/লাল বার + সোনালি অঙ্ক */
 :is(#acBody, html) .seg-sub {
-    border-top: 2px solid #d8e5dc;
+    border-top: 2px solid color-mix(in srgb,var(--fp-accent,#a26f21) 18%,var(--fp-surface,#fff));
     background: var(--sx-head);
     color: #fff;
 }
@@ -1856,7 +1856,7 @@ body.hs-print .ac-addrow {
 /* ---- ইনপুট: বেতন শিটের "ভাতা/লোন" ঘরের মতো হলদে ---- */
 :is(#acBody, html) .ac-seg td.a input {
     border-color: var(--sx-input-line);
-    background: #fff;
+    background: var(--fp-surface,#fff);
 }
 
 :is(#acBody, html) .ac-seg td.l input:hover,
@@ -1866,7 +1866,7 @@ body.hs-print .ac-addrow {
 
 :is(#acBody, html) .ac-seg input:focus {
     border-color: var(--sx-green);
-    box-shadow: 0 0 0 3px rgba(29, 111, 66, .2);
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--fp-accent,#1d6f42) 20%,transparent);
 }
 
 :is(#acBody, html) .ac-seg td.a.auto input {
@@ -1896,7 +1896,7 @@ body.hs-print .ac-addrow {
 
 :is(#acBody, html) .ac-seg .seg-scroll>table tbody tr {
     border-bottom: 1px solid var(--sx-cell);
-    background: #fff;
+    background: var(--fp-surface,#fff);
 }
 
 :is(#acBody, html) .ac-seg .seg-scroll>table tbody tr:nth-child(even) {
@@ -1927,7 +1927,7 @@ body.hs-print .ac-addrow {
 
 /* মোট বার: সবুজ/লাল + সোনালি অঙ্ক */
 :is(#acBody, html) .ac-seg .seg-scroll>table tfoot {
-    border-top: 2px solid #d8e5dc;
+    border-top: 2px solid color-mix(in srgb,var(--fp-accent,#a26f21) 18%,var(--fp-surface,#fff));
     border-radius: 0;
     background: var(--sx-head);
     box-shadow: none;
@@ -1952,7 +1952,7 @@ body.hs-print .ac-addrow {
 }
 
 :is(#acBody, html) .ac-seg:has(tfoot [data-t="balance"]) tfoot {
-    border-top-color: #d8e5dc;
+    border-top-color: color-mix(in srgb,var(--fp-accent,#a26f21) 18%,var(--fp-surface,#fff));
     background: var(--sx-green);
 }
 
@@ -1965,7 +1965,7 @@ body.hs-print .ac-addrow {
 }
 
 :is(#acBody, html) .ac-seg .seg-scroll>table tfoot td.a.neg {
-    background: #fff;
+    background: var(--fp-surface,#fff);
     color: var(--sx-red);
 }
 
@@ -2006,7 +2006,7 @@ body.hs-print .ac-addrow {
 :is(#acBody, html) .ac-table thead th:nth-child(6) { background: var(--sx-brown); }
 
 :is(#acBody, html) .ac-table tbody tr {
-    background: #fff;
+    background: var(--fp-surface,#fff);
 }
 
 :is(#acBody, html) .ac-table tbody tr:nth-child(even) {
@@ -2173,7 +2173,7 @@ body.hs-print .ac-addrow {
 }
 
 :is(#acKpi) .hk-kpi.is-net .hk-kpi-val {
-    color: #6b4300;
+    color: var(--fp-accent,#6b4300);
 }
 
 :is(#acKpi) .hk-kpi.is-net.neg {
@@ -2292,7 +2292,7 @@ body.hs-print .ac-addrow {
     padding: .35rem .7rem;
     border: 1px solid var(--hk-line);
     border-radius: 10px;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     color: var(--hk-ink);
     font-family: inherit;
     font-size: .9rem;
@@ -2357,7 +2357,7 @@ body.hs-print .ac-addrow {
     overflow: clip;
     border: 1px solid var(--sx-line);
     border-radius: 10px;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     box-shadow: var(--sx-shadow);
 }
 
@@ -2410,7 +2410,7 @@ body.hs-print .ac-addrow {
 /* সর্বমোট = টেবিলের tfoot, বইয়ের নিচে লাগানো */
 :is(#acBody, html) .seg-grand {
     margin: 0;
-    border-top: 2px solid #d8e5dc;
+    border-top: 2px solid color-mix(in srgb,var(--fp-accent,#a26f21) 18%,var(--fp-surface,#fff));
     border-radius: 0;
     box-shadow: none;
 }
@@ -2430,7 +2430,7 @@ body.hs-print .ac-addrow {
 #acFlow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: .5rem; margin-bottom: .75rem; }
 #acFlow[hidden] { display: none; }
 #acFlow em { align-self: center; font-size: 1.5rem; font-style: normal; font-weight: 700; color: #8b8178; }
-#acFlow button { --c: #1f6f43; min-width: 0; padding: .6rem 1rem; border: 2px solid #e8e0d6; border-radius: 14px; background: #fff; color: #1f1a18; font: inherit; text-align: left; cursor: pointer; }
+#acFlow button { --c: #1f6f43; min-width: 0; padding: .6rem 1rem; border: 2px solid #e8e0d6; border-radius: 14px; background: var(--fp-surface,#fff); color: #1f1a18; font: inherit; text-align: left; cursor: pointer; }
 #acFlow .f-cost { --c: #9d3033; }
 #acFlow .f-net { --c: #1f1a18; }
 #acFlow button span { display: block; font-size: .85rem; font-weight: 600; color: var(--c); }
@@ -2448,7 +2448,7 @@ body.hs-print .ac-addrow {
 #acBody .cb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; align-items: start; }
 #acBody .cb-sell .cb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #acBody .cb-sell [data-card="other"] { grid-column: 1 / -1; }
-#acBody .cb-card { min-width: 0; overflow: hidden; border: 1px solid var(--cb-line); border-radius: 14px; background: #fff; }
+#acBody .cb-card { min-width: 0; overflow: hidden; border: 1px solid var(--cb-line); border-radius: 14px; background: var(--fp-surface,#fff); }
 #acBody .cb-card header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .8rem; border-bottom: 2px solid var(--cb-main); }
 #acBody .cb-card h4 { font-size: 1rem; color: var(--cb-main); }
 #acBody .cb-card header b { font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -2460,11 +2460,11 @@ body.hs-print .ac-addrow {
 #acBody .cb td.l:has(> input) { position: relative; padding-left: .3rem; padding-right: 2.1rem; }
 #acBody .cb td.a { width: 7.25rem; }
 #acBody .cb td.a.auto { background: #eaf5ee; }
-#acBody .cb td.a.diff { background: #fff1d6; }
+#acBody .cb td.a.diff { background: color-mix(in srgb,var(--fp-accent,#a26f21) 12%,var(--fp-surface,#fff)); }
 #acBody .cb input { box-sizing: border-box; width: 100%; min-height: 34px; padding: .2rem .5rem; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: .92rem; text-overflow: ellipsis; }
-#acBody .cb td.a input { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; border: 1px solid #d5cabd !important; border-radius: 8px !important; background: #fff !important; }
+#acBody .cb td.a input { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; border: 1px solid #d5cabd !important; border-radius: 8px !important; background: var(--fp-surface,#fff) !important; }
 #acBody .cb input:hover { border-color: #cfc4b8; }
-#acBody .cb input:focus { outline: 2px solid var(--cb-main); outline-offset: -1px; background: #fff; }
+#acBody .cb input:focus { outline: 2px solid var(--cb-main); outline-offset: -1px; background: var(--fp-surface,#fff); }
 #acBody .cb .ac-del { position: absolute; top: 50%; right: .2rem; width: 1.8rem; height: 1.8rem; padding: 0; transform: translateY(-50%); border: 0; border-radius: 8px; background: transparent; color: #a89d94; font-size: 1.15rem; line-height: 1; opacity: 1; cursor: pointer; }
 #acBody .cb .ac-del:hover, #acBody .cb .ac-del:focus-visible { background: #fbeaea; color: #9d3033; }
 #acBody .cb-empty { padding: 1rem; font-size: .88rem; text-align: center; color: #7b7169; }

@@ -4,7 +4,7 @@ main.inv-on> :not(.inv):not(.m-top) {
 }
 
 .inv {
-  color: #161515
+  color: var(--fp-text,#161515)
 }
 
 .inv * {
@@ -20,14 +20,14 @@ dialog.inv {
   padding: 12px;
   border: 0;
   border-radius: 0;
-  background: #fbf9f6;
+  background: var(--fp-canvas,#fbf9f6);
   overflow: auto
 }
 
 .inv-bar,
 .inv-card {
-  background: #fff;
-  border: 1px solid #f0ebe2;
+  background: var(--fp-surface,#fff);
+  border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 13%,var(--fp-surface,#fff));
   border-radius: 14px;
   box-shadow: 0 2px 8px rgba(22, 21, 21, .05)
 }
@@ -46,9 +46,9 @@ dialog.inv {
   align-items: center;
   gap: 3px;
   padding: 3px;
-  border: 1px solid #f0ebe2;
+  border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 13%,var(--fp-surface,#fff));
   border-radius: 11px;
-  background: #fbf9f6
+  background: var(--fp-canvas,#fbf9f6)
 }
 
 .inv button,
@@ -58,9 +58,9 @@ dialog.inv {
   min-height: 40px;
   margin: 0;
   padding: 6px 14px;
-  border: 1px solid #f0ebe2;
+  border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 13%,var(--fp-surface,#fff));
   border-radius: 10px;
-  background: #fff;
+  background: var(--fp-surface,#fff);
   color: #4a443e;
   font: inherit
 }
@@ -83,8 +83,8 @@ dialog.inv {
 
 .inv .inv-save,
 .inv .inv-add button {
-  background: #cb8b2a;
-  border-color: #cb8b2a;
+  background: var(--fp-accent,#cb8b2a);
+  border-color: var(--fp-accent,#cb8b2a);
   color: #fff;
   font-weight: 600
 }
@@ -105,7 +105,7 @@ dialog.inv {
 }
 
 .inv nav button[aria-pressed=true] {
-  background: #161515;
+  background: var(--fp-sidebar,#161515);
   border-color: #161515;
   color: #fff
 }
@@ -150,9 +150,9 @@ dialog.inv {
   height: 50px;
   padding: 5px 8px;
   border: 0;
-  border-bottom: 1px solid #f7f4ee;
-  background: #fff;
-  color: #161515;
+  border-bottom: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 7%,var(--fp-surface,#fff));
+  background: var(--fp-surface,#fff);
+  color: var(--fp-text,#161515);
   font-size: .92rem;
   text-align: right;
   white-space: nowrap
@@ -191,17 +191,17 @@ dialog.inv {
   min-height: 0;
   margin: 0;
   padding: 4px 10px;
-  border: 1px solid #f0ebe2;
+  border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 13%,var(--fp-surface,#fff));
   border-radius: 10px;
-  background: #fff;
-  color: #161515;
+  background: var(--fp-surface,#fff);
+  color: var(--fp-text,#161515);
   text-align: right;
   font: inherit
 }
 
 .inv td input:focus {
-  border-color: #cb8b2a;
-  outline: 3px solid #f5efe4
+  border-color: var(--fp-accent,#cb8b2a);
+  outline: 3px solid color-mix(in srgb,var(--fp-accent,#a26f21) 11%,var(--fp-surface,#fff))
 }
 
 .inv td input.inv-name {
@@ -243,7 +243,7 @@ dialog.inv {
   margin-top: 12px;
   padding: 16px 20px;
   border-radius: 14px;
-  background: #161515;
+  background: var(--fp-sidebar,#161515);
   color: #fff;
   font-weight: 700
 }
@@ -298,10 +298,10 @@ dialog.inv {
   gap: 2px;
   margin: 0;
   padding: .9rem 1rem;
-  border: 1px solid #b6c4bc;
+  border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 35%,var(--fp-surface,#fff));
   border-bottom: 0;
   border-radius: 10px 10px 0 0;
-  background: #f1f7f3;
+  background: color-mix(in srgb,var(--fp-accent,#a26f21) 5%,var(--fp-surface,#fff));
   text-align: center
 }
 
@@ -315,15 +315,15 @@ dialog.inv {
 }
 
 .inv-card {
-  border-color: #b6c4bc;
+  border-color: color-mix(in srgb,var(--fp-accent,#a26f21) 35%,var(--fp-surface,#fff));
   border-radius: 0 0 10px 10px;
   box-shadow: 0 8px 24px -12px rgba(22, 21, 21, .35)
 }
 
 .inv th,
 .inv td {
-  border-right: 1px solid #cfd8d3;
-  border-bottom: 1px solid #cfd8d3
+  border-right: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
+  border-bottom: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff))
 }
 
 .inv th:last-child,
@@ -335,7 +335,7 @@ dialog.inv {
   padding: .7rem .6rem;
   border-right-color: rgba(255, 255, 255, .25);
   border-bottom: 0;
-  background: #1d6f42;
+  background: var(--fp-accent,#1d6f42);
   color: #fff;
   font-weight: 600;
   text-align: center;
@@ -346,7 +346,7 @@ dialog.inv {
 .inv thead th:nth-child(3),
 .inv thead th:nth-child(4),
 .inv thead th:nth-child(5) {
-  background: #7f571a
+  background: var(--fp-accent,#7f571a)
 }
 
 .inv thead th:nth-child(6) {
@@ -366,15 +366,15 @@ dialog.inv {
 }
 
 .inv tbody tr {
-  background: #fff
+  background: var(--fp-surface,#fff)
 }
 
 .inv tbody tr:nth-child(even) {
-  background: #f4f9f6
+  background: color-mix(in srgb,var(--fp-accent,#a26f21) 4%,var(--fp-surface,#fff))
 }
 
 .inv tbody tr:hover {
-  background: #e3f1e9
+  background: color-mix(in srgb,var(--fp-accent,#a26f21) 12%,var(--fp-surface,#fff))
 }
 
 .inv tbody td {
@@ -382,29 +382,29 @@ dialog.inv {
 }
 
 .inv td.name {
-  color: #161515
+  color: var(--fp-text,#161515)
 }
 
 .inv td.auto {
-  background: #e0efe6;
-  color: #1d6f42
+  background: color-mix(in srgb,var(--fp-accent,#a26f21) 13%,var(--fp-surface,#fff));
+  color: var(--fp-accent,#1d6f42)
 }
 
 .inv tbody td:last-child {
   background: #fff1c7;
-  color: #6b4300;
+  color: var(--fp-accent,#6b4300);
   font-weight: 700
 }
 
 .inv td input {
   border-color: #e3d79a;
-  background: #fff
+  background: var(--fp-surface,#fff)
 }
 
 .inv td input:focus {
-  border-color: #1d6f42;
+  border-color: var(--fp-accent,#1d6f42);
   outline: 0;
-  box-shadow: 0 0 0 3px rgba(29, 111, 66, .2)
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--fp-accent,#1d6f42) 20%,transparent)
 }
 
 .inv td input.inv-name {
@@ -413,12 +413,12 @@ dialog.inv {
 }
 
 .inv td input.inv-name:hover {
-  border-color: #cfd8d3
+  border-color: color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff))
 }
 
 .inv-total {
   border-radius: 10px;
-  background: #1d6f42;
+  background: var(--fp-accent,#1d6f42);
   box-shadow: 0 8px 24px -12px rgba(22, 21, 21, .35)
 }
 
@@ -426,12 +426,12 @@ dialog.inv {
   padding: .2rem .9rem;
   border-radius: 8px;
   background: #f3c969;
-  color: #24402f
+  color: var(--fp-accent,#24402f)
 }
 
 .inv nav button[aria-pressed=true] {
-  background: #1d6f42;
-  border-color: #1d6f42
+  background: var(--fp-accent,#1d6f42);
+  border-color: var(--fp-accent,#1d6f42)
 }
 
 @media print {
@@ -463,22 +463,22 @@ dialog.inv {
 }
 
 .inv nav button[aria-pressed=true] {
-  box-shadow: 0 4px 12px rgba(29, 111, 66, .28)
+  box-shadow: 0 4px 12px color-mix(in srgb,var(--fp-accent,#1d6f42) 28%,transparent)
 }
 
 .inv .inv-save,
 .inv .inv-add button {
-  background: #1d6f42;
-  border-color: #1d6f42
+  background: var(--fp-accent,#1d6f42);
+  border-color: var(--fp-accent,#1d6f42)
 }
 
 .inv .inv-add {
-  background: #f1f7f3;
-  border-top: 1px solid #cfd8d3
+  background: color-mix(in srgb,var(--fp-accent,#a26f21) 5%,var(--fp-surface,#fff));
+  border-top: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff))
 }
 
 .inv .inv-add input {
-  border-color: #cfd8d3
+  border-color: color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff))
 }
 
 .inv-card {
@@ -622,9 +622,9 @@ dialog.inv {
     gap: 8px;
     margin: 0 0 6px;
     padding: 6px 8px;
-    border: 1px solid #cfd8d3;
+    border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
     border-radius: 12px;
-    background: #fff
+    background: var(--fp-surface,#fff)
   }
 
   .inv-pick span {
@@ -640,10 +640,10 @@ dialog.inv {
     height: 40px;
     margin: 0;
     padding: 0 10px;
-    border: 1px solid #1d6f42;
+    border: 1px solid var(--fp-accent,#1d6f42);
     border-radius: 9px;
-    background: #f1f7f3;
-    color: #161515;
+    background: color-mix(in srgb,var(--fp-accent,#a26f21) 5%,var(--fp-surface,#fff));
+    color: var(--fp-text,#161515);
     font: inherit;
     font-size: 16px;
     font-weight: 700
@@ -705,13 +705,13 @@ dialog.inv {
   }
 
   .inv tbody td.name {
-    background: #fff !important;
+    background: var(--fp-surface,#fff) !important;
     padding-left: 4px;
     font-size: .82rem
   }
 
   .inv tbody tr:nth-child(even) td.name {
-    background: #f4f9f6 !important
+    background: color-mix(in srgb,var(--fp-accent,#a26f21) 4%,var(--fp-surface,#fff)) !important
   }
 
   .inv .inv-nm {
@@ -786,19 +786,19 @@ dialog.inv {
 
 /* Keep every inventory sheet aligned with the payroll sheet */
 .inv {
-  --inv-canvas: #f1f7f3;
+  --inv-canvas: color-mix(in srgb,var(--fp-accent,#a26f21) 5%,var(--fp-surface,#fff));
   --inv-surface: #fff;
-  --inv-line: #cfd8d3;
+  --inv-line: color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
   --inv-line-soft: #edf2ef;
   --inv-ink: #161515;
   --inv-ink-2: #4a443e;
   --inv-mute: #82786d;
-  --inv-navy: #1d6f42;
-  --inv-blue: #1d6f42;
+  --inv-navy: var(--fp-accent,#1d6f42);
+  --inv-blue: var(--fp-accent,#1d6f42);
   --inv-blue-soft: #e8f7ee;
-  --inv-green: #1d6f42;
-  --inv-green-soft: #e0efe6;
-  --inv-amber: #6b4300;
+  --inv-green: var(--fp-accent,#1d6f42);
+  --inv-green-soft: color-mix(in srgb,var(--fp-accent,#a26f21) 13%,var(--fp-surface,#fff));
+  --inv-amber: var(--fp-accent,#6b4300);
   --inv-amber-soft: #fff1c7;
   color: var(--inv-ink);
   font-family: var(--hk-text, 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif);
@@ -832,7 +832,7 @@ dialog.inv {
   min-height: 40px;
   border: 0;
   border-radius: 9px;
-  background: #fff;
+  background: var(--fp-surface,#fff);
   box-shadow: 0 0 0 1px var(--inv-line);
   color: var(--inv-ink-2);
   font-size: 1.25rem;
@@ -875,7 +875,7 @@ dialog.inv {
   padding: .4rem 1.05rem;
   border-color: var(--inv-line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--fp-surface,#fff);
   color: var(--inv-ink-2);
   font-weight: 600;
 }
@@ -900,10 +900,10 @@ dialog.inv {
   gap: 2px 12px;
   margin: 0;
   padding: .65rem 1rem;
-  border: 1px solid #b6c4bc;
+  border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 35%,var(--fp-surface,#fff));
   border-bottom: 0;
   border-radius: 10px 10px 0 0;
-  background: #f1f7f3;
+  background: color-mix(in srgb,var(--fp-accent,#a26f21) 5%,var(--fp-surface,#fff));
   text-align: center;
 }
 
@@ -918,7 +918,7 @@ dialog.inv {
 }
 
 .inv-card {
-  border-color: #b6c4bc;
+  border-color: color-mix(in srgb,var(--fp-accent,#a26f21) 35%,var(--fp-surface,#fff));
   border-radius: 0 0 10px 10px;
   background: var(--inv-surface);
   box-shadow: 0 8px 24px -12px rgba(22, 21, 21, .35);
@@ -935,14 +935,14 @@ dialog.inv {
 
 .inv .inv-card thead th:nth-child(1),
 .inv .inv-card thead th:nth-child(2) {
-  background: #1d6f42;
+  background: var(--fp-accent,#1d6f42);
   color: #fff;
 }
 
 .inv .inv-card thead th:nth-child(3),
 .inv .inv-card thead th:nth-child(4),
 .inv .inv-card thead th:nth-child(5) {
-  background: #7f571a;
+  background: var(--fp-accent,#7f571a);
   color: #fff;
 }
 
@@ -967,11 +967,11 @@ dialog.inv {
 }
 
 .inv .inv-card tbody td {
-  background: #fff;
+  background: var(--fp-surface,#fff);
 }
 
 .inv .inv-card tbody tr:nth-child(even) td {
-  background: #f4f9f6;
+  background: color-mix(in srgb,var(--fp-accent,#a26f21) 4%,var(--fp-surface,#fff));
 }
 
 .inv .inv-card tbody tr:hover td {
@@ -1026,7 +1026,7 @@ dialog.inv {
   border-color: var(--inv-navy);
   border-radius: 10px;
   background: var(--inv-navy);
-  box-shadow: 0 2px 6px rgba(29, 111, 66, .2);
+  box-shadow: 0 2px 6px color-mix(in srgb,var(--fp-accent,#1d6f42) 20%,transparent);
   color: #fff;
   font-weight: 600;
 }
@@ -1059,7 +1059,7 @@ dialog.inv {
   padding: .2rem .9rem;
   border-radius: 8px;
   background: #f3c969;
-  color: #24402f;
+  color: var(--fp-accent,#24402f);
 }
 
 @media (max-width: 720px) {
@@ -1107,7 +1107,7 @@ dialog.inv {
 
   .inv .inv-sum {
     background: #f3c969;
-    color: #24402f;
+    color: var(--fp-accent,#24402f);
   }
 }
 
@@ -1152,9 +1152,9 @@ dialog.inv {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .55rem;
     padding: .7rem;
-    border: 1px solid #cfd8d3;
+    border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
     border-radius: 12px;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     box-shadow: 0 2px 8px rgba(22, 21, 21, .05);
   }
 
@@ -1166,7 +1166,7 @@ dialog.inv {
     padding: 0 0 .55rem;
     border: 0;
     border-bottom: 1px solid #edf2ef;
-    background: #fff !important;
+    background: var(--fp-surface,#fff) !important;
     box-shadow: none;
   }
 
@@ -1175,7 +1175,7 @@ dialog.inv {
     min-width: 0;
     height: auto;
     padding: .45rem .55rem;
-    border: 1px solid #f0ebe2;
+    border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 13%,var(--fp-surface,#fff));
     border-radius: 9px;
     background: #fcfbf8;
     text-align: left;
@@ -1194,13 +1194,13 @@ dialog.inv {
   }
 
   .inv tbody td.auto {
-    background: #e0efe6;
+    background: color-mix(in srgb,var(--fp-accent,#a26f21) 13%,var(--fp-surface,#fff));
   }
 
   .inv tbody td:last-child {
     grid-column: 1 / -1;
     background: #fff1c7;
-    color: #6b4300;
+    color: var(--fp-accent,#6b4300);
     font-weight: 700;
   }
 
@@ -1243,8 +1243,8 @@ dialog.inv {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-color: #cb8b2a;
-  background: #cb8b2a;
+  border-color: var(--fp-accent,#cb8b2a);
+  background: var(--fp-accent,#cb8b2a);
   color: #fff;
   font-weight: 700
 }
@@ -1286,10 +1286,10 @@ dialog.inv {
     height: 42px;
     margin: 0;
     padding: 0 10px;
-    border: 1px solid #1d6f42;
+    border: 1px solid var(--fp-accent,#1d6f42);
     border-radius: 10px;
-    background: #f1f7f3;
-    color: #161515;
+    background: color-mix(in srgb,var(--fp-accent,#a26f21) 5%,var(--fp-surface,#fff));
+    color: var(--fp-text,#161515);
     font: inherit;
     font-size: 16px;
     font-weight: 700
@@ -1338,7 +1338,7 @@ dialog.inv {
 
   .inv-head {
     border-radius: 12px;
-    border-bottom: 1px solid #b6c4bc;
+    border-bottom: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 35%,var(--fp-surface,#fff));
     margin-bottom: .5rem;
     justify-content: center;
   }
@@ -1354,9 +1354,9 @@ dialog.inv {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .55rem .6rem;
     padding: .8rem .85rem .9rem;
-    border: 1px solid #cfd8d3;
+    border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
     border-radius: 14px;
-    background: #fff !important;
+    background: var(--fp-surface,#fff) !important;
     box-shadow: 0 2px 8px rgba(22, 21, 21, .06);
   }
 
@@ -1364,7 +1364,7 @@ dialog.inv {
   .inv .inv-card tbody tr:nth-child(n) td.name {
     padding: 0 0 .6rem;
     border: 0;
-    border-bottom: 1px dashed #cfd8d3;
+    border-bottom: 1px dashed color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
     border-radius: 0;
     background: transparent !important;
   }
@@ -1378,7 +1378,7 @@ dialog.inv {
   .inv td input.inv-name {
     font-size: 1.05rem;
     font-weight: 700;
-    color: #161515;
+    color: var(--fp-text,#161515);
   }
 
   .inv td input.inv-name {
@@ -1389,8 +1389,8 @@ dialog.inv {
   }
 
   .inv td input.inv-name:focus {
-    border-color: #1d6f42;
-    background: #fff;
+    border-color: var(--fp-accent,#1d6f42);
+    background: var(--fp-surface,#fff);
     padding: 4px 8px;
   }
 
@@ -1415,15 +1415,15 @@ dialog.inv {
     padding: 6px 12px;
     border: 1px solid #b9c7bf;
     border-radius: 11px;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     font-size: 17px;
     font-weight: 600;
   }
 
   .inv .inv-card td input:focus {
-    border-color: #1d6f42;
+    border-color: var(--fp-accent,#1d6f42);
     outline: 0;
-    box-shadow: 0 0 0 3px rgba(29, 111, 66, .18);
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--fp-accent,#1d6f42) 18%,transparent);
   }
 
   /* অটো হিসাব: রঙিন ফলক */
@@ -1435,7 +1435,7 @@ dialog.inv {
     padding: .5rem .8rem;
     border-radius: 11px;
     background: #e3f2ea !important;
-    color: #1d6f42;
+    color: var(--fp-accent,#1d6f42);
     font-size: 1.15rem;
     font-weight: 800;
   }
@@ -1469,14 +1469,14 @@ dialog.inv {
     padding: .5rem .9rem;
     border-radius: 11px;
     background: #fff1c7 !important;
-    color: #6b4300;
+    color: var(--fp-accent,#6b4300);
     font-size: 1.2rem;
     font-weight: 800;
   }
 
   .inv tbody td:last-child[data-l]::before {
     margin: 0;
-    color: #7a5a1a;
+    color: var(--fp-accent,#7a5a1a);
     font-size: .85rem;
   }
 
@@ -1493,9 +1493,9 @@ dialog.inv {
   .inv .inv-add {
     margin-top: .6rem;
     padding: .75rem;
-    border: 1px solid #cfd8d3;
+    border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
     border-radius: 14px;
-    background: #f1f7f3;
+    background: color-mix(in srgb,var(--fp-accent,#a26f21) 5%,var(--fp-surface,#fff));
     flex-wrap: wrap;
   }
 
@@ -1510,9 +1510,9 @@ dialog.inv {
   }
 
   .inv-empty {
-    border: 1px dashed #b6c4bc;
+    border: 1px dashed color-mix(in srgb,var(--fp-accent,#a26f21) 35%,var(--fp-surface,#fff));
     border-radius: 14px;
-    background: #fff;
+    background: var(--fp-surface,#fff);
   }
 }
 
@@ -1776,12 +1776,12 @@ dialog.inv {
   }
 
   .inv .inv-card thead tr th.hx-green {
-    background: #1d6f42;
+    background: var(--fp-accent,#1d6f42);
     color: #fff
   }
 
   .inv .inv-card thead tr th.hx-blue {
-    background: #7f571a;
+    background: var(--fp-accent,#7f571a);
     color: #fff
   }
 
@@ -1804,17 +1804,17 @@ dialog.inv {
   .inv .inv-card tbody tr:nth-child(n) td {
     height: 52px;
     border: 0;
-    border-right: 1px solid #cfd8d3;
-    border-bottom: 1px solid #cfd8d3;
-    background: #fff;
-    color: #161515;
+    border-right: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
+    border-bottom: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
+    background: var(--fp-surface,#fff);
+    color: var(--fp-text,#161515);
     font-size: 1rem;
     text-align: center
   }
 
   .inv .inv-card tbody tr:nth-child(even) th,
   .inv .inv-card tbody tr:nth-child(even) td {
-    background: #f4f9f6
+    background: color-mix(in srgb,var(--fp-accent,#a26f21) 4%,var(--fp-surface,#fff))
   }
 
   .inv .inv-card tbody tr:nth-child(n) td.name {
@@ -1822,18 +1822,18 @@ dialog.inv {
   }
 
   .inv .inv-card tbody tr:nth-child(n) td:nth-child(5) {
-    background: #f8f3eb;
-    color: #7f571a;
+    background: color-mix(in srgb,var(--fp-accent,#a26f21) 8%,var(--fp-surface,#fff));
+    color: var(--fp-accent,#7f571a);
     font-weight: 700
   }
 
   .inv .inv-card tbody tr:nth-child(n) td:nth-child(3).auto {
-    background: #f8f3eb;
-    color: #7f571a
+    background: color-mix(in srgb,var(--fp-accent,#a26f21) 8%,var(--fp-surface,#fff));
+    color: var(--fp-accent,#7f571a)
   }
 
   .inv .inv-card tbody tr:nth-child(n) td.u {
-    background: #fbf8f3;
+    background: var(--fp-canvas,#fbf8f3);
     color: #70675e;
     font-weight: 700
   }
@@ -1852,7 +1852,7 @@ dialog.inv {
   .inv .inv-card tbody tr:nth-child(n) td:last-child {
     border-right: 0;
     background: #fff1c7;
-    color: #6b4300;
+    color: var(--fp-accent,#6b4300);
     font-weight: 700
   }
 
@@ -1860,7 +1860,7 @@ dialog.inv {
     height: 36px;
     border: 1px solid #e3d79a;
     border-radius: 8px;
-    background: #fff;
+    background: var(--fp-surface,#fff);
     text-align: center
   }
 
@@ -1871,13 +1871,13 @@ dialog.inv {
   }
 
   .inv .inv-card tbody td input.inv-name:hover {
-    border-color: #cfd8d3
+    border-color: color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff))
   }
 
   .inv .inv-card tbody td input:focus {
-    border-color: #1d6f42;
+    border-color: var(--fp-accent,#1d6f42);
     outline: 0;
-    box-shadow: 0 0 0 3px rgba(29, 111, 66, .2)
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--fp-accent,#1d6f42) 20%,transparent)
   }
 
   .inv .inv-card tbody td input.bad {
@@ -1896,7 +1896,7 @@ dialog.inv {
     height: 52px;
     padding: 6px 12px;
     border: 0;
-    background: #1d6f42;
+    background: var(--fp-accent,#1d6f42);
     color: #fff;
     font-size: 1.02rem;
     font-weight: 700;
@@ -1905,7 +1905,7 @@ dialog.inv {
 
   .inv .inv-card tfoot td:last-child {
     background: #f3c969;
-    color: #24402f
+    color: var(--fp-accent,#24402f)
   }
 
   .inv .inv-card tfoot .inv-sum {
@@ -1934,9 +1934,9 @@ dialog.inv {
     padding: 0 10px;
     border: 1.5px solid #d6c57a;
     border-radius: 10px;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(107, 67, 0, .12);
-    color: #161515;
+    background: var(--fp-surface,#fff);
+    box-shadow: 0 1px 2px color-mix(in srgb,var(--fp-accent,#6b4300) 12%,transparent);
+    color: var(--fp-text,#161515);
     font-size: 1.12rem;
     font-weight: 700;
     text-align: center;
@@ -1956,15 +1956,15 @@ dialog.inv {
   }
 
   .inv .inv-card tbody tr:nth-child(n) td input[data-f]:hover {
-    border-color: #a8892b
+    border-color: var(--fp-accent,#a8892b)
   }
 
   .inv .inv-card tbody tr:nth-child(n) td input[data-f]:focus {
     border-style: solid;
-    border-color: #1d6f42;
+    border-color: var(--fp-accent,#1d6f42);
     outline: 0;
     background: #f0fdf4;
-    box-shadow: 0 0 0 3px rgba(29, 111, 66, .22)
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--fp-accent,#1d6f42) 22%,transparent)
   }
 
   .inv .inv-card tbody tr:nth-child(n) td input[data-f].bad {
@@ -1982,14 +1982,14 @@ dialog.inv {
   }
 
   .inv .inv-card tbody tr:nth-child(n) td input.inv-name:hover {
-    border-color: #cfd8d3;
-    background: #fff
+    border-color: color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
+    background: var(--fp-surface,#fff)
   }
 
   .inv .inv-card tbody tr:nth-child(n) td input.inv-name:focus {
-    border-color: #1d6f42;
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(29, 111, 66, .22)
+    border-color: var(--fp-accent,#1d6f42);
+    background: var(--fp-surface,#fff);
+    box-shadow: 0 0 0 3px color-mix(in srgb,var(--fp-accent,#1d6f42) 22%,transparent)
   }
 }
 
@@ -2015,7 +2015,7 @@ dialog.inv {
 .inv .inv-card tbody td input:hover,
 .inv .inv-card tbody tr:nth-child(n) td input[data-f]:hover,
 .inv .inv-card tbody tr:nth-child(n) td input.inv-name:hover {
-  background: rgba(203, 139, 42, .08) !important;
+  background: color-mix(in srgb,var(--fp-accent,#cb8b2a) 8%,transparent) !important;
   border-color: #eadfc2 !important;
 }
 
@@ -2023,9 +2023,9 @@ dialog.inv {
 .inv .inv-card tbody tr:nth-child(n) td input[data-f]:focus,
 .inv .inv-card tbody tr:nth-child(n) td input.inv-name:focus,
 #portal .inv td input:focus {
-  background: #fff !important;
-  border-color: #1d6f42 !important;
-  box-shadow: 0 0 0 3px rgba(29, 111, 66, .2) !important;
+  background: var(--fp-surface,#fff) !important;
+  border-color: var(--fp-accent,#1d6f42) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--fp-accent,#1d6f42) 20%,transparent) !important;
 }
 
 .inv .inv-card tbody td input:focus::placeholder {
@@ -2045,7 +2045,7 @@ dialog.inv {
   }
 
   .inv .inv-card tbody tr:nth-child(n) td input[data-f] {
-    border-bottom-color: #efe7d6 !important;
+    border-bottom-color: color-mix(in srgb,var(--fp-accent,#a26f21) 17%,var(--fp-surface,#fff)) !important;
     border-radius: 0 !important;
   }
 }
@@ -2056,17 +2056,17 @@ dialog.inv {
 .inv table.inv-give td:nth-child(3),
 .inv table.inv-give td:nth-child(4) { width: 22%; }
 .inv table.inv-give td.name .inv-nm > span { font-weight: 600; overflow-wrap: anywhere; }
-.inv .inv-card thead th.hx-blue { background: #7f571a; }
+.inv .inv-card thead th.hx-blue { background: var(--fp-accent,#7f571a); }
 .inv .inv-card thead th.hx-purple { background: #70675e; }
 .inv .inv-add select {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 42px;
   padding: 6px 12px;
-  border: 1px solid var(--inv-line, #cfd8d3);
+  border: 1px solid var(--inv-line, color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff)));
   border-radius: 10px;
-  background: #fff;
-  color: #161515;
+  background: var(--fp-surface,#fff);
+  color: var(--fp-text,#161515);
   font: inherit;
 }
 .inv .inv-add select:disabled { opacity: .6; }
@@ -2075,12 +2075,12 @@ dialog.inv {
 }
 
 /* আইটেমের নামের পাশে একক */
-.inv .inv-nm > small.inv-u { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: var(--inv-canvas, #f1f7f3); color: #526357; font-size: .78em; font-weight: 600; white-space: nowrap; }
+.inv .inv-nm > small.inv-u { flex: 0 0 auto; padding: 2px 8px; border-radius: 999px; background: var(--inv-canvas, color-mix(in srgb,var(--fp-accent,#a26f21) 5%,var(--fp-surface,#fff))); color: #526357; font-size: .78em; font-weight: 600; white-space: nowrap; }
 
 .inv-scroll{overflow:auto}
 .inv-stock{width:100%;min-width:820px;border-collapse:collapse;text-align:center}
 .inv-stock th,.inv-stock td{border:1px solid #d5ddd8;padding:6px}
-.inv-stock thead th{position:sticky;top:0;background:#1d6f42;color:#fff}
+.inv-stock thead th{position:sticky;top:0;background:var(--fp-accent,#1d6f42);color:#fff}
 .inv-stock input{width:100%;min-width:64px;text-align:center}
 .inv-stock .neg,.inv-stock input.bad{color:#b3261e;font-weight:700}
 .inv-sum{font-weight:700;text-align:right;padding:8px}
@@ -2088,7 +2088,7 @@ dialog.inv {
 /* ভাগের নতুন আইটেমের সারি */
 .inv tbody tr.inv-new td {
   text-align: left;
-  background: #f1f7f3;
+  background: color-mix(in srgb,var(--fp-accent,#a26f21) 5%,var(--fp-surface,#fff));
   padding: 8px 16px 18px
 }
 
@@ -2103,9 +2103,9 @@ dialog.inv {
 .inv .inv-new select {
   min-height: 40px;
   padding: 6px 12px;
-  border: 1px solid #cfd8d3;
+  border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff));
   border-radius: 10px;
-  background: #fff;
+  background: var(--fp-surface,#fff);
   font: inherit;
   text-align: left
 }
@@ -2120,16 +2120,16 @@ dialog.inv {
 }
 
 .inv .inv-new button {
-  background: #1d6f42;
-  border-color: #1d6f42;
+  background: var(--fp-accent,#1d6f42);
+  border-color: var(--fp-accent,#1d6f42);
   color: #fff;
   font-weight: 700
 }
 
 .inv.inv-cat tbody tr.inv-new td input.inv-new-name {
   border: 1px solid #b9c8c0 !important;
-  background: #fff !important;
-  color: #161515 !important;
+  background: var(--fp-surface,#fff) !important;
+  color: var(--fp-text,#161515) !important;
   text-align: left !important;
   height: auto;
   opacity: 1
@@ -2138,4 +2138,100 @@ dialog.inv {
 .inv.inv-cat tbody tr.inv-new td input.inv-new-name::placeholder {
   color: #6b7a71 !important;
   opacity: 1 !important
+}
+
+@media screen {
+  .inv {
+    --inv-canvas: var(--fp-canvas,#fbf9f6);
+    --inv-surface: var(--fp-surface,#fff);
+    --inv-line: var(--fp-line,color-mix(in srgb,var(--fp-accent,#a26f21) 22%,var(--fp-surface,#fff)));
+    --inv-line-soft: var(--fp-line,#edf2ef);
+    --inv-ink: var(--fp-text,#161515);
+    --inv-ink-2: color-mix(in srgb,var(--fp-text,#161515) 92%,var(--fp-surface,#fff));
+    --inv-mute: var(--fp-muted,#82786d);
+    --inv-blue: var(--fp-accent,#a26f21);
+    --inv-blue-soft: color-mix(in srgb,var(--fp-accent,#a26f21) 12%,var(--fp-surface,#fff));
+    --inv-amber: var(--fp-text,#201e1e);
+    --inv-amber-soft: color-mix(in srgb,var(--fp-accent,#a26f21) 12%,var(--fp-surface,#fff));
+    color: var(--fp-text,#161515);
+    border-radius: var(--fp-radius,16px);
+  }
+
+  .inv .inv-bar,
+  .inv .inv-date,
+  .inv .inv-card,
+  .inv .inv-add,
+  .inv .inv-date button,
+  .inv .inv-add input,
+  .inv .inv-add select,
+  .inv td input {
+    border-color: var(--fp-line,var(--inv-line));
+    background-color: var(--fp-surface,var(--inv-surface));
+    color: var(--fp-text,var(--inv-ink));
+  }
+
+  .inv .inv-card tbody td,
+  .inv .inv-card tbody tr:nth-child(even) td,
+  .inv .inv-card tbody tr:hover td {
+    background: var(--fp-surface,var(--inv-surface));
+    color: var(--fp-text,var(--inv-ink));
+  }
+
+  .inv .inv-card tbody tr:nth-child(even) td {
+    background: color-mix(in srgb,var(--fp-text,#201e1e) 4%,var(--fp-surface,#fff));
+  }
+
+  .inv .inv-card thead th,
+  .inv .inv-card thead th:nth-child(n),
+  .inv .inv-card thead th.hx-green,
+  .inv .inv-card thead th.hx-blue,
+  .inv .inv-card thead th.hx-purple,
+  .inv .inv-card thead th.hx-teal,
+  .inv .inv-card thead th.hx-brown,
+  .inv-stock thead th {
+    border-color: color-mix(in srgb,var(--fp-accent-ink,#fff) 20%,transparent);
+    background: var(--fp-accent,#a26f21);
+    color: var(--fp-accent-ink,#fff);
+  }
+
+  .inv nav button[aria-pressed="true"],
+  .inv .inv-save,
+  .inv .inv-add button,
+  .inv .inv-print,
+  .inv .inv-new button {
+    border-color: var(--fp-accent,#a26f21);
+    background: var(--fp-accent,#a26f21);
+    color: var(--fp-accent-ink,#fff);
+  }
+
+  .inv .inv-card tbody td:last-child,
+  .inv .inv-card tbody tr:nth-child(even) td:last-child,
+  .inv .inv-sum {
+    background: color-mix(in srgb,var(--fp-accent,#a26f21) 12%,var(--fp-surface,#fff));
+    color: var(--fp-text,#201e1e);
+  }
+
+  .inv .inv-total {
+    background: var(--fp-sidebar,#161515);
+    color: var(--fp-sidebar-ink,#fff);
+  }
+
+  .inv-head h3,
+  .inv-head span,
+  .inv .inv-status,
+  .inv tbody td[data-l]::before,
+  .inv .inv-nm > small.inv-u {
+    color: var(--fp-text,#201e1e);
+  }
+
+  .inv .inv-head,
+  .inv tbody td:not(.name),
+  .inv .inv-card tbody td.u {
+    background: var(--fp-canvas,#fbf9f6);
+  }
+
+  .inv .inv-new-name::placeholder,
+  .inv .inv-card tbody td input::placeholder {
+    color: var(--fp-muted,#82786d) !important;
+  }
 }

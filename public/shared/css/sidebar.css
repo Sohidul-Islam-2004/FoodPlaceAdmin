@@ -5,8 +5,8 @@
 @media screen and (min-width: 1024px) {
   /* ---------- ম্যানেজার ও স্টাফ ---------- */
   #app > aside { transition: width .22s ease, flex-basis .22s ease; overflow: visible; }
-  #app > aside .fp-side-btn { display: grid; position: absolute; z-index: 25; top: 50%; right: -13px; place-items: center; width: 26px; height: 58px; min-height: 58px; padding: 0; transform: translateY(-50%); border: 1px solid rgba(255,255,255,.16); border-left: 0; border-radius: 0 12px 12px 0; background: #242021; color: #f5f0e8; box-shadow: 5px 0 14px rgba(0,0,0,.15); cursor: pointer; transition: background .18s ease, height .18s ease; }
-  #app > aside .fp-side-btn:hover { height: 68px; background: #332c25; }
+  #app > aside .fp-side-btn { display: grid; position: absolute; z-index: 25; top: 50%; right: -13px; place-items: center; width: 26px; height: 58px; min-height: 58px; padding: 0; transform: translateY(-50%); border: 1px solid color-mix(in srgb,var(--fp-sidebar-ink,#fff) 20%,transparent); border-left: 0; border-radius: 0 12px 12px 0; background: var(--fp-sidebar,#242021); color: var(--fp-sidebar-ink,#fff); box-shadow: 5px 0 14px rgba(0,0,0,.15); cursor: pointer; transition: background .18s ease, height .18s ease; }
+  #app > aside .fp-side-btn:hover { height: 68px; background: color-mix(in srgb,var(--fp-sidebar-ink,#fff) 12%,var(--fp-sidebar,#242021)); }
   .fp-side-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .22s ease; }
   body.side-off #app > aside .fp-side-btn svg { transform: rotate(180deg); }
 
@@ -22,30 +22,30 @@
 
 /* ---------- ক্যাশিয়ার: ম্যানেজারের একই রঙ ---------- */
 @media screen and (min-width: 1025px) {
-  html body #app-header { background: #151314 !important; }
+  html body #app-header { background: var(--fp-sidebar,#151314) !important; }
   html body #app-header nav,
   html body #app-header .user-actions { background: transparent; padding-left: 0; padding-right: 0; }
   html body #app-header .user-actions { border-top: 1px solid rgba(255,255,255,.09); border-radius: 0; }
   html body #app-header .nv { color: #d6cfc4; border-radius: 10px; }
-  html body #app-header .nv:hover { color: #fff; background: #242021; }
-  html body #app-header .nv.on { color: #fff; background: #2e2924; box-shadow: none; }
+  html body #app-header .nv:hover { color: #fff; background: var(--fp-sidebar,#242021); }
+  html body #app-header .nv.on { color: var(--fp-accent-ink,#fff); background: var(--fp-accent,#a26f21); box-shadow: none; }
   html body #app-header .nv.on .nav-icon { color: inherit; }
-  html body #app-header .btn-logout { background: #242021 !important; }
-  html body .side-toggle:hover { background: #3a3128; color: #f5d28a; }
+  html body #app-header .btn-logout { background: var(--fp-sidebar,#242021) !important; }
+  html body .side-toggle:hover { background: color-mix(in srgb,var(--fp-sidebar-ink,#fff) 12%,var(--fp-sidebar,#242021)); color: var(--fp-sidebar-ink,#fff); }
 }
 
 /* ---------- বিল / হিসাব কার্ড ---------- */
 @media screen {
-  .slip { border: 1px solid #e8d7b4; border-top: 3px solid #d9a752; }
-  .slip-foot { background: #faf7f1; }
-  .slip-foot .dc-row { padding: 8px 10px; border: 1px solid #ebe5da; border-radius: 12px; background: #fff; flex-wrap: wrap; }
+  .slip { border: 1px solid color-mix(in srgb,var(--fp-accent,#d9a752) 22%,var(--fp-surface,#fff)); border-top: 3px solid var(--fp-accent,#d9a752); }
+  .slip-foot { background: var(--fp-canvas,#faf7f1); }
+  .slip-foot .dc-row { padding: 8px 10px; border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 17%,var(--fp-surface,#fff)); border-radius: 12px; background: var(--fp-surface,#fff); flex-wrap: wrap; }
   .slip-foot .dc-row label { min-width: 80px; }
-  .slip-foot .tot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; padding: 14px 16px; border-radius: 14px; background: linear-gradient(120deg, #151314, #2e2924); color: #fff; }
+  .slip-foot .tot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; padding: 14px 16px; border-radius: var(--fp-radius,16px); background: var(--fp-sidebar,#151314); color: var(--fp-sidebar-ink,#fff); }
   .slip-foot .tot > div { min-width: 0; }
-  .slip-foot .tot .tot-lbl, .slip-foot .tot .tot-lbl span { display: inline; color: #f5f0e8; font-weight: 700; }
-  .slip-foot .tot .tot-sub { display: block; color: #b5ada2; }
+  .slip-foot .tot .tot-lbl, .slip-foot .tot .tot-lbl span { display: inline; color: var(--fp-sidebar-ink,#fff); font-weight: 700; }
+  .slip-foot .tot .tot-sub { display: block; color: color-mix(in srgb,var(--fp-sidebar-ink,#fff) 80%,transparent); }
   .slip-foot .tot .tot-sub:empty { display: none; }
-  .slip-foot .tot > b { flex: none; color: #e7b75f; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .slip-foot .tot > b { flex: none; color: var(--fp-sidebar-ink,#fff); font-size: clamp(26px, 2.4vw, 34px); line-height: 1.1; font-variant-numeric: tabular-nums; }
   .slip-foot .go { width: 100%; min-height: 52px; }
 }
 
@@ -56,8 +56,8 @@
   #portal:not([hidden]) { transition: grid-template-columns .25s ease; }
   #portal .po-top { position: relative; z-index: 1000; justify-content: flex-start; padding-top: 3.4rem; overflow: visible; min-width: 0; }
   #portal .po-top-actions { margin-top: auto; }
-  #portal .po-top .fp-po-btn { display: grid; position: fixed; z-index: 1000; top: 50%; left: 236px; place-items: center; width: 26px; height: 58px; min-height: 58px; margin: 0; padding: 0; transform: translate(-50%, -50%); border: 1px solid rgba(22,21,21,.14); border-left: 0; border-radius: 0 12px 12px 0; background: #fff; color: #62594f; box-shadow: 5px 0 14px rgba(0,0,0,.12); cursor: pointer; transition: left .25s ease, background .18s ease, height .18s ease; }
-  #portal .po-top .fp-po-btn:hover { height: 68px; background: #f7f3ed; color: #242122; }
+  #portal .po-top .fp-po-btn { display: grid; position: fixed; z-index: 1000; top: 50%; left: 236px; place-items: center; width: 26px; height: 58px; min-height: 58px; margin: 0; padding: 0; transform: translate(-50%, -50%); border: 1px solid color-mix(in srgb,var(--fp-text,#201e1e) 14%,transparent); border-left: 0; border-radius: 0 12px 12px 0; background: var(--fp-surface,#fff); color: var(--fp-text,#201e1e); box-shadow: 5px 0 14px rgba(0,0,0,.12); cursor: pointer; transition: left .25s ease, background .18s ease, height .18s ease; }
+  #portal .po-top .fp-po-btn:hover { height: 68px; background: color-mix(in srgb,var(--fp-accent,#a26f21) 12%,var(--fp-surface,#fff)); color: var(--fp-text,#242122); }
   .fp-po-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s ease; }
   #portal .po-nav { margin-top: 128px !important; max-height: calc(100dvh - 310px) !important; }
 
@@ -85,3 +85,34 @@
 @media screen and (min-width: 860px) {
   body.side-off #portal .po-top-actions .btn:not([hidden]) { place-content: center; line-height: 0; }
 }
+
+/* বড় স্ক্রিনে সাইডবার ছাড়া বাকি পুরো জায়গা কন্টেন্ট নেবে */
+@media screen and (min-width: 860px) {
+  html body #app main,
+  html body #portal main,
+  html body #portal .po-main,
+  html body #portal .po-main.po-home,
+  html body #app-main .page {
+    max-width: none !important;
+    width: auto !important;
+    margin-inline: 0 !important;
+    padding-inline: clamp(16px, 2vw, 32px) !important;
+    min-width: 0;
+  }
+}
+
+/* খোলা/বন্ধে প্রতি ফ্রেমে কার্ড সাজানো বদলায় না; পুরো পাতা একবারে নরমভাবে বদলায় */
+html body #app > aside, html body #portal, html body #portal .po-top .fp-po-btn, html body #app-header, html body #app-main { transition: none !important; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; animation-timing-function: ease; }
+
+/* সাইডবার চওড়া/সরু হবে আর কন্টেন্ট তার সাথে স্লাইড করবে */
+@media screen and (min-width: 860px) {
+  #app > aside, #app-header, #portal .po-top { view-transition-name: fp-side; }
+  #app > main, #app-main, #portal .po-main { view-transition-name: fp-main; }
+}
+::view-transition-group(*) { animation-duration: .32s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root),
+::view-transition-old(fp-side), ::view-transition-new(fp-side),
+::view-transition-old(fp-main), ::view-transition-new(fp-main) { animation-duration: .32s; }
+::view-transition-old(fp-side), ::view-transition-new(fp-side),
+::view-transition-old(fp-main), ::view-transition-new(fp-main) { height: 100%; width: 100%; object-fit: none; object-position: left top; overflow: clip; }

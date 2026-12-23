@@ -2,8 +2,11 @@ const api = (u, m = 'GET', b) => {
   const headers = { 'Content-Type': 'application/json' };
   const token = localStorage.getItem('ctoken');
   if (token) headers.Authorization = 'Bearer ' + token;
-  return fetch('/cashier/api' + u, { method: m, headers, body: b ? JSON.stringify(b) : undefined }).then(async r => {
-    const d = await r.json();
+  return fetch('/cashier/api' + u, { method: m, headers, body: b ? JSON.stringify(b) : undefined }).catch(() => {
+    throw new Error('ইন্টারনেট বা সার্ভার সংযোগ নেই। সেভ হয়েছে কিনা “সব বিক্রি” দেখে আবার চেষ্টা করুন।');
+  }).then(async r => {
+    const d = await r.json().catch(() => ({ error: `সার্ভার সমস্যা (${r.status})। আবার চেষ্টা করুন।` }));
+    if (r.ok && d.error) throw new Error(d.error);
     if (!r.ok) {
       if (r.status === 401 || (r.status === 403 && u === '/auth/session')) {
         showLogin();
@@ -554,6 +557,7 @@ function show(d) {
   rw(); rc(dirty);
 }
 function openDraft(d) {
+  if (printing) return; // সেভ চলাকালে ট্যাব বদলালে ভুল বিল মুছে যেত
   if (!DR.includes(d)) DR.push(d);
   DR = DR.filter(x => x === d || !saved(x));
   $('q').value = Q = ''; PQ = 0; syncSearchUi(); rm();
@@ -1204,7 +1208,7 @@ boot();
 // ---- সাইডবার লুকানো/দেখানো (৩ দাগের বোতাম) ----
 function toggleSide(force) {
   const off = typeof force === 'boolean' ? force : !document.body.classList.contains('side-off');
-  document.body.classList.toggle('side-off', off);
+  (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches ? document.startViewTransition.bind(document) : function (f) { f(); })(() => { document.body.classList.toggle('side-off', off); });
   const button = $('side-toggle');
   const label = off ? 'সাইডবার খুলুন' : 'সাইডবার ছোট করুন';
   button.title = label;

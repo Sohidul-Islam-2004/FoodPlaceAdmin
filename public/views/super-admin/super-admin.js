@@ -58,8 +58,10 @@
     preview.style.setProperty('--preview-surface', theme.surface);
     preview.style.setProperty('--preview-text', theme.text);
     preview.style.setProperty('--preview-sidebar', theme.sidebar);
-    preview.style.setProperty('--preview-accent-ink', window.FoodPlaceTheme
-      ? window.FoodPlaceTheme.readableText(theme.accent) : '#ffffff');
+    const readableText = window.FoodPlaceTheme && window.FoodPlaceTheme.readableText;
+    preview.style.setProperty('--preview-sidebar-ink', readableText ? readableText(theme.sidebar) : '#ffffff');
+    preview.style.setProperty('--preview-accent-ink', readableText ? readableText(theme.accent) : '#ffffff');
+    preview.style.setProperty('--preview-muted', `color-mix(in srgb,${theme.text} 68%,${theme.surface})`);
     preview.style.setProperty('--preview-radius', theme.radius + 'px');
     $('#themeRadiusValue').textContent = Number(theme.radius).toLocaleString('bn-BD') + 'px';
   }

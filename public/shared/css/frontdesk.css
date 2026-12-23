@@ -1,49 +1,49 @@
-/* Front desk theme: cream page, white cards, dark sidebar, gold accent. Loaded last. */
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap');
+/* Shared front-desk components derive their palette from the saved system theme. */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
 
 :root,
 #app,
 #portal {
-  --d: #151314;
-  --gold: #a87424;
-  --fp2: #8a5d17;
-  --bg: #f7f3ec;
-  --card: #fff;
-  --soft: #faf7f1;
-  --ink: #1c1917;
-  --ink-2: #292524;
-  --ink-3: #57534e;
-  --mute: #736b62;
-  --mu: #736b62;
-  --line: #ebe5da;
-  --brand-navy: #151314;
-  --brand-blue: #8a5d17;
-  --brand-blue-dark: #6f4a11;
-  --brand-blue-soft: #f7efe0;
-  --brand-blue-line: #e8d7b4;
-  --accent: #8a5d17;
-  --accent-h: #6f4a11;
-  --accent-bg: #f7efe0;
-  --navy: #151314;
-  --navy-2: #2a2627;
-  --blue: #8a5d17;
-  --blue-d: #6f4a11;
-  --blue-soft: #f7efe0;
-  --blue-line: #e8d7b4;
-  --ring: rgba(168, 116, 36, .3);
-  --r: 12px;
+  --d: var(--fp-sidebar,#151314);
+  --gold: var(--fp-accent,#a87424);
+  --fp2: var(--fp-accent-ink,#fff);
+  --bg: var(--fp-canvas,#fbf9f5);
+  --card: var(--fp-surface,#fff);
+  --soft: var(--fp-canvas,#faf7f1);
+  --ink: var(--fp-text,#1c1917);
+  --ink-2: var(--fp-text,#292524);
+  --ink-3: var(--fp-muted,#57534e);
+  --mute: var(--fp-muted,#736b62);
+  --mu: var(--fp-muted,#736b62);
+  --line: color-mix(in srgb,var(--fp-accent,#a26f21) 17%,var(--fp-surface,#fff));
+  --brand-navy: var(--fp-sidebar,#151314);
+  --brand-blue: var(--fp-accent,#8a5d17);
+  --brand-blue-dark: var(--fp-accent,#6f4a11);
+  --brand-blue-soft: color-mix(in srgb,var(--fp-accent,#a26f21) 11%,var(--fp-surface,#fff));
+  --brand-blue-line: var(--fp-line,#e8d7b4);
+  --accent: var(--fp-accent,#8a5d17);
+  --accent-h: var(--fp-accent,#6f4a11);
+  --accent-bg: color-mix(in srgb,var(--fp-accent,#a26f21) 11%,var(--fp-surface,#fff));
+  --navy: var(--fp-sidebar,#151314);
+  --navy-2: var(--fp-sidebar,#2a2627);
+  --blue: var(--fp-accent,#8a5d17);
+  --blue-d: var(--fp-accent,#6f4a11);
+  --blue-soft: color-mix(in srgb,var(--fp-accent,#a26f21) 11%,var(--fp-surface,#fff));
+  --blue-line: var(--fp-line,#e8d7b4);
+  --ring: color-mix(in srgb,var(--fp-accent,#a87424) 30%,transparent);
+  --r: var(--fp-radius,16px);
   --sh: 0 1px 2px rgba(60, 40, 10, .05), 0 6px 18px rgba(60, 40, 10, .05);
 }
 
 body,
 #app,
 #portal {
-  background: #f7f3ec
+  background: var(--fp-canvas,#fbf9f5)
 }
 
 h1,
 h2 {
-  font-family: 'Cormorant Garamond', 'Noto Serif Bengali', serif;
+  font-family: var(--font);
   letter-spacing: 0
 }
 
@@ -53,27 +53,27 @@ h2 {
 #app-header,
 .topbar {
   background: var(--d) !important;
-  border-color: #2c2829 !important;
-  color: #f5f0e8
+  border-color: color-mix(in srgb,var(--fp-sidebar-ink,#fff) 18%,transparent) !important;
+  color: var(--fp-sidebar-ink,#fff)
 }
 
 #app>aside :is(b, .brand-name),
 #app-header :is(b, strong, h1),
 .topbar :is(b, strong, h1) {
-  color: #fff !important
+  color: var(--fp-sidebar-ink,#fff) !important
 }
 
 #app>aside small,
 #portal>aside small,
 #app-header small,
 .topbar small {
-  color: #b5ada2 !important
+  color: color-mix(in srgb,var(--fp-sidebar-ink,#fff) 76%,transparent) !important
 }
 
 #app>aside nav button,
 #portal>aside nav button,
 #app-header nav button {
-  color: #d6cfc4 !important;
+  color: var(--fp-sidebar-ink,#fff) !important;
   background: transparent !important;
   box-shadow: none !important
 }
@@ -81,24 +81,24 @@ h2 {
 #app>aside nav button:hover,
 #portal>aside nav button:hover,
 #app-header nav button:hover {
-  background: #242021 !important;
-  color: #fff !important
+  background: var(--fp-sidebar,#242021) !important;
+  color: var(--fp-sidebar-ink,#fff) !important
 }
 
 #app>aside nav button.on,
 #portal>aside nav button.on,
 #app-header nav button:is(.on, .active, [aria-current="page"]) {
-  background: #2e2924 !important;
-  color: #fff !important;
-  box-shadow: inset 3px 0 0 #d9a752 !important
+  background: var(--fp-accent,#a26f21) !important;
+  color: var(--fp-accent-ink,#fff) !important;
+  box-shadow:  0 0 0 0 transparent !important
 }
 
 #app>aside .out-btn,
 #portal>aside .out-btn,
 #app-header .btn-logout {
-  background: #242021 !important;
-  color: #f5f0e8 !important;
-  border-color: #3a3536 !important
+  background: var(--fp-sidebar,#242021) !important;
+  color: var(--fp-sidebar-ink,#fff) !important;
+  border-color: color-mix(in srgb,var(--fp-sidebar-ink,#fff) 30%,transparent) !important
 }
 
 /* logo sits on the same dark tone as its artwork */
@@ -125,9 +125,9 @@ h2 {
 
 /* login page */
 .lp-install {
-  background: #d9a752 !important;
-  border-color: #d9a752 !important;
-  color: #151314 !important
+  background: var(--fp-accent,#d9a752) !important;
+  border-color: var(--fp-accent,#d9a752) !important;
+  color: var(--fp-accent-ink,#fff) !important
 }
 
 /* transparent logo on dark areas: no box, no shadow */
@@ -171,10 +171,10 @@ h2 {
   width: 100%;
   margin: 0 0 .5rem;
   padding: .65rem .7rem;
-  border: 1px solid rgba(217, 167, 82, .45);
+  border: 1px solid color-mix(in srgb,var(--fp-accent,#d9a752) 45%,transparent);
   border-radius: 14px;
-  background: rgba(217, 167, 82, .12);
-  color: #f5f0e8;
+  background: color-mix(in srgb,var(--fp-accent,#d9a752) 12%,transparent);
+  color: var(--fp-sidebar-ink,#fff);
   text-align: left;
   cursor: pointer;
   transition: background .16s, border-color .16s
@@ -185,8 +185,8 @@ h2 {
 }
 
 #app>aside .side-install:hover {
-  background: rgba(217, 167, 82, .22);
-  border-color: #d9a752
+  background: color-mix(in srgb,var(--fp-accent,#d9a752) 22%,transparent);
+  border-color: var(--fp-accent,#d9a752)
 }
 
 .side-install .si-ic {
@@ -196,8 +196,8 @@ h2 {
   height: 34px;
   place-items: center;
   border-radius: 10px;
-  background: #d9a752;
-  color: #151314
+  background: var(--fp-accent,#d9a752);
+  color: var(--fp-accent-ink,#fff)
 }
 
 .side-install svg {
@@ -219,28 +219,28 @@ h2 {
 
 .side-install .si-txt b {
   font-size: .92rem;
-  color: #fff
+  color: var(--fp-sidebar-ink,#fff)
 }
 
 #app>aside .side-install small {
   font-size: .74rem;
-  color: #cbbd9f !important
+  color: color-mix(in srgb,var(--fp-sidebar-ink,#fff) 76%,transparent) !important
 }
 
 /* avatar without photo: role icon, department tint */
 .av.av-none {
-  background: #f8f1e3;
-  color: #a68450
+  background: color-mix(in srgb,var(--fp-accent,#a26f21) 10%,var(--fp-surface,#fff));
+  color: var(--fp-accent,#a68450)
 }
 
 .av.av-none.av-bn {
-  background: #eff6f1;
-  color: #6c9d82
+  background: color-mix(in srgb,var(--fp-accent,#1d6f42) 12%,var(--fp-surface,#fff));
+  color: var(--fp-accent,#6c9d82)
 }
 
 .av.av-none.av-cn {
-  background: #fbf0f0;
-  color: #bb7479
+  background: color-mix(in srgb,var(--fp-sidebar,#242122) 10%,var(--fp-surface,#fff));
+  color: var(--fp-sidebar,#bb7479)
 }
 
 .av-none svg {
@@ -308,15 +308,15 @@ h2 {
   flex-direction: column;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #f0e9dc;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #fff 0%, #fdfbf7 100%);
+  border: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 15%,var(--fp-surface,#fff));
+  border-radius: var(--fp-radius,16px);
+  background: linear-gradient(180deg, var(--fp-surface,#fff) 0%, var(--fp-canvas,#fdfbf7) 100%);
   box-shadow: 0 1px 2px rgba(60, 40, 10, .03), 0 4px 14px rgba(60, 40, 10, .04)
 }
 
 #app #staffGrid .st-card:is(:hover, :focus-visible) {
-  border-color: #e6d3ae;
-  box-shadow: 0 8px 22px rgba(138, 93, 23, .10)
+  border-color: color-mix(in srgb,var(--fp-accent,#a26f21) 45%,var(--fp-surface,#fff));
+  box-shadow: 0 8px 22px color-mix(in srgb,var(--fp-accent,#8a5d17) 10%,transparent)
 }
 
 #app #staffGrid .st-card header {
@@ -330,13 +330,13 @@ h2 {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px #eadfca, 0 3px 10px rgba(60, 40, 10, .10);
+  border: 2px solid var(--fp-surface,#fff);
+  box-shadow: 0 0 0 1px var(--fp-line,#eadfca), 0 3px 10px rgba(60, 40, 10, .10);
   transition: box-shadow .16s ease
 }
 
 #app #staffGrid .st-card:is(:hover, :focus-visible) .av {
-  box-shadow: 0 0 0 1px #d9b878, 0 4px 12px rgba(138, 93, 23, .16)
+  box-shadow: 0 0 0 1px var(--fp-accent,#d9b878), 0 4px 12px color-mix(in srgb,var(--fp-accent,#8a5d17) 16%,transparent)
 }
 
 #app #staffGrid .st-card h3 {
@@ -346,11 +346,11 @@ h2 {
   overflow-wrap: anywhere;
   font-size: 1.05rem;
   line-height: 1.4;
-  color: #26221f
+  color: var(--fp-text,#26221f)
 }
 
 #app #staffGrid .st-card .st-role {
-  color: #9a7a46;
+  color: var(--fp-accent,#9a7a46);
   font-size: .86rem;
   font-weight: 500
 }
@@ -360,9 +360,9 @@ h2 {
   margin: 0;
   padding: .55rem 1rem;
   border: 0;
-  border-top: 1px solid #f3ede2;
+  border-top: 1px solid color-mix(in srgb,var(--fp-accent,#a26f21) 12%,var(--fp-surface,#fff));
   border-radius: 0;
-  background: #fbf8f2
+  background: var(--fp-canvas,#fbf8f2)
 }
 
 #app #staffGrid .st-card .st-id {
@@ -371,8 +371,8 @@ h2 {
   padding: .1rem .6rem;
   border: 0;
   border-radius: 99px;
-  background: #f3ebdb;
-  color: #8a6a2f;
+  background: color-mix(in srgb,var(--fp-accent,#a26f21) 14%,var(--fp-surface,#fff));
+  color: var(--fp-accent,#8a6a2f);
   font-size: .76rem;
   font-weight: 600;
   letter-spacing: .04em
@@ -386,12 +386,12 @@ h2 {
 }
 
 #app #staffGrid .st-pay small {
-  color: #8a8279;
+  color: var(--fp-muted,#8a8279);
   font-size: .76rem
 }
 
 #app #staffGrid .st-card .st-pay b {
-  color: #3a342e;
+  color: var(--fp-text,#3a342e)
   font-size: 1.05rem;
   font-weight: 600
 }

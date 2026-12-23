@@ -1,42 +1,33 @@
-/* ==========================================================================
-   ফুড প্লেস — shared brand theme
-   --------------------------------------------------------------------------
-   Loaded AFTER each page's own stylesheet (login, manager, staff, cashier),
-   so these tokens win everywhere and the four screens stay in one palette.
-   Palette comes from the logo: deep navy + crimson. Crimson is used only as
-   a small accent (never for buttons), so it is not confused with errors.
-   No class, id or JS hook is renamed here — only variables and a few polish
-   rules.
-   ========================================================================== */
+/* Shared system-theme tokens and small global polish rules for every portal. */
 
 :root {
   /* ---- brand ---- */
-  --brand-navy: #201e1e;
-  --brand-blue: #93641e;
-  --brand-blue-dark: #744f18;
-  --brand-blue-soft: #f8f4ed;
-  --brand-blue-line: #ece1ce;
-  --brand-red: #a87424;
-  --brand-red-soft: #fbeaed;
+  --brand-navy: var(--fp-sidebar,#201e1e);
+  --brand-blue: var(--fp-accent,#93641e);
+  --brand-blue-dark: var(--fp-accent,#744f18);
+  --brand-blue-soft: color-mix(in srgb,var(--fp-accent,#a26f21) 7%,var(--fp-surface,#fff));
+  --brand-blue-line: color-mix(in srgb,var(--fp-accent,#a26f21) 18%,var(--fp-surface,#fff));
+  --brand-red: var(--fp-accent,#a87424);
+  --brand-red-soft: color-mix(in srgb,var(--fp-accent,#a26f21) 10%,var(--fp-surface,#fff));
 
   /* ---- legacy names kept for compatibility ---- */
-  --food-place-primary: var(--brand-navy);
-  --food-place-surface: #ffffff;
-  --food-place-text: #1a1818;
+  --food-place-primary: var(--fp-sidebar,#201e1e);
+  --food-place-surface: var(--fp-surface,#fff);
+  --food-place-text: var(--fp-text,#1a1818);
 
   /* ---- manager / staff / login tokens ---- */
   --font: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
-  --bg: #fbf9f5;
-  --card: #ffffff;
-  --ink: #1a1818;
-  --mute: #786e65;
-  --line: #f0eae1;
-  --soft: #fcfaf6;
+  --bg: var(--fp-canvas,#fbf9f5);
+  --card: var(--fp-surface,#fff);
+  --ink: var(--fp-text,#1a1818);
+  --mute: color-mix(in srgb,var(--fp-text,#1a1818) 88%,var(--fp-surface,#fff));
+  --line: color-mix(in srgb,var(--fp-accent,#a26f21) 13%,var(--fp-surface,#fff));
+  --soft: var(--fp-canvas,#fcfaf6);
   --accent: var(--brand-blue);
   --accent-h: var(--brand-blue-dark);
   --accent-bg: var(--brand-blue-soft);
   --navy: var(--brand-navy);
-  --ring: rgba(147,100,30, .24);
+  --ring: color-mix(in srgb,var(--fp-accent,#93641e) 24%,transparent);
 
   --ok: #0f7a4d;
   --ok-bg: #e7f6ee;
@@ -45,15 +36,15 @@
   --bad: #c81e3a;
   --bad-bg: #fff0f2;
 
-  --r: 16px;
+  --r: var(--fp-radius,16px);
   --sh: 0 1px 2px rgba(32,30,30, .05), 0 4px 14px rgba(32,30,30, .05);
   --sh-lg: 0 24px 70px rgba(32,30,30, .22);
 
   /* ---- cashier tokens ---- */
-  --ink-2: #262323;
-  --ink-3: #635a52;
+  --ink-2: var(--fp-text,#262323);
+  --ink-3: color-mix(in srgb,var(--fp-text,#262323) 92%,var(--fp-surface,#fff));
   --mu: var(--mute);
-  --navy-2: #2c292a;
+  --navy-2: var(--fp-sidebar,#2c292a);
   --blue: var(--brand-blue);
   --blue-d: var(--brand-blue-dark);
   --blue-soft: var(--brand-blue-soft);
@@ -94,7 +85,7 @@ body {
   accent-color: var(--brand-blue);
 }
 
-::selection { background: var(--brand-blue-soft); color: var(--brand-navy); }
+::selection { background: var(--brand-blue-soft); color: var(--fp-text,#1a1818); }
 
 /* ==========================================================================
    Smooth feel — section transitions, top progress bar, skeleton loaders
@@ -147,7 +138,7 @@ main > section:not([hidden]),
 .fp-skel b, .fp-skel span, .fp-skel em {
   display: block;
   border-radius: 8px;
-  background: linear-gradient(100deg, #f6f1e9 30%, #fcfaf6 50%, #f6f1e9 70%) 0 0 / 220% 100%;
+  background: linear-gradient(100deg, color-mix(in srgb,var(--fp-accent,#a26f21) 9%,var(--fp-surface,#fff)) 30%, var(--fp-canvas,#fcfaf6) 50%, color-mix(in srgb,var(--fp-accent,#a26f21) 9%,var(--fp-surface,#fff)) 70%) 0 0 / 220% 100%;
   animation: fp-shimmer 1.3s linear infinite;
 }
 .fp-skel-card {
@@ -188,15 +179,15 @@ button, .btn, a { -webkit-tap-highlight-color: transparent; }
 
 /* ---- তারিখ অনুযায়ী হাজিরা ক্যালেন্ডার (কর্মীর কার্ডের মতো) ---- */
 #calSum .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-#calSum .cal .dow{background:transparent;color:#605850;font-style:normal;font-weight:700;text-align:center}
+#calSum .cal .dow{background:transparent;color:var(--fp-text,#605850);font-style:normal;font-weight:700;text-align:center}
 #calSum .cal .dow.wk{background:transparent;color:#be123c}
 #calSum .cal .sd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:78px;margin:0;padding:6px 2px;border:2px solid transparent;border-radius:10px;background:#e4f4ea;box-shadow:none;overflow:hidden}
 #calSum .cal .sd>b{color:#166534;font-size:.95rem;line-height:1.4}
-#calSum .cal .sd>span.p,#calSum .cal .sd>span.a{display:inline-block;min-width:30px;padding:0 7px;border-radius:99px;background:#fff;font-size:.82rem;font-weight:700;line-height:1.5;text-align:center}
+#calSum .cal .sd>span.p,#calSum .cal .sd>span.a{display:inline-block;min-width:30px;padding:0 7px;border-radius:99px;background:var(--fp-surface,#fff);font-size:.82rem;font-weight:700;line-height:1.5;text-align:center}
 #calSum .cal .sd>span.p{color:#047857}
 #calSum .cal .sd>span.a{color:#be123c;background:#fdecef}
 #calSum .cal .sd .nil{display:none}
-#calSum .cal .sd.fut,#calSum .cal .sd.today:not(:has(.p)){background:#f6f3ee;opacity:1}
-#calSum .cal .sd.fut>b,#calSum .cal .sd.today:not(:has(.p))>b{color:#958a7f}
+#calSum .cal .sd.fut,#calSum .cal .sd.today:not(:has(.p)){background:color-mix(in srgb,var(--fp-accent,#a26f21) 8%,var(--fp-surface,#fff));opacity:1}
+#calSum .cal .sd.fut>b,#calSum .cal .sd.today:not(:has(.p))>b{color:var(--fp-muted,#958a7f)}
 #calSum .cal .sd:not(:disabled):hover{border-color:#aea69e}
-#calSum .cal .sd.today,#calSum .cal .sd.sel{border-color:#8c601d}
+#calSum .cal .sd.today,#calSum .cal .sd.sel{border-color:var(--fp-accent,#8c601d)}

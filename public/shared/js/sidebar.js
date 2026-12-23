@@ -21,7 +21,7 @@
   apply(saved);
   btn.addEventListener('click', function () {
     var off = !document.body.classList.contains('side-off');
-    apply(off);
+    (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches ? document.startViewTransition.bind(document) : function (f) { f(); })(function () { apply(off); });
     try { localStorage.setItem('fpSideOff', off ? '1' : '0'); } catch (_) { }
   });
   // ট্যাবগুলো পরে যোগ হয়, তাই মাউস আনার সময় নাম বসানো হয়
@@ -63,7 +63,7 @@
 
   btn.addEventListener('click', function () {
     var off = !document.body.classList.contains('side-off');
-    apply(off);
+    (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches ? document.startViewTransition.bind(document) : function (f) { f(); })(function () { apply(off); });
     try { localStorage.setItem('fpSideOff', off ? '1' : '0'); } catch (_) { }
   });
 })();

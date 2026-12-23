@@ -86,7 +86,7 @@ function calc(lines, waiters, section, discountInput) {
 }
 
 function clean(b, section) {
-  const lines = (b.lines || []).map(l => ({
+  const lines = (Array.isArray(b.lines) ? b.lines : []).filter(Boolean).map(l => ({
     name: String(l.name),
     price: Math.max(0, +l.price || 0),
     qty: Math.max(1, +l.qty || 1),
@@ -425,6 +425,7 @@ app.put('/api/bills/:id', ah(async (req, res) => {
   const section = resolveBillSection(req.user, req.body.section, existing.section);
   const d = clean({ ...req.body, status: req.body.status || 'paid' }, section);
   if (!validateTableNo(res, d.tableNo)) return;
+  if (d.status === 'paid' && !d.lines.length) return res.status(400).json({ error: 'বিলে কোনো আইটেম নেই' });
   if (!await validateBillWaiters(req, res, d.waiters)) return;
   const rev = existing.rev || 0;
   const stale = {
@@ -465,7 +466,7 @@ app.get('/api/reports/bonus', ah(async (req, res) => {
   const to = req.query.to ? new Date(req.query.to) : new Date();
   const bills = await Bill.find({ status: { $ne: 'open' }, ...sectionBillFilter(req.user), createdAt: { $gte: from, $lte: to } });
   const out = {};
-  bills.forEach(b => b.waiters.forEach(w => { out[w] = (out[w] || 0) + b.bonus.each; }));
+  bills.forEach(b => b.waiters.forEach(w => { out[w] = (out[w] || 0) + (b.bonus?.each || 0); }));
   res.json({ from, to, bills: bills.length, sales: bills.reduce((s, b) => s + b.total, 0), actualSell: bills.reduce((s, b) => s + (b.actualSell ?? b.total), 0), totalBonus: bills.reduce((s, b) => s + (b.totalBonus || 0), 0), waiters: out });
 }));
 
@@ -476,9 +477,9 @@ app.get('/api/reports/waiters', ah(async (req, res) => {
   const out = {};
   bills.forEach(b => b.waiters.forEach(w => {
     const o = out[w] || (out[w] = { name: w, bonus: 0, sales: 0, bills: [] });
-    o.bonus += b.bonus.each;
+    o.bonus += b.bonus?.each || 0;
     o.sales += b.total;
-    o.bills.push({ no: b.no, at: b.createdAt, total: b.total, share: b.bonus.each, with: b.waiters.length, lines: b.lines });
+    o.bills.push({ no: b.no, at: b.createdAt, total: b.total, share: b.bonus?.each || 0, with: b.waiters.length, lines: b.lines });
   }));
   res.json({ from, to, bills: bills.length, totalSales: bills.reduce((x, b) => x + b.total, 0), waiters: Object.values(out) });
 }));
