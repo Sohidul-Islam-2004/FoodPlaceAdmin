@@ -267,20 +267,32 @@ const removePhoto = safe(async id => {
 
 // ---- auth ----
 function logout() { localStorage.removeItem('token'); location.replace('/?choose'); }
-function boot() {
-  $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
-  api('/auth/me').then(({ name, perm }) => {
+async function boot() {
+  $('#portal').hidden = true;
+  $('#login').hidden = true;
+  $('#app').hidden = true;
+  $('#auth-check').hidden = false;
+  try {
+    const { name, perm } = await api('/auth/me');
     $('#cashierEditPinBtn').hidden = !!perm && perm.logins !== 'edit';
     if (perm) limitNav(perm); else show('staff');
     const displayName = String(name || '').trim() || 'Admin';
     $('#meName').textContent = displayName;
     $('#meAv').innerHTML = avSvg('person');
-  }).catch(error => toast(error.message));
+    $('#auth-check').hidden = true;
+    $('#app').hidden = false;
+  } catch (error) {
+    $('#auth-check').hidden = true;
+    $('#app').hidden = true;
+    $('#login').hidden = false;
+    authTab('admin');
+    $('#loginErr').textContent = error.message;
+  }
 }
 // অনুমতি নেই এমন মেনু লুকানো (আসল যাচাই সার্ভারে)
 function limitNav(perm) {
   const EXTRA = { 'ইনভেন্টরি': 'inventory', 'মূল ভাণ্ডার': 'mainstock', 'দোকান': 'shop', 'ব্যালেন্স': 'balance' };
-  const keyOf = b => b.dataset.tab ? (b.dataset.view === 'sheet' ? 'pay' : b.dataset.tab)
+  const keyOf = b => b.dataset.tab ? (b.dataset.view === 'sheet' ? 'pay' : b.dataset.tab === 'bsheet' ? 'balance' : b.dataset.tab)
     : EXTRA[Object.keys(EXTRA).find(t => b.textContent.includes(t))];
   const allowed = k => perm[k] === 'view' || perm[k] === 'edit';
   const nav = $('#app aside nav');
@@ -576,7 +588,10 @@ const loadAtt = safe(async () => {
   else renderAttLoading();
   const photosTask = attView === 'cal' ? loadPhotos() : null;
   try {
-    const [rows, recs] = await Promise.all([api('/payroll?month=' + m), api('/attendance?month=' + m)]);
+    const [rows, recs] = await Promise.all([
+      api('/payroll?month=' + m),
+      attView === 'sheet' ? Promise.resolve([]) : api('/attendance?month=' + m)
+    ]);
     if (requestId !== attLoadId || m !== $('#attMonth').value || curTab !== 'att') return;
     payRows = rows.filter(r => r.inMonth);
     offSet = new Set(recs.filter(r => r.status !== 'present').map(r => r.staff + r.date));

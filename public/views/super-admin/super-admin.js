@@ -43,8 +43,13 @@
   const MODULES = { staff: 'কর্মী', att: 'হাজিরা', pay: 'বেতন শিট', logins: 'কর্মী লগইন (PIN)', acct: 'দৈনিক হিসাব', menu: 'রেস্টুরেন্ট মেনু', inventory: 'ইনভেন্টরি', mainstock: 'মূল ভাণ্ডার', shop: 'দোকান', balance: 'ব্যালেন্স শিট' };
   const tick = (key, label, on) => `<label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" data-perm="${key}" style="width:auto"${on ? ' checked' : ''}>${label}</label>`;
   function permHtml(admin) {
-    const perm = admin.perm || { manager: { on: true, ...Object.fromEntries(Object.keys(MODULES).map(k => [k, 'edit'])) }, cashier: {} };
-    const m = perm.manager || {};
+    const savedManager = admin.perm && admin.perm.manager;
+    const hasModulePermissions = savedManager && Object.keys(MODULES).some(k =>
+      Object.prototype.hasOwnProperty.call(savedManager, k)
+    );
+    const m = hasModulePermissions
+      ? savedManager
+      : { on: true, ...Object.fromEntries(Object.keys(MODULES).map(k => [k, 'edit'])) };
     const rows = Object.entries(MODULES).map(([k, t]) => `<label style="display:flex;justify-content:space-between;gap:.5rem">${t}<select data-perm="${k}">${[['none', 'বন্ধ'], ['view', 'শুধু দেখা'], ['edit', 'দেখা ও এডিট']]
       .map(([v, l]) => `<option value="${v}"${(m[k] || 'none') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
     return `<div class="perm-box" style="grid-column:1/-1;flex-basis:100%;display:grid;gap:.6rem;padding:1rem 0">

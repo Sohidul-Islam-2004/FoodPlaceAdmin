@@ -95,7 +95,7 @@
   }
 
   function isMenuItemAvailableInSection(itemSection, businessSection) {
-    return itemSection === businessSection || (businessSection === 'chinese' && itemSection === 'bangla');
+    return itemSection === businessSection;
   }
 
   // ইনভেন্টরি FIFO: স্টক কয়েকটি স্তরে থাকে [{ q: পরিমাণ, r: দর }], পুরনো দরের মাল আগে খরচ হয়।

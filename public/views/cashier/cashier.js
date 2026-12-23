@@ -348,7 +348,8 @@ function findMenu(raw) {
     exact: false,
     list: all.filter(([m]) => {
       const codes = [String(m.code || '').toLowerCase(), menuCode(m).toLowerCase()];
-      return codes.some(c => c && c.startsWith(q)) || m.name.toLowerCase().includes(q) || (m.nameEn || '').toLowerCase().includes(q);
+      const matches = codes.some(c => c && c.startsWith(q)) || m.name.toLowerCase().includes(q) || (m.nameEn || '').toLowerCase().includes(q);
+      return matches && availableInSection(m, SEC);
     })
   };
 }

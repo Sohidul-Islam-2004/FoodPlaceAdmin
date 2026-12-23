@@ -9,7 +9,7 @@ test('cashier uses Chinese prices for Bangla items only on Chinese business bill
   assert.equal(unitPrice(tea, 'chinese', 'bangla'), 40);
   assert.equal(unitPrice({ price: 50, chinese_price: 60 }, 'chinese', 'chinese'), 50);
   assert.equal(isMenuItemAvailableInSection('bangla', 'bangla'), true);
-  assert.equal(isMenuItemAvailableInSection('bangla', 'chinese'), true);
+  assert.equal(isMenuItemAvailableInSection('bangla', 'chinese'), false);
   assert.equal(isMenuItemAvailableInSection('chinese', 'bangla'), false);
   assert.equal(isMenuItemAvailableInSection('chinese', 'chinese'), true);
 });

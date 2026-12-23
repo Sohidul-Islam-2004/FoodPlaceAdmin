@@ -302,13 +302,18 @@ const API_MODULE = { staff: 'staff', 'idcard-links': 'staff', attendance: 'att',
 app.use('/api', (q, s, next) => {
   const perm = q.admin.perm && q.admin.perm.manager;
   if (!perm) return next(); // পুরোনো অ্যাকাউন্ট: সব আগের মতো
+  if (!perm.on) return s.status(403).json({ error: 'এই কাজের অনুমতি আপনার নেই।' });
+  const hasModulePermissions = Object.values(API_MODULE).some(module =>
+    Object.prototype.hasOwnProperty.call(perm, module)
+  );
+  if (!hasModulePermissions) return next(); // পুরোনো আংশিক সেটিং: তৈরি হওয়ার সময় সব মডিউল খোলা ছিল
   const [first, second] = q.path.toLowerCase().split('/').filter(Boolean);
   const read = q.method === 'GET' || q.method === 'HEAD';
   const level = perm[API_MODULE[first]];
   let ok = level === 'edit' || (level === 'view' && read) || (first === 'auth' && second === 'me');
   // কর্মী তালিকা ও ছবি হাজিরা/বেতন পাতাতেও লাগে
   if (!ok && read && (first === 'staff' || first === 'photos')) ok = ['staff', 'att', 'pay'].some(k => perm[k] === 'view' || perm[k] === 'edit');
-  if (!perm.on || !ok) return s.status(403).json({ error: 'এই কাজের অনুমতি আপনার নেই।' });
+  if (!ok) return s.status(403).json({ error: 'এই কাজের অনুমতি আপনার নেই।' });
   next();
 });
 app.get('/api/auth/me', (q, s) => s.json({ name: q.admin.name, perm: (q.admin.perm && q.admin.perm.manager) || null }));

@@ -102,6 +102,11 @@ const adminId = req => {
   if (!mongoose.isValidObjectId(req.params.id)) throw new Error('অ্যাডমিন অ্যাকাউন্ট পাওয়া যায়নি');
   return req.params.id;
 };
+const MANAGER_MODULES = ['staff', 'att', 'pay', 'logins', 'acct', 'menu', 'inventory', 'mainstock', 'shop', 'balance'];
+const defaultManagerPermissions = () => ({
+  on: true,
+  ...Object.fromEntries(MANAGER_MODULES.map(module => [module, 'edit']))
+});
 
 router.get('/api/admins', wrap(async (req, res) => {
   const admins = await Admin.find({}).sort({ createdAt: 1 }).lean();
@@ -114,7 +119,7 @@ router.post('/api/admins', wrap(async (req, res) => {
   const username = cleanUsername(body.username);
   const password = cleanPassword(body.password);
   const admin = await Admin.create({
-    perm: { manager: { on: true } },
+    perm: { manager: defaultManagerPermissions() },
     name,
     username,
     password: await bcrypt.hash(password, 10),
@@ -150,8 +155,7 @@ router.put('/api/admins/:id', wrap(async (req, res) => {
 router.put('/api/admins/:id/perm', wrap(async (req, res) => {
   const { manager: m = {} } = req.body || {};
   const manager = { on: m.on === true };
-  ['staff', 'att', 'pay', 'logins', 'acct', 'menu', 'inventory', 'mainstock', 'shop', 'balance']
-    .forEach(k => { manager[k] = ['view', 'edit'].includes(m[k]) ? m[k] : 'none'; });
+  MANAGER_MODULES.forEach(k => { manager[k] = ['view', 'edit'].includes(m[k]) ? m[k] : 'none'; });
   const admin = await Admin.findByIdAndUpdate(adminId(req), { $set: { 'perm.manager': manager } }, { new: true });
   if (!admin) throw new Error('অ্যাডমিন অ্যাকাউন্ট পাওয়া যায়নি');
   res.json(adminView(admin));

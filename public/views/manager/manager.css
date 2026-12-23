@@ -365,6 +365,19 @@ a:hover {
     background: radial-gradient(900px 520px at 8% -8%, #f5eee3 0, transparent 60%), radial-gradient(760px 480px at 108% 108%, #f2eadd 0, transparent 55%), #fbf9f6;
 }
 
+.auth-check {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100dvh;
+    place-items: center;
+    padding: 1.25rem;
+    color: var(--muted);
+}
+
+#auth-check[hidden] {
+    display: none;
+}
+
 .login form,
 .auth-card {
     width: min(420px, 100%);

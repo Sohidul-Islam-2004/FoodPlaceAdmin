@@ -7,7 +7,7 @@ process.env.JWT_SECRET = 'portal-integration-test-secret';
 
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
-const { Admin } = require('../src/config/schema');
+const { Admin, BalanceSheet, CashierEditPin } = require('../src/config/schema');
 const app = require('../src/app');
 
 const accounts = [];
@@ -35,10 +35,23 @@ Admin.findById = id => ({
 Admin.findByIdAndUpdate = async (id, update) => {
   const account = accounts.find(row => row._id === String(id));
   if (!account) return null;
-  Object.assign(account, update.$set || {});
+  for (const [field, value] of Object.entries(update.$set || {})) {
+    const parts = field.split('.');
+    let target = account;
+    while (parts.length > 1) {
+      const part = parts.shift();
+      target = target[part] || (target[part] = {});
+    }
+    target[parts[0]] = value;
+  }
   for (const [field, amount] of Object.entries(update.$inc || {})) account[field] = (account[field] || 0) + amount;
   return copy(account);
 };
+CashierEditPin.findById = () => ({
+  select() { return this; },
+  lean: async () => ({ _id: 'cashier-edit' })
+});
+BalanceSheet.findOne = () => ({ lean: async () => null });
 Admin.findByIdAndDelete = async id => {
   const index = accounts.findIndex(account => account._id === String(id));
   return index < 0 ? null : accounts.splice(index, 1)[0];
@@ -105,6 +118,20 @@ test('Super Admin bootstraps and controls separate manager accounts', async () =
   });
   assert.equal(validCreated.status, 201);
   assert.equal(validCreated.body.active, true);
+  const defaultManagerPermissions = {
+    on: true,
+    staff: 'edit',
+    att: 'edit',
+    pay: 'edit',
+    logins: 'edit',
+    acct: 'edit',
+    menu: 'edit',
+    inventory: 'edit',
+    mainstock: 'edit',
+    shop: 'edit',
+    balance: 'edit'
+  };
+  assert.deepEqual(validCreated.body.perm.manager, defaultManagerPermissions);
 
   const firstLogin = await json('/manager/api/auth/login', {
     method: 'POST',
@@ -112,7 +139,84 @@ test('Super Admin bootstraps and controls separate manager accounts', async () =
   });
   assert.equal(firstLogin.status, 200);
   const firstToken = firstLogin.body.token;
-  assert.deepEqual((await json('/manager/api/auth/me', { token: firstToken })).body, { name: 'Manager One', perm: { on: true } });
+  assert.deepEqual((await json('/manager/api/auth/me', { token: firstToken })).body, {
+    name: 'Manager One',
+    perm: defaultManagerPermissions
+  });
+  assert.equal((await json('/manager/api/cashier-edit-pin', { token: firstToken })).status, 200);
+
+  accounts.find(account => account._id === validCreated.body.id).perm = { manager: { on: true } };
+  assert.equal((await json('/manager/api/cashier-edit-pin', { token: firstToken })).status, 200);
+  const restoreDefaultPermissions = await json(`/super-admin/api/admins/${validCreated.body.id}/perm`, {
+    method: 'PUT',
+    token: rootToken,
+    body: { manager: defaultManagerPermissions }
+  });
+  assert.equal(restoreDefaultPermissions.status, 200);
+
+  const viewOnly = {
+    on: true,
+    logins: 'view'
+  };
+  const savedViewPermission = await json(`/super-admin/api/admins/${validCreated.body.id}/perm`, {
+    method: 'PUT',
+    token: rootToken,
+    body: { manager: viewOnly }
+  });
+  assert.equal(savedViewPermission.status, 200);
+  assert.equal((await json('/manager/api/cashier-edit-pin', { token: firstToken })).status, 200);
+  assert.equal((await json('/manager/api/cashier-edit-pin', {
+    method: 'PUT',
+    token: firstToken,
+    body: { pin: 'invalid' }
+  })).status, 403);
+
+  const editPermission = await json(`/super-admin/api/admins/${validCreated.body.id}/perm`, {
+    method: 'PUT',
+    token: rootToken,
+    body: { manager: { on: true, logins: 'edit' } }
+  });
+  assert.equal(editPermission.status, 200);
+  const invalidPin = await json('/manager/api/cashier-edit-pin', {
+    method: 'PUT',
+    token: firstToken,
+    body: { pin: 'invalid' }
+  });
+  assert.equal(invalidPin.status, 400);
+  assert.match(invalidPin.body.error, /৬ অঙ্কের/);
+
+  const disabledManager = await json(`/super-admin/api/admins/${validCreated.body.id}/perm`, {
+    method: 'PUT',
+    token: rootToken,
+    body: { manager: { on: false, logins: 'edit' } }
+  });
+  assert.equal(disabledManager.status, 200);
+  assert.equal((await json('/manager/api/cashier-edit-pin', { token: firstToken })).status, 403);
+  await json(`/super-admin/api/admins/${validCreated.body.id}/perm`, {
+    method: 'PUT',
+    token: rootToken,
+    body: { manager: defaultManagerPermissions }
+  });
+
+  const separatePayAndBalanceAccess = await json(`/super-admin/api/admins/${validCreated.body.id}/perm`, {
+    method: 'PUT',
+    token: rootToken,
+    body: { manager: { on: true, pay: 'view', balance: 'view' } }
+  });
+  assert.equal(separatePayAndBalanceAccess.status, 200);
+  assert.equal((await json('/manager/api/payroll?month=bad', { token: firstToken })).status, 400);
+  assert.equal((await json('/manager/api/attendance?month=2026-12', { token: firstToken })).status, 403);
+  assert.equal((await json('/manager/api/balance-sheet/2026-12-24', { token: firstToken })).status, 200);
+  assert.equal((await json('/manager/api/balance-sheet/2026-12-24', {
+    method: 'PUT',
+    token: firstToken,
+    body: {}
+  })).status, 403);
+  await json(`/super-admin/api/admins/${validCreated.body.id}/perm`, {
+    method: 'PUT',
+    token: rootToken,
+    body: { manager: defaultManagerPermissions }
+  });
 
   const weakReset = await json(`/super-admin/api/admins/${validCreated.body.id}`, {
     method: 'PUT',
@@ -125,7 +229,10 @@ test('Super Admin bootstraps and controls separate manager accounts', async () =
     token: rootToken,
     body: { name: 'Updated Manager' }
   });
-  assert.deepEqual((await json('/manager/api/auth/me', { token: firstToken })).body, { name: 'Updated Manager', perm: { on: true } });
+  assert.deepEqual((await json('/manager/api/auth/me', { token: firstToken })).body, {
+    name: 'Updated Manager',
+    perm: defaultManagerPermissions
+  });
 
   await json(`/super-admin/api/admins/${validCreated.body.id}`, {
     method: 'PUT',
