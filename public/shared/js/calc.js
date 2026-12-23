@@ -87,11 +87,15 @@
     };
   }
 
-  // ডুয়াল প্রাইসিং: চাইনিজ বিভাগে অর্ডার হলে এবং chinese_price > 0 থাকলে সেটিই ইউনিট দাম, নইলে সাধারণ price।
-  // variant = { price, chinese_price? }; section = অর্ডারের বিভাগ ('bangla' | 'chinese')
-  function unitPrice(variant, section) {
+  // বাংলা মেনুর আইটেম চাইনিজ বিভাগে বিক্রি হলে chinese_price; চাইনিজ মেনু নিজস্ব price ব্যবহার করে।
+  // variant = { price, chinese_price? }; section = ব্যবসার বিভাগ; itemSection = মেনুর বিভাগ।
+  function unitPrice(variant, section, itemSection = 'bangla') {
     const base = num(variant && variant.price), cp = num(variant && variant.chinese_price);
-    return section === 'chinese' && cp > 0 ? cp : base;
+    return section === 'chinese' && itemSection === 'bangla' && cp > 0 ? cp : base;
+  }
+
+  function isMenuItemAvailableInSection(itemSection, businessSection) {
+    return itemSection === businessSection || (businessSection === 'chinese' && itemSection === 'bangla');
   }
 
   // ইনভেন্টরি FIFO: স্টক কয়েকটি স্তরে থাকে [{ q: পরিমাণ, r: দর }], পুরনো দরের মাল আগে খরচ হয়।
@@ -140,7 +144,7 @@
     return { type, value: v, amount };
   }
 
-  const api = { value, hasOp, pending, discount, bonus, unitPrice, fifo, dayLayers };
+  const api = { value, hasOp, pending, discount, bonus, unitPrice, isMenuItemAvailableInSection, fifo, dayLayers };
   if (typeof window !== 'undefined') window.FPCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

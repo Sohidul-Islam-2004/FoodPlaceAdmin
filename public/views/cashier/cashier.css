@@ -736,11 +736,6 @@ button:focus-visible,
     white-space: nowrap;
 }
 
-.tab-total {
-    flex: none;
-    font-variant-numeric: tabular-nums;
-}
-
 .tab .tab-x {
     flex: none;
     width: 22px;
@@ -803,15 +798,53 @@ body.has-tabs #app-header {
 /* ---------- POS Layout ---------- */
 .pos {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 410px;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr) 12px var(--cashier-slip-width, clamp(430px, 36vw, 600px));
+    gap: 10px;
     align-items: start;
+}
+
+.pos-resizer {
+    position: relative;
+    display: grid;
+    align-self: stretch;
+    min-height: 180px;
+    place-items: center;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+}
+
+.pos-resizer::before {
+    width: 3px;
+    height: 40px;
+    border-radius: 999px;
+    background: var(--line);
+    content: "";
+    transition: background .15s, width .15s;
+}
+
+.pos-resizer:hover::before,
+.pos-resizer:focus-visible::before,
+body.pos-resizing .pos-resizer::before {
+    width: 4px;
+    background: var(--blue);
+}
+
+.pos-resizer:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: -2px;
+    border-radius: 8px;
+}
+
+body.pos-resizing {
+    cursor: col-resize;
+    user-select: none;
 }
 
 @media (max-width: 1340px) {
     .pos {
-        grid-template-columns: minmax(0, 1fr) 365px;
-        gap: 14px;
+        grid-template-columns: minmax(0, 1fr) 12px var(--cashier-slip-width, minmax(400px, 36vw));
+        gap: 8px;
     }
 }
 
@@ -2073,6 +2106,10 @@ body:has(#app-main[hidden]) .bottom-nav {
         grid-template-columns: minmax(0, 1fr);
     }
 
+    .pos-resizer {
+        display: none;
+    }
+
     .desktop-slip {
         display: none !important;
     }
@@ -3037,6 +3074,29 @@ select {
 .slip .btn.go { min-height: 50px; font-size: 17px; border-radius: 10px; box-shadow: none; }
 .slip .go kbd { background: rgba(255, 255, 255, .22); border: 0; padding: 3px 6px; line-height: 1; }
 
+.cash-settle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, .8fr);
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.cash-settle label { font-size: 14px; font-weight: 700; }
+.cash-given-wrap { display: flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line); border-radius: 9px; color: var(--mu); }
+.cash-given-wrap span { font-size: 14px; font-weight: 700; }
+.cash-given-wrap .cash-given { width: 100%; min-height: 40px; padding: 6px 2px; border: 0; box-shadow: none; text-align: right; font-size: 16px; font-weight: 700; }
+.cash-change { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 10px; color: var(--ok); font-size: 14px; font-weight: 700; }
+.cash-change b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.cash-change.due { color: var(--danger); }
+
+@media (min-width: 1025px) {
+  .slip .wpick { font-size: 16px; }
+  .slip .ln-name { font-size: 16px; }
+  .slip .ln-amt { font-size: 17px; }
+}
 
 /* ---------- সব বিক্রি: পরিষ্কার বিলের তালিকা ---------- */
 .bills { display: grid; gap: 8px; }
@@ -3123,7 +3183,7 @@ select {
   #app-main { transition: margin-left .22s ease, padding .22s ease; }
   .page { transition: max-width .22s ease; }
   body.side-off #pg-bill.page, body.side-off .page { max-width: none; }
-  body.side-off .pos { grid-template-columns: minmax(0, 1fr) clamp(400px, 24vw, 470px); gap: 14px; }
+  body.side-off .pos { grid-template-columns: minmax(0, 1fr) 12px var(--cashier-slip-width, clamp(430px, 36vw, 620px)); gap: 8px; }
   /* বেশি জায়গা থাকলে কার্ড একটু বড় ও পড়তে সুবিধার */
   body.side-off .gx { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px; }
   body.side-off .gc { min-height: 46px; padding: 5px 9px; font-size: .92rem; }
@@ -3246,19 +3306,39 @@ select {
 @media (min-width: 1025px) { .side-toggle { color: #fff !important; } }
 
 /* ===== চালু ট্যাব স্পষ্ট করে চেনা: থিম রঙ + নম্বর ===== */
-.tab-no, .slip-no { display: inline-grid; place-items: center; flex: none; border-radius: 7px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.tab-no { min-width: 22px; height: 22px; padding: 0 5px; background: #ddd4c4; color: var(--ink); font-size: 12px; }
+.slip-no { display: inline-grid; place-items: center; flex: none; border-radius: 7px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .tab:not(.on) { opacity: .8; }
 .tab:not(.on):hover { opacity: 1; }
 .tab.on { height: 40px; background: var(--blue); color: #fff; box-shadow: 0 -2px 10px rgba(32,30,30, .18); }
 .tab.on::before { background: radial-gradient(circle at 0 0, transparent 8px, var(--blue) 8.5px); }
 .tab.on::after { background: radial-gradient(circle at 100% 0, transparent 8px, var(--blue) 8.5px); }
 .tab.on .tab-main { font-size: 14px; font-weight: 800; }
-.tab.on .tab-no { background: #fff; color: var(--blue); }
 .tab.on .tab-x { color: #fff; }
 .tab.on .tab-x:hover { background: rgba(255,255,255, .22); color: #fff; }
 .tabbar { border-bottom: 3px solid var(--blue); height: calc(var(--tabs) + var(--safe-t)); }
 #wl, #wl-m { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
 #wl .wpick, #wl-m .wpick { flex: 1; min-width: 0; }
 .slip-no { min-width: 40px; height: 40px; padding: 0 8px; background: var(--blue); color: #fff; font-size: 17px; }
+.table-picker { position: relative; flex: none; }
+.table-badge { width: 48px; padding: 0 4px; cursor: pointer; list-style: none; text-align: center; user-select: none; }
+.table-badge::-webkit-details-marker { display: none; }
+.table-picker[open] { z-index: 2; }
+.table-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(30px, 1fr));
+  gap: 5px;
+  width: 244px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(27, 25, 26, .2);
+}
+.table-menu button { min-width: 0; min-height: 34px; padding: 0; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 14px; font-weight: 700; }
+.table-menu button:hover, .table-menu button.selected { border-color: var(--blue); background: var(--blue); color: #fff; }
+.slip:has(.table-picker[open]) { z-index: 20; overflow: visible; }
 .bl-cashier { align-self: flex-start; padding: 2px 10px; border: 1px solid var(--blue-line); border-radius: 999px; background: var(--blue-soft); color: var(--blue-d); font-size: 12px; font-weight: 700; }

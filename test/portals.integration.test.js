@@ -112,7 +112,7 @@ test('Super Admin bootstraps and controls separate manager accounts', async () =
   });
   assert.equal(firstLogin.status, 200);
   const firstToken = firstLogin.body.token;
-  assert.deepEqual((await json('/manager/api/auth/me', { token: firstToken })).body, { name: 'Manager One' });
+  assert.deepEqual((await json('/manager/api/auth/me', { token: firstToken })).body, { name: 'Manager One', perm: { on: true } });
 
   const weakReset = await json(`/super-admin/api/admins/${validCreated.body.id}`, {
     method: 'PUT',
@@ -125,7 +125,7 @@ test('Super Admin bootstraps and controls separate manager accounts', async () =
     token: rootToken,
     body: { name: 'Updated Manager' }
   });
-  assert.deepEqual((await json('/manager/api/auth/me', { token: firstToken })).body, { name: 'Updated Manager' });
+  assert.deepEqual((await json('/manager/api/auth/me', { token: firstToken })).body, { name: 'Updated Manager', perm: { on: true } });
 
   await json(`/super-admin/api/admins/${validCreated.body.id}`, {
     method: 'PUT',

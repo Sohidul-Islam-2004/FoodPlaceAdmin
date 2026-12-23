@@ -44,14 +44,12 @@
   const tick = (key, label, on) => `<label style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" data-perm="${key}" style="width:auto"${on ? ' checked' : ''}>${label}</label>`;
   function permHtml(admin) {
     const perm = admin.perm || { manager: { on: true, ...Object.fromEntries(Object.keys(MODULES).map(k => [k, 'edit'])) }, cashier: {} };
-    const m = perm.manager || {}, c = perm.cashier || {};
+    const m = perm.manager || {};
     const rows = Object.entries(MODULES).map(([k, t]) => `<label style="display:flex;justify-content:space-between;gap:.5rem">${t}<select data-perm="${k}">${[['none', 'বন্ধ'], ['view', 'শুধু দেখা'], ['edit', 'দেখা ও এডিট']]
       .map(([v, l]) => `<option value="${v}"${(m[k] || 'none') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
     return `<div class="perm-box" style="grid-column:1/-1;flex-basis:100%;display:grid;gap:.6rem;padding:1rem 0">
       ${tick('manager', '<b>ব্যবস্থাপক পোর্টাল</b>', m.on)}
       <div class="perm-mods" style="display:${m.on ? 'grid' : 'none'};grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.5rem 1.25rem">${rows}</div>
-      ${tick('cashier', '<b>ক্যাশিয়ার প্যানেল</b>', c.on)}
-      <div class="perm-cash" style="display:${c.on ? 'flex' : 'none'};flex-wrap:wrap;gap:1.25rem">${tick('bill', 'বিল করা', c.bill)}${tick('edit', 'বিল এডিট', c.edit)}${tick('report', 'রিপোর্ট', c.report)}</div>
     </div>`;
   }
 
@@ -61,11 +59,9 @@
     const get = k => box.querySelector(`[data-perm="${k}"]`);
     const manager = { on: get('manager').checked };
     Object.keys(MODULES).forEach(k => { manager[k] = get(k).value; });
-    const cashier = { on: get('cashier').checked, bill: get('bill').checked, edit: get('edit').checked, report: get('report').checked };
     box.querySelector('.perm-mods').style.display = manager.on ? 'grid' : 'none';
-    box.querySelector('.perm-cash').style.display = cashier.on ? 'flex' : 'none';
     try {
-      await request('/admins/' + card.dataset.id + '/perm', 'PUT', { manager, cashier });
+      await request('/admins/' + card.dataset.id + '/perm', 'PUT', { manager });
       $('#listError').textContent = '';
     } catch (error) {
       await loadAdmins();

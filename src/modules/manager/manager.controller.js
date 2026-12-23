@@ -11,11 +11,12 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const path = require('path');
 
-const { Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS, BalanceSheet } = require('../../config/schema');
+const { Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS, BalanceSheet } = require('../../config/schema');
 const { BANGLA_BREAKFAST_SLOTS, BANGLA_LUNCH_SLOTS, BANGLA_DINNER_SLOTS, CHINESE_SLOTS, isChineseSellRow, emptyCashierDay, getCashierDaySales, getCashierMonthSales, mergeCashierIntoSheet, sheetTotals } = require('./dailyHisab.service');
 const { createManagerAuth } = require('../../middlewares/auth.middleware');
 const { isWaiterRole, isTruthyFlag } = require('../../utils/roles');
 const { cardPath } = require('../../utils/cardKey');
+const { STAFF_SECRET, sealStaffPin, openStaffPin: openPin, enDigits, normStaffId, authenticateStaffPin } = require('../staff/staff-pin-auth');
 
 const app = express();
 app.set('trust proxy', 1); // Render proxy-এর আসল ক্লায়েন্ট IP চেনার জন্য
@@ -116,29 +117,9 @@ app.post('/api/auth/login', wrap(async (q, s) => {
 }));
 
 // ---------- কর্মী পোর্টাল (আইডি + PIN) ----------
-const STAFF_SECRET = crypto.createHmac('sha256', SECRET).update('staff-portal').digest('hex'); // ম্যানেজারের টোকেন থেকে আলাদা
-const PIN_KEY = crypto.createHash('sha256').update('staff-pin:' + SECRET).digest();
-const MAX_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
-const sealPin = pin => { // ডাটাবেসে PIN এনক্রিপ্ট হয়ে থাকে, শুধু ম্যানেজার দেখতে পান
-  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', PIN_KEY, iv);
-  const data = Buffer.concat([c.update(pin, 'utf8'), c.final()]);
-  return [iv, c.getAuthTag(), data].map(b => b.toString('base64')).join('.');
-};
-const openPin = sealed => {
-  try {
-    const [iv, tag, data] = String(sealed).split('.').map(x => Buffer.from(x, 'base64'));
-    const d = crypto.createDecipheriv('aes-256-gcm', PIN_KEY, iv); d.setAuthTag(tag);
-    return Buffer.concat([d.update(data), d.final()]).toString('utf8');
-  } catch { return null; } // JWT_SECRET বদলালে পুরনো PIN আর পড়া যায় না
-};
 const newPin = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
 const setPin = (staff, pin = newPin()) => StaffLogin.findOneAndUpdate({ staff },
-  { $set: { pin: sealPin(pin), fails: 0, lockUntil: null }, $inc: { ver: 1 } }, { upsert: true, new: true, setDefaultsOnInsert: true });
-const enDigits = v => String(v ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\s+/g, '');
-const normStaffId = v => { // "12", "012", "emp-012", "১২" সবই EMP-012
-  const m = enDigits(v).toUpperCase().match(/^(?:EMP-?)?(\d{1,6})$/);
-  return m ? 'EMP-' + String(+m[1]).padStart(3, '0') : null;
-};
+  { $set: { pin: sealStaffPin(pin), fails: 0, lockUntil: null }, $inc: { ver: 1 } }, { upsert: true, new: true, setDefaultsOnInsert: true });
 const dupIdMsg = id => `আইডি ${id} অন্য কর্মীর আছে, অন্য নম্বর দিন`;
 const idOrder = q => q.collation({ locale: 'en', numericOrdering: true }).sort('staffId'); // EMP-2 < EMP-10: সংখ্যার ক্রমে
 
@@ -146,23 +127,10 @@ app.post('/api/portal/login', rateLimit({
   windowMs: 15 * 60 * 1000, max: 50, skipSuccessfulRequests: true,
   message: { error: 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' }
 }), wrap(async (q, s) => {
-  const id = normStaffId(q.body.staffId), pin = enDigits(q.body.pin);
-  const wrong = () => s.status(401).json({ error: 'আইডি অথবা PIN ভুল' });
-  const locked = () => s.status(429).json({ error: 'কয়েকবার ভুল PIN দেওয়া হয়েছে। ১৫ মিনিট পর চেষ্টা করুন অথবা ম্যানেজারকে বলুন।' });
-  const st = id && await Staff.findOne({ staffId: id, status: 'active' });
-  let rec = st && await StaffLogin.findOne({ staff: st._id });
-  if (!rec || !rec.enabled) return wrong();
-  if (rec.lockUntil && rec.lockUntil > Date.now()) return locked();
-  rec = await StaffLogin.findOneAndUpdate({ _id: rec._id }, { $inc: { fails: 1 } }, { new: true }); // যাচাইয়ের আগেই গোনা হয়
-  const real = openPin(rec.pin), hash = v => crypto.createHash('sha256').update(v).digest();
-  const ok = rec.fails <= MAX_FAILS && real !== null && crypto.timingSafeEqual(hash(real), hash(pin));
-  if (!ok) {
-    if (rec.fails < MAX_FAILS) return wrong();
-    await StaffLogin.findOneAndUpdate({ _id: rec._id }, { $set: { fails: 0, lockUntil: new Date(Date.now() + LOCK_MS) } });
-    return locked();
-  }
-  await StaffLogin.findOneAndUpdate({ _id: rec._id }, { $set: { fails: 0, lockUntil: null } });
-  s.json({ token: jwt.sign({ sid: String(st._id), v: rec.ver }, STAFF_SECRET, { expiresIn: '30d' }) });
+  const result = await authenticateStaffPin(q.body.staffId, q.body.pin);
+  if (result.locked) return s.status(429).json({ error: 'কয়েকবার ভুল PIN দেওয়া হয়েছে। ১৫ মিনিট পর চেষ্টা করুন অথবা ম্যানেজারকে বলুন।' });
+  if (!result.staff) return s.status(401).json({ error: 'আইডি অথবা PIN ভুল' });
+  s.json({ token: jwt.sign({ sid: String(result.staff._id), v: result.login.ver }, STAFF_SECRET, { expiresIn: '30d' }) });
 }));
 
 // কর্মীর পরিচয় শুধু টোকেন থেকে নেওয়া হয়; ক্লায়েন্টের পাঠানো কোনো আইডি ব্যবহার হয় না
@@ -330,7 +298,7 @@ app.use('/api', createManagerAuth(SECRET, {
   loadAdmin: id => mongoose.isValidObjectId(id) ? Admin.findById(id).select('name username active ver perm').lean() : null
 }));
 // সুপার অ্যাডমিনের দেওয়া অনুমতি প্রতিটি অনুরোধে সার্ভারে যাচাই হয়
-const API_MODULE = { staff: 'staff', 'idcard-links': 'staff', attendance: 'att', payroll: 'pay', adjust: 'pay', logins: 'logins', daily: 'acct', menu: 'menu', inventory: 'inventory', mainstock: 'mainstock', shops: 'shop', 'balance-sheet': 'balance' };
+const API_MODULE = { staff: 'staff', 'idcard-links': 'staff', attendance: 'att', payroll: 'pay', adjust: 'pay', logins: 'logins', 'cashier-edit-pin': 'logins', daily: 'acct', menu: 'menu', inventory: 'inventory', mainstock: 'mainstock', shops: 'shop', 'balance-sheet': 'balance' };
 app.use('/api', (q, s, next) => {
   const perm = q.admin.perm && q.admin.perm.manager;
   if (!perm) return next(); // পুরোনো অ্যাকাউন্ট: সব আগের মতো
@@ -344,6 +312,20 @@ app.use('/api', (q, s, next) => {
   next();
 });
 app.get('/api/auth/me', (q, s) => s.json({ name: q.admin.name, perm: (q.admin.perm && q.admin.perm.manager) || null }));
+app.get('/api/cashier-edit-pin', wrap(async (q, s) => {
+  const pin = await CashierEditPin.findById('cashier-edit').select('_id').lean();
+  s.json({ configured: !!pin });
+}));
+app.put('/api/cashier-edit-pin', wrap(async (q, s) => {
+  const pin = String(q.body && q.body.pin || '').replace(/[০-৯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit));
+  if (!/^\d{6}$/.test(pin)) throw new Error('বিল এডিট PIN ৬ অঙ্কের হতে হবে');
+  await CashierEditPin.findOneAndUpdate(
+    { _id: 'cashier-edit' },
+    { $set: { hash: await bcrypt.hash(pin, 10) } },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+  s.json({ configured: true });
+}));
 const invDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 const mainstockDate = d => { if (!validDate(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 app.get('/api/inventory/sections', wrap(async (q, s) => s.json({ sections: inventory.sectionList(inventory.KEYS) })));

@@ -244,9 +244,9 @@
         const m = r.mi >= 0 ? M[r.mi] : null;
         const multi = m && m.variants.length > 1;
         const v = m && r.vj >= 0 ? m.variants[r.vj] : null;
-        const amt = v ? T(unitPrice(v) * r.qty) : '—';
+        const amt = v ? T(unitPrice(v, m) * r.qty) : '—';
         const vsel = multi
-          ? `<select class="vo-var" data-act="var" aria-label="সাইজ"><option value="-1"${r.vj < 0 ? ' selected' : ''}>সাইজ বাছুন</option>${m.variants.map((x, j) => `<option value="${j}"${j === r.vj ? ' selected' : ''}>${esc(x.label)} · ৳${unitPrice(x) || '?'}</option>`).join('')}</select>`
+          ? `<select class="vo-var" data-act="var" aria-label="সাইজ"><option value="-1"${r.vj < 0 ? ' selected' : ''}>সাইজ বাছুন</option>${m.variants.map((x, j) => `<option value="${j}"${j === r.vj ? ' selected' : ''}>${esc(x.label)} · ৳${unitPrice(x, m) || '?'}</option>`).join('')}</select>`
           : '';
         const badge = r.status === 'ok' && rowOk(r) ? '' : `<span class="vo-badge ${r.status === 'none' || !rowOk(r) ? 'bad' : 'warn'}">${r.status === 'none' ? 'পাওয়া যায়নি' : 'যাচাই করুন'}</span>`;
         return `<div class="vo-row${rowOk(r) ? '' : ' need'}" data-n="${n}">
@@ -295,7 +295,7 @@
     rows.forEach(r => {
       const m = M[r.mi], v = m.variants[r.vj];
       const n = m.name + (m.variants.length > 1 ? ' (' + v.label + ')' : '');
-      const p = unitPrice(v);
+      const p = unitPrice(v, m);
       const f = cart.find(x => x.n === n && x.p === p && !!x.pr === parcel);
       if (f) f.q += r.qty;
       else cart.push({ n, b: m.name, p, q: r.qty, sp: m.special, pr: parcel, mid: m._id, vl: v.label });

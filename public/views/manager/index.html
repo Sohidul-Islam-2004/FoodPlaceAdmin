@@ -112,6 +112,7 @@
       <div id="loginsToolbar" class="pl-bar" hidden>
         <input id="plQ" placeholder="নাম, আইডি বা পদ দিয়ে খুঁজুন" aria-label="কর্মী খুঁজুন">
         <button type="button" class="btn" id="plGen" hidden></button>
+        <button type="button" class="btn ghost" id="cashierEditPinBtn" hidden>বিল এডিট PIN</button>
         <button type="button" class="btn ghost" id="plSlips">স্লিপ প্রিন্ট</button>
       </div>
       <div id="attToolbar" hidden>
@@ -229,6 +230,20 @@
   </form>
 </dialog>
 <dialog id="viewDlg"><div id="viewBody"></div></dialog>
+<dialog id="cashierEditPinDlg">
+  <form id="cashierEditPinForm">
+    <header class="dlg-head"><h3>ক্যাশিয়ার বিল এডিট PIN</h3><button type="button" class="x" data-close aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="dlg-body">
+      <section class="sec"><div class="fields">
+        <p id="cashierEditPinStatus" class="field-hint wide">এই PIN শুধু ম্যানেজার জানবেন। ক্যাশিয়ার সেভ হওয়া বিল এডিট করার সময় PIN দেবেন।</p>
+        <label class="wide">নতুন ৬ অঙ্কের PIN<input id="cashierEditPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9০-৯]{6}" required></label>
+        <label class="wide">PIN আবার লিখুন<input id="cashierEditPinConfirm" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9০-৯]{6}" required></label>
+        <small id="cashierEditPinError" class="auth-err wide" role="alert"></small>
+      </div></section>
+    </div>
+    <div class="actions"><button type="button" class="btn ghost" data-close>বাতিল</button><button type="submit" class="btn">PIN সংরক্ষণ</button></div>
+  </form>
+</dialog>
 <dialog id="mnItemDlg">
   <form id="mnItemForm" method="dialog">
     <header class="dlg-head"><h3 id="mnDlgTitle">নতুন আইটেম</h3><button type="button" class="x" data-close aria-label="বন্ধ করুন"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
@@ -270,7 +285,8 @@
 <script src="/shared/js/utils.js"></script>
 <script src="/shared/js/calc.js"></script>
 <script src="/shared/js/calc-input.js"></script>
-<script src="manager.js?v=20261223d"></script>
+<script src="/shared/js/bangla-menu-codes.js"></script>
+<script src="manager.js?v=20261223e"></script>
 <script src="menu-print.js"></script>
 <script src="/shared/js/qr.js"></script>
 <script src="idcard-print.js"></script>

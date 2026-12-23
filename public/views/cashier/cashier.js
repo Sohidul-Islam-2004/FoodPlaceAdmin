@@ -22,6 +22,11 @@ let M = [], W = [], CATS = [], CSEC = {}, CL = [], SEC = 'bangla';
 let sel = new Set(), cart = [], bill = null, dirty = true, Q = '', H = [], WD = [], tm;
 let CURRENT_USER = null, clockTimer = null;
 let DR = [], CUR = 0, PQ = 0, printing = false;
+let editAuthorization = null, editAuthorizing = false;
+let slipResizerInitialized = false;
+const SLIP_WIDTH_KEY = 'fpCashierSlipWidth';
+let cashGiven = '';
+let tableNo = '';
 // প্রিন্টার এলে এখানে true করলেই "সেভ ও প্রিন্ট" ফিরে আসবে
 const AUTO_PRINT = false;
 let disc = { type: 'tk', value: '' };
@@ -33,6 +38,76 @@ let PH = { id: {}, name: {} }; // কর্মীদের ছবি
 try { const sv = localStorage.getItem('fpSec'); if (sv === 'bangla' || sv === 'chinese') SEC = sv; } catch (_) { }
 try { localStorage.removeItem('fpUse'); } catch (_) { }
 const SECN = { bangla: 'বাংলা খাবার', chinese: 'চাইনিজ' };
+
+function initSlipResizer() {
+  if (slipResizerInitialized) return;
+  const pos = document.querySelector('#pg-bill .pos');
+  const slip = $('slip'), handle = $('slip-resizer');
+  if (!pos || !slip || !handle) return;
+  slipResizerInitialized = true;
+
+  const limits = () => ({
+    min: 360,
+    max: Math.max(360, Math.min(680, pos.clientWidth - 320))
+  });
+  const setWidth = (value, save) => {
+    const { min, max } = limits();
+    const width = Math.round(Math.max(min, Math.min(max, value)));
+    pos.style.setProperty('--cashier-slip-width', width + 'px');
+    handle.setAttribute('aria-valuemin', String(min));
+    handle.setAttribute('aria-valuemax', String(max));
+    handle.setAttribute('aria-valuenow', String(width));
+    if (save) {
+      try { localStorage.setItem(SLIP_WIDTH_KEY, String(width)); } catch (_) { }
+    }
+    return width;
+  };
+  const restoreWidth = () => {
+    if (window.innerWidth <= 1024) return;
+    let stored = 0;
+    try { stored = Number(localStorage.getItem(SLIP_WIDTH_KEY)); } catch (_) { }
+    if (Number.isFinite(stored) && stored > 0) setWidth(stored, false);
+    else {
+      const { min, max } = limits();
+      handle.setAttribute('aria-valuemin', String(min));
+      handle.setAttribute('aria-valuemax', String(max));
+      handle.setAttribute('aria-valuenow', String(Math.round(slip.getBoundingClientRect().width)));
+    }
+  };
+  restoreWidth();
+
+  let drag = null;
+  handle.addEventListener('pointerdown', event => {
+    if (window.innerWidth <= 1024 || event.button !== 0) return;
+    event.preventDefault();
+    drag = { x: event.clientX, width: slip.getBoundingClientRect().width };
+    document.body.classList.add('pos-resizing');
+    handle.setPointerCapture(event.pointerId);
+  });
+  handle.addEventListener('pointermove', event => {
+    if (!drag) return;
+    setWidth(drag.width - (event.clientX - drag.x), false);
+  });
+  const finishResize = () => {
+    if (!drag) return;
+    setWidth(slip.getBoundingClientRect().width, true);
+    drag = null;
+    document.body.classList.remove('pos-resizing');
+  };
+  handle.addEventListener('pointerup', finishResize);
+  handle.addEventListener('pointercancel', finishResize);
+  handle.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const current = slip.getBoundingClientRect().width;
+    const { min, max } = limits();
+    const width = event.key === 'Home' ? min
+      : event.key === 'End' ? max
+        : current + (event.key === 'ArrowLeft' ? 24 : -24);
+    setWidth(width, true);
+  });
+  window.addEventListener('resize', restoreWidth);
+}
 
 /* ---------- PWA Install & Update ---------- */
 let installPrompt = null;
@@ -167,6 +242,7 @@ async function enterApp(user) {
   $('login-screen').hidden = true;
   $('app-header').hidden = false;
   $('app-main').hidden = false;
+  initSlipResizer();
   $('who').textContent = user.name;
   $('who').title = [user.staffRole, ...uSecs].filter(Boolean).join(' · ');
   paintMe();
@@ -188,10 +264,10 @@ async function login(ev) {
   $('login-error').textContent = '';
   button.disabled = true;
   try {
-    const response = await fetch('/cashier/api/auth/admin-login', {
+    const response = await fetch('/cashier/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: $('login-id').value.trim(), password: $('login-pin').value })
+      body: JSON.stringify({ staffId: $('login-id').value.trim(), pin: $('login-pin').value })
     });
     const auth = await response.json();
     if (!response.ok) throw new Error(auth.error || 'প্রবেশ করা যায়নি।');
@@ -251,6 +327,8 @@ function go(p, refresh = true) {
 
 /* ---------- Billing: Menu ---------- */
 const secOf = m => CSEC[m.category] || m.section || 'bangla';
+const availableInSection = (m, section) => FPCalc.isMenuItemAvailableInSection(secOf(m), section);
+const menuCode = m => m.code || '';
 function codeKey(c) {
   const m = /^([A-Za-z]*)(\d+)$/.exec(String(c || '').trim());
   return m ? [m[1].toUpperCase(), +m[2]] : null;
@@ -264,28 +342,29 @@ function findMenu(raw) {
   const q = String(raw || '').trim().toLowerCase();
   if (!q) return null;
   const all = M.map((m, i) => [m, i]);
-  const ex = all.filter(([m]) => (m.code || '').toLowerCase() === q);
-  if (ex.length) return { exact: true, list: ex.filter(([m]) => secOf(m) === SEC) };
+  const ex = all.filter(([m]) => [String(m.code || '').toLowerCase(), menuCode(m).toLowerCase()].includes(q));
+  if (ex.length) return { exact: true, list: ex.filter(([m]) => availableInSection(m, SEC)) };
   return {
     exact: false,
     list: all.filter(([m]) => {
-      const c = (m.code || '').toLowerCase();
-      return (c && c.startsWith(q)) || m.name.toLowerCase().includes(q) || (m.nameEn || '').toLowerCase().includes(q);
+      const codes = [String(m.code || '').toLowerCase(), menuCode(m).toLowerCase()];
+      return codes.some(c => c && c.startsWith(q)) || m.name.toLowerCase().includes(q) || (m.nameEn || '').toLowerCase().includes(q);
     })
   };
 }
 const isExact = q => { const r = findMenu(q); return !!(r && r.exact); };
 
 function itemRow(m, i, fn, big) {
+  const code = menuCode(m);
   const en = m.nameEn && m.nameEn.toLowerCase() !== m.name.toLowerCase() ? `<small class="en">${e(m.nameEn)}</small>` : '';
   const note = m.note ? `<small class="nt">${e(m.note)}</small>` : '';
   const sp = m.special ? '<span class="sp-badge" title="স্পেশাল আইটেম (+৳৫ বোনাস)">★ স্পেশাল</span>' : '';
   const btns = m.variants.map((v, j) =>
-    `<button type="button" onclick="${fn}(${i},${j})">${m.variants.length > 1 ? '<small>' + e(v.label) + '</small>' : ''}৳${unitPrice(v) || '?'}</button>`
+    `<button type="button" onclick="${fn}(${i},${j})">${m.variants.length > 1 ? '<small>' + e(v.label) + '</small>' : ''}৳${unitPrice(v, m) || '?'}</button>`
   ).join('');
   return `<div class="ir${big ? ' big' : ''}">
     <span class="nm">
-      <span class="icode">${m.code ? e(m.code) : '–'}</span>
+      <span class="icode">${code ? e(code) : '–'}</span>
       <span class="nx"><span class="nx-top">${e(m.name)}${sp}</span>${en}${note}</span>
     </span>
     <span class="pv">${btns}</span>
@@ -309,23 +388,24 @@ const starBtn = (m, fav) => fav
   : `<span class="gfstar${FAV.includes(favKey(m)) ? ' on' : ''}" role="button" tabindex="-1" title="প্রিয়তে যোগ/বাদ">${FAV.includes(favKey(m)) ? '★' : '☆'}</span>`;
 
 function gridCard(m, i, ci, fav) {
+  const itemCode = menuCode(m);
   const sp = m.special ? '<b class="gstar" title="স্পেশাল">★</b>' : '';
-  const code = m.code ? `<i class="gcode">${e(m.code)}</i>` : '';
+  const code = itemCode ? `<i class="gcode">${e(itemCode)}</i>` : '';
   if (m.variants.length === 1) {
-    const v = m.variants[0], tip = `${m.name} — ৳${unitPrice(v) || '?'}`;
+    const v = m.variants[0], tip = `${m.name} — ৳${unitPrice(v, m) || '?'}`;
     return `<button type="button" class="gc gb${fav ? ' gfav' : ''}" draggable="true" data-fk="${e(favKey(m))}" title="${e(tip)}" onclick="add(${i},0)">${code}<span class="gn">${e(m.name)}</span>${sp}${starBtn(m, fav)}</button>`;
   }
-  const vb = m.variants.map((v, j) => `<button type="button" class="gb gv" title="${e(m.name + ' (' + v.label + ') — ৳' + (unitPrice(v) || '?'))}" onclick="add(${i},${j})">${e(v.label)}</button>`).join('');
+  const vb = m.variants.map((v, j) => `<button type="button" class="gb gv" title="${e(m.name + ' (' + v.label + ') — ৳' + (unitPrice(v, m) || '?'))}" onclick="add(${i},${j})">${e(v.label)}</button>`).join('');
   return `<div class="gc gmulti${fav ? ' gfav' : ''}" draggable="true" data-fk="${e(favKey(m))}">${code}<span class="gn">${e(m.name)}</span>${sp}${starBtn(m, fav)}<span class="gvs">${vb}</span></div>`;
 }
 
 function rm() {
   const all = M.map((m, i) => [m, i]), res = findMenu(Q);
-  const pool = res ? res.list : all.filter(([m]) => secOf(m) === SEC);
+  const pool = res ? res.list : all.filter(([m]) => availableInSection(m, SEC));
   const inCat = c => pool.filter(([m]) => m.category === c).sort(byCode);
   const cats = CATS.filter(c => inCat(c).length);
   if (CAT && !cats.includes(CAT)) CAT = '';
-  const secCount = k => (res ? pool : all).filter(([m]) => secOf(m) === k).length;
+  const secCount = k => (res ? pool : all).filter(([m]) => availableInSection(m, k)).length;
 
   $('secs').innerHTML = Object.keys(SECN).map(k =>
     `<button type="button" class="${!res && SEC === k ? 'on' : ''}" onclick="setSec('${k}')">${SECN[k]}<small>${secCount(k)}</small></button>`
@@ -340,7 +420,7 @@ function rm() {
   $('grid').innerHTML = (gridMode ? favBar() : '') + (gridMode ? (shown.length
     ? `<section class="cat cg"><div class="gx">${shown.map(c => inCat(c).map(([m, i]) => gridCard(m, i, cats.indexOf(c))).join('')).join('')}</div></section>`
     : '<p class="mu pad">কোনো আইটেম পাওয়া যায়নি</p>') : ((CAT ? [CAT] : cats).map(c => {
-    const l = inCat(c), codes = l.map(([m]) => m.code).filter(Boolean);
+    const l = inCat(c), codes = l.map(([m]) => menuCode(m)).filter(Boolean);
     const range = codes.length > 1 ? `${e(codes[0])}–${e(codes[codes.length - 1])}` : codes.length ? e(codes[0]) : '';
     const lab = l.reduce((a, [m]) => m.variants.length > a.length ? m.variants.map(v => v.label) : a, []);
     const where = res ? ` · ${SECN[CSEC[c] || 'bangla']}` : '';
@@ -391,7 +471,7 @@ function markQty() {
     const mm = /\((\d+),(\d+)/.exec(b.getAttribute('onclick')), m = M[+mm[1]];
     if (!m) return;
     const v = m.variants[+mm[2]], n = m.name + (m.variants.length > 1 ? ' (' + v.label + ')' : '');
-    b.dataset.q = cart.filter(x => x.n === n && x.p === unitPrice(v)).reduce((s, x) => s + x.q, 0) || '';
+    b.dataset.q = cart.filter(x => x.n === n && x.p === unitPrice(v, m)).reduce((s, x) => s + x.q, 0) || '';
   });
   grid.querySelectorAll('.ir').forEach(it => it.classList.toggle('sel', !!it.querySelector('button[data-q]:not([data-q=""])')));
   grid.querySelectorAll('.gmulti').forEach(it => it.classList.toggle('sel', !!it.querySelector('button[data-q]:not([data-q=""])')));
@@ -411,7 +491,7 @@ function enterAdd(raw, fn, clear) {
   if (!r || !r.list.length) return;
   const [m, i] = r.list[0];
   if (m.variants.length === 1) { fn(i, 0); clear(); }
-  else toast((m.code ? m.code + ' · ' : '') + m.name + ' — সাইজ বাছুন: ' + m.variants.map(v => v.label).join(' / '));
+  else toast((menuCode(m) ? menuCode(m) + ' · ' : '') + m.name + ' — সাইজ বাছুন: ' + m.variants.map(v => v.label).join(' / '));
 }
 function qin(v) {
   const m = /^(.+?)\s*\*\s*(\d{1,3})$/.exec(v);
@@ -433,13 +513,12 @@ function qkey(ev) {
 }
 
 /* ---------- Running Bills ---------- */
-const newDraft = (ws = [], extra = {}) => ({ k: Date.now() + Math.random(), ws, cart: [], bill: null, dirty: true, parcel: false, ...extra });
+const newDraft = (ws = [], extra = {}) => ({ k: Date.now() + Math.random(), ws, cart: [], bill: null, dirty: true, parcel: false, tableNo: '', ...extra });
 const curDraft = () => DR.find(d => d.k === CUR);
 const saved = d => !!d.bill && !d.dirty;
 const activeW = () => W.filter(w => w.active !== false);
 // ওয়েটারের আইডি নম্বর (EMP-064 → 064); ম্যানেজারের দেওয়া আইডি অনুযায়ী সাজানো হয়
 const idNum = w => parseInt(String((w && w.staffId) || '').slice(4), 10) || 1e9;
-const idLabel = n => { const w = W.find(x => x.name === n); return w && w.staffId ? `${String(idNum(w)).padStart(3, '0')} · ${n}` : n; };
 const sum = list => list.reduce((s, x) => s + x.p * x.q, 0);
 const netOf = d => sum(d.cart) - FPCalc.discount(d.dc, sum(d.cart)).amount;
 
@@ -469,6 +548,8 @@ function restoreDrafts() {
 function show(d) {
   CUR = d.k; cart = d.cart; sel = new Set(d.ws); bill = d.bill; dirty = d.dirty;
   disc = d.dc || noDisc();
+  cashGiven = d.cashGiven || '';
+  tableNo = d.tableNo || (d.bill && d.bill.tableNo) || '';
   rw(); rc(dirty);
 }
 function openDraft(d) {
@@ -487,19 +568,11 @@ function chooseWaiter(name) {
   const own = DR.filter(d => !d.bill && d.ws.length === 1 && d.ws[0] === name);
   if (own.includes(now)) return openDraft(now);
   // খালি ট্যাবে ওয়েটার বাছলে সেই ট্যাবই তার নামে হবে
-  if (isBlank(now) && (!own.length || (!now.ws.length && !now.parcel))) {
+  if (isBlank(now) && !own.length) {
     now.ws = [name]; now.parcel = false;
     return openDraft(now);
   }
   openDraft(own[own.length - 1] || newDraft([name]));
-}
-function pickParcel() {
-  if (printing) return;
-  const now = curDraft();
-  const found = now.parcel && !now.bill ? now : DR.find(d => d.parcel && !d.bill);
-  if (found) return openDraft(found);
-  if (isBlank(now)) { now.ws = []; now.parcel = true; return openDraft(now); }
-  openDraft(newDraft([], { parcel: true }));
 }
 function nb() { if (!printing) openDraft(newDraft()); }
 function dropDraft(k) {
@@ -517,34 +590,50 @@ function closeTab(k) {
   dropDraft(k);
 }
 const isEditBill = b => !!b && b.status !== 'open';
-const draftName = d => isEditBill(d.bill) ? `বিল #${d.bill.no} সংশোধন` : (d.ws.join(', ') || (d.parcel ? 'পার্সেল' : 'নতুন বিল'));
+const draftName = d => isEditBill(d.bill) ? `বিল #${d.bill.no} সংশোধন` : (d.ws.join(', ') || 'নতুন বিল');
 const printLabel = () => isEditBill(bill) ? 'সংশোধন সেভ করুন' : AUTO_PRINT ? 'সেভ ও প্রিন্ট' : 'সেভ';
 
 function renderDesk() {
   const now = curDraft(); if (!now) return;
   const names = activeW().map(w => w.name), mine = now.ws.join(', ');
-  const value = mine || (now.parcel ? '#parcel' : '');
-  const extra = mine && !names.includes(mine) ? [mine] : [];
+  const value = names.includes(mine) ? mine : '';
   const option = (v, label) => `<option value="${e(v)}" ${v === value ? 'selected' : ''}>${e(label)}</option>`;
-  const box = `<select class="wpick" aria-label="ওয়েটার" onchange="onPick(this.value)">
-    ${option('', '— ওয়েটার বাছুন —')}
-    ${[...extra, ...names].map(n => option(n, idLabel(n))).join('')}
-    ${option('#parcel', 'পার্সেল (কাউন্টার)')}
+  const waiterBox = `<select class="wpick" aria-label="ওয়েটার" required onchange="onPick(this.value)">
+    <option value="" disabled ${value ? '' : 'selected'}>— ওয়েটার বাছুন —</option>
+    ${names.map(n => option(n, n)).join('')}
   </select>`;
+  const tableOptions = Array.from({ length: 30 }, (_, i) => String(i + 1))
+    .map(n => `<button type="button" class="${n === tableNo ? 'selected' : ''}" aria-label="টেবিল ${n}" aria-pressed="${n === tableNo}" onclick="setTableNo('${n}')">${n}</button>`).join('');
   renderTabs();
-  // স্লিপের উপরেও চালু ট্যাবের একই নম্বর, যাতে কোন বিলে কাজ হচ্ছে বোঝা যায়
-  const mark = `<span class="slip-no" title="চালু ট্যাব">${now.n}</span>`;
-  ['', '-m'].forEach(x => { $('wl' + x).innerHTML = mark + box; });
+  ['', '-m'].forEach(x => {
+    $('wl' + x).innerHTML = `<details class="table-picker">
+      <summary class="slip-no table-badge" title="টেবিল বাছুন" aria-label="টেবিল ${tableNo || 'বাছুন'}">${tableNo || '—'}</summary>
+      <div class="table-menu" role="group" aria-label="টেবিল নম্বর">${tableOptions}</div>
+    </details>${waiterBox}`;
+  });
+}
+
+document.addEventListener('click', ev => {
+  if (ev.target instanceof Element && ev.target.closest('.table-picker')) return;
+  document.querySelectorAll('.table-picker[open]').forEach(picker => { picker.open = false; });
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape') document.querySelectorAll('.table-picker[open]').forEach(picker => { picker.open = false; });
+});
+
+function tabLabel(d) {
+  const waiter = (d.ws || []).join(', ');
+  return [d.tableNo, waiter].filter(Boolean).join(' · ') || 'নতুন বিল';
 }
 
 function renderTabs() {
   numberDrafts();
   const box = $('tabs');
   box.innerHTML = DR.map(d => {
-    const on = d.k === CUR, name = draftName(d), total = T(netOf(d));
+    const on = d.k === CUR, name = tabLabel(d);
     return `<div class="tab${on ? ' on' : ''}">
-      <button type="button" class="tab-main" onclick="pickDraft(${d.k})" aria-pressed="${on}" title="${d.n} নম্বর ট্যাব • ${e(name)} • ${total}">
-        <span class="tab-no">${d.n}</span><span class="tab-name">${e(name)}</span><span class="tab-total">• ${total}</span>
+      <button type="button" class="tab-main" onclick="pickDraft(${d.k})" aria-pressed="${on}" title="${e(name)}">
+        <span class="tab-name">${e(name)}</span>
       </button>
       <button type="button" class="tab-x" onclick="closeTab(${d.k})" aria-label="${e(name)} ট্যাব বন্ধ করুন">×</button>
     </div>`;
@@ -555,14 +644,18 @@ function renderTabs() {
 
 function onPick(v) {
   if (printing) return;
-  const now = curDraft(), name = v === '#parcel' ? '' : v;
-  if (name.includes(', ') && sel.size > 1) return;
-  const wasParcel = now.parcel;
-  sel = new Set(name ? [name] : []);
-  now.parcel = v === '#parcel';
-  if (now.parcel) cart.forEach(x => x.pr = true);
-  else if (wasParcel) cart.forEach(x => x.pr = false);
+  const name = activeW().find(w => w.name === v)?.name;
+  if (!name) return;
+  const now = curDraft();
+  sel = new Set([name]);
+  now.ws = [name];
+  now.parcel = false;
   rc();
+}
+function setTableNo(value) {
+  if (printing) return;
+  tableNo = value;
+  ri(dirty);
 }
 
 document.addEventListener('keydown', ev => {
@@ -584,7 +677,7 @@ document.addEventListener('keydown', ev => {
   }
   if (!ev.altKey || ev.ctrlKey) return;
   const n = /^(?:Digit|Numpad)(\d)$/.exec(ev.code);
-  if (n) { ev.preventDefault(); +n[1] ? pickWaiter(n[1] - 1) : pickParcel(); }
+  if (n && +n[1]) { ev.preventDefault(); pickWaiter(n[1] - 1); }
 });
 
 function rw() { renderDesk(); }
@@ -603,7 +696,7 @@ function add(i, j) {
   if (printing) return;
   const qty = PQ || 1, isParcel = !!curDraft().parcel;
   const m = M[i], v = m.variants[j], n = m.name + (m.variants.length > 1 ? ' (' + v.label + ')' : '');
-  const price = unitPrice(v);
+  const price = unitPrice(v, m);
   const f = cart.find(x => x.n === n && x.p === price && !!x.pr === isParcel);
   f ? f.q += qty : cart.push({ n, b: m.name, p: price, q: qty, sp: m.special, pr: isParcel, mid: m._id, vl: v.label });
   rc();
@@ -663,7 +756,7 @@ function rc(changed = true) {
 // অর্ডারের বিভাগ: সংরক্ষিত বিলের নিজের সেকশন, নইলে এখন যে সেকশনে আছি (সেভের সময় এটাই বিলে যায়)
 const curSection = () => bill && bill.section ? bill.section : SEC;
 // ডুয়াল প্রাইসিং: চাইনিজ বিভাগ + chinese_price > 0 হলে সেই দাম, নইলে সাধারণ দাম
-const unitPrice = v => FPCalc.unitPrice(v, curSection());
+const unitPrice = (v, m) => FPCalc.unitPrice(v, curSection(), m ? secOf(m) : 'bangla');
 // মেনু থেকে যোড়া লাইনের (mid/vl আছে) দাম বর্তমান বিভাগ অনুযায়ী মিলিয়ে নেয়; কাস্টম ও সংরক্ষিত বিল থেকে আসা লাইন অপরিবর্তিত
 function repriceCart() {
   let changed = false;
@@ -671,7 +764,7 @@ function repriceCart() {
     if (!x.mid) return;
     const m = M.find(i => i._id === x.mid), v = m && (m.variants || []).find(t => t.label === x.vl);
     if (!v) return;
-    const p = unitPrice(v);
+    const p = unitPrice(v, m);
     if (p > 0 && p !== x.p) { x.p = p; changed = true; }
   });
   if (!changed) return;
@@ -689,13 +782,13 @@ function calc() {
   return { t: r.grandTotal - d.amount, sub: r.grandTotal, dc: d, prc: r.parcelTotal, sq: r.starQty, ot: r.eligibleAmount, bl: r.slabBlocks, b: r.totalBonus, actual: r.actualSell, starBonus: r.starBonus, slabBonus: r.slabBonus };
 }
 
-function buildInvoiceHtml({ no, createdAt, waiters, lines, total, discount, duplicate = false }) {
+function buildInvoiceHtml({ no, createdAt, waiters, tableNo, lines, total, discount, duplicate = false }) {
   const off = discount && discount.amount > 0 ? discount : null;
   const when = new Date(createdAt || Date.now());
   const n = lines.reduce((s, l) => s + l.qty, 0);
   const rows = lines.map(l => `<div class="li"><div>${e(l.name)}${l.parcel ? ' [পার্সেল]' : ''}</div><div class="rw"><span>${l.qty} × ${l.price}</span><span>${l.price * l.qty}</span></div></div>`).join('');
   return `<div class="hd"><div class="n1">FOOD PLACE - RESTAURANT & PARTY CENTER</div><div class="ad">প্রধান সড়ক, কোনাপাড়া পাড়াডগাইর, ডেমরা, ঢাকা<br>01931-905088, 01991-660265</div></div>
-<div class="meta"><div class="rw"><b>বিল #${no || '—'}${duplicate ? ' [ডুপ্লিকেট]' : ''}</b><span>${when.toLocaleDateString('en-GB')} ${when.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span></div><div>ওয়েটার: ${e((waiters || []).join(', ') || '-')}</div></div>
+<div class="meta"><div class="rw"><b>বিল #${no || '—'}${duplicate ? ' [ডুপ্লিকেট]' : ''}</b><span>${when.toLocaleDateString('en-GB')} ${when.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span></div><div>ওয়েটার: ${e((waiters || []).join(', ') || '-')}</div>${tableNo ? `<div>টেবিল নম্বর: ${e(tableNo)}</div>` : ''}</div>
 <div class="rw th"><span>আইটেম (পিস × দাম)</span><span>টাকা</span></div>${rows}
 <div class="rw"><span>মোট পিস</span><span>${n}</span></div>
 ${off ? `<div class="rw"><span>সাবটোটাল</span><span>${T(total + off.amount)}</span></div><div class="rw"><span>ডিসকাউন্ট${off.type === 'pct' ? ` (${off.value}%)` : ''}</span><span>−${T(off.amount)}</span></div>` : ''}
@@ -714,6 +807,8 @@ function ri(d = true) {
   ['', '-m'].forEach(x => {
     const input = $('dc-val' + x);
     if (input !== document.activeElement) input.value = disc.value;
+    const cashInput = $('cash-given' + x);
+    if (cashInput !== document.activeElement) cashInput.value = cashGiven;
     document.querySelectorAll('#dc-type' + x + ' button').forEach(b => {
       b.classList.toggle('on', b.dataset.t === disc.type);
       b.setAttribute('aria-pressed', b.dataset.t === disc.type);
@@ -721,6 +816,17 @@ function ri(d = true) {
     $('dc-info' + x).textContent = k.dc.amount ? `${T(k.sub)} − ${T(k.dc.amount)}` : '';
     $('item-cnt' + x).textContent = n + ' আইটেম';
     $('tt' + x).textContent = T(k.t);
+    const change = $('cash-change' + x);
+    const received = cashGiven.trim() ? FPCalc.value(cashGiven, true) : NaN;
+    if (!Number.isFinite(received)) {
+      change.textContent = cashGiven.trim() ? 'টাকার অঙ্কটি ঠিক নয়' : 'টাকা লিখলে ফেরত/বাকি দেখাবে';
+      change.classList.toggle('due', !!cashGiven.trim());
+    } else {
+      const difference = Math.round((received - k.t) * 100) / 100;
+      const due = difference < 0;
+      change.classList.toggle('due', due);
+      change.innerHTML = `${due ? 'আরও দিতে হবে' : 'ফেরত দিতে হবে'} <b>${T(Math.abs(difference))}</b>`;
+    }
     $('bn' + x).textContent = bonusText;
     const pb = $('all-parcel-btn' + x);
     if (pb) {
@@ -743,6 +849,7 @@ function ri(d = true) {
     no: bill && bill.no,
     createdAt: bill ? bill.createdAt : Date.now(),
     waiters: ws,
+    tableNo,
     lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, parcel: !!x.pr })),
     total: k.t,
     discount: k.dc,
@@ -750,11 +857,12 @@ function ri(d = true) {
   });
 
   const draft = curDraft();
-  if (draft) { Object.assign(draft, { ws, cart, bill, dirty, dc: disc }); storeDrafts(); renderDesk(); }
+  if (draft) { Object.assign(draft, { ws, cart, bill, dirty, dc: disc, cashGiven, tableNo }); storeDrafts(); renderDesk(); }
 }
 
 function setDiscValue(v) { if (printing) return; disc = { ...disc, value: v }; ri(true); }
 function setDiscType(type) { if (printing) return; disc = { ...disc, type }; ri(true); }
+function setCashGiven(value) { if (printing) return; cashGiven = value; ri(dirty); }
 
 function openSlipSheet() {
   $('slip-backdrop').hidden = false;
@@ -787,13 +895,16 @@ function setPrintBusy(busy) {
 async function pr() {
   if (printing) return;
   if (!cart.length) return toast('আগে আইটেম যোগ করুন', 1);
+  if (sel.size !== 1 || !activeW().some(w => sel.has(w.name)))
+    return toast('বিল সেভ করতে একজন সক্রিয় ওয়েটার বাছুন', 1);
   const free = cart.filter(x => !(x.p > 0));
   if (free.length && !confirm('দাম ছাড়া আইটেম আছে: ' + free.map(x => x.n).join(', ') + '। তবুও সেভ করবেন?')) return;
-  const allAreParcel = cart.every(x => x.pr);
-  if (!sel.size && !allAreParcel && !confirm('কোনো ওয়েটার বাছা হয়নি। তবুও সেভ করবেন?')) return;
 
   const editing = isEditBill(bill);
   if (editing) {
+    if (!editAuthorization || editAuthorization.billId !== bill._id) {
+      return toast('এডিট অনুমতি নেই। বিক্রির তালিকা থেকে এডিট চাপুন।', 1);
+    }
     const before = bill.total, after = calc().t;
     if (!confirm(`বিল #${bill.no} সংশোধন করবেন?\nআগের মোট ${T(before)} → নতুন মোট ${T(after)}\nসংশোধনকারী হিসেবে আপনার নাম বিলে লেখা থাকবে।`)) return;
   }
@@ -805,13 +916,16 @@ async function pr() {
       status: 'paid',
       section: curSection(),
       rev: bill ? bill.rev || 0 : undefined,
+      ...(editing ? { editToken: editAuthorization.token } : {}),
       waiters: [...sel],
+      tableNo,
       discount: { type: disc.type, value: calc().dc.value },
       lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, special: x.sp, parcel: !!x.pr }))
     };
     const savedBill = await api(bill ? '/bills/' + bill._id : '/bills', bill ? 'PUT' : 'POST', body);
     bill = savedBill;
     if (editing) {
+      editAuthorization = null;
       toast('বিল #' + savedBill.no + ' সংশোধন হয়েছে');
       dropDraft(CUR);
       closeSlipSheet();
@@ -823,6 +937,7 @@ async function pr() {
       no: savedBill.no,
       createdAt: savedBill.createdAt,
       waiters: savedBill.waiters,
+      tableNo: savedBill.tableNo,
       lines: savedBill.lines,
       total: savedBill.total,
       discount: savedBill.discount,
@@ -950,14 +1065,29 @@ function editNote(x) {
     </div>`).join('') + '</details>';
 }
 
-function startEdit(i) {
+async function startEdit(i) {
   const b = H[i];
-  if (!b || !(CURRENT_USER && CURRENT_USER.isAdmin)) return;
+  if (!b || !(CURRENT_USER && CURRENT_USER.canEditBills) || editAuthorizing) return;
+  const managerPin = prompt('বিল এডিট করতে ম্যানেজারের ৬ অঙ্কের PIN দিন।');
+  if (managerPin === null) return;
+
+  editAuthorizing = true;
+  try {
+    const { editToken } = await api(`/bills/${b._id}/edit-authorize`, 'POST', { managerPin });
+    editAuthorization = { billId: b._id, token: editToken };
+  } catch (error) {
+    toast(error.message, 1);
+    return;
+  } finally {
+    editAuthorizing = false;
+  }
+
   let d = DR.find(x => x.bill && x.bill._id === b._id);
   if (!d) {
     d = newDraft((b.waiters || []).slice(), {
       bill: b,
       parcel: false,
+      tableNo: b.tableNo || '',
       dc: b.discount && b.discount.amount ? { type: b.discount.type, value: String(b.discount.value) } : noDisc(),
       cart: b.lines.map(l => ({ n: l.name, b: l.name, p: l.price, q: l.qty, sp: !!l.special, pr: !!l.parcel }))
     });
@@ -980,7 +1110,7 @@ function rh() {
     const search = [x.no, cashier.name, cashier.id, ...(x.waiters || [])].join(' ').toLowerCase();
     return (!q || search.includes(q)) && (!activeCashier || cashier.key === activeCashier);
   });
-  const admin = !!(CURRENT_USER && CURRENT_USER.isAdmin);
+  const canEditBills = !!(CURRENT_USER && CURRENT_USER.canEditBills);
   $('hb').innerHTML = byDay(list, row => row[0].createdAt).map(([k, rows]) =>
     `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + netSell(x), 0))}</b></div>
     <div class="bills">` +
@@ -994,7 +1124,7 @@ function rh() {
           : '<b>কাউন্টার / পার্সেল</b>'}<span class="bl-cashier">ক্যাশিয়ার: ${e(c.name)}</span></div>
         <div class="bl-items"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}</div>
         <div class="bl-amt"><b>${T(netSell(x))}</b>${x.discount && x.discount.amount ? `<small>ডিসকাউন্ট ${T(x.discount.amount)}</small>` : ''}${cut ? `<small>বিল ${T(x.total)} · বোনাস ${T(x.totalBonus)}</small>` : ''}</div>
-        <div class="bl-acts">${admin ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm" onclick="reprintBill(${i})">প্রিন্ট</button></div>
+        <div class="bl-acts">${canEditBills ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm" onclick="reprintBill(${i})">প্রিন্ট</button></div>
       </div>`;
     }).join('') + '</div>'
   ).join('') || '<div class="blank">এই সময়ে কোনো বিল পাওয়া যায়নি</div>';
@@ -1007,6 +1137,7 @@ function reprintBill(i) {
     no: b.no,
     createdAt: b.createdAt,
     waiters: b.waiters,
+    tableNo: b.tableNo,
     lines: b.lines,
     total: b.total,
     discount: b.discount,

@@ -270,6 +270,7 @@ function logout() { localStorage.removeItem('token'); location.replace('/?choose
 function boot() {
   $('#portal').hidden = true; $('#login').hidden = true; $('#app').hidden = false;
   api('/auth/me').then(({ name, perm }) => {
+    $('#cashierEditPinBtn').hidden = !!perm && perm.logins !== 'edit';
     if (perm) limitNav(perm); else show('staff');
     const displayName = String(name || '').trim() || 'Admin';
     $('#meName').textContent = displayName;
@@ -869,6 +870,30 @@ $('#plList').onclick = safe(async e => {
 });
 $('#plQ').oninput = renderLogins;
 $('#plGen').onclick = safe(async () => { const r = await api('/logins/generate', 'POST'); toast(`${bnNum(r.count)} জনের লগইন তৈরি হয়েছে`); await loadLogins(); });
+$('#cashierEditPinBtn').onclick = safe(async () => {
+  const { configured } = await api('/cashier-edit-pin');
+  $('#cashierEditPinStatus').textContent = configured
+    ? 'PIN সেট করা আছে। নতুন PIN দিলে আগের PIN বাতিল হবে।'
+    : 'এখনো PIN সেট করা হয়নি। এই PIN শুধু ম্যানেজার জানবেন; ক্যাশিয়ার সেভ হওয়া বিল এডিট করার সময় PIN দেবেন।';
+  $('#cashierEditPinError').textContent = '';
+  $('#cashierEditPinForm').reset();
+  $('#cashierEditPinDlg').showModal();
+});
+$('#cashierEditPinForm').onsubmit = async event => {
+  event.preventDefault();
+  const pin = $('#cashierEditPin').value, confirmation = $('#cashierEditPinConfirm').value;
+  const error = $('#cashierEditPinError');
+  error.textContent = '';
+  if (pin !== confirmation) { error.textContent = 'দুটি PIN মেলেনি।'; return; }
+  try {
+    await api('/cashier-edit-pin', 'PUT', { pin });
+    $('#cashierEditPinDlg').close();
+    event.target.reset();
+    toast('বিল এডিট PIN সংরক্ষণ হয়েছে');
+  } catch (requestError) {
+    error.textContent = requestError.message;
+  }
+};
 function printLogins(slips) {
   const list = plList().filter(r => r.pin && r.enabled);
   if (!list.length) return toast('প্রিন্ট করার মতো লগইন নেই');
@@ -1854,6 +1879,11 @@ const mnNoPrice = m => !Array.isArray(m.variants) || !m.variants.length || m.var
 const mnCatCount = c => mn.items.filter(m => m.category === c).length;
 
 function mnNextCode(cat) {
+  const section = mn.catSec[cat] || 'bangla';
+  if (section === 'bangla') {
+    const next = FPBanglaMenuCodes.nextCode(cat, mn.items);
+    if (next) return next;
+  }
   const keys = mn.items.filter(m => m.category === cat).map(m => mnCodeKey(m.code)).filter(Boolean);
   let prefix = null;
   if (keys.length) {
@@ -1864,7 +1894,6 @@ function mnNextCode(cat) {
     prefix = '';
   }
   if (prefix === null) return '';
-  const section = mn.catSec[cat] || 'bangla';
   const nums = mn.items.filter(m => (mn.catSec[m.category] || 'bangla') === section)
     .map(m => mnCodeKey(m.code)).filter(k => k && k[0] === prefix).map(k => k[1]);
   return prefix + ((nums.length ? Math.max(...nums) : 0) + 1);

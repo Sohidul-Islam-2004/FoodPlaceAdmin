@@ -11,7 +11,7 @@ const Admin = mongoose.model('Admin', new Schema({
   password: String,
   active: { type: Boolean, default: false },
   ver: { type: Number, default: 0 },
-  perm: { type: Object } // সুপার অ্যাডমিনের দেওয়া অনুমতি { manager, cashier }; না থাকলে (পুরোনো অ্যাকাউন্ট) শুধু ম্যানেজার পোর্টাল পুরো
+  perm: { type: Object } // সুপার অ্যাডমিনের দেওয়া manager portal access
 }, { timestamps: true }));
 
 const staffSchema = new Schema({
@@ -82,6 +82,11 @@ const StaffLogin = mongoose.model('StaffLogin', new Schema({
   lockUntil: Date
 }));
 
+const CashierEditPin = mongoose.model('CashierEditPin', new Schema({
+  _id: { type: String, default: 'cashier-edit' },
+  hash: { type: String, required: true }
+}, { timestamps: true }));
+
 // কর্মীর ছবি আলাদা collection-এ, যাতে কর্মীর তালিকা ভারী না হয়
 const StaffPhoto = mongoose.model('StaffPhoto', new Schema({
   staff: { type: Schema.Types.ObjectId, ref: 'Staff', required: true, unique: true },
@@ -115,6 +120,6 @@ const BalanceSheet = mongoose.model('BalanceSheet', new mongoose.Schema({
   balanceFood: { type: Number, default: 0 }
 }, { timestamps: true, minimize: false }));
 
-module.exports = { BalanceSheet, Admin, Staff, Attendance, Adjust, StaffLogin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
+module.exports = { BalanceSheet, Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
 
 

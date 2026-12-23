@@ -5,10 +5,9 @@ const express = require('express'),
   rateLimit = require('express-rate-limit'),
   mongoose = require('mongoose'),
   path = require('path'),
-  crypto = require('crypto'),
   jwt = require('jsonwebtoken'),
   bcrypt = require('bcryptjs');
-const { Admin, Staff, StaffPhoto } = require('../../config/schema');
+const { Staff, StaffLogin, StaffPhoto, CashierEditPin } = require('../../config/schema');
 const { bonus: calcBonus, discount: calcDiscount } = require('../../../public/shared/js/calc'); // ব্রাউজারের সাথে একই বোনাস নিয়ম
 const { Schema } = mongoose;
 const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace', { useCache: true });
@@ -51,6 +50,8 @@ const billSchema = new Schema({
     newTotal: Number,
     diff: Number,
     oldWaiters: [String],
+    oldTableNo: String,
+    newTableNo: String,
     oldDiscount: Number,
     oldLines: [{ name: String, price: Number, qty: Number, special: Boolean, parcel: Boolean, _id: false }],
     _id: false
@@ -97,33 +98,24 @@ function clean(b, section) {
   const status = b.status === 'open' ? 'open' : 'paid';
   return { waiters, lines, tableNo, status, ...calc(lines, waiters, section, b.discount) };
 }
+const validTableNo = value => value === '' || /^(?:[1-9]|[12]\d|30)$/.test(value);
+function validateTableNo(res, value) {
+  if (validTableNo(value)) return true;
+  res.status(400).json({ error: 'টেবিল নম্বর ১ থেকে ৩০-এর মধ্যে বাছুন।' });
+  return false;
+}
 
 const app = express();
 app.use(express.json());
-const cashierAdminUsername = process.env.CASHIER_USERNAME || '';
-const cashierAdminPassword = process.env.CASHIER_PASSWORD || '';
-const cashierAdminSecret = crypto.createHmac('sha256', process.env.JWT_SECRET || process.env.SESSION_SECRET || 'dev-secret-change-me')
-  .update(`cashier-admin:${cashierAdminUsername}:${cashierAdminPassword}`).digest('hex');
-const safeEqualText = (leftValue, rightValue) => {
-  const left = Buffer.from(String(leftValue));
-  const right = Buffer.from(String(rightValue));
-  return left.length === right.length && crypto.timingSafeEqual(left, right);
-};
-
-function readCashierAdminSession(req) {
+function readCashierStaffSession(req) {
   const bearer = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
-  const cookie = String(req.headers.cookie || '').split(';').map(value => value.trim()).find(value => value.startsWith('cashier_admin='));
-  const cookieToken = cookie ? cookie.slice('cashier_admin='.length) : '';
-  for (const token of [bearer && bearer[1], cookieToken].filter(Boolean)) {
-    try {
-      const session = jwt.verify(token, cashierAdminSecret);
-      if (session.role === 'cashier-admin' && session.id) return session; // সুপার অ্যাডমিনের বানানো অ্যাকাউন্ট
-      if (session.role === 'cashier-admin' && cashierAdminUsername && session.sub === cashierAdminUsername) return session;
-    } catch (_) {
-      // Try the other credential source, if present.
-    }
+  if (!bearer) return null;
+  try {
+    const session = jwt.verify(bearer[1], STAFF_SECRET);
+    return session.sid ? session : null;
+  } catch {
+    return null;
   }
-  return null;
 }
 
 app.use((req, res, next) => {
@@ -133,29 +125,46 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, '../../../public/views/cashier')));
 const ah = fn => (req, res) => fn(req, res).catch(e => res.status(500).json({ error: e.message }));
 
-const STAFF_SECRET = crypto.createHmac('sha256', process.env.JWT_SECRET || 'dev-secret-change-me')
-  .update('staff-portal').digest('hex');
-
 const { normalizeRoleKey, isWaiterRole } = require('../../utils/roles');
+const { STAFF_SECRET, authenticateStaffPin } = require('../staff/staff-pin-auth');
+const EDIT_TOKEN_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const billEditRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'অনেকবার PIN দেওয়ার চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।' }
+});
 
 const isCashierRole = role => {
   const key = normalizeRoleKey(role);
-  return key.includes('cashier') || key.includes('ক্যাশ');
+  return ['cashier', 'ক্যাশিয়ার', 'ক্যাশিয়ার'].includes(key);
 };
 
 async function authMiddleware(req, res, next) {
   if (req.path === '/auth/logout') return next();
   const expired = () => res.status(401).json({ error: 'সেশন শেষ হয়েছে। আবার প্রবেশ করুন।' });
   try {
-    const session = readCashierAdminSession(req);
+    const staffSession = readCashierStaffSession(req);
     let user = null;
-    if (session && session.id) {
-      const admin = await Admin.findById(session.id).select('name username active ver perm').lean();
-      const perm = admin && admin.perm && admin.perm.cashier;
-      if (admin && admin.active && (admin.ver || 0) === session.v && perm && perm.on)
-        user = { name: admin.name || admin.username, role: 'cashier', staffRole: 'Cashier', section: [], isAdmin: true, perm };
-    } else if (session) {
-      user = { name: session.sub, role: 'cashier', staffRole: 'Administrator', section: [], isAdmin: true };
+    if (staffSession) {
+      const [staff, login] = await Promise.all([
+        Staff.findById(staffSession.sid).select('staffId name role section status').lean(),
+        StaffLogin.findOne({ staff: staffSession.sid }).select('ver enabled').lean()
+      ]);
+      if (staff && staff.status === 'active' && isCashierRole(staff.role)
+        && login && login.enabled && (login.ver || 0) === staffSession.v) {
+        user = {
+          name: staff.name,
+          role: 'cashier',
+          staffId: staff.staffId,
+          accountId: String(staff._id),
+          staffRole: staff.role,
+          section: Array.isArray(staff.section) ? staff.section : [],
+          isAdmin: false,
+          canEditBills: true
+        };
+      }
     }
     req.user = user;
     if (user || req.path === '/auth/session') return next();
@@ -166,47 +175,52 @@ async function authMiddleware(req, res, next) {
   }
 }
 
-app.post('/api/auth/admin-login', rateLimit({
+const cashierStaffLoginLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: 50,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' }
-}), async (req, res) => {
-  const username = String(req.body.username || '').trim();
-  const password = String(req.body.password || '');
-  const usernameMatches = cashierAdminUsername && safeEqualText(username, cashierAdminUsername);
-  const passwordMatches = cashierAdminPassword && safeEqualText(password, cashierAdminPassword);
-  let claims = usernameMatches && passwordMatches ? { sub: cashierAdminUsername } : null;
+  message: { error: 'অনেকবার ভুল চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' }
+});
+
+async function cashierLogin(req, res) {
   try {
-    const admin = !claims && username && await Admin.findOne({ username, active: true }).lean();
-    if (admin && await bcrypt.compare(password, admin.password || '')) {
-      if (!(admin.perm && admin.perm.cashier && admin.perm.cashier.on)) return res.status(403).json({ error: 'এই অ্যাকাউন্টের ক্যাশিয়ার প্যানেলে অনুমতি নেই।' });
-      claims = { sub: admin.username, id: String(admin._id), v: admin.ver || 0 };
-    }
-  } catch (_) {
+    const staffId = req.body.staffId === undefined ? req.body.username : req.body.staffId;
+    const pin = req.body.pin === undefined ? req.body.password : req.body.pin;
+    const result = await authenticateStaffPin(staffId, pin);
+    if (result.locked) return res.status(429).json({ error: 'কয়েকবার ভুল PIN দেওয়া হয়েছে। ১৫ মিনিট পর চেষ্টা করুন অথবা ম্যানেজারকে বলুন।' });
+    if (!result.staff) return res.status(401).json({ error: 'আইডি অথবা PIN সঠিক নয়।' });
+    if (!isCashierRole(result.staff.role)) return res.status(403).json({ error: 'এই কর্মীর ক্যাশিয়ার পোর্টালে প্রবেশের অনুমতি নেই।' });
+    const token = jwt.sign({ sid: String(result.staff._id), v: result.login.ver }, STAFF_SECRET, { expiresIn: '30d' });
+    return res.json({ token });
+  } catch (error) {
+    console.error('ক্যাশিয়ার PIN যাচাই করা যায়নি:', error);
     return res.status(503).json({ error: 'যাচাই করা যায়নি। আবার চেষ্টা করুন।' });
   }
-  if (!claims) return res.status(401).json({ error: 'ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।' });
-
-  const token = jwt.sign({ ...claims, role: 'cashier-admin' }, cashierAdminSecret, { expiresIn: '30d' });
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  res.append('Set-Cookie', `cashier_admin=${token}; HttpOnly; SameSite=Strict; Path=/cashier; Max-Age=2592000${secure}`);
-  res.json({ token });
-});
+}
+app.post('/api/auth/login', cashierStaffLoginLimit, cashierLogin);
+app.post('/api/auth/admin-login', cashierStaffLoginLimit, cashierLogin);
 
 app.use('/api', authMiddleware);
 
-const need = key => (req, res, next) => req.user && req.user.perm && !req.user.perm[key]
-  ? res.status(403).json({ error: 'এই কাজের অনুমতি আপনার নেই।' })
-  : next();
-app.post('/api/bills', need('bill'));
-app.put('/api/bills/:id', (req, res, next) => {
-  Bill.findById(req.params.id).select('status')
-    .then(b => need(b && b.status !== 'open' ? 'edit' : 'bill')(req, res, next))
-    .catch(next);
-});
-app.use('/api/reports', need('report'));
+app.post('/api/bills/:id/edit-authorize', billEditRateLimit, ah(async (req, res) => {
+  const bill = await Bill.findById(req.params.id).select('status');
+  if (!bill || bill.status === 'open') return res.status(404).json({ error: 'সেভ হওয়া বিল পাওয়া যায়নি।' });
+
+  const enteredPin = String(req.body.managerPin || '').replace(/[০-৯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit));
+  const configuredPin = await CashierEditPin.findById('cashier-edit').select('hash').lean();
+  if (!configuredPin) return res.status(403).json({ error: 'ম্যানেজার এখনো বিল এডিট PIN সেট করেননি।' });
+  if (!/^\d{6}$/.test(enteredPin) || !(await bcrypt.compare(enteredPin, configuredPin.hash)))
+    return res.status(403).json({ error: 'ম্যানেজার বিল এডিট PIN সঠিক নয়।' });
+
+  const editToken = jwt.sign(
+    { purpose: 'cashier-bill-edit', billId: String(bill._id), accountId: req.user.accountId },
+    EDIT_TOKEN_SECRET,
+    { expiresIn: '5m' }
+  );
+  res.json({ editToken });
+}));
 
 app.get('/api/auth/session', (req, res) => {
   res.json({
@@ -216,7 +230,8 @@ app.get('/api/auth/session', (req, res) => {
       staffId: req.user.staffId,
       staffRole: req.user.staffRole,
       section: req.user.section,
-      isAdmin: !!req.user.isAdmin
+      isAdmin: !!req.user.isAdmin,
+      canEditBills: !!req.user.canEditBills
     } : null
   });
 });
@@ -282,16 +297,29 @@ app.post('/api/categories', managerOnlyMenuError);
 app.delete('/api/categories', managerOnlyMenuError);
 
 // Waiters — ম্যানেজারের কর্মী তালিকা (Staff) থেকে লগইন করা ক্যাশিয়ারের সেকশন অনুযায়ী অটো লোড
-app.get('/api/waiters', ah(async (req, res) => {
-  const userSecs = Array.isArray(req.user && req.user.section) ? req.user.section : [];
-  // শুধু সক্রিয় কর্মী, যার পদ ওয়েটার এবং ম্যানেজার "বিলিং/ক্যাশিয়ার পোর্টালে যুক্ত করবেন?" চালু করেছেন
+async function getVisibleWaiters(user) {
+  const userSecs = Array.isArray(user && user.section) ? user.section : [];
   const filter = { status: 'active', show_in_pos: true };
   if (userSecs.length > 0) filter.section = { $in: userSecs };
-
   const staffList = await Staff.find(filter).collation({ locale: 'en', numericOrdering: true }).sort('staffId').select('staffId name role section').lean();
-  const waiters = staffList
-    .filter(s => isWaiterRole(s.role))
-    .map(s => ({
+  return staffList.filter(s => isWaiterRole(s.role));
+}
+
+async function validateBillWaiters(req, res, waiters) {
+  if (!waiters.length) {
+    res.status(400).json({ error: 'বিল সেভ করতে একজন সক্রিয় ওয়েটার বাছুন।' });
+    return false;
+  }
+  const visibleNames = new Set((await getVisibleWaiters(req.user)).map(s => s.name));
+  if (waiters.some(name => !visibleNames.has(name))) {
+    res.status(400).json({ error: 'শুধু সক্রিয় ওয়েটারকে বিলে যুক্ত করা যাবে।' });
+    return false;
+  }
+  return true;
+}
+
+app.get('/api/waiters', ah(async (req, res) => {
+  const waiters = (await getVisibleWaiters(req.user)).map(s => ({
       _id: String(s._id),
       staffId: s.staffId || '',
       name: s.name,
@@ -324,7 +352,9 @@ app.delete('/api/waiters/:id', managerOnlyWaiterError);
 app.post('/api/bills', ah(async (req, res) => {
   const section = resolveBillSection(req.user, req.body.section);
   const d = clean({ ...req.body, status: 'paid' }, section);
+  if (!validateTableNo(res, d.tableNo)) return;
   if (!d.lines.length) return res.status(400).json({ error: 'বিলে কোনো আইটেম নেই' });
+  if (!await validateBillWaiters(req, res, d.waiters)) return;
   const c = await Counter.findOneAndUpdate({ _id: 'bill' }, { $inc: { n: 1 } }, { upsert: true, new: true });
   res.json(await Bill.create({
     ...d,
@@ -341,17 +371,28 @@ const lineKey = l => [String(l.name), +l.price || 0, +l.qty || 0, !!l.special, !
 const linesKey = lines => (lines || []).map(lineKey).sort().join('\n');
 
 async function editPaidBill(req, res, existing) {
-  if (!req.user || !req.user.isAdmin) {
-    return res.status(403).json({ error: 'সেভ ও প্রিন্ট হওয়া বিল শুধু অ্যাডমিন সংশোধন করতে পারবেন।' });
+  let authorization;
+  try {
+    authorization = jwt.verify(String(req.body.editToken || ''), EDIT_TOKEN_SECRET);
+  } catch {
+    return res.status(403).json({ error: 'এডিট অনুমতির মেয়াদ শেষ। বিলটি আবার খুলে ম্যানেজার PIN দিন।' });
+  }
+  if (authorization.purpose !== 'cashier-bill-edit'
+    || authorization.billId !== String(existing._id)
+    || authorization.accountId !== req.user.accountId) {
+    return res.status(403).json({ error: 'এই বিল এডিট করার অনুমতি নেই।' });
   }
   const d = clean({ ...req.body, status: 'paid' }, existing.section); // সেকশন বিলের আগের সেকশনই থাকে
+  if (!validateTableNo(res, d.tableNo)) return;
   if (!d.lines.length) return res.status(400).json({ error: 'বিলে কোনো আইটেম নেই' });
+  if (!await validateBillWaiters(req, res, d.waiters)) return;
 
   const old = existing.toObject();
   const sameLines = linesKey(old.lines) === linesKey(d.lines);
   const sameWaiters = [...(old.waiters || [])].sort().join('|') === [...d.waiters].sort().join('|');
+  const sameTable = String(old.tableNo || '') === d.tableNo;
   const sameDiscount = (old.discount?.amount || 0) === d.discount.amount && old.total === d.total;
-  if (sameLines && sameWaiters && sameDiscount && old.actualSell != null) return res.status(400).json({ error: 'কোনো পরিবর্তন করা হয়নি।' });
+  if (sameLines && sameWaiters && sameTable && sameDiscount && old.actualSell != null) return res.status(400).json({ error: 'কোনো পরিবর্তন করা হয়নি।' });
 
   const rev = old.rev || 0;
   const stale = { error: 'বিলটি এর মধ্যে বদলে গেছে। "সব বিক্রি" পাতা নতুন করে খুলে আবার চেষ্টা করুন।' };
@@ -364,12 +405,14 @@ async function editPaidBill(req, res, existing) {
     newTotal: d.total,
     diff: Math.round((d.total - old.total) * 100) / 100,
     oldWaiters: old.waiters || [],
+    oldTableNo: old.tableNo || '',
+    newTableNo: d.tableNo,
     oldDiscount: old.discount?.amount || 0,
     oldLines: (old.lines || []).map(l => ({ name: l.name, price: l.price, qty: l.qty, special: !!l.special, parcel: !!l.parcel }))
   };
   const saved = await Bill.findOneAndUpdate(
     { _id: req.params.id, status: { $ne: 'open' }, rev: rev || { $in: [0, null] } },
-    { $set: { lines: d.lines, waiters: d.waiters, subtotal: d.subtotal, discount: d.discount, total: d.total, actualSell: d.actualSell, totalBonus: d.totalBonus, bonus: d.bonus, rev: rev + 1 }, $push: { edits: entry } },
+    { $set: { lines: d.lines, waiters: d.waiters, tableNo: d.tableNo, subtotal: d.subtotal, discount: d.discount, total: d.total, actualSell: d.actualSell, totalBonus: d.totalBonus, bonus: d.bonus, rev: rev + 1 }, $push: { edits: entry } },
     { new: true }
   );
   saved ? res.json(saved) : res.status(409).json(stale);
@@ -381,6 +424,8 @@ app.put('/api/bills/:id', ah(async (req, res) => {
   if (existing.status !== 'open') return editPaidBill(req, res, existing);
   const section = resolveBillSection(req.user, req.body.section, existing.section);
   const d = clean({ ...req.body, status: req.body.status || 'paid' }, section);
+  if (!validateTableNo(res, d.tableNo)) return;
+  if (!await validateBillWaiters(req, res, d.waiters)) return;
   const rev = existing.rev || 0;
   const stale = {
     error: 'এই টেবিলে ওয়েটার নতুন আইটেম পাঠিয়েছে। ওপরের টেবিল বাটনে চাপ দিয়ে আবার লোড করুন।'

@@ -424,7 +424,6 @@
 
           <small class="auth-err" id="error" role="alert"></small>
           <button class="login-btn" id="submitButton" type="submit">ব্যবস্থাপক হিসেবে প্রবেশ</button>
-          <button type="button" class="auth-mode-link" id="cashierModeToggle" hidden>অ্যাডমিন অ্যাকাউন্ট দিয়ে প্রবেশ</button>
         </form>
         <p class="lp-note">পিন ভুলে গেলে ব্যবস্থাপকের সঙ্গে যোগাযোগ করুন</p>
       </main>
@@ -438,7 +437,6 @@
   <script>
     const savedRole = (() => { try { return localStorage.getItem('lastRole'); } catch { return null; } })();
     let selectedRole = ['manager', 'staff', 'cashier'].includes(savedRole) ? savedRole : 'manager';
-    let cashierAdminMode = false;
 
     const rootInstallBtn = document.getElementById('rootInstallBtn');
     const rootInstallDialog = document.getElementById('rootInstallDialog');
@@ -511,31 +509,25 @@
     const form = document.getElementById('loginForm');
     const error = document.getElementById('error');
     const submitButton = document.getElementById('submitButton');
-    const cashierModeToggle = document.getElementById('cashierModeToggle');
 
     function selectRole(role) {
       selectedRole = role;
-      cashierAdminMode = role === 'cashier'; // ক্যাশিয়ার শুধু অ্যাডমিন অ্যাকাউন্টে
       roleButtons.forEach(button => {
         const selected = button.dataset.role === role;
         button.classList.toggle('on', selected);
         button.setAttribute('aria-pressed', String(selected));
       });
-      const usesStaffLogin = role === 'staff' || (role === 'cashier' && !cashierAdminMode);
+      const usesStaffLogin = role === 'staff' || role === 'cashier';
       credentials.hidden = usesStaffLogin;
       staffCredentials.hidden = !usesStaffLogin;
       username.required = password.required = !usesStaffLogin;
       staffId.required = pin.required = usesStaffLogin;
-      cashierModeToggle.hidden = true;
-      cashierModeToggle.textContent = cashierAdminMode ? 'কর্মী আইডি ও পিন দিয়ে প্রবেশ' : 'অ্যাডমিন অ্যাকাউন্ট দিয়ে প্রবেশ';
       error.textContent = '';
       authSub.textContent = role === 'manager'
         ? 'ব্যবস্থাপকের ব্যবহারকারীর নাম ও পাসওয়ার্ড দিন'
         : role === 'staff'
           ? 'কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন'
-          : cashierAdminMode
-            ? 'ক্যাশিয়ার অ্যাডমিনের ইউজারনেম ও পাসওয়ার্ড দিন'
-            : 'ক্যাশিয়ারের কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন';
+          : 'ক্যাশিয়ার কর্মী আইডি ও পিন দিয়ে প্রবেশ করুন';
       submitButton.textContent = submitText(role);
       try { localStorage.setItem('lastRole', role); } catch {}
     }
@@ -564,11 +556,6 @@
         toggle.setAttribute('aria-label', (input.id === 'pin' ? 'পিন ' : 'পাসওয়ার্ড ') + (show ? 'লুকান' : 'দেখান'));
         input.focus();
       });
-    });
-    cashierModeToggle.addEventListener('click', () => {
-      cashierAdminMode = !cashierAdminMode;
-      selectRole('cashier');
-      focusFirstField();
     });
 
     // লগইন মুছে যাওয়া ঠেকাতে ব্রাউজারকে স্থায়ী স্টোরেজ চাওয়া হয়
@@ -645,13 +632,9 @@
         endpoint = '/manager/api/portal/login';
         body = { staffId: staffId.value.trim(), pin: pin.value };
         redirect = '/staff/';
-      } else if (role === 'cashier' && !cashierAdminMode) {
-        endpoint = '/manager/api/portal/login';
+      } else if (role === 'cashier') {
+        endpoint = '/cashier/api/auth/login';
         body = { staffId: staffId.value.trim(), pin: pin.value };
-        redirect = '/cashier/';
-      } else if (role === 'cashier' && cashierAdminMode) {
-        endpoint = '/cashier/api/auth/admin-login';
-        body = { username: username.value.trim(), password: password.value };
         redirect = '/cashier/';
       } else {
         endpoint = '/manager/api/auth/login';
@@ -679,8 +662,7 @@
           if (!identity.user) throw new Error('ক্যাশিয়ারের পরিচয় যাচাই করা যায়নি।');
           localStorage.setItem('ctoken', data.token);
           await rememberLogin(body.username || body.staffId, body.password || body.pin);
-          if (!cashierAdminMode) localStorage.setItem('csid', staffId.value.trim());
-          else localStorage.removeItem('csid');
+          localStorage.setItem('csid', staffId.value.trim());
           window.location.assign(redirect);
           return;
         }

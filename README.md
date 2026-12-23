@@ -72,7 +72,6 @@ Create or update `.env` in the project root. Common settings include:
 - `MONGO_URI` or `MONGODB_URI` — MongoDB connection string.
 - `JWT_SECRET` — secret used to sign manager and staff sessions.
 - `ADMIN_USER` and `ADMIN_PASS` — the credentials for the separate Super Admin portal.
-- `CASHIER_USERNAME` and `CASHIER_PASSWORD` — cashier administrator login.
 - `MENU_DB_NAME` — optional database name for cashier menu data (defaults to `FoodPlace`).
 
 ## Super Admin and manager accounts
@@ -84,6 +83,10 @@ The `.env` `ADMIN_USER` and `ADMIN_PASS` credentials sign in only at `/super-adm
 3. Use the Super Admin portal to edit names/usernames, reset passwords, toggle manager access, or delete accounts. Changes apply immediately without redeploying or restarting.
 
 The `/manager/` portal accepts only active admin accounts stored in the database. Disabling/deleting an account or changing its username/password invalidates its existing manager token. Keep `.env` private; it is ignored by Git.
+
+## Cashier portal access
+
+Only active staff whose role is cashier and whose staff PIN login is enabled can sign in at `/cashier/`. Admin usernames/passwords and other staff roles are not accepted. Managers manage staff PINs in the Manager portal; saved-bill corrections additionally require the manager-only cashier edit PIN.
 
 ## Run locally
 

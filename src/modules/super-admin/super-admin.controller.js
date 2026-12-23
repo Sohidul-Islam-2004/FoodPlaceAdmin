@@ -114,7 +114,7 @@ router.post('/api/admins', wrap(async (req, res) => {
   const username = cleanUsername(body.username);
   const password = cleanPassword(body.password);
   const admin = await Admin.create({
-    perm: { manager: { on: false }, cashier: { on: false } },
+    perm: { manager: { on: true } },
     name,
     username,
     password: await bcrypt.hash(password, 10),
@@ -148,12 +148,11 @@ router.put('/api/admins/:id', wrap(async (req, res) => {
 }));
 
 router.put('/api/admins/:id/perm', wrap(async (req, res) => {
-  const { manager: m = {}, cashier: c = {} } = req.body || {};
+  const { manager: m = {} } = req.body || {};
   const manager = { on: m.on === true };
   ['staff', 'att', 'pay', 'logins', 'acct', 'menu', 'inventory', 'mainstock', 'shop', 'balance']
     .forEach(k => { manager[k] = ['view', 'edit'].includes(m[k]) ? m[k] : 'none'; });
-  const cashier = { on: c.on === true, bill: c.bill === true, edit: c.edit === true, report: c.report === true };
-  const admin = await Admin.findByIdAndUpdate(adminId(req), { $set: { perm: { manager, cashier } } }, { new: true });
+  const admin = await Admin.findByIdAndUpdate(adminId(req), { $set: { 'perm.manager': manager } }, { new: true });
   if (!admin) throw new Error('অ্যাডমিন অ্যাকাউন্ট পাওয়া যায়নি');
   res.json(adminView(admin));
 }));
