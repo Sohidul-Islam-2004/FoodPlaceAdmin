@@ -135,7 +135,7 @@
     $('#pageToolbar').hidden = true;
     main.classList.remove('sheet-active', 'acct-fit');
     $$('aside nav button').forEach(b => b.classList.toggle('on', b === btn));
-    ['staff', 'att', 'logins', 'acct', 'menu'].forEach(id => $('#' + id).hidden = true);
+    ['staff', 'att', 'acct', 'menu'].forEach(id => $('#' + id).hidden = true);
     sec.hidden = false; window.scrollTo(0, 0);
     if (dirty) return render();
     sec.innerHTML = '<p>লোড হচ্ছে…</p>';

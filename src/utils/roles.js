@@ -12,4 +12,11 @@ const isWaiterRole = role => {
 
 const isTruthyFlag = value => value === true || value === 'true' || value === 'on' || value === 1 || value === '1';
 
-module.exports = { normalizeRoleKey, isWaiterRole, isTruthyFlag };
+// ক্যাশিয়ার অনুমতি: Super Admin ঠিক করে দিলে সেটাই; না দিলে পদবী দেখে
+const isCashierRole = role => {
+  const key = normalizeRoleKey(role);
+  return key.includes('cashier') || key.includes('ক্যাশ');
+};
+const canBill = staff => (typeof staff.cashierAccess === 'boolean' ? staff.cashierAccess : isCashierRole(staff.role));
+
+module.exports = { normalizeRoleKey, isWaiterRole, isCashierRole, canBill, isTruthyFlag };

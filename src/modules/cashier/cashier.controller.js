@@ -134,12 +134,7 @@ const ah = fn => (req, res) => fn(req, res).catch(e => res.status(500).json({ er
 const STAFF_SECRET = crypto.createHmac('sha256', process.env.JWT_SECRET || 'dev-secret-change-me')
   .update('staff-portal').digest('hex');
 
-const { normalizeRoleKey, isWaiterRole } = require('../../utils/roles');
-
-const isCashierRole = role => {
-  const key = normalizeRoleKey(role);
-  return key.includes('cashier') || key.includes('ক্যাশ');
-};
+const { canBill } = require('../../utils/roles');
 
 async function readStaffSession(req) {
   const authorization = String(req.headers.authorization || '');
@@ -151,11 +146,11 @@ async function readStaffSession(req) {
   if (!token.sid) return { user: null };
 
   const [staff, login] = await Promise.all([
-    Staff.findOne({ _id: token.sid, status: 'active' }).select('staffId name role section'),
+    Staff.findOne({ _id: token.sid, status: 'active' }).select('staffId name role section cashierAccess'),
     StaffLogin.findOne({ staff: token.sid }).select('ver enabled')
   ]);
   if (!staff || !login || !login.enabled || login.ver !== token.v) return { user: null };
-  if (!isCashierRole(staff.role)) return { user: null, forbidden: true };
+  if (!canBill(staff)) return { user: null, forbidden: true };
 
   return {
     user: {
@@ -304,7 +299,6 @@ app.get('/api/waiters', ah(async (req, res) => {
 
   const staffList = await Staff.find(filter).collation({ locale: 'en', numericOrdering: true }).sort('staffId').select('staffId name role section').lean();
   const waiters = staffList
-    .filter(s => isWaiterRole(s.role))
     .map(s => ({
       _id: String(s._id),
       staffId: s.staffId || '',
@@ -318,8 +312,8 @@ app.get('/api/waiters', ah(async (req, res) => {
 
 // ক্যাশিয়ার ও ওয়েটারদের ছোট ছবি (পুরোনো বিলের জন্য নিষ্ক্রিয় কর্মীও থাকে)
 app.get('/api/photos', ah(async (req, res) => {
-  const staff = await Staff.find({ hasPhoto: true }).select('staffId name role').lean();
-  const wanted = staff.filter(s => isWaiterRole(s.role) || isCashierRole(s.role) || s.staffId === req.user.staffId);
+  const staff = await Staff.find({ hasPhoto: true }).select('staffId name role show_in_pos cashierAccess').lean();
+  const wanted = staff.filter(s => s.show_in_pos || canBill(s) || s.staffId === req.user.staffId);
   const photos = await StaffPhoto.find({ staff: { $in: wanted.map(s => s._id) } }).select('staff thumb');
   const byStaff = new Map(photos.map(p => [String(p.staff), p.thumb]));
   res.json(wanted.filter(s => byStaff.has(String(s._id))).map(s => ({

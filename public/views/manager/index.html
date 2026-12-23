@@ -89,7 +89,6 @@
       <button data-tab="att" data-view="day"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4"></path></svg><span class="lg">দিনের হাজিরা</span><span class="sm">হাজিরা</span></button>
       <button data-tab="att" data-view="cal"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17h2"></path></svg><span class="lg">মাসের ক্যালেন্ডার</span><span class="sm">ক্যালেন্ডার</span></button>
       <button data-tab="att" data-view="sheet"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"></rect><path d="M3 10h18M16 15h2"></path></svg><span class="lg">বেতন শিট</span><span class="sm">বেতন</span></button>
-      <button data-tab="logins"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l8-8M16 7l3 3M14 9l2 2"></path></svg><span class="lg">কর্মী লগইন</span><span class="sm">লগইন</span></button>
       <button data-tab="acct"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"></path><path d="M9 8h6M9 12h6M9 16h3"></path></svg><span class="lg">দৈনিক হিসাব</span><span class="sm">হিসাব</span></button>
       <button data-tab="menu"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path><circle cx="18" cy="18" r="2.5"></circle></svg><span class="lg">রেস্টুরেন্ট মেনু</span><span class="sm">মেনু</span></button>
     </nav>
@@ -109,12 +108,6 @@
     <div id="pageToolbar">
       <div id="catBar" class="cats" role="group" aria-label="রেস্টুরেন্ট বিভাগ"></div>
       <div id="staffToolbar" hidden><span class="count-pill" id="staffCount"></span><input id="q" type="search" placeholder="নাম বা পদ খুঁজুন" aria-label="কর্মী খুঁজুন"><div id="roleChipsStaff" class="rolepick"></div><button class="btn" id="addBtn">+ কর্মী যোগ</button></div>
-      <div id="loginsToolbar" class="pl-bar" hidden>
-        <input id="plQ" placeholder="নাম, আইডি বা পদ দিয়ে খুঁজুন" aria-label="কর্মী খুঁজুন">
-        <button type="button" class="btn" id="plGen" hidden></button>
-        <button type="button" class="btn ghost" id="plShow">PIN দেখান</button>
-        <button type="button" class="btn ghost" id="plSlips">স্লিপ প্রিন্ট</button>
-      </div>
       <div id="attToolbar" hidden>
         <div class="head"><h2 id="attTitle">দিনের হাজিরা</h2><button class="btn" id="printBtn">প্রিন্ট করুন</button></div>
         <div class="filters"><div class="monthnav mpick"><button type="button" class="mn" id="mPrev" aria-label="আগের মাস">‹</button><select id="attMonth" aria-label="মাস বাছুন"></select><button type="button" class="mn" id="mNext" aria-label="পরের মাস">›</button></div><div id="roleChipsAtt" class="rolepick"></div></div>
@@ -129,9 +122,6 @@
       <div id="calSum" class="cal-sum" hidden></div>
       <div id="attGrid" class="att-cards"></div>
       <div id="sheetView" class="xl-wrap" hidden></div>
-    </section>
-    <section id="logins" hidden>
-      <div id="plList" class="pl-list"></div>
     </section>
     <section id="acct" hidden>
       <div class="ac-bar" role="toolbar" aria-label="দৈনিক হিসাবের কাজ">
@@ -199,15 +189,8 @@
         <label class="wide">পুরো নাম<input name="name" placeholder="যেমন: রহিম উদ্দিন" required></label><label class="wide">আইডি নম্বর<input name="staffId" inputmode="numeric" autocomplete="off" placeholder="খালি রাখলে নিজে থেকে পরের নম্বর হবে (যেমন: 15)"><small class="field-hint">শুধু সংখ্যা দিন, যেমন 15 → EMP-015। লগইন, তালিকা ও রিপোর্টে এই আইডিই দেখাবে।</small></label>
         <fieldset class="department-picker wide"><legend>রেস্টুরেন্ট বিভাগ</legend><div class="department-options"><label class="department-option"><input name="section" type="checkbox" value="বাংলা রেস্টুরেন্ট"><span>বাংলা রেস্টুরেন্ট</span></label><label class="department-option"><input name="section" type="checkbox" value="চাইনিজ রেস্টুরেন্ট"><span>চাইনিজ রেস্টুরেন্ট</span></label></div><small class="field-hint">কিছু না বাছলে হেড অফিস।</small></fieldset>
         <label>পদ<select id="roleChoice" required><option value="">পদ বাছুন</option></select></label><label id="customRoleWrap" hidden>নতুন পদের নাম<input id="customRole" name="role" placeholder="পদের নাম লিখুন" disabled></label>
-        <label class="wide pos-toggle" id="posWrap" hidden><input type="checkbox" id="showInPos"><span class="pos-sw" aria-hidden="true"></span><span class="pos-txt"><b>বিলিং/ক্যাশিয়ার পোর্টালে যুক্ত করবেন?</b><small>Show in Cashier/POS Billing List</small></span></label>
         <label>বয়স<input name="age" type="number" inputmode="numeric" min="14" max="90"></label>
         <label>রক্তের গ্রুপ<select name="bloodGroup"><option value="">বাছুন</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
-      </div></section>
-      <section class="sec"><h4>ইনভেন্টরির অনুমতি</h4><div class="fields">
-        <fieldset class="department-picker wide"><legend>স্টাফ পোর্টাল থেকে যেসব সেকশনের ইনভেন্টরি দিতে পারবে</legend><div class="department-options"><label class="department-option"><input name="invAccess" type="checkbox" value="bkitchen"><span>বাংলা বাবুর্চি স্ট্যান্ড</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="ruti"><span>রুটি স্ট্যান্ড</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="paratha"><span>পরোটা স্ট্যান্ড</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="grill"><span>গ্রিল স্ট্যান্ড</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="faluda"><span>ফালুদা স্ট্যান্ড</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="tea"><span>চা স্ট্যান্ড</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="bhall"><span>বাংলা হল রুম</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="ckitchen"><span>চাইনিজ কিচেন</span></label><label class="department-option"><input name="invAccess" type="checkbox" value="chall"><span>চাইনিজ হল রুম</span></label></div></fieldset>
-      </div></section>
-      <section class="sec"><h4>মূল ভাণ্ডার ও দোকানের অনুমতি</h4><div class="fields">
-        <fieldset class="department-picker wide"><legend>স্টাফ পোর্টাল থেকে যা দেখতে ও বদলাতে পারবে (ম্যানেজারের মতো)</legend><div class="department-options"><label class="department-option"><input name="portalAccess" type="checkbox" value="mainstock"><span>মূল ভাণ্ডার</span></label><label class="department-option"><input name="portalAccess" type="checkbox" value="shop"><span>দোকান</span></label></div></fieldset>
       </div></section>
       <section class="sec"><h4>কাজ ও বেতন</h4><div class="fields">
         <label class="wide">মাসিক বেতন (৳)<input name="salary" type="text" inputmode="decimal" data-calc="num" autocomplete="off" required></label>
@@ -275,7 +258,6 @@
 <script src="menu-print.js"></script>
 <script src="/shared/js/qr.js"></script>
 <script src="idcard-print.js"></script>
-<script src="/shared/js/staff-pos.js"></script>
 <script>
 /* UI-only enhancements. Nothing here edits manager.js state or its handlers. */
 (function () {

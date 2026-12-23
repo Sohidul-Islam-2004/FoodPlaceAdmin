@@ -250,12 +250,12 @@ $$('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 // ---- tabs ----
 function show(tab) {
   curTab = tab; renderCats();
-  ['staff', 'att', 'logins'].forEach(t => $('#' + t + 'Toolbar').hidden = t !== tab); // সব পাতায় একই রকম উপরের বার
+  ['staff', 'att'].forEach(t => $('#' + t + 'Toolbar').hidden = t !== tab); // সব পাতায় একই রকম উপরের বার
   $('#pageToolbar').classList.add('sheet-layout');
   $('#app main').classList.toggle('sheet-active', tab === 'att' && attView === 'sheet');
   $$('aside nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab && (!b.dataset.view || b.dataset.view === attView)));
-  ['staff', 'att', 'logins'].forEach(id => $('#' + id).hidden = id !== tab);
-  ({ staff: loadStaff, att: loadAtt, logins: loadLogins })[tab]();
+  ['staff', 'att'].forEach(id => $('#' + id).hidden = id !== tab);
+  ({ staff: loadStaff, att: loadAtt })[tab]();
 }
 $$('aside nav button').forEach(b => b.onclick = () => {
   if (b.dataset.view) {
@@ -367,8 +367,6 @@ window.openForm = id => {
   const s = staff.find(x => x._id === id) || {};
   [...f.elements].forEach(el => {
     if (el.name === 'section' && el.type === 'checkbox') el.checked = sectionList(s.section).includes(el.value);
-    else if (el.name === 'invAccess') el.checked = (s.invAccess || []).includes(el.value);
-    else if (el.name === 'portalAccess') el.checked = (s.portalAccess || []).includes(el.value);
     else if (el.id !== 'customRole' && el.name) el.value = el.name === 'joinDate' ? String(s.joinDate || today).slice(0, 10) : (s[el.name] ?? '');
   });
   const knownRole = [...roleChoice.options].some(option => option.value === s.role);
@@ -386,8 +384,6 @@ window.openForm = id => {
 $('#form').onsubmit = safe(async e => {
   e.preventDefault(); const formData = new FormData(e.target), d = Object.fromEntries(formData);
   d.section = formData.getAll('section');
-  d.invAccess = formData.getAll('invAccess');
-  d.portalAccess = formData.getAll('portalAccess');
   d.role = roleChoice.value === '__custom__' ? customRole.value.trim() : roleChoice.value;
   if (!d.role) { toast('পদ বাছুন'); return; }
   ['age', 'dutyHour'].forEach(k => d[k] = d[k] === '' ? null : +d[k]);
@@ -774,53 +770,7 @@ ${line('অগ্রিম', '-' + money(r.advance))}
   w.document.close();
 };
 
-// ---------- ম্যানেজার: কর্মীদের আইডি ও PIN ----------
 const shortId = r => String(idNo(r)).padStart(3, '0'); // EMP-008 → 008
-const loadLogins = safe(async () => { plRows = await api('/logins'); renderLogins(); });
-const plList = () => {
-  const q = $('#plQ').value.trim().toLowerCase();
-  return plRows.filter(r => catOk(r) && `${r.name} ${shortId(r)} ${rLabel(r.role)}`.toLowerCase().includes(q)).sort((x, y) => byRank(x, y) || idNo(x) - idNo(y));
-};
-function renderLogins() {
-  const list = plList(), missing = plRows.filter(r => !r.pin).length;
-  $('#plGen').hidden = !missing; $('#plGen').textContent = missing === plRows.length ? 'সবার লগইন তৈরি করুন' : `বাকি ${bnNum(missing)} জনের লগইন তৈরি করুন`;
-  $('#plShow').textContent = plVisible ? 'PIN লুকান' : 'PIN দেখান';
-  $('#plList').innerHTML = list.map(r => `<article class="pl-row${r.pin && !r.enabled ? ' off' : ''}" data-id="${r.id}">
-    <div class="pl-who"><b>${esc(r.name)}</b><span>${esc(rLabel(r.role))} · ${esc(sectionText(r.section))}</span></div>
-    <div class="pl-code"><span>আইডি</span><b>${shortId(r)}</b></div>
-    <div class="pl-code"><span>PIN</span><b>${r.pin ? (plVisible ? r.pin : '••••••') : '—'}</b></div>
-    <div class="pl-state">${!r.pin ? '<i>তৈরি হয়নি</i>' : !r.enabled ? '<i class="no">বন্ধ</i>' : r.locked ? '<i class="wait">সাময়িক আটকানো</i>' : '<i class="yes">চালু</i>'}</div>
-    <div class="pl-acts">${r.pin ? `<button type="button" class="small" data-act="new">নতুন PIN</button><button type="button" class="small${r.enabled ? ' del' : ''}" data-act="toggle">${r.enabled ? 'বন্ধ করুন' : 'চালু করুন'}</button>` : '<button type="button" class="small" data-act="new">PIN তৈরি করুন</button>'}</div></article>`).join('')
-    || '<div class="panel empty" style="padding:2rem">কোনো কর্মী পাওয়া যায়নি।</div>';
-}
-const savePin = async (id, body, message) => { await api('/logins/' + id, 'PUT', body); toast(message); await loadLogins(); };
-$('#plList').onclick = safe(async e => {
-  const b = e.target.closest('[data-act]'); if (!b) return;
-  const r = plRows.find(x => x.id === b.closest('.pl-row').dataset.id); if (!r) return;
-  if (b.dataset.act === 'toggle') return savePin(r.id, { enabled: !r.enabled }, r.enabled ? 'লগইন বন্ধ করা হয়েছে' : 'লগইন চালু করা হয়েছে');
-  if (r.pin && !await askConfirm('নতুন PIN বানাবেন?', `${r.name}-এর আগের PIN আর কাজ করবে না।`, 'নতুন PIN বানান')) return;
-  await savePin(r.id, { regenerate: true }, 'নতুন PIN তৈরি হয়েছে');
-});
-$('#plQ').oninput = renderLogins;
-$('#plShow').onclick = () => { plVisible = !plVisible; renderLogins(); };
-$('#plGen').onclick = safe(async () => { const r = await api('/logins/generate', 'POST'); toast(`${bnNum(r.count)} জনের লগইন তৈরি হয়েছে`); await loadLogins(); });
-function printLogins(slips) {
-  const list = plList().filter(r => r.pin && r.enabled);
-  if (!list.length) return toast('প্রিন্ট করার মতো লগইন নেই');
-  const w = window.open('', '_blank'); if (!w) return toast('প্রিন্ট করতে পপ-আপ চালু করুন');
-  const url = esc(location.origin);
-  const body = slips
-    ? `<div class="grid">${list.map(r => `<div class="slip"><small>ফুড প্লেস · হাজিরা দেখার লগইন</small><b>${esc(r.name)}</b><p>আইডি: <strong>${shortId(r)}</strong></p><p>PIN: <strong>${r.pin}</strong></p><small>${url}<br>PIN কাউকে বলবেন না</small></div>`).join('')}</div>`
-    : `<h1>ফুড প্লেস — কর্মী লগইন (গোপনীয়)</h1><table><thead><tr><th>আইডি</th><th>নাম</th><th>পদবী</th><th>PIN</th></tr></thead><tbody>${list.map(r => `<tr><td>${shortId(r)}</td><td>${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td><strong>${r.pin}</strong></td></tr>`).join('')}</tbody></table>`;
-  w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>কর্মী লগইন</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
-<style>@page{size:A4;margin:10mm}body{margin:0;font:13px/1.45 'Noto Sans Bengali','Nirmala UI',sans-serif;color:#000}
-.grid{display:grid;grid-template-columns:repeat(3,1fr)}.slip{border:1px dashed #555;padding:4mm;break-inside:avoid}.slip b{display:block;font-size:15px}.slip p{margin:1px 0}.slip strong{font:700 17px monospace}.slip small{font-size:10px;color:#333}
-h1{font-size:18px;text-align:center}table{width:100%;border-collapse:collapse}th,td{border:1px solid #444;padding:4px 8px;text-align:left}tr{break-inside:avoid}td strong{font:700 15px monospace}</style></head>
-<body>${body}<script>onload = () => document.fonts.ready.then(() => print())<\/script></body></html>`);
-  w.document.close();
-}
-$('#plSlips').onclick = () => printLogins(true);
 
 // ---------- লগইন পাতা: কর্মী / ম্যানেজার ----------
 function authTab(who) {

@@ -24,7 +24,10 @@ function createManagerAuth(secret, options = {}) {
       return res.status(503).json({ error: 'যাচাই করা যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।' });
     }
 
-    req.admin = { ...claims, name: admin.name || admin.username };
+    req.admin = { ...claims, name: admin.name || admin.username, readOnly: admin.readOnly === true };
+    // শুধু দেখার অনুমতি: কোনো পরিবর্তনের অনুরোধ গ্রহণ হয় না
+    if (req.admin.readOnly && !['GET', 'HEAD', 'OPTIONS'].includes(req.method))
+      return res.status(403).json({ error: 'আপনার শুধু দেখার অনুমতি আছে, বদলাতে পারবেন না' });
     next();
   };
 }

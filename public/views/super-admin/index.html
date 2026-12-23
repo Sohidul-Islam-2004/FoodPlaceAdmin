@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/views/super-admin/super-admin.css">
   <script src="/views/super-admin/super-admin.js" defer></script>
 <link rel="stylesheet" href="/shared/css/frontdesk.css">
+<script src="/views/super-admin/staff-access.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -69,6 +70,12 @@
           <div id="adminList" class="admin-list" aria-live="polite"></div>
         </section>
       </div>
+      <section class="panel access-panel">
+        <div class="section-title"><span class="step">03</span><div><h2>স্টাফ অ্যাক্সেস</h2><p class="muted">লগইন, PIN, ক্যাশিয়ার, ওয়েটার, ইনভেন্টরি, মূল ভাণ্ডার ও দোকানের অনুমতি। টিক দিলেই সংরক্ষণ হয়।</p></div></div>
+        <div class="sx-bar"><input id="sxSearch" type="search" placeholder="নাম, আইডি বা পদ দিয়ে খুঁজুন" aria-label="কর্মী খুঁজুন"><button type="button" class="secondary" id="sxShow">PIN দেখান</button><button type="button" class="secondary" id="sxPrint">স্লিপ প্রিন্ট</button></div>
+        <p id="sxStatus" class="muted" role="status"></p>
+        <div id="sxList"></div>
+      </section>
     </section>
   </main>
   <footer>Food Place · Super Admin Portal</footer>

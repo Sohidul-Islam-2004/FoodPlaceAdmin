@@ -54,6 +54,7 @@
           <label class="field"><span>Admin-এর নাম</span><input class="edit-name" value="${esc(admin.name)}" maxlength="60" aria-label="Admin-এর নাম"></label>
           <label class="field"><span>Login username</span><input class="edit-username" value="${esc(admin.username)}" maxlength="40" autocapitalize="none" aria-label="Login username"></label>
         </div>
+        <label class="field"><span>Manager portal-এ অনুমতি</span><select class="edit-mode" aria-label="অনুমতি"><option value="write"${admin.readOnly ? '' : ' selected'}>দেখা ও বদলানো</option><option value="read"${admin.readOnly ? ' selected' : ''}>শুধু দেখা (read only)</option></select></label>
         <div class="card-buttons">
           <button type="button" class="secondary" data-action="save-profile">নাম / username সংরক্ষণ</button>
           <button type="button" class="secondary" data-action="toggle">${admin.active ? 'অ্যাক্সেস বন্ধ করুন' : 'অ্যাক্সেস চালু করুন'}</button>
@@ -132,6 +133,20 @@
       $('#listError').textContent = error.message;
     } finally {
       button.disabled = false;
+    }
+  });
+
+  $('#adminList').addEventListener('change', async event => {
+    const select = event.target.closest('.edit-mode');
+    if (!select) return;
+    $('#listError').textContent = '';
+    select.disabled = true;
+    try {
+      await request('/admins/' + encodeURIComponent(select.closest('.admin-card').dataset.id), 'PUT', { readOnly: select.value === 'read' });
+      await loadAdmins();
+    } catch (error) {
+      $('#listError').textContent = error.message;
+      await loadAdmins().catch(() => {});
     }
   });
 
