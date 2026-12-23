@@ -5,7 +5,7 @@ const money = n => bnNum(n, { maximumFractionDigits: 0 });
 const pad = n => String(n).padStart(2, '0');
 const localDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = localDate(new Date());
-let staff = [], editId = null, payRows = [], plRows = [], plVisible = false, poProfile = {};
+let staff = [], editId = null, payRows = [], plRows = [], plOpen = new Set(), poProfile = {};
 let photos = {}, poPhotoUrl = null, photoTarget = null, viewId = null, fullUrl = null; // photos: কর্মীর আইডি → ছোট ছবির data URL
 
 // ---- role categories (shared by Staff + Attendance) ----
@@ -829,17 +829,24 @@ const plList = () => {
 function renderLogins() {
   const list = plList(), missing = plRows.filter(r => !r.pin).length;
   $('#plGen').hidden = !missing; $('#plGen').textContent = missing === plRows.length ? 'সবার লগইন তৈরি করুন' : `বাকি ${bnNum(missing)} জনের লগইন তৈরি করুন`;
-  $('#plShow').textContent = plVisible ? 'PIN লুকান' : 'PIN দেখান';
   $('#plList').innerHTML = list.map(r => `<article class="pl-row${r.pin && !r.enabled ? ' off' : ''}" data-id="${r.id}">
     <div class="pl-who"><b>${esc(r.name)}</b><span>${esc(rLabel(r.role))} · ${esc(sectionText(r.section))}</span></div>
     <div class="pl-code"><span>আইডি</span><b>${shortId(r)}</b></div>
-    <div class="pl-code"><span>PIN</span><b>${r.pin ? (plVisible ? r.pin : '••••••') : '—'}</b></div>
+    <div class="pl-code"><span>PIN</span>${r.pin ? `<button type="button" class="pl-pin" aria-label="PIN দেখান বা লুকান">${plOpen.has(String(r.id)) ? r.pin : '••••••'}</button>` : '<b>—</b>'}</div>
     <div class="pl-state">${!r.pin ? '<i>তৈরি হয়নি</i>' : !r.enabled ? '<i class="no">বন্ধ</i>' : r.locked ? '<i class="wait">সাময়িক আটকানো</i>' : '<i class="yes">চালু</i>'}</div>
     <div class="pl-acts">${r.pin ? `<button type="button" class="small" data-act="new">নতুন PIN</button><button type="button" class="small${r.enabled ? ' del' : ''}" data-act="toggle">${r.enabled ? 'বন্ধ করুন' : 'চালু করুন'}</button>` : '<button type="button" class="small" data-act="new">PIN তৈরি করুন</button>'}</div></article>`).join('')
     || '<div class="panel empty" style="padding:2rem">কোনো কর্মী পাওয়া যায়নি।</div>';
 }
 const savePin = async (id, body, message) => { await api('/logins/' + id, 'PUT', body); toast(message); await loadLogins(); };
 $('#plList').onclick = safe(async e => {
+  const pin = e.target.closest('.pl-pin');
+  if (pin) { // ডট-এ ক্লিক করলে শুধু ওই কর্মীর PIN দেখা/লুকানো
+    const id = pin.closest('.pl-row').dataset.id, row = plRows.find(x => String(x.id) === id);
+    if (!row) return;
+    if (!plOpen.delete(id)) plOpen.add(id);
+    pin.textContent = plOpen.has(id) ? row.pin : '••••••';
+    return;
+  }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const r = plRows.find(x => x.id === b.closest('.pl-row').dataset.id); if (!r) return;
   if (b.dataset.act === 'toggle') return savePin(r.id, { enabled: !r.enabled }, r.enabled ? 'লগইন বন্ধ করা হয়েছে' : 'লগইন চালু করা হয়েছে');
@@ -847,7 +854,6 @@ $('#plList').onclick = safe(async e => {
   await savePin(r.id, { regenerate: true }, 'নতুন PIN তৈরি হয়েছে');
 });
 $('#plQ').oninput = renderLogins;
-$('#plShow').onclick = () => { plVisible = !plVisible; renderLogins(); };
 $('#plGen').onclick = safe(async () => { const r = await api('/logins/generate', 'POST'); toast(`${bnNum(r.count)} জনের লগইন তৈরি হয়েছে`); await loadLogins(); });
 function printLogins(slips) {
   const list = plList().filter(r => r.pin && r.enabled);

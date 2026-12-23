@@ -7807,3 +7807,16 @@ dialog.install-modal {
   background: #fff;
   border: 1px dashed #b5ada2;
 }
+
+.pl-code .pl-pin {
+    display: block;
+    min-width: 76px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: 700 1rem ui-monospace, Consolas, monospace;
+    letter-spacing: 1px;
+    text-align: left;
+    cursor: pointer;
+}
