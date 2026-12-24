@@ -409,10 +409,10 @@ app.post('/api/kot', ah(async (req, res) => {
   bill ? res.json({ bill, tickets }) : res.status(409).json({ error: 'বিলটি এর মধ্যে বদলে গেছে। আবার চেষ্টা করুন।' });
 }));
 
-// গত ১২ ঘণ্টার কিচেন টিকেট (টাইমারের জন্য)
+// শুধু খোলা (চলমান) বিলের কিচেন টিকেট (সেভ/পেইড হওয়া বিলের KOT আর দেখাবে না)
 app.get('/api/kot', ah(async (req, res) => {
   const since = new Date(Date.now() - 12 * 60 * 60 * 1000);
-  const bills = await Bill.find({ voidedAt: null, 'kots.sentAt': { $gte: since }, ...sectionBillFilter(req.user) }).select('no tableNo waiters kots');
+  const bills = await Bill.find({ status: 'open', voidedAt: null, 'kots.sentAt': { $gte: since }, ...sectionBillFilter(req.user) }).select('no tableNo waiters kots');
   res.set('Cache-Control', 'no-store');
   res.json({
     now: new Date(),

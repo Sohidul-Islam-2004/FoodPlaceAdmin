@@ -129,10 +129,12 @@
 
   function pick(n) {
     if (printing) return;
-    const open = n && (running(n)[0] || of(n)[0]);
-    // খালি ট্যাব থাকলে সেটাই ব্যবহার হয়, বারবার নতুন খসড়া তৈরি হয় না
-    const blank = !open && DR.find(d => !d.bill && !d.cart.length && !(d.gone || []).length);
-    if (blank) Object.assign(blank, { tableNo: n, ws: [], parcel: false });
+    const open = n && running(n)[0];
+    // খালি বা সেভ হওয়া টেবিল সবসময় একদম পরিষ্কার (ফ্রেশ) খুলবে — পুরোনো bill/KOT/ওয়েটার থাকবে না
+    const staleEmpty = n && !open ? of(n).filter(d => !d.cart.length && !(d.gone || []).length) : [];
+    staleEmpty.forEach(d => { d.bill = null; d.ws = []; d.dc = noDisc(); d.cashGiven = ''; delete d.startedAt; });
+    const blank = !open && (staleEmpty[0] || DR.find(d => !d.bill && !d.cart.length && !(d.gone || []).length));
+    if (blank) Object.assign(blank, { tableNo: n, bill: null, ws: [], dc: noDisc(), cashGiven: '', parcel: false });
     const d = open || blank || newDraft([], { tableNo: n });
     if (isParcelNo(n)) d.parcel = true;
     openDraft(d);

@@ -337,6 +337,107 @@ function go(p, refresh = true) {
 /* ---------- Billing: Menu ---------- */
 const secOf = m => CSEC[m.category] || m.section || 'bangla';
 const availableInSection = (m, section) => FPCalc.isMenuItemAvailableInSection(secOf(m), section);
+/* ---------- Smart Fast Search (Code + Bangla + English + Banglish) ---------- */
+const toEnDigits = s => String(s || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+const normText = s => toEnDigits(s).normalize('NFC').replace(/[\u200c\u200d]/g, '').toLowerCase().trim();
+
+// রেস্টুরেন্টের সাধারণ বাংলা / বাংলিশ / ইংরেজি সমার্থক শব্দ
+const ALIAS_GROUPS = [
+  ['chicken', 'murgi', 'morgi', 'মুরগি', 'মুরগী', 'চিকেন'],
+  ['beef', 'goru', 'গরু', 'বিফ'],
+  ['mutton', 'khasi', 'khashi', 'খাসি', 'খাসী', 'মাটন'],
+  ['duck', 'hash', 'hans', 'হাঁস', 'হাস'],
+  ['fish', 'mach', 'machh', 'মাছ'],
+  ['ilish', 'hilsa', 'ইলিশ'],
+  ['rui', 'rohu', 'রুই'],
+  ['katla', 'catla', 'কাতলা'],
+  ['chingri', 'prawn', 'shrimp', 'চিংড়ি', 'চিংড়ি'],
+  ['egg', 'dim', 'ডিম'],
+  ['rice', 'bhat', 'vat', 'ভাত', 'রাইস', 'চাল', 'চাউল'],
+  ['biryani', 'biriyani', 'birani', 'বিরিয়ানি', 'বিরিয়ানি'],
+  ['kacchi', 'kacci', 'kachi', 'কাচ্চি'],
+  ['tehari', 'tehri', 'তেহারি'],
+  ['polao', 'pulao', 'pulaw', 'পোলাও'],
+  ['khichuri', 'kichuri', 'khichri', 'খিচুড়ি', 'খিচুড়ি'],
+  ['fried', 'fry', 'ফ্রাই', 'ভাজা'],
+  ['bhaji', 'vaji', 'ভাজি'],
+  ['bhorta', 'borta', 'vorta', 'ভর্তা'],
+  ['bhuna', 'vuna', 'ভুনা'],
+  ['roast', 'rost', 'রোস্ট'],
+  ['korma', 'kurma', 'কোর্মা', 'কোরমা'],
+  ['rezala', 'রেজালা'],
+  ['jhol', 'ঝোল'],
+  ['curry', 'kari', 'কারি'],
+  ['dal', 'daal', 'dahl', 'lentil', 'ডাল', 'ডাউল'],
+  ['paratha', 'porota', 'parota', 'পরোটা'],
+  ['ruti', 'roti', 'রুটি'],
+  ['naan', 'nan', 'নান'],
+  ['soup', 'sup', 'স্যুপ', 'সুপ'],
+  ['noodles', 'nudel', 'chowmein', 'নুডুলস', 'চাউমিন'],
+  ['pasta', 'পাস্তা'],
+  ['burger', 'bargar', 'বার্গার'],
+  ['pizza', 'pija', 'পিৎজা', 'পিজ্জা'],
+  ['roll', 'রোল'],
+  ['sandwich', 'স্যান্ডউইচ'],
+  ['momo', 'মোমো'],
+  ['kabab', 'kebab', 'কাবাব'],
+  ['tikka', 'টিকা', 'টিক্কা'],
+  ['grill', 'gril', 'গ্রিল'],
+  ['tandoori', 'tanduri', 'তন্দুরি'],
+  ['juice', 'jus', 'জুস'],
+  ['shorbot', 'sorbot', 'শরবত'],
+  ['lassi', 'lacchi', 'লাচ্ছি', 'লাস্যি'],
+  ['borhani', 'বোরহানি'],
+  ['tea', 'cha', 'চা'],
+  ['coffee', 'kofi', 'কফি'],
+  ['water', 'pani', 'পানি'],
+  ['drinks', 'soda', 'cold', 'soft', 'কোল্ড', 'ড্রিংকস'],
+  ['doi', 'curd', 'yogurt', 'দই'],
+  ['firni', 'phirni', 'ফিরনি'],
+  ['payesh', 'পায়েস', 'পায়েস'],
+  ['salad', 'সালাদ'],
+  ['set', 'combo', 'platter', 'সেট', 'কম্বো', 'প্ল্যাটার'],
+  ['breakfast', 'nasta', 'sokal', 'নাস্তা', 'সকাল'],
+  ['lunch', 'dupur', 'দুপুর'],
+  ['dinner', 'rat', 'রাত'],
+  ['vegetable', 'sobji', 'sabji', 'veg', 'সবজি'],
+  ['potato', 'alu', 'আলু'],
+  ['begun', 'brinjal', 'eggplant', 'বেগুন'],
+  ['shutki', 'sutki', 'শুঁটকি', 'শুটকি'],
+  ['kolija', 'liver', 'কলিজা'],
+  ['paya', 'nihari', 'পায়া', 'নিহারি'],
+  ['halim', 'haleem', 'হালিম'],
+  ['sweet', 'mishti', 'misti', 'মিষ্টি'],
+  ['milk', 'dudh', 'দুধ'],
+  ['lemon', 'lebu', 'লেবু'],
+  ['mango', 'am', 'aam', 'আম'],
+  ['malai', 'মালাই'],
+  ['thai', 'থাই'],
+  ['corn', 'কর্ন'],
+  ['wonton', 'onthon', 'ওন্থন']
+];
+
+const ALIAS_MAP = new Map();
+ALIAS_GROUPS.forEach(group => {
+  const norm = group.map(normText);
+  norm.forEach(term => {
+    const existing = ALIAS_MAP.get(term) || [];
+    ALIAS_MAP.set(term, [...new Set([...existing, ...norm])]);
+  });
+});
+
+// বাংলা অক্ষর → সহজ বাংলিশ ধ্বনি (সার্চ র‍্যাংকিং ও ফাজি ম্যাচের জন্য)
+const BN_C = { ক: 'k', খ: 'kh', গ: 'g', ঘ: 'gh', ঙ: 'ng', চ: 'ch', ছ: 'ch', জ: 'j', ঝ: 'jh', ঞ: 'n', ট: 't', ঠ: 'th', ড: 'd', ঢ: 'dh', ণ: 'n', ত: 't', থ: 'th', দ: 'd', ধ: 'dh', ন: 'n', প: 'p', ফ: 'f', ব: 'b', ভ: 'bh', ম: 'm', য: 'j', র: 'r', ল: 'l', শ: 's', ষ: 's', স: 's', হ: 'h', ৎ: 't', 'ং': 'ng', 'ঁ': '', 'ঃ': '', '\u09bc': '' };
+const BN_V = { অ: 'o', আ: 'a', ই: 'i', ঈ: 'i', উ: 'u', ঊ: 'u', ঋ: 'ri', এ: 'e', ঐ: 'oi', ও: 'o', ঔ: 'ou', 'া': 'a', 'ি': 'i', 'ী': 'i', 'ু': 'u', 'ূ': 'u', 'ৃ': 'ri', 'ে': 'e', 'ৈ': 'oi', 'ো': 'o', 'ৌ': 'ou', '্': '' };
+const toPhonetic = s => {
+  const rom = [...normText(s).replace(/য\u09bc/g, 'y').replace(/[ডঢ]\u09bc/g, 'r')].map(ch => BN_C[ch] ?? BN_V[ch] ?? ch).join('');
+  return rom
+    .replace(/ee|ea/g, 'i').replace(/oo|ou/g, 'u').replace(/y$/g, 'i')
+    .replace(/chh|ch/g, 'c').replace(/sh/g, 's').replace(/ph/g, 'f')
+    .replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/q/g, 'k').replace(/z/g, 'j')
+    .replace(/[vw](?=[aeiou])/g, 'b').replace(/([kgjtdbpr])h/g, '$1')
+    .replace(/(.)\1+/g, '$1');
+};
 const menuCode = m => m.code || '';
 function codeKey(c) {
   const m = /^([A-Za-z]*)(\d+)$/.exec(String(c || '').trim());
@@ -347,20 +448,124 @@ function byCode([a], [b]) {
   if (x && y) return x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] - y[1];
   return x ? -1 : y ? 1 : 0;
 }
+
+const searchMetaCache = new WeakMap();
+function getSearchMeta(m) {
+  const sig = `${m.code || ''}|${m.name || ''}|${m.nameEn || ''}|${m.category || ''}|${m.note || ''}`;
+  let meta = searchMetaCache.get(m);
+  if (meta && meta.sig === sig) return meta;
+  const code = normText(menuCode(m));
+  const full = [m.name, m.nameEn, m.category, m.note].filter(Boolean).map(normText).join(' ');
+  const name = normText(m.name);
+  const nameEn = normText(m.nameEn || '');
+  const words = full.split(/[^a-z0-9\u0980-\u09ff]+/).filter(Boolean);
+  const phoneWords = words.map(toPhonetic).filter(Boolean);
+  meta = { sig, code, name, nameEn, full, words, phoneWords, phoneFull: phoneWords.join(' ') };
+  searchMetaCache.set(m, meta);
+  return meta;
+}
+
+function expandToken(tok) {
+  const out = new Set([tok]);
+  const direct = ALIAS_MAP.get(tok);
+  if (direct) direct.forEach(a => out.add(a));
+  if (tok.length >= 2) {
+    ALIAS_MAP.forEach((group, key) => {
+      if (key.startsWith(tok) || (tok.length >= 3 && toPhonetic(key) === toPhonetic(tok))) {
+        group.forEach(a => out.add(a));
+      }
+    });
+  }
+  return [...out];
+}
+
+let SUG = [], SUG_IDX = 0;
+
 function findMenu(raw) {
-  const q = String(raw || '').trim().toLowerCase();
+  const q = normText(raw);
   if (!q) return null;
-  const all = M.map((m, i) => [m, i]);
-  const ex = all.filter(([m]) => [String(m.code || '').toLowerCase(), menuCode(m).toLowerCase()].includes(q));
-  if (ex.length) return { exact: true, list: ex.filter(([m]) => availableInSection(m, SEC)) };
-  return {
-    exact: false,
-    list: all.filter(([m]) => {
-      const codes = [String(m.code || '').toLowerCase(), menuCode(m).toLowerCase()];
-      const matches = codes.some(c => c && c.startsWith(q)) || m.name.toLowerCase().includes(q) || (m.nameEn || '').toLowerCase().includes(q);
-      return matches && availableInSection(m, SEC);
-    })
-  };
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const singleAlpha = /^[a-z]+$/.test(q) && q.length === 1;
+  const singleCodeLike = /^[a-z]{1,2}\d*$/i.test(q);
+  const qPhoneTokens = tokens.map(toPhonetic).filter(Boolean);
+  const qAliases = tokens.map(expandToken);
+  const bnHits = typeof window.bnSearch === 'function'
+    ? window.bnSearch(q, M.map(m => [m.name, m.nameEn, m.category, m.note].filter(Boolean).join(' ')))
+    : new Set();
+
+  const codeMatches = [];
+  const scored = [];
+
+  for (let i = 0; i < M.length; i++) {
+    const m = M[i];
+    const meta = getSearchMeta(m);
+    const sameSec = availableInSection(m, SEC);
+    const secPenalty = sameSec ? 0 : 0.5;
+
+    // ১) কোড হুবহু মিল
+    if (meta.code && meta.code === q) {
+      codeMatches.push([m, i, 0 + secPenalty]);
+      scored.push({ m, i, score: 0 + secPenalty });
+      continue;
+    }
+    // ২) কোড শুরু (যেমন: A লিখলে A1, A2, A3...)
+    if (meta.code && meta.code.startsWith(q)) {
+      codeMatches.push([m, i, 1 + secPenalty]);
+      scored.push({ m, i, score: 1 + secPenalty });
+      continue;
+    }
+    // একক অক্ষর (যেমন শুধু "A") হলে আগে কোড-ম্যাচগুলোই শুধু দেখাবো, যদি কোড ম্যাচ থাকে
+    if (singleAlpha) {
+      if (meta.words.some(w => w.startsWith(q))) scored.push({ m, i, score: 4 + secPenalty });
+      continue;
+    }
+
+    // ৩) নাম / ইংরেজি নাম হুবহু বা শুরুতে মিল
+    if (meta.name.startsWith(q) || meta.nameEn.startsWith(q)) {
+      scored.push({ m, i, score: 2 + secPenalty });
+      continue;
+    }
+    if (meta.name.includes(q) || meta.nameEn.includes(q) || meta.full.includes(q)) {
+      scored.push({ m, i, score: 2.8 + secPenalty });
+      continue;
+    }
+
+    // ৪) প্রতিটি শব্দ বাংলা / ইংরেজি / বাংলিশ / সমার্থক শব্দে মিলছে কি না
+    let allOk = true, wordScoreSum = 0;
+    for (let t = 0; t < tokens.length; t++) {
+      const tok = tokens[t], pt = qPhoneTokens[t], aliases = qAliases[t];
+      let best = Infinity;
+      if (meta.code && meta.code.startsWith(tok)) best = 0;
+      if (best > 0 && meta.words.some(w => w.startsWith(tok))) best = 0.5;
+      if (best > 1 && aliases.some(a => meta.full.includes(a))) best = 1;
+      if (best > 1 && pt && meta.phoneWords.some(pw => pw.startsWith(pt))) best = 1.2;
+      if (best > 1.5 && pt && pt.length >= 2 && meta.phoneFull.includes(pt)) best = 1.8;
+      if (best === Infinity) { allOk = false; break; }
+      wordScoreSum += best;
+    }
+    if (allOk) {
+      scored.push({ m, i, score: 3 + wordScoreSum / tokens.length + secPenalty });
+      continue;
+    }
+
+    // ৫) ফাজি বাংলিশ (bnSearch — বানান একটু ভুল হলেও ধরবে)
+    if (!singleCodeLike && bnHits.has(i)) {
+      scored.push({ m, i, score: 5 + secPenalty });
+    }
+  }
+
+  // শুধু একটা অক্ষর (যেমন "a") লিখলে যদি কোডে মিল পাওয়া যায়, অযথা নামের ভেতরের 'a' দেখাবো না
+  let finalList = singleAlpha && codeMatches.length
+    ? scored.filter(x => x.score < 2)
+    : scored;
+
+  finalList.sort((a, b) => {
+    if (a.score !== b.score) return a.score - b.score;
+    return byCode([a.m], [b.m]);
+  });
+
+  const exact = codeMatches.some(x => x[2] < 1);
+  return { exact, list: finalList.map(x => [x.m, x.i]) };
 }
 const isExact = q => { const r = findMenu(q); return !!(r && r.exact); };
 
@@ -445,13 +650,84 @@ function rm() {
   window.renderMenu?.();
 }
 
-// কোড লিখলে মেনু না খুলেই মিল থাকা আইটেম দেখায়
+// ফাস্ট POS সাজেশন লিস্ট: প্রথমটা নিজে থেকে সিলেক্টেড, ↑ ↓ দিয়ে ঘোরানো যায়, Enter চাপলে সাথে সাথে এন্ট্রি
 function renderSuggest(res) {
   const box = $('suggest');
-  box.hidden = !res;
-  box.innerHTML = !res ? '' : res.list.slice(0, 8).map(([m, i]) => `<div class="sg"><i>${e(menuCode(m))}</i><span>${e(m.name)}</span>${m.variants.map((v, j) =>
-    `<button type="button" onclick="add(${i},${j})">${m.variants.length > 1 ? e(v.label) + ' ' : ''}${T(unitPrice(v, m))}</button>`).join('')}</div>`).join('') || '<p>এই কোডে কোনো আইটেম নেই</p>';
+  if (!res) {
+    SUG = [];
+    SUG_IDX = 0;
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  SUG = [];
+  for (const [m, i] of res.list) {
+    const itemSec = secOf(m);
+    const other = itemSec !== SEC;
+    for (let j = 0; j < m.variants.length; j++) {
+      if (SUG.length >= 30) break;
+      SUG.push({ i, j, m, v: m.variants[j], other, itemSec });
+    }
+    if (SUG.length >= 30) break;
+  }
+  SUG_IDX = 0;
+  box.hidden = false;
+  if (!SUG.length) {
+    box.innerHTML = '<div class="sg-empty">কোনো আইটেম পাওয়া যায়নি — অন্য নাম, কোড বা বাংলিশে লিখুন</div>';
+    return;
+  }
+  const rows = SUG.map((s, k) => {
+    const code = menuCode(s.m);
+    const varLbl = s.m.variants.length > 1 ? `<em class="sg-var">${e(s.v.label)}</em>` : '';
+    const secBadge = s.other ? `<em class="sg-sec">${s.itemSec === 'chinese' ? 'চাইনিজ' : 'বাংলা'}</em>` : '';
+    const subEn = s.m.nameEn && s.m.nameEn.toLowerCase() !== s.m.name.toLowerCase() ? `<small class="sg-en">${e(s.m.nameEn)}</small>` : '';
+    const qtyTag = PQ ? `<em class="sg-qty">×${PQ}</em>` : '';
+    return `<div class="sg${k === SUG_IDX ? ' on' : ''}" role="option" aria-selected="${k === SUG_IDX}" data-sg="${k}" onmouseenter="setSugIdx(${k})" onmousedown="event.preventDefault()" onclick="pickSug(${k})">
+      <i class="sg-code">${e(code || '–')}</i>
+      <span class="sg-name"><b>${e(s.m.name)}</b>${varLbl}${secBadge}${qtyTag}${subEn}</span>
+      <span class="sg-price">${T(unitPrice(s.v, s.m))}</span>
+    </div>`;
+  }).join('');
+  box.innerHTML = `<div class="sg-list" role="listbox">${rows}</div>
+    <div class="sg-hint"><span><kbd>↑</kbd><kbd>↓</kbd> বাছুন</span><span><kbd>Enter</kbd> যোগ করুন</span><span><kbd>52*2</kbd> দিলে ২টা</span><span><kbd>Esc</kbd> মুছুন</span></div>`;
+  const first = box.querySelector('.sg.on');
+  if (first) first.scrollIntoView({ block: 'nearest' });
 }
+
+function setSugIdx(k) {
+  if (!SUG.length) return;
+  const next = ((k % SUG.length) + SUG.length) % SUG.length;
+  if (next === SUG_IDX) return;
+  const box = $('suggest');
+  const prevEl = box.querySelector('.sg.on');
+  if (prevEl) { prevEl.classList.remove('on'); prevEl.setAttribute('aria-selected', 'false'); }
+  SUG_IDX = next;
+  const nextEl = box.querySelector(`.sg[data-sg="${next}"]`);
+  if (nextEl) {
+    nextEl.classList.add('on');
+    nextEl.setAttribute('aria-selected', 'true');
+    nextEl.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function pickSug(k = SUG_IDX) {
+  const s = SUG[k];
+  if (!s) return;
+  add(s.i, s.j, true);
+  clearQ();
+}
+
+document.addEventListener('click', ev => {
+  if (ev.target instanceof Element && ev.target.closest('#bill-top')) return;
+  const box = $('suggest');
+  if (box) box.hidden = true;
+});
+document.addEventListener('focusin', ev => {
+  if (ev.target === $('q') && Q.trim() && SUG.length) {
+    const box = $('suggest');
+    if (box) box.hidden = false;
+  }
+});
 
 // বাংলা গ্রিড: স্ক্রিনের উচ্চতা অনুযায়ী কার্ডের উচ্চতা ঠিক করে, যেন সব আইটেম ঠিক এক স্ক্রিনে ভরে যায় (নিচে ফাঁকা/স্ক্রল নয়)
 function fitGrid() {
@@ -515,8 +791,9 @@ function enterAdd(raw, fn, clear) {
   else toast((menuCode(m) ? menuCode(m) + ' · ' : '') + m.name + ' — সাইজ বাছুন: ' + m.variants.map(v => v.label).join(' / '));
 }
 function qin(v) {
-  const m = /^(.+?)\s*\*\s*(\d{1,3})$/.exec(v);
-  Q = m ? m[1] : v.replace(/\s*\*\s*$/, '');
+  const norm = toEnDigits(v);
+  const m = /^(.+?)\s*\*\s*(\d{1,3})$/.exec(norm);
+  Q = m ? m[1] : norm.replace(/\s*\*\s*$/, '');
   PQ = m ? +m[2] : 0;
   syncSearchUi();
   rm();
@@ -529,8 +806,33 @@ function clearQ() {
   $('q').focus();
 }
 function qkey(ev) {
-  if (ev.key === 'Enter') enterAdd(Q, add, clearQ);
-  if (ev.key === 'Escape') clearQ();
+  if (ev.key === 'ArrowDown' && SUG.length) {
+    ev.preventDefault();
+    const box = $('suggest');
+    if (box && box.hidden) box.hidden = false;
+    else setSugIdx(SUG_IDX + 1);
+    return;
+  }
+  if (ev.key === 'ArrowUp' && SUG.length) {
+    ev.preventDefault();
+    const box = $('suggest');
+    if (box && box.hidden) box.hidden = false;
+    else setSugIdx(SUG_IDX - 1);
+    return;
+  }
+  if (ev.key === 'Enter') {
+    if (Q.trim() && SUG.length) {
+      ev.preventDefault();
+      pickSug(SUG_IDX);
+    } else {
+      enterAdd(Q, add, clearQ);
+    }
+    return;
+  }
+  if (ev.key === 'Escape' && $('q').value) {
+    ev.preventDefault();
+    clearQ();
+  }
 }
 
 /* ---------- Running Bills ---------- */
@@ -598,12 +900,20 @@ function chooseWaiter(name) {
   openDraft(own[own.length - 1] || newDraft([name]));
 }
 function nb() { if (!printing) window.showFloor(); }
-function dropDraft(k) {
+function dropDraft(k, alsoBillId = null) {
   const at = DR.findIndex(d => d.k === k);
-  DR = DR.filter(d => d.k !== k);
+  DR = DR.filter(d => d.k !== k && !(alsoBillId && d.bill && d.bill._id === alsoBillId));
   if (!DR.length) DR = [newDraft()];
   // Chrome-এর মতো: চালু ট্যাব বন্ধ হলে পাশের ট্যাবটি খুলবে
-  if (k === CUR) { show(DR[Math.min(Math.max(at, 0), DR.length - 1)]); window.showFloor?.(); } else { storeDrafts(); renderDesk(); }
+  if (k === CUR || !DR.some(d => d.k === CUR)) {
+    const next = DR[Math.min(Math.max(at, 0), DR.length - 1)];
+    show(next);
+    if (!next.cart.length || !next.bill || next.bill.status !== 'open') window.clearKotMini?.();
+    window.showFloor?.();
+  } else {
+    storeDrafts();
+    renderDesk();
+  }
 }
 function closeTab(k) {
   if (printing) return;
@@ -715,7 +1025,7 @@ function toggleCustom(x = '') {
   if (open) $('cn' + x).focus();
 }
 
-function add(i, j) {
+function add(i, j, fromSuggest = false) {
   if (printing) return;
   const qty = PQ || 1, isParcel = !!curDraft().parcel || isParcelNo(tableNo);
   const m = M[i], v = m.variants[j], n = m.name + (m.variants.length > 1 ? ' (' + v.label + ')' : '');
@@ -723,7 +1033,7 @@ function add(i, j) {
   const f = cart.find(x => x.n === n && x.p === price && !!x.pr === isParcel);
   f ? f.q += qty : cart.push({ n, b: m.name, p: price, q: qty, sp: m.special, pr: isParcel, mid: m._id, vl: v.label });
   rc();
-  if (PQ || isExact(Q)) clearQ();
+  if (!fromSuggest && (PQ || isExact(Q))) clearQ();
 }
 
 function ac(x = '') {
@@ -894,7 +1204,7 @@ function ri(d = true) {
       b.classList.toggle('on', b.dataset.t === disc.type);
       b.setAttribute('aria-pressed', b.dataset.t === disc.type);
     });
-    $('dc-info' + x).textContent = k.dc.amount ? `${T(k.sub)} − ${T(k.dc.amount)}` : T(k.sub);
+    $('dc-info' + x).textContent = k.dc.amount ? `${T(k.sub)} − ${T(k.dc.amount)}` : '';
     $('item-cnt' + x).textContent = n + ' আইটেম';
     $('tt' + x).textContent = T(k.t);
     const change = $('cash-change' + x);
@@ -1008,7 +1318,8 @@ async function pr() {
     if (editing) {
       editAuthorization = null;
       toast('বিল #' + savedBill.no + ' সংশোধন হয়েছে');
-      dropDraft(CUR);
+      window.clearKotMini?.();
+      dropDraft(CUR, savedBill._id);
       closeSlipSheet();
       go('hist', false);
       return;
@@ -1025,7 +1336,9 @@ async function pr() {
       duplicate: false
     });
     if (AUTO_PRINT) window.print();
-    dropDraft(CUR);
+    window.clearKotMini?.();
+    dropDraft(CUR, savedBill._id);
+    window.refreshKot?.();
     closeSlipSheet();
   } catch (x) {
     toast(x.message, 1);

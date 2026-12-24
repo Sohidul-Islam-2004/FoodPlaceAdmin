@@ -66,8 +66,8 @@
     <button type="button" data-print="${t.billId}:${t.id}" title="কিচেন টিকেট আবার প্রিন্ট" aria-label="K${e(t.id)} আবার প্রিন্ট">⎙</button>
     ${t.doneAt ? '' : `<button type="button" class="ok" data-done="${t.billId}:${t.id}">এসেছে</button>`}</div>`;
   function drawMini() {
-    const list = tickets.filter(t => bill && t.billId === bill._id)
-      .sort((a, b) => a.id - b.id);
+    const active = !!bill && bill.status === 'open' && !isEditBill(bill) && cart.length > 0;
+    const list = active ? tickets.filter(t => t.billId === bill._id).sort((a, b) => a.id - b.id) : [];
     $('kot-mini').hidden = !list.length;
     $('kot-mini').innerHTML = list.map(row).join('');
   }
@@ -104,6 +104,8 @@
     ev.preventDefault();
     if (!ev.repeat) sendKot();
   });
+  window.refreshKot = refresh;
+  window.clearKotMini = () => { $('kot-mini').hidden = true; $('kot-mini').innerHTML = ''; };
   new MutationObserver(() => { syncButton(); drawMini(); }).observe($('wl'), { childList: true });
   setInterval(() => document.querySelectorAll('#pg-bill [data-since]').forEach(x => { x.textContent = since(x.dataset.since, Date.now() + skew); }), 1000);
   setInterval(refresh, 20000);
