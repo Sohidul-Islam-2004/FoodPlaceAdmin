@@ -30,6 +30,12 @@ let slipResizerInitialized = false;
 const SLIP_WIDTH_KEY = 'fpCashierSlipWidth';
 let cashGiven = '';
 let tableNo = '';
+// ২৪–২৮ নম্বর আসলে পার্সেল ১–৫ (সার্ভার ১–৩০ পর্যন্ত টেবিল নম্বর নেয়)
+const PARCEL_NOS = ['24', '25', '26', '27', '28'];
+const isParcelNo = n => PARCEL_NOS.includes(String(n));
+const bnNo = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const tableName = n => !n ? 'পার্সেল' : isParcelNo(n) ? 'পার্সেল ' + bnNo(PARCEL_NOS.indexOf(String(n)) + 1) : 'টেবিল ' + n;
+const tableShort = n => isParcelNo(n) ? 'P' + (PARCEL_NOS.indexOf(String(n)) + 1) : n;
 // প্রিন্টার এলে এখানে true করলেই "সেভ ও প্রিন্ট" ফিরে আসবে
 const AUTO_PRINT = false;
 let disc = { type: 'tk', value: '' };
@@ -308,7 +314,7 @@ async function boot() {
   }
 }
 
-const PG = ['bill', 'kot', 'hist', 'wtr'];
+const PG = ['bill', 'hist', 'wtr'];
 function go(p, refresh = true) {
   if (!PG.includes(p)) p = 'bill';
   PG.forEach(x => {
@@ -318,7 +324,6 @@ function go(p, refresh = true) {
   document.querySelectorAll('.bn-item').forEach(el => el.classList.toggle('on', el.dataset.page === p));
   if (p !== 'bill') closeSlipSheet();
   if (p === 'bill' && refresh) load();
-  if (p === 'kot') { drawKot(); window.refreshKot?.(); }
   // রাত ১২টার পরেও "আজ" যেন নতুন তারিখই দেখায়
   if (p === 'hist') { setDay('h', DAY.h); loadPhotos(); hl(); }
   if (p === 'wtr') { setDay('w', DAY.w); loadPhotos(); wp(); }
@@ -619,12 +624,12 @@ function renderDesk() {
   const waiterBox = `<select class="wsel" aria-label="ওয়েটার" onchange="onPick(this.value); $('q').focus()">
     <option value="" disabled${value ? '' : ' selected'}>${names.length ? 'ওয়েটার বাছুন' : 'কোনো ওয়েটার নেই'}</option>${names.map((n, i) =>
     `<option value="${e(n)}"${n === value ? ' selected' : ''}>${i + 1}. ${e(n)}</option>`).join('')}</select>`;
-  const tableOptions = Array.from({ length: 23 }, (_, i) => String(i + 1))
-    .map(n => `<button type="button" class="${n === tableNo ? 'selected' : ''}" aria-label="টেবিল ${n}" aria-pressed="${n === tableNo}" onclick="setTableNo('${n}')">${n}</button>`).join('');
+  const tableOptions = [...Array.from({ length: 23 }, (_, i) => String(i + 1)), ...PARCEL_NOS]
+    .map(n => `<button type="button" class="${n === tableNo ? 'selected' : ''}" aria-label="${tableName(n)}" aria-pressed="${n === tableNo}" onclick="setTableNo('${n}')">${tableShort(n)}</button>`).join('');
   renderTabs();
   ['', '-m'].forEach(x => {
     $('wl' + x).innerHTML = `<details class="table-picker">
-      <summary class="slip-no table-badge" title="টেবিল বাছুন" aria-label="টেবিল ${tableNo || 'বাছুন'}">${tableNo || '—'}</summary>
+      <summary class="slip-no table-badge" title="টেবিল বাছুন" aria-label="${tableNo ? tableName(tableNo) : 'টেবিল বাছুন'}">${tableShort(tableNo) || '—'}</summary>
       <div class="table-menu" role="group" aria-label="টেবিল নম্বর">${tableOptions}</div>
     </details>${waiterBox}`;
   });
@@ -640,7 +645,7 @@ document.addEventListener('keydown', ev => {
 
 function tabLabel(d) {
   const waiter = (d.ws || []).join(', ');
-  return [d.tableNo, waiter].filter(Boolean).join(' · ') || 'নতুন বিল';
+  return [tableShort(d.tableNo), waiter].filter(Boolean).join(' · ') || 'নতুন বিল';
 }
 
 function renderTabs() {
@@ -711,7 +716,7 @@ function toggleCustom(x = '') {
 
 function add(i, j) {
   if (printing) return;
-  const qty = PQ || 1, isParcel = !!curDraft().parcel;
+  const qty = PQ || 1, isParcel = !!curDraft().parcel || isParcelNo(tableNo);
   const m = M[i], v = m.variants[j], n = m.name + (m.variants.length > 1 ? ' (' + v.label + ')' : '');
   const price = unitPrice(v, m);
   const f = cart.find(x => x.n === n && x.p === price && !!x.pr === isParcel);
@@ -725,7 +730,7 @@ function ac(x = '') {
   if (!n) return toast('কাস্টম আইটেমের নাম লিখুন', 1);
   if (!Number.isFinite(p) || p <= 0) return toast('সঠিক দাম লিখুন', 1);
   const known = M.find(m => m.name === n);
-  cart.push({ n, b: n, p, q: 1, sp: known ? known.special : false, pr: !!curDraft().parcel });
+  cart.push({ n, b: n, p, q: 1, sp: known ? known.special : false, pr: !!curDraft().parcel || isParcelNo(tableNo) });
   rc();
   $('cn' + x).value = $('cp' + x).value = '';
 }
@@ -849,7 +854,7 @@ function buildInvoiceHtml({ no, createdAt, waiters, tableNo, lines, total, disco
   const n = lines.reduce((s, l) => s + l.qty, 0);
   const rows = lines.map(l => `<div class="li"><div>${e(l.name)}${l.parcel ? ' [পার্সেল]' : ''}</div><div class="rw"><span>${l.qty} × ${l.price}</span><span>${l.price * l.qty}</span></div></div>`).join('');
   return `<div class="hd"><div class="n1">FOOD PLACE - RESTAURANT & PARTY CENTER</div><div class="ad">প্রধান সড়ক, কোনাপাড়া পাড়াডগাইর, ডেমরা, ঢাকা<br>01931-905088, 01991-660265</div></div>
-<div class="meta"><div class="rw"><b>বিল #${no || '—'}${duplicate ? ' [ডুপ্লিকেট]' : ''}</b><span>${when.toLocaleDateString('en-GB')} ${when.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span></div><div>ওয়েটার: ${e((waiters || []).join(', ') || '-')}</div>${tableNo ? `<div>টেবিল নম্বর: ${e(tableNo)}</div>` : ''}</div>
+<div class="meta"><div class="rw"><b>বিল #${no || '—'}${duplicate ? ' [ডুপ্লিকেট]' : ''}</b><span>${when.toLocaleDateString('en-GB')} ${when.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span></div><div>ওয়েটার: ${e((waiters || []).join(', ') || '-')}</div>${isParcelNo(tableNo) ? `<div>${tableName(tableNo)}</div>` : tableNo ? `<div>টেবিল নম্বর: ${e(tableNo)}</div>` : ''}</div>
 <div class="rw th"><span>আইটেম (পিস × দাম)</span><span>টাকা</span></div>${rows}
 <div class="rw"><span>মোট পিস</span><span>${n}</span></div>
 ${off ? `<div class="rw"><span>সাবটোটাল</span><span>${T(total + off.amount)}</span></div><div class="rw"><span>ডিসকাউন্ট${off.type === 'pct' ? ` (${off.value}%)` : ''}</span><span>−${T(off.amount)}</span></div>` : ''}
@@ -1124,7 +1129,7 @@ function removedHtml() {
   const when = d => new Date(d).toLocaleDateString('en-GB') + ' ' + clockTime(d);
   const row = (g, i) => `<div class="rmv">
     <div><b>${e(g.name)} × ${g.qty}</b>${g.parcel ? ' · পার্সেল' : ''} <span>${T(g.price * g.qty)}</span>
-      <small>${when(g.createdAt)} · ওয়েটার: ${e(g.waiter || '-')}${g.tableNo ? ' · টেবিল ' + e(g.tableNo) : ''} · ক্যাশিয়ার: ${e(g.cashierName || '-')}</small>
+      <small>${when(g.createdAt)} · ওয়েটার: ${e(g.waiter || '-')}${g.tableNo ? ' · ' + e(tableName(g.tableNo)) : ''} · ক্যাশিয়ার: ${e(g.cashierName || '-')}</small>
       <small>কারণ: ${e(g.reason || 'লেখা হয়নি')}${g.voidedAt ? ` · ডিলিট: ${when(g.voidedAt)} (${e(g.voidedBy || '-')})` : ''}</small></div>
     ${g.voidedAt ? '' : `<span class="rmv-acts">${g.reason ? '' : `<button type="button" class="btn btn-sm" onclick="reasonRemoved(${i})">কারণ লিখুন</button>`}<button type="button" class="btn btn-sm" onclick="voidRemoved(${i})">ডিলিট</button></span>`}
   </div>`;

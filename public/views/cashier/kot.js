@@ -23,7 +23,7 @@
   function printTickets(list, info) {
     $('inv').innerHTML = list.map(t => `<div class="kot"><h2>${KN[t.kitchen]}</h2>
       <div class="meta"><div class="rw"><b>বিল #${info.no} · KOT ${t.id}</b></div>
-      <div>${info.tableNo ? 'টেবিল ' + e(info.tableNo) : 'পার্সেল'} · ওয়েটার: ${e((info.waiters || []).join(', '))}</div>
+      <div>${e(tableName(info.tableNo))} · ওয়েটার: ${e((info.waiters || []).join(', '))}</div>
       <div>${new Date(t.sentAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</div></div>
       ${t.items.map(x => `<div class="rw"><span>${e(x.name)}${x.parcel ? ' [পার্সেল]' : ''}</span><span>× ${x.qty}</span></div>`).join('')}</div>`).join('');
     window.print();
@@ -56,37 +56,37 @@
     const s = Math.max(0, Math.floor((to - new Date(from)) / 1000));
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   };
-  const row = t => `<article class="kot-card${t.doneAt ? ' done' : ''}">
-    <header><h3>${t.tableNo ? 'টেবিল ' + e(t.tableNo) : 'পার্সেল'}</h3>
-      <b ${t.doneAt ? '' : `data-since="${e(t.sentAt)}"`}>${since(t.sentAt, t.doneAt ? new Date(t.doneAt) : Date.now() + skew)}</b></header>
-    <p>বিল #${t.no}, ${KN[t.kitchen]}</p>
-    <ul>${t.items.map(x => `<li><span>${e(x.name)}${x.parcel ? ' (পার্সেল)' : ''}</span><span>× ${x.qty}</span></li>`).join('')}</ul>
-    <footer><button type="button" data-print="${t.billId}:${t.id}">আবার প্রিন্ট</button>
-    ${t.doneAt ? '' : `<button type="button" class="ok" data-done="${t.billId}:${t.id}">খাবার এসেছে</button>`}</footer></article>`;
-  const column = (title, list, empty) => `<section><h2>${title} (${list.length})</h2>
-    <div class="kot-cards">${list.map(row).join('') || `<p class="kot-empty">${empty}</p>`}</div></section>`;
-  window.kotServed = id => { const l = tickets.filter(t => t.billId === id); return l.length > 0 && l.every(t => t.doneAt); };
-  window.drawKot = () => {
-    const open = tickets.filter(t => !t.doneAt).sort((a, b) => new Date(a.sentAt) - new Date(b.sentAt));
-    const ready = tickets.filter(t => t.doneAt).sort((a, b) => new Date(b.doneAt) - new Date(a.doneAt)).slice(0, 12);
-    document.querySelectorAll('.kot-badge').forEach(x => { x.textContent = open.length; x.hidden = !open.length; });
-    $('kot-board').innerHTML = column('রান্না হচ্ছে', open, 'এখন কোনো অর্ডার বাকি নেই।')
-      + column('খাবার এসেছে', ready, 'খাবার এলে অর্ডারটি এখানে দেখাবে।');
+  // বিলের উপরে ছোট তালিকা: কোন আইটেম কতক্ষণ ধরে কিচেনে, বা আনতে কতক্ষণ লেগেছে
+  const clock = t => `<b data-since="${e(t.sentAt)}">${since(t.sentAt, Date.now() + skew)}</b>`;
+  const row = t => `<div class="km-row${t.doneAt ? ' done' : ''}">
+    <span>${t.items.map(x => `${e(x.name)}${x.parcel ? ' (পার্সেল)' : ''} × ${x.qty}`).join(', ')}</span>
+    ${t.doneAt ? `<small>${since(t.sentAt, new Date(t.doneAt))} লেগেছে</small>` : clock(t)}
+    <button type="button" data-print="${t.billId}:${t.id}" title="কিচেন টিকেট আবার প্রিন্ট" aria-label="আবার প্রিন্ট">⎙</button>
+    ${t.doneAt ? '' : `<button type="button" class="ok" data-done="${t.billId}:${t.id}">এসেছে</button>`}</div>`;
+  function drawMini() {
+    const list = tickets.filter(t => bill && t.billId === bill._id)
+      .sort((a, b) => !!a.doneAt - !!b.doneAt || new Date(a.sentAt) - new Date(b.sentAt));
+    $('kot-mini').hidden = !list.length;
+    $('kot-mini').innerHTML = list.map(row).join('');
+  }
+  // টেবিল প্ল্যানের জন্য: এই বিলগুলোর সবচেয়ে পুরনো যে অর্ডার এখনো আসেনি
+  window.kotWaiting = ids => {
+    const t = tickets.filter(x => !x.doneAt && ids.includes(x.billId)).sort((a, b) => new Date(a.sentAt) - new Date(b.sentAt))[0];
+    return t && { from: t.sentAt, text: since(t.sentAt, Date.now() + skew) };
   };
 
-  window.refreshKot = refresh;
   async function refresh() {
     if (!CURRENT_USER) return;
     try {
       const r = await api('/kot');
       skew = new Date(r.now) - Date.now();
       tickets = r.tickets;
-      drawKot();
+      drawMini();
       drawFloor();
     } catch (_) { /* পরের বার আবার চেষ্টা */ }
   }
 
-  $('kot-board').addEventListener('click', async ev => {
+  $('kot-mini').addEventListener('click', async ev => {
     const b = ev.target.closest('[data-done], [data-print]');
     if (!b) return;
     const [billId, id] = (b.dataset.done || b.dataset.print).split(':');
@@ -101,8 +101,8 @@
     ev.preventDefault();
     if (!ev.repeat) sendKot();
   });
-  new MutationObserver(syncButton).observe($('wl'), { childList: true });
-  setInterval(() => document.querySelectorAll('.kot-card [data-since]').forEach(x => { x.textContent = since(x.dataset.since, Date.now() + skew); }), 1000);
+  new MutationObserver(() => { syncButton(); drawMini(); }).observe($('wl'), { childList: true });
+  setInterval(() => document.querySelectorAll('#pg-bill [data-since]').forEach(x => { x.textContent = since(x.dataset.since, Date.now() + skew); }), 1000);
   setInterval(refresh, 20000);
   setTimeout(refresh, 800);
 })();
