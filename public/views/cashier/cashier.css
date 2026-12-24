@@ -3351,3 +3351,33 @@ select {
 .h-views button { padding: .5rem 1rem; border: 1px solid var(--fp-accent, #a26f21); border-radius: 999px; background: var(--fp-surface, #fff); color: var(--fp-text, #201e1e); font: inherit; font-weight: 600; cursor: pointer; }
 .h-views button.on { background: var(--fp-accent, #a26f21); color: var(--fp-accent-ink, #fff); }
 #pg-hist .datenav[hidden] { display: none; }
+
+/* sidebar niche: install, profile card, logout */
+@media (min-width: 1025px) {
+  html body #app-header .user-actions { flex-direction: column; align-items: stretch; gap: 10px; }
+  html body #app-header .user-actions .app-install-btn:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; margin: 0; padding: 8px 10px; border: 1px dashed color-mix(in srgb, var(--fp-accent,#a26f21) 70%, transparent); border-radius: 12px; color: var(--fp-sidebar-ink,#fff); cursor: pointer; }
+  html body #app-header .user-summary { gap: 10px; padding: 10px; border-radius: 14px; background: color-mix(in srgb, var(--fp-sidebar-ink,#fff) 7%, transparent); }
+  html body #app-header .user-avatar { width: 44px; height: 44px; border: 2px solid var(--fp-accent,#a26f21); }
+  html body #app-header .user-meta #who { max-width: 150px; white-space: normal; line-height: 1.35; }
+  html body #app-header .user-foot { flex-direction: row; align-items: stretch; justify-content: space-between; gap: 8px; }
+  html body #app-header .user-foot .clock-pill { display: grid; place-items: center; flex: 1; margin: 0; border-radius: 12px; background: color-mix(in srgb, var(--fp-sidebar-ink,#fff) 7%, transparent); color: var(--fp-sidebar-ink,#fff); font-size: 12.5px; white-space: nowrap; }
+  html body #app-header .user-foot .btn-logout { display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 40px; margin: 0; border: 1px solid rgba(255,255,255,.18); border-radius: 12px; color: #ffb4b0; white-space: nowrap; }
+  html body #app-header .user-foot .btn-logout svg { width: 16px; height: 16px; flex: none; }
+  html body.side-off #app-header .user-summary { padding: 6px 0; background: none; }
+  html body.side-off #app-header .user-actions .app-install-btn span, html body.side-off #app-header .user-foot .clock-pill { display: none; }
+  html body.side-off #app-header .user-foot .btn-logout { gap: 0; font-size: 0; }
+}
+/* bill summary card */
+html body .slip-foot { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+html body .slip-foot .dc-row { align-items: center; gap: 10px; padding: 8px 8px 8px 14px; }
+html body .slip-foot .dc-row label { margin-right: auto; font-weight: 700; }
+html body .slip-foot .tot { margin: 0; padding: 16px 18px; border-left: 0; }
+html body .slip-foot .tot > b { font-size: clamp(32px, 2.8vw, 42px); }
+html body .slip-foot .cash-settle { gap: 8px 12px; margin: 0; padding: 10px 10px 10px 14px; border: 1px solid color-mix(in srgb, var(--fp-accent,#a26f21) 17%, var(--fp-surface,#fff)); border-radius: 12px; background: var(--fp-surface,#fff); }
+html body .slip-foot .cash-given-wrap { border-width: 2px; border-color: color-mix(in srgb, var(--fp-accent,#a26f21) 35%, var(--fp-surface,#fff)); border-radius: 10px; }
+html body .slip-foot .cash-given-wrap:focus-within { border-color: var(--fp-accent,#a26f21); }
+html body .slip-foot .cash-change { font-size: 13px; }
+html body .slip-foot .go { min-height: 54px; margin: 0; border-radius: 12px; font-size: 18px; }
+/* rong-er dag bad */
+html body #tabbar.tabbar { border-bottom: 0; }
+html body .slip { border-top: 1px solid color-mix(in srgb, var(--fp-accent,#d9a752) 22%, var(--fp-surface,#fff)); }

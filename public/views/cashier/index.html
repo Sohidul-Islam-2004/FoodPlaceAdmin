@@ -16,10 +16,8 @@
   <link rel="apple-touch-icon" href="/shared/images/icons/icon-192.png">
   <link rel="stylesheet" href="cashier.css">
   <link rel="stylesheet" href="/shared/css/theme.css">
-  <link rel="stylesheet" href="voice-order.css">
 <link rel="stylesheet" href="/shared/css/frontdesk.css">
 <link rel="stylesheet" href="/shared/css/sidebar.css">
-<link rel="stylesheet" href="tables.css">
 <script src="/shared/js/theme.js" defer></script>
 </head>
 <body>
@@ -69,7 +67,6 @@
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z"></path><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
         <span>বিলিং (POS)</span>
       </a>
-      <a id="n-tables" title="টেবিল" class="nv" onclick="return openTables()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h18M6 9v10M18 9v10M8 5h8"/></svg><span>টেবিল</span></a>
       <a id="n-hist" title="সব বিক্রি" class="nv" onclick="return go('hist')">
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"></path><path d="m7 15 4-4 3 2 6-7"></path></svg>
         <span>সব বিক্রি</span>
@@ -78,13 +75,13 @@
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"></path></svg>
         <span>ওয়েটার</span>
       </a>
+    </nav>
+
+    <div class="user-actions">
       <button type="button" id="app-install-nav" class="nv app-install-btn" hidden>
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 17v3h16v-3"></path></svg>
         <span>অ্যাপ ইনস্টল করুন</span>
       </button>
-    </nav>
-
-    <div class="user-actions">
       <div class="user-summary">
         <span id="who-avatar" class="user-avatar" aria-hidden="true"></span>
         <div class="user-meta">
@@ -125,9 +122,6 @@
                 <span id="q-qty" class="qty-pill" hidden></span>
                 <button id="q-clear" type="button" class="q-clear" onclick="clearQ()" aria-label="সার্চ মুছুন" hidden>×</button>
               </div>
-              <button id="voice-btn" type="button" class="voice-btn" title="ভয়েস অর্ডার (Alt+V)" aria-label="ভয়েস অর্ডার" hidden>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"></path></svg>
-              </button>
               <div id="secs" class="secs" role="tablist" aria-label="খাবারের বিভাগ"></div>
               <select id="catpick" class="catpick" aria-label="ক্যাটাগরি" onchange="setCat(this.value)"></select>
             </div>
@@ -253,7 +247,7 @@
       <div class="page-head">
         <div>
           <h1>সব বিক্রি</h1>
-          <p class="mu">সেভ ও প্রিন্ট হওয়া বিল লক থাকে। Super Admin অনুমতি দিলে cashier Edit বাটন পাবেন; ম্যানেজারের ৬ অঙ্কের PIN দিয়ে সংশোধন করা যাবে। কে কত টাকা বদলেছে তা বিলের নিচে লেখা থাকবে।</p>
+          <p class="mu">সেভ ও প্রিন্ট হওয়া বিল লক থাকে। ভুল থাকলে “সাইডে রাখুন”, আর সংশোধন করতে “এডিট” চেপে ম্যানেজারের ৬ অঙ্কের PIN দিন। কে কত টাকা বদলেছে তা বিলের নিচে লেখা থাকবে।</p>
         </div>
         <span class="status-chip lock">লকড রেকর্ড</span>
       </div>
@@ -316,7 +310,6 @@
       <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z"></path><path d="M8 8h8M8 12h8M8 16h4"></path></svg>
       <span class="bn-label">বিলিং</span>
     </a>
-    <a class="bn-item" onclick="return openTables()" aria-label="টেবিল"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h18M6 9v10M18 9v10M8 5h8"/></svg><span>টেবিল</span></a>
     <a class="bn-item" data-page="hist" onclick="return go('hist')" aria-label="সব বিক্রি">
       <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h17"></path><path d="m7 15 4-4 3 2 6-7"></path></svg>
       <span class="bn-label">বিক্রি</span>
@@ -354,34 +347,6 @@
   </dialog>
 
   <!-- VOICE ORDER -->
-  <dialog id="voice-dlg" class="voice-dlg" aria-labelledby="voice-title">
-    <div class="vo-head">
-      <h3 id="voice-title">ভয়েস অর্ডার</h3>
-      <button type="button" id="vo-lang" class="vo-lang" title="ভাষা বদলান">বাংলা</button>
-      <button type="button" id="vo-close" class="vo-x" aria-label="বন্ধ করুন">×</button>
-    </div>
-    <div class="vo-body">
-      <div class="vo-listen">
-        <button type="button" id="vo-mic" class="vo-mic" aria-pressed="false" aria-label="মাইক চালু/বন্ধ">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"></path></svg>
-        </button>
-        <span id="vo-status" class="vo-status" aria-live="polite">মাইকে ট্যাপ করে বলুন</span>
-      </div>
-      <div class="vo-text-wrap">
-        <textarea id="vo-text" rows="2" placeholder="যা বলবেন এখানে লেখা হবে; ভুল হলে হাতে ঠিক করতে পারবেন" spellcheck="false"></textarea>
-        <button type="button" id="vo-clear" class="vo-clear">মুছুন</button>
-      </div>
-      <div id="vo-alts" class="vo-alts" hidden></div>
-      <div id="vo-rows" class="vo-rows"></div>
-    </div>
-    <div class="vo-foot">
-      <small id="vo-hint" class="vo-hint" aria-live="polite"></small>
-      <div class="vo-acts">
-        <button type="button" id="vo-cancel" class="btn">বাতিল</button>
-        <button type="button" id="vo-confirm" class="btn btn-primary" disabled>কার্টে যোগ করুন</button>
-      </div>
-    </div>
-  </dialog>
 
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="inv"></div>
@@ -393,8 +358,6 @@
 <script src="/shared/js/calc-input.js"></script>
   <script src="/shared/js/bangla-menu-codes.js"></script>
   <script src="cashier.js?v=20261223f"></script>
-<script src="tables.js"></script>
-<script src="voice-order.js"></script>
 </body>
 </html>
 
