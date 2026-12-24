@@ -867,8 +867,10 @@ function ri(d = true) {
   repriceCart();
   const k = calc(), ws = [...sel], n = cart.reduce((s, x) => s + x.q, 0);
   const allAreParcel = cart.length > 0 && cart.every(x => x.pr);
-  const ptxt = k.prc > 0 ? ` · পার্সেল ${T(k.prc)}` : '';
-  const bonusText = (ws.length ? `ওয়েটার বোনাস ${T(k.b)}` : 'ওয়েটার বাছা হয়নি') + ptxt;
+  const bonusDetails = [];
+  if (ws.length && k.b > 0) bonusDetails.push(`বোনাস ${T(k.b)}`);
+  if (k.prc > 0) bonusDetails.push(`পার্সেল ${T(k.prc)}`);
+  const bonusText = bonusDetails.join(' · ');
 
   ['', '-m'].forEach(x => {
     const input = $('dc-val' + x);
@@ -879,7 +881,7 @@ function ri(d = true) {
       b.classList.toggle('on', b.dataset.t === disc.type);
       b.setAttribute('aria-pressed', b.dataset.t === disc.type);
     });
-    $('dc-info' + x).textContent = k.dc.amount ? `${T(k.sub)} − ${T(k.dc.amount)}` : '';
+    $('dc-info' + x).textContent = k.dc.amount ? `${T(k.sub)} − ${T(k.dc.amount)}` : T(k.sub);
     $('item-cnt' + x).textContent = n + ' আইটেম';
     $('tt' + x).textContent = T(k.t);
     const change = $('cash-change' + x);

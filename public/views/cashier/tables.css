@@ -20,6 +20,9 @@
 .fl-room .window{fill:#dceefa;stroke:#5d7b93;stroke-width:2}
 .fl-room .door{fill:none;stroke:#3f5668;stroke-width:2.5}
 .fl-room .desk{fill:#dde3e9;stroke:#5d7b93;stroke-width:2}.fl-room .seat{fill:#5d7b93}
+.fl-room .stair-rail,.fl-room .stair-step,.fl-room .stair-arrow{fill:none;stroke:#5d7b93;stroke-linecap:round;stroke-linejoin:round}
+.fl-room .stair-rail{stroke-width:3}.fl-room .stair-step{stroke-width:2}.fl-room .stair-arrow{stroke-width:3}
+.fl-room .stairs text{font-size:11px}
 .fl-room text{text-anchor:middle;fill:#14181c;font-weight:700}
 .fl-room .small{font-size:13px}
 .fl-table{--f:#8fd49b;--c:#7cc68a;--l:#2f7d45;cursor:pointer;outline:none}
@@ -144,22 +147,13 @@
 
 /* নিচের হিসাব: বামে ডিসকাউন্ট ও টাকা, ডানে বড় মোট */
 @media(min-width:801px){
-  html body #pg-bill .slip>.slip-foot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px 8px;overflow:visible}
-  html body #pg-bill .slip-foot>.dc-row{grid-area:1/1/2/3;padding:3px 6px 3px 10px}
-  html body #pg-bill .slip-foot>.dc-row label{font-size:14px}
-  #pg-bill .slip-foot .dc-type button{min-height:34px;height:34px;min-width:40px;padding-inline:8px;font-size:13px}
-  #pg-bill .slip-foot .dc-row input{min-height:36px;height:36px;width:72px;font-size:15px}
-  html body #pg-bill .slip-foot>.cash-settle{grid-area:2/1/3/3;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;padding:4px 6px 4px 10px}
-  #pg-bill .cash-given-wrap .cash-given{min-height:32px;height:32px;font-size:17px}
-  html body #pg-bill .slip-foot .cash-change{font-size:12px}
-  #pg-bill .cash-change b{font-size:17px}
-  html body #pg-bill .slip-foot>.tot{grid-area:1/3/2/5;flex-direction:column;justify-content:center;align-items:center;gap:0;padding:5px 10px;text-align:center}
-  html body #pg-bill .slip-foot>.tot>b{font-size:clamp(34px,3vw,44px);line-height:1}
-  html body #pg-bill .slip-foot .tot-lbl{font-size:15px}
-  html body #pg-bill .slip-foot .tot-sub{font-size:12px}
-  html body #pg-bill .slip-foot>#kot-btn{grid-area:2/3/3/4}
-  html body #pg-bill .slip-foot>#print-btn{grid-area:2/4/3/5}
-  html body #pg-bill .slip-foot .go,html body #pg-bill #kot-btn{min-height:40px;height:40px;font-size:16px}
+  html body #pg-bill .slip>.slip-foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 12px}
+  html body #pg-bill .slip-foot>.dc-row{grid-area:1/1;padding:4px 6px 4px 12px}
+  html body #pg-bill .slip-foot>.cash-settle{grid-area:2/1;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:6px 8px 6px 12px}
+  html body #pg-bill .slip-foot>.tot{grid-area:1/2/3/3;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:8px 12px;text-align:center}
+  html body #pg-bill .slip-foot>.tot>b{font-size:clamp(40px,3.4vw,56px)}
+  html body #pg-bill .slip-foot>#kot-btn{grid-area:3/1}
+  html body #pg-bill .slip-foot>#print-btn{grid-area:3/2}
 }
 html body #pg-bill .slip-foot .dc-row label,#pg-bill .cash-settle label{font-size:16px}
 html body #pg-bill .slip-foot .tot-lbl{font-size:17px}
