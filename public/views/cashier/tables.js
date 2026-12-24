@@ -1,50 +1,154 @@
-/* টেবিল ম্যাপ: এই কম্পিউটারের চলমান (সেভ না হওয়া) বিল থেকে টেবিলের অবস্থা */
+/* টেবিল প্ল্যান: বিলিং শুরু হয় এখান থেকে। টেবিল বাছলে সেই টেবিলের বিল খোলে। */
 (() => {
-  const COUNT = 30; // সার্ভার ১-৩০ নম্বর টেবিল নেয়
-  const dlg = document.createElement('dialog');
-  dlg.className = 'tm';
-  dlg.setAttribute('aria-label', 'টেবিল ম্যাপ');
-  document.body.appendChild(dlg);
-  let filter = 'all';
+  // [টেবিল, x, y, চেয়ারের ধরন, নীল] — রেস্টুরেন্টের নকশার (৮৬৪×১১৫২) মাপে
+  // চেয়ার: 'w' = উপরে-নিচে ২টা করে, 'ws' = সাথে দুই পাশে, বাকিগুলো যে দিকে একটা করে (t b l r)
+  const PLAN = [
+    [1,708,918,'tblr'],[2,654,578,'tb'],[3,654,481,'tb'],[4,726,382,'tbl'],[5,633,294,'tblr'],
+    [6,498,431,'ws',1],[7,498,541,'ws'],[8,498,672,'ws'],[9,498,797,'ws',1],[10,498,896,'ws',1],[11,498,996,'ws'],
+    [12,329,429,'ws'],[13,329,528,'w',1],[14,329,631,'ws'],[15,329,733,'ws',1],[16,329,864,'ws'],[17,329,991,'ws'],
+    [18,166,429,'w'],[19,166,548,'w'],[20,166,669,'w'],[21,172,822,'w'],[22,172,917,'w',1],[23,172,1012,'w']
+  ];
+  const page = $('pg-bill'), floor = $('floor');
+  const secs = $('secs');
+  const of = n => DR.filter(d => !isEditBill(d.bill) && String(d.tableNo) === String(n));
+  const running = n => of(n).filter(d => d.cart.length);
 
-  const running = () => DR.filter(d => d.tableNo && !d.bill);
-  const of = n => running().filter(d => String(d.tableNo) === String(n));
-  const total = list => list.reduce((s, d) => s + netOf(d), 0);
-  const pieces = list => list.reduce((s, d) => s + d.cart.reduce((x, c) => x + c.q, 0), 0);
+  const chair = (x, y, turn) => `<g transform="translate(${x} ${y}) rotate(${turn})"><rect class="ch" x="-11" y="-9" width="22" height="18" rx="6"/><rect class="ch" x="-13" y="-12" width="26" height="6" rx="3"/></g>`;
+  function table([n, x, y, kind]) {
+    const list = running(n), amount = list.reduce((s, d) => s + netOf(d), 0);
+    const served = list.length > 0 && list.every(d => window.kotServed?.(d.bill?._id));
+    const wide = kind[0] === 'w', w = wide ? 74 : 48, h = wide ? 46 : 48;
+    const xs = wide ? [-17, 17] : [0];
+    let chairs = '';
+    if (wide || kind.includes('t')) chairs += xs.map(i => chair(i, -h / 2 - 6, 0)).join('');
+    if (wide || kind.includes('b')) chairs += xs.map(i => chair(i, h / 2 + 6, 180)).join('');
+    if (kind === 'ws' || kind.includes('l')) chairs += chair(-w / 2 - 6, 0, -90);
+    if (kind === 'ws' || kind.includes('r')) chairs += chair(w / 2 + 6, 0, 90);
+    const now = !page.classList.contains('on-floor') && String(tableNo) === String(n);
+    return `<g class="fl-table${now ? ' now' : ''}${served ? ' served' : list.length ? ' busy' : ''}" data-t="${n}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="টেবিল ${n}, ${list.length ? 'বিল চলছে ' + T(amount) : 'ফাঁকা'}">${chairs}<rect class="top" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="8"/><text class="no" y="${list.length ? -2 : 7}">${n}</text>${list.length ? `<text class="amt" y="16">${T(amount)}</text>` : ''}</g>`;
+  }
+
+  // দেয়াল, দরজা, জানালা ও রিসিপশন
+  const ROOM = `
+    <path class="floor" d="M85 168H578V235H692V322H773V442H692V760H773V1063H85Z"/>
+    <path class="wall" d="M85 415V168H578V235H692V322H773V442H692V650M692 730V760H773V782M773 865V1063H85V1018M85 830V695"/>
+    <path class="wall" d="M85 321H325M368 321H408M450 321H578V168M388 168V321"/>
+    <rect class="pillar" x="85" y="745" width="48" height="40"/>
+    <path class="window" d="M81 415H97V695H81ZM89 415V695M81 830H97V1018H81ZM89 830V1018"/>
+    <path class="door" d="M368 321V278A43 43 0 0 0 325 321M408 321V278A43 43 0 0 1 450 321M692 650H648A44 44 0 0 0 692 690A44 44 0 0 0 648 730H692M773 782H728A45 42 0 0 0 773 823A45 42 0 0 0 728 865H773"/>
+    <path class="desk" d="M620 970H767V1057H651V1010H620ZM620 1010V1057H651"/>
+    <rect class="seat" x="690" y="1022" width="34" height="28" rx="9"/>
+    <text class="room" x="240" y="254">কিচেন</text><text class="room" x="483" y="254">ওয়াশরুম</text>
+    <text class="small" x="705" y="992">রিসিপশন</text>
+    <text class="small" transform="translate(66 555) rotate(-90)">জানালা</text><text class="small" transform="translate(66 925) rotate(-90)">জানালা</text>`;
 
   function draw() {
-    const nums = Array.from({ length: COUNT }, (_, i) => i + 1);
-    const busy = nums.filter(n => of(n).length);
-    const shown = nums.filter(n => filter === 'all' || (filter === 'busy') === busy.includes(n));
-    const tab = (k, label, c) => `<button type="button" data-f="${k}" aria-pressed="${filter === k}">${label} (${c})</button>`;
-    dlg.innerHTML = `
-      <header><h2>টেবিল</h2><div>${tab('all', 'সব', COUNT)}${tab('free', 'ফাঁকা', COUNT - busy.length)}${tab('busy', 'বিল চলছে', busy.length)}</div><button type="button" data-close>বন্ধ করুন</button></header>
-      <div class="tm-body">
-        <aside>${busy.map(n => `<button type="button" data-t="${n}"><b>টেবিল ${n}</b><span>${pieces(of(n))} পিস</span><strong>${T(total(of(n)))}</strong></button>`).join('') || '<p>কোনো টেবিলে বিল চলছে না। টেবিলে চাপ দিয়ে শুরু করুন।</p>'}</aside>
-        <div class="tm-floor">${shown.map(n => {
-          const list = of(n);
-          return `<button type="button" data-t="${n}" class="tm-table${list.length ? ' busy' : ''}${String(tableNo) === String(n) ? ' now' : ''}"><b>টেবিল ${n}</b><span>${list.length ? T(total(list)) : 'ফাঁকা'}</span></button>`;
-        }).join('')}</div>
-      </div>`;
+    const typed = $('fl-no')?.value || '', focused = document.activeElement?.id === 'fl-no';
+    const busy = PLAN.filter(([n]) => running(n).length).length;
+    // টেবিলে চাপ দিয়ে যে বিল খোলা যায় না (পার্সেল, সংশোধন, একই টেবিলের দ্বিতীয় বিল) সেগুলো পাশে থাকে
+    const other = DR.filter(d => d.cart.length && (isEditBill(d.bill) || !d.tableNo || running(d.tableNo)[0] !== d));
+    floor.innerHTML = `
+      <div class="fl-side">
+        <form id="fl-go"><input id="fl-no" inputmode="numeric" autocomplete="off" placeholder="টেবিল নম্বর + Enter" aria-label="টেবিল নম্বর"></form>
+        <button type="button" data-parcel>পার্সেল (টেবিল ছাড়া)</button>
+        <p class="fl-count"><span>ফাঁকা</span><span class="wait">খাবার বাকি</span><span class="on">খাবার এসেছে</span></p>
+        ${other.length ? `<h2>অন্য চলমান বিল</h2>` + other.map(d => `<div class="fl-other"><button type="button" data-k="${d.k}"><span>${e(isEditBill(d.bill) ? draftName(d) : d.tableNo ? 'টেবিল ' + d.tableNo : 'পার্সেল')}</span><b>${T(netOf(d))}</b></button><button type="button" data-x="${d.k}" aria-label="বাতিল করুন">×</button></div>`).join('') : ''}
+      </div>
+      <svg class="fl-room" viewBox="46 154 742 920" aria-label="রেস্টুরেন্টের টেবিল প্ল্যান">${ROOM}${PLAN.map(table).join('')}</svg>`;
+    $('fl-no').value = typed;
+    if (focused) $('fl-no').focus({ preventScroll: true });
   }
+
+  window.drawFloor = draw;
+  window.toggleMenu = (open = !page.classList.contains('menu-open')) => {
+    page.classList.toggle('menu-open', open);
+    $('menu-btn').setAttribute('aria-expanded', open);
+    if (open) { renderMenu(); $('q').focus({ preventScroll: true }); }
+  };
+  // মেনু বাম পাশে খোলে, তাই ডান পাশের বিল সবসময় দেখা যায়। উপরের কোড ঘরে লিখলে মেনুও ছেঁকে আসে।
+  window.renderMenu = () => {
+    if (!page.classList.contains('menu-open')) return;
+    const box = $('mpanel'), top = box.querySelector('.mp-list')?.scrollTop || 0;
+    const found = findMenu(Q);
+    const pool = found ? found.list : M.map((m, i) => [m, i]).filter(([m]) => availableInSection(m, SEC));
+    const groups = CATS.map(c => [c, pool.filter(([m]) => m.category === c).sort(byCode)]).filter(g => g[1].length);
+    const fav = found ? [] : favList().filter(([m]) => availableInSection(m, SEC));
+    if (fav.length) groups.unshift(['⭐ প্রিয়', fav]);
+    const item = ([m, i]) => {
+      const buttons = m.variants.map((v, j) => {
+        const name = m.name + (m.variants.length > 1 ? ' (' + v.label + ')' : '');
+        const q = cart.filter(x => x.n === name).reduce((s, x) => s + x.q, 0);
+        return `<button type="button" class="${q ? 'in' : ''}" onclick="add(${i},${j})">${m.variants.length > 1 ? `<small>${e(v.label)}</small>` : ''}${T(unitPrice(v, m))}${q ? `<em>×${q}</em>` : ''}</button>`;
+      }).join('');
+      return `<div class="mp-item"><i>${e(menuCode(m))}</i><span>${e(m.name)}</span><div>${buttons}</div></div>`;
+    };
+    box.innerHTML = `<header><h2>মেনু · ${SECN[SEC]}</h2><button type="button" onclick="toggleMenu(false)">বন্ধ করুন (Esc)</button></header>
+      <nav>${groups.map(([c], k) => `<button type="button" data-g="${k}">${e(c)}</button>`).join('')}</nav>
+      <div class="mp-list">${groups.map(([c, l], k) => `<section data-s="${k}"><h3>${e(c)}</h3>${l.map(item).join('')}</section>`).join('') || '<p>কোনো আইটেম পাওয়া যায়নি</p>'}</div>`;
+    box.querySelector('header').after(secs);
+    box.querySelector('.mp-list').scrollTop = top;
+  };
+  $('mpanel').addEventListener('click', ev => {
+    const g = ev.target.closest('[data-g]');
+    if (g) $('mpanel').querySelector(`[data-s="${g.dataset.g}"]`).scrollIntoView({ block: 'start' });
+  });
+
+  window.showFloor = () => {
+    toggleMenu(false);
+    closeSlipSheet();
+    page.classList.add('on-floor');
+    draw();
+    if (matchMedia('(pointer: fine)').matches) $('fl-no').focus({ preventScroll: true });
+  };
+  window.showBilling = () => {
+    page.classList.remove('on-floor');
+    title();
+    draw();
+  };
+  const title = () => { $('bill-title').textContent = tableNo ? 'টেবিল ' + tableNo : 'পার্সেল'; };
+  // বিল বদলালেই (আইটেম, টেবিল) বাম পাশের প্ল্যান ও শিরোনাম হালনাগাদ হয়
+  new MutationObserver(() => { title(); draw(); renderMenu(); }).observe($('wl'), { childList: true });
 
   function pick(n) {
     if (printing) return;
-    dlg.close();
-    go('bill', false);
-    const open = of(n)[0];
+    const open = n && (running(n)[0] || of(n)[0]);
     if (open) return openDraft(open);
-    const now = curDraft();
-    if (now && !now.bill && !now.tableNo) return setTableNo(String(n)); // হাতের বিলটিই এই টেবিলে
-    openDraft(newDraft([], { tableNo: String(n) }));
+    // খালি ট্যাব থাকলে সেটাই ব্যবহার হয়, বারবার নতুন খসড়া তৈরি হয় না
+    const blank = DR.find(d => !d.bill && !d.cart.length && !(d.gone || []).length);
+    if (blank) { Object.assign(blank, { tableNo: n, ws: [], parcel: false }); return openDraft(blank); }
+    openDraft(newDraft([], { tableNo: n }));
   }
 
-  dlg.addEventListener('click', ev => {
-    const b = ev.target.closest('button');
+  floor.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-t], button');
     if (!b) return;
-    if (b.dataset.t) pick(+b.dataset.t);
-    else if (b.dataset.f) { filter = b.dataset.f; draw(); }
-    else if ('close' in b.dataset) dlg.close();
+    if (b.dataset.t) pick(b.dataset.t);
+    else if (b.dataset.k) pickDraft(+b.dataset.k);
+    else if (b.dataset.x) { closeTab(+b.dataset.x); draw(); }
+    else if ('parcel' in b.dataset) { pick(''); curDraft().parcel = true; }
   });
-  window.openTables = () => { draw(); dlg.showModal(); return false; };
+  floor.addEventListener('keydown', ev => {
+    const t = ev.target.closest('.fl-table');
+    if (t && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); pick(t.dataset.t); }
+  });
+  floor.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const n = $('fl-no').value.trim().replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+    if (PLAN.some(p => String(p[0]) === n)) pick(n);
+    else toast('১ থেকে ২৩-এর মধ্যে টেবিল নম্বর লিখুন', 1);
+  });
+  // কিবোর্ডেই পুরো বিল: খালি কোড ঘরে Enter → টাকার ঘর, টাকা লিখে Enter → সেভ, Esc → টেবিল প্ল্যান
+  // capture: qkey() কোড ঘর মুছে ফেলার আগেই অবস্থা দেখা হয়
+  document.addEventListener('keydown', ev => {
+    if (ev.repeat || page.hidden || page.classList.contains('on-floor')) return;
+    if (ev.key === 'F2') { ev.preventDefault(); toggleMenu(); }
+    else if (ev.key === 'Escape') {
+      if (page.classList.contains('menu-open')) toggleMenu(false);
+      else if (!$('q').value && !document.querySelector('dialog[open], .table-picker[open]')) showFloor();
+    } else if (ev.key === 'Enter') {
+      if (ev.target === $('q') && !$('q').value.trim() && cart.length) { ev.preventDefault(); $('cash-given').focus(); }
+      else if (ev.target === $('cash-given') && cashGiven.trim()) { ev.preventDefault(); pr(); }
+    }
+  }, true);
+  page.classList.add('on-floor');
 })();

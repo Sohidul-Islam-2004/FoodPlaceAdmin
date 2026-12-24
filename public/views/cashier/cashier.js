@@ -308,7 +308,7 @@ async function boot() {
   }
 }
 
-const PG = ['bill', 'hist', 'wtr'];
+const PG = ['bill', 'kot', 'hist', 'wtr'];
 function go(p, refresh = true) {
   if (!PG.includes(p)) p = 'bill';
   PG.forEach(x => {
@@ -318,12 +318,13 @@ function go(p, refresh = true) {
   document.querySelectorAll('.bn-item').forEach(el => el.classList.toggle('on', el.dataset.page === p));
   if (p !== 'bill') closeSlipSheet();
   if (p === 'bill' && refresh) load();
+  if (p === 'kot') { drawKot(); window.refreshKot?.(); }
   // রাত ১২টার পরেও "আজ" যেন নতুন তারিখই দেখায়
   if (p === 'hist') { setDay('h', DAY.h); loadPhotos(); hl(); }
   if (p === 'wtr') { setDay('w', DAY.w); loadPhotos(); wp(); }
   $('tabbar').hidden = p !== 'bill';
-  document.body.classList.toggle('has-tabs', p === 'bill');
-  if (p === 'bill') renderDesk();
+  document.body.classList.remove('has-tabs');
+  if (p === 'bill') { renderDesk(); window.showFloor?.(); }
   window.scrollTo(0, 0);
   return false;
 }
@@ -435,6 +436,16 @@ function rm() {
   }).join('') || '<p class="mu pad">কোনো আইটেম পাওয়া যায়নি</p>'));
   markQty();
   fitGrid();
+  renderSuggest(res);
+  window.renderMenu?.();
+}
+
+// কোড লিখলে মেনু না খুলেই মিল থাকা আইটেম দেখায়
+function renderSuggest(res) {
+  const box = $('suggest');
+  box.hidden = !res;
+  box.innerHTML = !res ? '' : res.list.slice(0, 8).map(([m, i]) => `<div class="sg"><i>${e(menuCode(m))}</i><span>${e(m.name)}</span>${m.variants.map((v, j) =>
+    `<button type="button" onclick="add(${i},${j})">${m.variants.length > 1 ? e(v.label) + ' ' : ''}${T(unitPrice(v, m))}</button>`).join('')}</div>`).join('') || '<p>এই কোডে কোনো আইটেম নেই</p>';
 }
 
 // বাংলা গ্রিড: স্ক্রিনের উচ্চতা অনুযায়ী কার্ডের উচ্চতা ঠিক করে, যেন সব আইটেম ঠিক এক স্ক্রিনে ভরে যায় (নিচে ফাঁকা/স্ক্রল নয়)
@@ -495,6 +506,7 @@ function enterAdd(raw, fn, clear) {
   if (!r || !r.list.length) return;
   const [m, i] = r.list[0];
   if (m.variants.length === 1) { fn(i, 0); clear(); }
+  else if (fn === add) $('suggest').querySelector('button')?.focus();
   else toast((menuCode(m) ? menuCode(m) + ' · ' : '') + m.name + ' — সাইজ বাছুন: ' + m.variants.map(v => v.label).join(' / '));
 }
 function qin(v) {
@@ -519,7 +531,7 @@ function qkey(ev) {
 /* ---------- Running Bills ---------- */
 const newDraft = (ws = [], extra = {}) => ({ k: Date.now() + Math.random(), ws, cart: [], bill: null, dirty: true, parcel: false, tableNo: '', ...extra });
 const curDraft = () => DR.find(d => d.k === CUR);
-const saved = d => !!d.bill && !d.dirty;
+const saved = d => isEditBill(d.bill) && !d.dirty;
 const activeW = () => W.filter(w => w.active !== false);
 // ওয়েটারের আইডি নম্বর (EMP-064 → 064); ম্যানেজারের দেওয়া আইডি অনুযায়ী সাজানো হয়
 const idNum = w => parseInt(String((w && w.staffId) || '').slice(4), 10) || 1e9;
@@ -562,6 +574,7 @@ function openDraft(d) {
   DR = DR.filter(x => x === d || !saved(x));
   $('q').value = Q = ''; PQ = 0; syncSearchUi(); rm();
   show(d);
+  window.showBilling?.();
   if (matchMedia('(pointer: fine)').matches) $('q').focus({ preventScroll: true });
 }
 function pickDraft(k) { if (!printing) openDraft(DR.find(d => d.k === k)); }
@@ -579,13 +592,13 @@ function chooseWaiter(name) {
   }
   openDraft(own[own.length - 1] || newDraft([name]));
 }
-function nb() { if (!printing) openDraft(newDraft()); }
+function nb() { if (!printing) window.showFloor(); }
 function dropDraft(k) {
   const at = DR.findIndex(d => d.k === k);
   DR = DR.filter(d => d.k !== k);
   if (!DR.length) DR = [newDraft()];
   // Chrome-এর মতো: চালু ট্যাব বন্ধ হলে পাশের ট্যাবটি খুলবে
-  if (k === CUR) show(DR[Math.min(Math.max(at, 0), DR.length - 1)]); else { storeDrafts(); renderDesk(); }
+  if (k === CUR) { show(DR[Math.min(Math.max(at, 0), DR.length - 1)]); window.showFloor?.(); } else { storeDrafts(); renderDesk(); }
 }
 function closeTab(k) {
   if (printing) return;
@@ -602,12 +615,11 @@ function renderDesk() {
   const now = curDraft(); if (!now) return;
   const names = activeW().map(w => w.name), mine = now.ws.join(', ');
   const value = names.includes(mine) ? mine : '';
-  const option = (v, label) => `<option value="${e(v)}" ${v === value ? 'selected' : ''}>${e(label)}</option>`;
-  const waiterBox = `<select class="wpick" aria-label="ওয়েটার" required onchange="onPick(this.value)">
-    <option value="" disabled ${value ? '' : 'selected'}>— ওয়েটার বাছুন —</option>
-    ${names.map(n => option(n, n)).join('')}
-  </select>`;
-  const tableOptions = Array.from({ length: 30 }, (_, i) => String(i + 1))
+  // ওয়েটার এক ক্লিকে বাছা যায় (Alt+১…৯ ও কাজ করে)
+  const waiterBox = `<select class="wsel" aria-label="ওয়েটার" onchange="onPick(this.value); $('q').focus()">
+    <option value="" disabled${value ? '' : ' selected'}>${names.length ? 'ওয়েটার বাছুন' : 'কোনো ওয়েটার নেই'}</option>${names.map((n, i) =>
+    `<option value="${e(n)}"${n === value ? ' selected' : ''}>${i + 1}. ${e(n)}</option>`).join('')}</select>`;
+  const tableOptions = Array.from({ length: 23 }, (_, i) => String(i + 1))
     .map(n => `<button type="button" class="${n === tableNo ? 'selected' : ''}" aria-label="টেবিল ${n}" aria-pressed="${n === tableNo}" onclick="setTableNo('${n}')">${n}</button>`).join('');
   renderTabs();
   ['', '-m'].forEach(x => {
@@ -673,7 +685,7 @@ document.addEventListener('keydown', ev => {
     nb();
     return;
   }
-  if ($('pg-bill').hidden) return;
+  if ($('pg-bill').hidden || $('pg-bill').classList.contains('on-floor')) return;
   if (ev.key === 'F9') { ev.preventDefault(); if (!ev.repeat) pr(); return; }
   if (ev.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
     ev.preventDefault();
@@ -766,7 +778,7 @@ function toggleAllParcel() {
 
 const emptyCartHtml = `<div class="emp">
   <svg class="emp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z"></path><path d="M9 9h6M9 13h4"></path></svg>
-  <span>বাম পাশের মেনু থেকে দামে ট্যাপ করে আইটেম যোগ করুন</span>
+  <span>উপরে কোড লিখে Enter চাপুন, অথবা “মেনু” খুলুন</span>
 </div>`;
 
 function cartLineHtml(x, i) {
@@ -803,7 +815,7 @@ function rc(changed = true) {
 // বোনাসের নিয়ম /shared/js/calc.js-এ (সার্ভারও একই ফাংশন ব্যবহার করে)।
 // t = grandTotal (গ্রাহকের রসিদে যা দেখায়); b = ওয়েটার বোনাস; actual = রেস্টুরেন্টের আসল নিট বিক্রি (শুধু পোর্টালে সেভ হয়)
 // অর্ডারের বিভাগ: সংরক্ষিত বিলের নিজের সেকশন, নইলে এখন যে সেকশনে আছি (সেভের সময় এটাই বিলে যায়)
-const curSection = () => bill && bill.section ? bill.section : SEC;
+const curSection = () => isEditBill(bill) && bill.section ? bill.section : SEC;
 // ডুয়াল প্রাইসিং: চাইনিজ বিভাগ + chinese_price > 0 হলে সেই দাম, নইলে সাধারণ দাম
 const unitPrice = (v, m) => FPCalc.unitPrice(v, curSection(), m ? secOf(m) : 'bangla');
 // মেনু থেকে যোড়া লাইনের (mid/vl আছে) দাম বর্তমান বিভাগ অনুযায়ী মিলিয়ে নেয়; কাস্টম ও সংরক্ষিত বিল থেকে আসা লাইন অপরিবর্তিত

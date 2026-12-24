@@ -14,6 +14,7 @@ const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace'
 const model = (name, schema) => menuDb.models[name] || menuDb.model(name, schema);
 
 const SECTIONS = ['bangla', 'chinese']; // মেনুর দুটি সেকশন: বাংলা খাবার ও চাইনিজ
+const { newTickets } = require('./kot');
 const Item = model('Item', new Schema({
   code: String, // কোড লিখলেই আইটেম আসে (যেমন 52, B1, L20)
   name: String,
@@ -35,6 +36,7 @@ const billSchema = new Schema({
   lines: [{ name: String, price: Number, qty: Number, special: Boolean, parcel: { type: Boolean, default: false }, _id: false }],
   subtotal: Number, // ডিসকাউন্টের আগের মোট
   discount: { type: { type: String, default: 'tk' }, value: { type: Number, default: 0 }, amount: { type: Number, default: 0 } },
+  kots: [{ id: String, kitchen: String, sentAt: Date, doneAt: Date, items: [{ name: String, qty: Number, parcel: Boolean, _id: false }], _id: false }], // কিচেনে পাঠানো টিকেট
   total: Number, // grandTotal - ডিসকাউন্ট: গ্রাহকের রসিদের মোট (বোনাস বাদ যায় না)
   actualSell: Number, // রেস্টুরেন্টের আসল নিট বিক্রি = total - totalBonus (ডিসকাউন্ট বাদে) (হিসাব/রিপোর্টের আয়)
   totalBonus: { type: Number, default: 0 }, // ওয়েটার বোনাস (সব ওয়েটারের মোট)
@@ -383,6 +385,44 @@ app.post('/api/bills', ah(async (req, res) => {
     cashierId: (req.user && req.user.staffId) || '',
     cashierName: (req.user && req.user.name) || ''
   }));
+}));
+
+// কিচেনে অর্ডার: প্রথমবার বিল নম্বরসহ 'open' বিল তৈরি হয় (বিক্রির হিসাবে ধরা হয় না), সেভ করলে সেটাই 'paid' হয়
+app.post('/api/kot', ah(async (req, res) => {
+  const existing = req.body.billId ? await Bill.findById(req.body.billId) : null;
+  if (req.body.billId && (!existing || existing.voidedAt || existing.status !== 'open')) return res.status(409).json({ error: 'এই বিলে আর কিচেন অর্ডার পাঠানো যাবে না।' });
+  const section = resolveBillSection(req.user, req.body.section, existing && existing.section);
+  const d = clean({ ...req.body, status: 'open' }, section);
+  if (!validateTableNo(res, d.tableNo)) return;
+  if (!await validateBillWaiters(req, res, d.waiters)) return;
+  const tickets = newTickets(req.body.lines, existing && existing.kots);
+  if (!tickets.length) return res.status(400).json({ error: 'কিচেনে পাঠানোর মতো নতুন আইটেম নেই।' });
+  const who = { cashierId: (req.user && req.user.staffId) || '', cashierName: (req.user && req.user.name) || '' };
+  if (!existing) {
+    const c = await Counter.findOneAndUpdate({ _id: 'bill' }, { $inc: { n: 1 } }, { upsert: true, new: true });
+    return res.json({ bill: await Bill.create({ ...d, ...who, no: c.n, section, kots: tickets }), tickets });
+  }
+  const rev = existing.rev || 0;
+  const bill = await Bill.findOneAndUpdate({ _id: existing._id, status: 'open', rev: rev || { $in: [0, null] } },
+    { $set: { ...d, section, rev: rev + 1 }, $push: { kots: { $each: tickets } } }, { new: true });
+  bill ? res.json({ bill, tickets }) : res.status(409).json({ error: 'বিলটি এর মধ্যে বদলে গেছে। আবার চেষ্টা করুন।' });
+}));
+
+// গত ১২ ঘণ্টার কিচেন টিকেট (টাইমারের জন্য)
+app.get('/api/kot', ah(async (req, res) => {
+  const since = new Date(Date.now() - 12 * 60 * 60 * 1000);
+  const bills = await Bill.find({ voidedAt: null, 'kots.sentAt': { $gte: since }, ...sectionBillFilter(req.user) }).select('no tableNo waiters kots');
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    now: new Date(),
+    tickets: bills.flatMap(b => b.kots.map(t => ({ billId: String(b._id), no: b.no, tableNo: b.tableNo, waiters: b.waiters, id: t.id, kitchen: t.kitchen, sentAt: t.sentAt, doneAt: t.doneAt, items: t.items })))
+  });
+}));
+
+// খাবার পৌঁছে গেলে টাইমার বন্ধ
+app.put('/api/kot/:billId/:ticket/done', ah(async (req, res) => {
+  await Bill.updateOne({ _id: req.params.billId, kots: { $elemMatch: { id: req.params.ticket, doneAt: null } } }, { $set: { 'kots.$.doneAt': new Date() } });
+  res.json({ ok: true });
 }));
 
 // সেভ হওয়া বিলের ভুল শুধু অ্যাডমিন সংশোধন করতে পারবেন; প্রতিটি সংশোধন (কে, কত টাকা) বিলের ভেতরেই লেখা থাকে

@@ -1,18 +1,146 @@
-.tm{--a:var(--fp-accent,#a26f21);--s:var(--fp-surface,#fff);--t:var(--fp-text,#1f1c1d);--line:color-mix(in srgb,var(--t) 14%,var(--s));width:min(1200px,96vw);height:min(820px,92vh);padding:0;border:0;border-radius:var(--fp-radius,16px);background:var(--fp-canvas,#fbf8f3);color:var(--t);font-family:"Hind Siliguri",sans-serif}
-.tm[open]{display:flex;flex-direction:column}
-.tm::backdrop{background:#0008}
-.tm button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--s);padding:8px 14px}
-.tm header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
-.tm h2{margin:0;font-size:22px}.tm header div{display:flex;gap:6px}
-.tm header [aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--fp-accent-ink,#fff)}
-.tm-body{flex:1;min-height:0;display:grid;grid-template-columns:250px 1fr}
-.tm aside{overflow:auto;padding:12px;border-right:1px solid var(--line)}
-.tm aside button{display:grid;grid-template-columns:1fr auto;width:100%;margin-bottom:8px;text-align:left}
-.tm aside strong{grid-area:1/2/3/3;align-self:center}.tm aside span{font-size:13px;opacity:.7}
-.tm-floor{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px;padding:22px;align-content:start}
-.tm .tm-table{--c:color-mix(in srgb,var(--t) 22%,var(--s));position:relative;display:grid;place-content:center;height:96px;margin:14px;overflow:visible;background:var(--s)}
-.tm-table::before,.tm-table::after{content:"";position:absolute;left:18%;right:18%;height:10px;border-radius:6px;background:linear-gradient(90deg,var(--c) 40%,transparent 40% 60%,var(--c) 60%)}
-.tm-table::before{top:-15px}.tm-table::after{bottom:-15px}
-.tm .tm-table.busy{--c:var(--a);background:color-mix(in srgb,var(--a) 18%,var(--s));border-color:var(--a)}
-.tm .tm-table.now{outline:3px solid var(--a);outline-offset:2px}
-@media(max-width:700px){.tm-body{grid-template-columns:1fr;grid-template-rows:auto 1fr}.tm aside{max-height:150px;border-right:0;border-bottom:1px solid var(--line)}.tm-floor{grid-template-columns:repeat(2,1fr);padding:10px;gap:6px}}
+/* টেবিল প্ল্যান ও পুরো পাতার বিলিং */
+#pg-bill{animation:none!important;--a:var(--fp-accent,#a26f21);--s:var(--fp-surface,#fff);--t:var(--fp-text,#1f1c1d);--line:color-mix(in srgb,var(--t) 14%,var(--s))}
+/* বাম পাশে টেবিল, ডান পাশে বিল */
+#pg-bill:not([hidden]){display:grid;grid-template-columns:minmax(360px,40%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px;align-content:start;height:calc(100vh - 24px);min-height:640px}
+#floor{grid-area:1/1/3/2;display:flex;flex-direction:column;gap:8px;min-height:0}
+#pg-bill>.bill-top{grid-area:1/2}#pg-bill>.pos{grid-area:2/2;min-height:0}
+#pg-bill.on-floor>.bill-top,#pg-bill.on-floor>.pos{display:none}
+#pg-bill.on-floor::after{content:"বাম পাশ থেকে টেবিল চাপুন, অথবা নম্বর লিখে Enter দিন";grid-area:1/2/3/3;display:grid;place-items:center;text-align:center;padding:24px;font-size:20px;border:2px dashed var(--line);border-radius:14px}
+.bill-top>.bt-btn:first-child{display:none}
+
+.bt-btn,.fl-side input,.fl-side button{font:inherit;min-height:46px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--s);color:var(--t)}
+.bt-btn,.fl-side button{cursor:pointer;font-weight:600}
+.fl-room{flex:1;min-height:0;width:100%;font-family:inherit}
+.fl-side{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fl-side h2,.fl-side p{margin:0}.fl-side h2{width:100%;font-size:14px}
+.fl-side input{flex:1;min-width:150px}
+.fl-count{display:flex;gap:16px}.fl-count span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;background:#ffd66b}.fl-count .on::before{background:#c2412d}
+.fl-other{display:flex;gap:6px}.fl-other button:first-child{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.fl-keys{font-size:13px;opacity:.65}
+.fl-room .floor{fill:#f6f9fc}
+.fl-room .wall{fill:none;stroke:#5d7b93;stroke-width:12;stroke-linejoin:miter}
+.fl-room .pillar{fill:#5d7b93}
+.fl-room .window{fill:#dceefa;stroke:#5d7b93;stroke-width:2}
+.fl-room .door{fill:none;stroke:#3f5668;stroke-width:2.5}
+.fl-room .desk{fill:#dde3e9;stroke:#5d7b93;stroke-width:2}.fl-room .seat{fill:#5d7b93}
+.fl-room text{text-anchor:middle;fill:#14181c;font-weight:700}
+.fl-room .room{font-size:19px}.fl-room .small{font-size:13px}
+.fl-table{--f:#ffd66b;--c:#f6bc62;--l:#b9812f;cursor:pointer;outline:none}
+.fl-table.blue{--f:#8fd6da;--c:#8ac9d6;--l:#3c7f8e}
+.fl-table.busy{--f:#c2412d;--c:#e0705c;--l:#7e2417}
+.fl-table .top{fill:var(--f);stroke:var(--l);stroke-width:1.8}
+.fl-table .ch{fill:var(--c);stroke:var(--l);stroke-width:1.2}
+.fl-room .fl-table .no{font-size:20px}.fl-room .fl-table .amt{font-size:13px}
+.fl-room .fl-table.busy text{fill:#fff}
+.fl-table.now .top,.fl-table:hover .top,.fl-table:focus-visible .top{stroke:#14181c;stroke-width:4}
+
+.bill-top{position:relative;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.bill-top h1{margin:0;font-size:24px;min-width:110px}
+.bill-top .search-box{flex:1;min-width:240px}
+.bill-top .search-box input#q{width:100%;min-height:52px;font-size:19px}
+.bill-top .secs{display:flex;gap:6px;margin:0}
+#suggest{position:absolute;z-index:30;top:100%;left:0;right:0;max-height:55vh;overflow:auto;background:var(--s);border:1px solid var(--a);border-radius:12px;box-shadow:0 12px 30px #0003}
+#suggest p{margin:0;padding:14px}
+.sg{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+.sg i{min-width:44px;font-style:normal;font-weight:700;color:var(--a)}.sg span{flex:1}
+.sg button{font:inherit;color:var(--t);min-height:38px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:var(--s);cursor:pointer}
+.sg button:focus-visible{background:var(--a);color:#fff}
+
+#pg-bill .pos{display:block;height:100%;min-height:0}
+#pg-bill .pos-resizer,#pg-bill .slip-sheet,#pg-bill .slip-sheet-trigger,#pg-bill .slip-backdrop{display:none!important}
+#pg-bill .slip.desktop-slip{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);grid-template-rows:auto minmax(0,1fr) auto;position:static;width:100%;max-width:none;height:100%;min-height:0;max-height:none;overflow:hidden}
+#pg-bill .slip>.waiter-box{grid-area:1/1}
+#pg-bill .slip>.lns{grid-area:2/1;overflow:auto;min-height:0}
+#pg-bill .slip>.custom-wrap{grid-area:3/1}
+#pg-bill .slip>.slip-foot{grid-area:1/2/4/3;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;overflow:auto;border-left:1px solid var(--line)}
+
+/* মেনু: বাম পাশে, টেবিল প্ল্যানের জায়গায় */
+#pg-bill .pos>.menu,#mpanel{display:none}
+#pg-bill.menu-open #floor,#pg-bill.menu-open #suggest{display:none}
+#pg-bill.menu-open #mpanel{grid-area:1/1/3/2;display:flex;flex-direction:column;gap:8px;min-height:0;padding:12px;background:var(--s);border:2px solid var(--a);border-radius:14px}
+#mpanel header{display:flex;justify-content:space-between;align-items:center;gap:8px}#mpanel h2{margin:0;font-size:20px}
+#mpanel button{font:inherit;color:var(--t);background:var(--s);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-weight:600}
+#mpanel nav{display:flex;flex-wrap:wrap;gap:6px;max-height:112px;overflow:auto;flex:none}
+#mpanel nav button{font-size:14px;background:color-mix(in srgb,var(--a) 10%,var(--s))}
+.mp-list{flex:1;min-height:0;overflow:auto;columns:300px;column-gap:18px}
+.mp-list h3{margin:10px 0 2px;font-size:15px;color:var(--a);border-bottom:2px solid var(--a);break-after:avoid}
+.mp-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.mp-item i{min-width:38px;font-style:normal;font-weight:700;opacity:.6}.mp-item span{flex:1;font-weight:600;line-height:1.3}
+.mp-item div{display:flex;gap:4px}.mp-item small{margin-right:5px;opacity:.7}.mp-item em{margin-left:6px;font-style:normal}
+#mpanel .mp-item button.in{background:#1d6b47;border-color:#1d6b47;color:#fff}
+
+/* ওয়েটার বাটন */
+#pg-bill .slip>.waiter-box{align-items:flex-start}
+#pg-bill .waiter-box>#wl{flex:1;min-width:0;display:flex;gap:8px;align-items:flex-start}
+.wchips{flex:1;display:flex;flex-wrap:wrap;gap:6px;max-height:96px;overflow:auto}
+.wchips button{font:inherit;font-weight:600;color:var(--t);background:var(--s);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.wchips button.on{background:var(--a);border-color:var(--a);color:var(--fp-accent-ink,#fff)}
+.wchips i{font-style:normal;font-size:11px;opacity:.6;margin-right:6px}
+
+/* ছোট মনিটরে বিলের মোট অংশ আইটেমের নিচে */
+@media(max-width:1600px){
+  #pg-bill .slip.desktop-slip{display:flex!important;flex-direction:column}
+  #pg-bill .slip>.lns{flex:1}
+  #pg-bill .slip>.slip-foot{flex:none;border-left:0;gap:6px;border-top:1px solid var(--line)}
+}
+@media(max-width:800px){
+  #pg-bill:not([hidden]){display:block;height:auto}
+  .fl-room{height:auto}
+}
+/* টেবিল থেকেই বিল খোলা হয়, তাই উপরের অর্ডার-ট্যাব লাগে না */
+#tabbar{display:none!important}
+
+/* কিচেন অর্ডার ও টাইমার */
+#pg-bill #kot-btn{width:100%;min-height:48px;font-weight:700;border:2px solid var(--a)}
+#pg-bill #kot-btn:disabled{opacity:.45}
+#pg-kot{--a:var(--fp-accent,#a26f21);--s:var(--fp-surface,#fff);--t:var(--fp-text,#1f1c1d);--line:color-mix(in srgb,var(--t) 14%,var(--s))}
+.kot-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;align-items:start}
+.kot-board h2{font-size:17px;margin:0 0 10px}
+.kot-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start}
+.kot-card{padding:12px;border:1px solid var(--line);border-top:5px solid #c2412d;border-radius:10px;background:var(--s)}
+.kot-card.done{border-top-color:#1d6b47}
+.kot-card header,.kot-card li,.kot-card footer{display:flex;justify-content:space-between;gap:8px}
+.kot-card h3,.kot-card p{margin:0}.kot-card header b{font-size:20px;font-variant-numeric:tabular-nums}
+.kot-card ul{list-style:none;margin:8px 0;padding:8px 0;border-block:1px dashed var(--line)}
+.kot-card button{flex:1;min-height:40px;font:inherit;font-weight:600;color:var(--t);background:var(--s);border:1px solid var(--line);border-radius:7px;cursor:pointer}
+.kot-card button.ok{background:#1d6b47;border-color:#1d6b47;color:#fff}
+.kot-badge{margin-left:auto;min-width:22px;padding:0 6px;border-radius:99px;background:#c2412d;color:#fff;font-size:12px;line-height:22px;text-align:center}
+.kot-badge[hidden]{display:none}
+body.side-off #app-header .nv{position:relative}
+body.side-off #app-header .kot-badge{position:absolute;top:0;right:0}
+.bn-item[data-page=kot]{position:relative}
+.bn-item .kot-badge{position:absolute;top:2px;right:18%}
+@media print{
+  #inv .kot{break-after:page;padding-bottom:6mm}#inv .kot:last-child{break-after:auto}
+  #inv .kot h2{margin:0;text-align:center;font-size:18px}
+  #inv .kot .rw{font-size:15px;font-weight:700;padding:3px 0;border-bottom:1px dashed #000}
+}
+
+/* টেবিলের রং: সবুজ = ফাঁকা, কমলা = খাবার বাকি, লাল = খাবার এসেছে */
+.fl-table{--f:#8fd49b;--c:#7cc68a;--l:#2f7d45}
+.fl-table.busy{--f:#ffab2e;--c:#ffc064;--l:#a86200}
+.fl-table.served{--f:#c2412d;--c:#e0705c;--l:#7e2417}
+.fl-room .fl-table.busy text{fill:#14181c}.fl-room .fl-table.served text{fill:#fff}
+.fl-count span::before{background:#8fd49b}.fl-count .wait::before{background:#ffab2e}.fl-count .on::before{background:#c2412d}
+/* টেবিল নম্বর, পার্সেল ও রঙের মানে প্ল্যানের নিচে */
+.fl-room{order:1}.fl-side{order:2}
+#pg-bill .fl-side input{flex:0 1 190px}
+#pg-bill .bill-top>.secs{display:none}
+/* বিল: এক কলাম, হিসাব নিচে */
+#pg-bill .slip.desktop-slip{display:flex!important;flex-direction:column}
+#pg-bill .slip>.lns{flex:1}
+#pg-bill .slip>.slip-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;border-left:0;border-top:1px solid var(--line)}
+#pg-bill .slip-foot>*{grid-column:1/-1;margin:0}
+#pg-bill .slip-foot>#kot-btn,#pg-bill .slip-foot>#print-btn{grid-column:auto}
+.wsel{flex:1;min-width:0;min-height:44px;padding:0 12px;font:inherit;font-weight:600;color:var(--t);background:var(--s);border:1px solid var(--line);border-radius:8px}
+/* মেনু: বাম পাশ থেকে ভেসে ওঠে */
+#pg-bill.menu-open #floor{display:flex}
+#pg-bill.menu-open #mpanel{position:fixed;inset:0 auto 0 0;z-index:100;width:min(580px,94vw);border:0;border-right:3px solid var(--a);border-radius:0 16px 16px 0;box-shadow:0 0 40px #0006;padding:16px;animation:mp-in .18s ease-out}
+@keyframes mp-in{from{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){#pg-bill.menu-open #mpanel{animation:none}}
+#mpanel .secs{display:flex;gap:6px;margin:0;flex:none}
+#mpanel nav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#mpanel nav button{white-space:nowrap}
+#mpanel .mp-list{columns:auto}
+#mpanel .mp-item{padding:9px 0}
+#mpanel .secs button.on{background:#232021;border-color:#232021;color:#fff}
+#mpanel .secs small{margin-left:6px;opacity:.7}
