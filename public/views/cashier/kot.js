@@ -58,14 +58,16 @@
   };
   // বিলের উপরে ছোট তালিকা: কোন আইটেম কতক্ষণ ধরে কিচেনে, বা আনতে কতক্ষণ লেগেছে
   const clock = t => `<b data-since="${e(t.sentAt)}">${since(t.sentAt, Date.now() + skew)}</b>`;
-  const row = t => `<div class="km-row${t.doneAt ? ' done' : ''}">
-    <span>${t.items.map(x => `${e(x.name)}${x.parcel ? ' (পার্সেল)' : ''} × ${x.qty}`).join(', ')}</span>
-    ${t.doneAt ? `<small>${since(t.sentAt, new Date(t.doneAt))} লেগেছে</small>` : clock(t)}
-    <button type="button" data-print="${t.billId}:${t.id}" title="কিচেন টিকেট আবার প্রিন্ট" aria-label="আবার প্রিন্ট">⎙</button>
+  const itemsText = t => t.items.map(x => `${x.name}${x.parcel ? ' (পার্সেল)' : ''} × ${x.qty}`).join(', ');
+  // ছোট বাক্স: K1, K2 … আর টাইমার। K-তে চাপলে আইটেম দেখায়
+  const row = t => `<div class="km-row${t.doneAt ? ' done' : ''}" title="${e(itemsText(t))}">
+    <button type="button" class="k" data-items="${t.billId}:${t.id}">K${e(t.id)}</button>
+    ${t.doneAt ? `<small>${since(t.sentAt, new Date(t.doneAt))} ✓</small>` : clock(t)}
+    <button type="button" data-print="${t.billId}:${t.id}" title="কিচেন টিকেট আবার প্রিন্ট" aria-label="K${e(t.id)} আবার প্রিন্ট">⎙</button>
     ${t.doneAt ? '' : `<button type="button" class="ok" data-done="${t.billId}:${t.id}">এসেছে</button>`}</div>`;
   function drawMini() {
     const list = tickets.filter(t => bill && t.billId === bill._id)
-      .sort((a, b) => !!a.doneAt - !!b.doneAt || new Date(a.sentAt) - new Date(b.sentAt));
+      .sort((a, b) => a.id - b.id);
     $('kot-mini').hidden = !list.length;
     $('kot-mini').innerHTML = list.map(row).join('');
   }
@@ -87,10 +89,11 @@
   }
 
   $('kot-mini').addEventListener('click', async ev => {
-    const b = ev.target.closest('[data-done], [data-print]');
+    const b = ev.target.closest('[data-done], [data-print], [data-items]');
     if (!b) return;
-    const [billId, id] = (b.dataset.done || b.dataset.print).split(':');
+    const [billId, id] = (b.dataset.done || b.dataset.print || b.dataset.items).split(':');
     const t = tickets.find(x => x.billId === billId && x.id === id);
+    if (b.dataset.items) return t && toast(`K${t.id}: ${itemsText(t)}`);
     if (b.dataset.print) return t && printTickets([t], t);
     b.disabled = true;
     try { await api(`/kot/${billId}/${id}/done`, 'PUT', {}); await refresh(); }

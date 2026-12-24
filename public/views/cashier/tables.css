@@ -90,15 +90,6 @@
 #pg-bill #kot-btn:disabled{opacity:.45}
 .fl-room .fl-wait rect{fill:#ffd45c;stroke:#14181c;stroke-width:1.5}
 .fl-room .fl-table .fl-wait text{fill:#14181c;font-size:14px;font-variant-numeric:tabular-nums}
-.kot-mini{flex:none;max-height:132px;overflow:auto;padding:0 12px;border-bottom:1px solid var(--line)}
-.kot-mini[hidden]{display:none}
-.km-row{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}
-.km-row+.km-row{border-top:1px dashed var(--line)}
-.km-row span{flex:1;min-width:0}
-.km-row b{font-size:16px;color:#c2412d;font-variant-numeric:tabular-nums}
-.km-row.done{opacity:.65}
-.km-row button{font:inherit;font-weight:600;min-height:32px;padding:2px 10px;color:var(--t);background:var(--s);border:1px solid var(--line);border-radius:7px;cursor:pointer}
-.km-row button.ok{background:#1d6b47;border-color:#1d6b47;color:#fff}
 @media print{
   #inv .kot{break-after:page;padding-bottom:6mm}#inv .kot:last-child{break-after:auto}
   #inv .kot h2{margin:0;text-align:center;font-size:18px}
@@ -127,3 +118,123 @@
 #mpanel .mp-item{padding:9px 0}
 #mpanel .secs button.on{background:#232021;border-color:#232021;color:#fff}
 #mpanel .secs small{margin-left:6px;opacity:.7}
+
+/* ===== কমপ্যাক্ট বিল: কম জায়গায় বেশি আইটেম, দূর থেকে পড়ার মতো বড় লেখা ===== */
+/* ওয়েটার সারি */
+#pg-bill .slip>.waiter-box{padding:8px 12px;align-items:center}
+
+/* কিচেন টিকেট: পাশাপাশি ছোট চিপ */
+
+/* প্রতি আইটেম এক লাইনে */
+#pg-bill .slip>.lns{padding:0 12px}
+#pg-bill .slip .ln{grid-template-columns:minmax(0,1fr) auto minmax(88px,auto) 52px;gap:12px;padding:5px 0}
+#pg-bill .slip .ln-name{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:19px;font-weight:700;line-height:1.3}
+#pg-bill .slip .ln-name small{gap:8px;font-size:15px;font-weight:600}
+#pg-bill .slip .pb{min-height:28px;font-size:13px}
+#pg-bill .slip .stp button{width:38px;height:36px;font-size:22px}
+#pg-bill .slip .stp b{min-width:38px;line-height:36px;font-size:20px}
+#pg-bill .slip .ln-amt{font-size:21px}
+#pg-bill .slip .ln .x.rm{height:36px;padding:0 6px;font-size:14px}
+
+/* সরানো আইটেম ও কাস্টম বাটন */
+#pg-bill .gone{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:6px 0;padding:4px 10px}
+#pg-bill .gone h4{margin:0;font-size:14px}
+#pg-bill .gone-ln{display:flex;gap:6px;padding:0;font-size:14px}
+#pg-bill .slip>.custom-wrap{padding:2px 12px}
+
+/* নিচের হিসাব: বামে ডিসকাউন্ট ও টাকা, ডানে বড় মোট */
+@media(min-width:801px){
+  html body #pg-bill .slip>.slip-foot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:6px 8px;overflow:visible}
+  html body #pg-bill .slip-foot>.dc-row{grid-area:1/1/2/3;padding:3px 6px 3px 10px}
+  html body #pg-bill .slip-foot>.dc-row label{font-size:14px}
+  #pg-bill .slip-foot .dc-type button{min-height:34px;height:34px;min-width:40px;padding-inline:8px;font-size:13px}
+  #pg-bill .slip-foot .dc-row input{min-height:36px;height:36px;width:72px;font-size:15px}
+  html body #pg-bill .slip-foot>.cash-settle{grid-area:2/1/3/3;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;padding:4px 6px 4px 10px}
+  #pg-bill .cash-given-wrap .cash-given{min-height:32px;height:32px;font-size:17px}
+  html body #pg-bill .slip-foot .cash-change{font-size:12px}
+  #pg-bill .cash-change b{font-size:17px}
+  html body #pg-bill .slip-foot>.tot{grid-area:1/3/2/5;flex-direction:column;justify-content:center;align-items:center;gap:0;padding:5px 10px;text-align:center}
+  html body #pg-bill .slip-foot>.tot>b{font-size:clamp(34px,3vw,44px);line-height:1}
+  html body #pg-bill .slip-foot .tot-lbl{font-size:15px}
+  html body #pg-bill .slip-foot .tot-sub{font-size:12px}
+  html body #pg-bill .slip-foot>#kot-btn{grid-area:2/3/3/4}
+  html body #pg-bill .slip-foot>#print-btn{grid-area:2/4/3/5}
+  html body #pg-bill .slip-foot .go,html body #pg-bill #kot-btn{min-height:40px;height:40px;font-size:16px}
+}
+html body #pg-bill .slip-foot .dc-row label,#pg-bill .cash-settle label{font-size:16px}
+html body #pg-bill .slip-foot .tot-lbl{font-size:17px}
+html body #pg-bill .slip-foot .tot-sub{font-size:14px}
+#pg-bill .cash-given-wrap .cash-given{min-height:38px;font-size:20px}
+html body #pg-bill .slip-foot .cash-change{font-size:15px}
+#pg-bill .cash-change b{font-size:21px}
+html body #pg-bill .slip-foot .go,#pg-bill #kot-btn{min-height:48px;font-size:18px}
+#pg-bill .bill-top h1{min-width:0}
+#pg-bill .bill-top .search-box{min-width:160px}
+#pg-bill .slip-foot .dc-type button{white-space:nowrap}
+
+/* সরু বিল প্যানেল (ল্যাপটপ) */
+#pg-bill .slip{container:bill/inline-size}
+@container bill (max-width:700px){
+  #pg-bill .slip .ln{grid-template-columns:minmax(0,1fr) auto minmax(62px,auto) auto;gap:8px}
+  #pg-bill .slip .ln-name{font-size:16px;gap:1px 8px}
+  #pg-bill .slip .ln-name small{font-size:13px}
+  #pg-bill .slip .pb{min-height:22px;font-size:12px}
+  #pg-bill .slip .stp button{width:30px;height:32px}
+  #pg-bill .slip .stp b{min-width:28px;line-height:32px;font-size:18px}
+  #pg-bill .slip .ln-amt{font-size:18px}
+  #pg-bill .slip .ln .x.rm{padding:0 2px;font-size:12px}
+  html body #pg-bill .slip-foot .dc-row{gap:6px}
+  html body #pg-bill .slip-foot .dc-row label{font-size:14px}
+  #pg-bill .slip-foot .dc-type button{padding-inline:8px}
+  #pg-bill .slip-foot .dc-row input{width:64px;min-width:0}
+}
+
+/* কম উচ্চতার স্ক্রিন */
+@media(min-width:801px) and (max-height:760px){
+  #pg-bill:not([hidden]){min-height:0}
+  #pg-bill .bill-top{margin-bottom:6px}
+  #pg-bill .bill-top .search-box input#q,#pg-bill .bt-btn{min-height:40px}
+  #pg-bill .slip>.waiter-box{padding:4px 8px}
+  #pg-bill .slip .waiter-box .btn-sm,#pg-bill .wsel{min-height:34px}
+  #pg-bill .slip .ln{padding:2px 0}
+  #pg-bill .slip .custom-toggle{min-height:22px}
+  html body #pg-bill .slip>.slip-foot{gap:5px;padding:5px 8px}
+  html body #pg-bill .slip-foot>.dc-row{padding:2px 4px 2px 8px}
+  #pg-bill .slip-foot .dc-row input,#pg-bill .slip-foot .dc-type button{min-height:30px;height:30px}
+  html body #pg-bill .slip-foot>.cash-settle{padding:3px 4px 3px 8px;gap:1px 8px}
+  #pg-bill .cash-given-wrap .cash-given{min-height:30px}
+  html body #pg-bill .slip-foot .cash-change{font-size:13px}
+  html body #pg-bill .slip-foot>.tot>b{font-size:36px}
+  html body #pg-bill .slip-foot .go,html body #pg-bill #kot-btn{min-height:40px}
+}
+#pg-bill .slip-foot>.dc-row{flex-wrap:nowrap}
+@media(min-width:801px) and (max-height:760px){
+}
+
+/* উপরের সারি: ওয়েটার + কিচেনের ছোট টাইমার বাক্স (K1, K2 …) */
+#pg-bill .slip>.waiter-box>#wl{flex:0 1 200px}
+#pg-bill .waiter-box .table-picker{display:none}
+.kot-mini{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px;max-height:84px;overflow:auto}
+.kot-mini[hidden]{display:none}
+.km-row{display:flex;align-items:center;gap:6px;padding:2px 3px;border:2px solid #c2412d;border-radius:9px;background:var(--s)}
+.km-row.done{border-color:var(--line);opacity:.7}
+.km-row b{font-size:19px;color:#c2412d;font-variant-numeric:tabular-nums}
+.km-row small{font-size:15px;font-weight:700;white-space:nowrap}
+.km-row button{font:inherit;font-weight:600;font-size:14px;min-height:32px;padding:2px 8px;color:var(--t);background:var(--s);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.km-row button.k{border:0;font-size:18px;font-weight:700;padding:2px 4px}
+.km-row button.ok{background:#1d6b47;border-color:#1d6b47;color:#fff}
+#pg-bill .slip-foot .dc-type{flex:none;display:flex}
+#pg-bill .slip-foot .dc-row label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container bill (max-width:700px){
+  #pg-bill .slip>.waiter-box>#wl{flex-basis:150px}
+  #pg-bill .kot-mini{gap:4px}
+  #pg-bill .km-row{gap:3px;padding:1px 2px}
+  #pg-bill .km-row b{font-size:16px}
+  #pg-bill .km-row small{font-size:13px}
+  #pg-bill .km-row button{min-height:28px;padding:1px 5px}
+  #pg-bill .km-row button.k{font-size:15px;padding:1px 2px}
+  #pg-bill .km-row button.ok{font-size:0}
+  #pg-bill .km-row button.ok::after{content:"✓";font-size:16px}
+  #pg-bill .slip-foot .dc-row input{width:48px;padding-inline:4px}
+  #pg-bill .slip-foot .dc-type button{padding-inline:6px}
+}
