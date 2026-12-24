@@ -57,12 +57,30 @@ const billSchema = new Schema({
     _id: false
   }],
   held: { type: Boolean, default: false }, // ভুল আছে, পরে সংশোধনের জন্য সাইডে রাখা
+  heldAt: Date,
+  heldBy: String,
+  heldReason: String, // কেন ভুল হলো — ম্যানেজার দেখে ডিলিট করেন
+  voidedAt: { type: Date, default: null }, // ম্যানেজার PIN দিয়ে ডিলিট করা: হিসাবে ধরা হয় না, রেকর্ড থাকে
+  voidedBy: String,
   claimBy: String, // cashier who opened this running table (soft lock)
   claimAt: Date,
   createdAt: { type: Date, default: Date.now }
 });
 billSchema.index({ createdAt: -1 });
 const Bill = model('Bill', billSchema);
+// অর্ডার নেওয়ার সময় স্লিপ থেকে সরানো আইটেম (প্রতিবার সরানো একটি রেকর্ড; _id ব্রাউজার দেয়, তাই আবার পাঠালে দুবার হয় না)
+const RemovedItem = model('RemovedItem', new Schema({
+  _id: String,
+  draft: String, // কোন অর্ডার ট্যাব
+  name: String, price: Number, qty: Number, parcel: Boolean,
+  waiter: String, tableNo: String,
+  section: { type: String, enum: SECTIONS, default: 'bangla' },
+  cashierId: String, cashierName: String,
+  reason: { type: String, default: '' },
+  voidedAt: { type: Date, default: null },
+  voidedBy: String,
+  createdAt: { type: Date, default: Date.now }
+}));
 
 // ওয়েটার বোনাসের নিয়ম public/shared/js/calc.js-এ (ক্যাশিয়ার স্ক্রিনও একই ফাংশন ব্যবহার করে)।
 // স্টার পণ্য: প্রতি পিসে ৫ টাকা। বাকি নন-স্টার টাকায় প্রতি ৫০০-তে ৫ টাকা
@@ -206,8 +224,8 @@ app.post('/api/auth/admin-login', cashierStaffLoginLimit, cashierLogin);
 app.use('/api', authMiddleware);
 
 app.post('/api/bills/:id/edit-authorize', billEditRateLimit, ah(async (req, res) => {
-  const bill = await Bill.findById(req.params.id).select('status');
-  if (!bill || bill.status === 'open') return res.status(404).json({ error: 'সেভ হওয়া বিল পাওয়া যায়নি।' });
+  const bill = await Bill.findById(req.params.id).select('status voidedAt');
+  if (!bill || bill.voidedAt || bill.status === 'open') return res.status(404).json({ error: 'সেভ হওয়া বিল পাওয়া যায়নি।' });
 
   const enteredPin = String(req.body.managerPin || '').replace(/[০-৯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit));
   const configuredPin = await CashierEditPin.findById('cashier-edit').select('hash').lean();
@@ -421,7 +439,7 @@ async function editPaidBill(req, res, existing) {
 
 app.put('/api/bills/:id', ah(async (req, res) => {
   const existing = await Bill.findById(req.params.id);
-  if (!existing) return res.status(404).json({ error: 'বিল পাওয়া যায়নি' });
+  if (!existing || existing.voidedAt) return res.status(404).json({ error: 'বিল পাওয়া যায়নি' });
   if (existing.status !== 'open') return editPaidBill(req, res, existing);
   const section = resolveBillSection(req.user, req.body.section, existing.section);
   const d = clean({ ...req.body, status: req.body.status || 'paid' }, section);
@@ -448,21 +466,64 @@ app.put('/api/bills/:id', ah(async (req, res) => {
   saved ? res.json(saved) : res.status(409).json(stale);
 }));
 
-// সেভ হওয়া ভুল বিল সাইডে রাখা: রাখতে PIN লাগে না, সংশোধন ছাড়া সরাতে ম্যানেজার PIN লাগে
-const setHeld = async (req, res, held) => {
-  const bill = await Bill.findOneAndUpdate(
-    { _id: req.params.id, status: { $ne: 'open' }, ...sectionBillFilter(req.user) },
-    { $set: { held } }, { new: true });
-  bill ? res.json(bill) : res.status(404).json({ error: 'সেভ হওয়া বিল পাওয়া যায়নি।' });
-};
-app.put('/api/bills/:id/hold', ah((req, res) => setHeld(req, res, true)));
-app.delete('/api/bills/:id/hold', billEditRateLimit, ah(async (req, res) => {
+// ভুল বিল ও স্লিপ থেকে সরানো আইটেম "সরানো" তালিকায় থাকে; ক্যাশিয়ার ফেরত আনতে পারেন না,
+// ম্যানেজার কারণ দেখে PIN দিয়ে ডিলিট করেন (হিসাব থেকে বাদ যায়, রেকর্ড থাকে)
+const cleanReason = v => String(v || '').trim().slice(0, 200);
+async function checkManagerPin(req, res) {
   const pin = String(req.body.managerPin || '').replace(/[০-৯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit));
   const configured = await CashierEditPin.findById('cashier-edit').select('hash').lean();
-  if (!configured) return res.status(403).json({ error: 'ম্যানেজার এখনো বিল এডিট PIN সেট করেননি।' });
-  if (!/^\d{6}$/.test(pin) || !(await bcrypt.compare(pin, configured.hash)))
-    return res.status(403).json({ error: 'ম্যানেজার বিল এডিট PIN সঠিক নয়।' });
-  return setHeld(req, res, false);
+  if (!configured) { res.status(403).json({ error: 'ম্যানেজার এখনো বিল এডিট PIN সেট করেননি।' }); return false; }
+  if (!/^\d{6}$/.test(pin) || !(await bcrypt.compare(pin, configured.hash))) {
+    res.status(403).json({ error: 'ম্যানেজার বিল এডিট PIN সঠিক নয়।' });
+    return false;
+  }
+  return true;
+}
+const savedBillFilter = req => ({ _id: req.params.id, status: { $ne: 'open' }, voidedAt: null, ...sectionBillFilter(req.user) });
+
+app.put('/api/bills/:id/hold', ah(async (req, res) => {
+  const reason = cleanReason(req.body.reason);
+  if (!reason) return res.status(400).json({ error: 'কেন সরাচ্ছেন, কারণ লিখুন।' });
+  const bill = await Bill.findOneAndUpdate({ ...savedBillFilter(req), held: { $ne: true } },
+    { $set: { held: true, heldAt: new Date(), heldBy: req.user.name || '', heldReason: reason } }, { new: true });
+  bill ? res.json(bill) : res.status(404).json({ error: 'সেভ হওয়া বিল পাওয়া যায়নি।' });
+}));
+
+app.post('/api/bills/:id/void', billEditRateLimit, ah(async (req, res) => {
+  if (!await checkManagerPin(req, res)) return;
+  const bill = await Bill.findOneAndUpdate({ ...savedBillFilter(req), held: true },
+    { $set: { voidedAt: new Date(), voidedBy: req.user.name || '' } }, { new: true });
+  bill ? res.json(bill) : res.status(404).json({ error: 'সরানো তালিকায় বিলটি পাওয়া যায়নি।' });
+}));
+
+const removedIds = v => (Array.isArray(v) ? v : []).map(String).slice(0, 500);
+
+app.post('/api/removed', ah(async (req, res) => {
+  const b = req.body, id = String(b.id || ''), name = String(b.name || '').trim();
+  if (!/^[\w-]{8,60}$/.test(id) || !name) return res.status(400).json({ error: 'সরানো আইটেমের তথ্য ঠিক নয়।' });
+  await RemovedItem.updateOne({ _id: id }, { $setOnInsert: {
+    draft: String(b.draft || ''), name, price: Math.max(0, +b.price || 0), qty: Math.max(1, +b.qty || 1), parcel: !!b.parcel,
+    waiter: String(b.waiter || ''), tableNo: String(b.tableNo || ''), section: resolveBillSection(req.user, b.section),
+    cashierId: req.user.staffId || '', cashierName: req.user.name || '', reason: '', voidedAt: null, createdAt: new Date()
+  } }, { upsert: true });
+  res.json({ ok: true });
+}));
+
+app.get('/api/removed', ah(async (req, res) =>
+  res.json(await RemovedItem.find(sectionBillFilter(req.user)).sort('-createdAt').limit(1000))));
+
+app.put('/api/removed/reason', ah(async (req, res) => {
+  const reason = cleanReason(req.body.reason);
+  if (!reason) return res.status(400).json({ error: 'কারণ লিখুন।' });
+  await RemovedItem.updateMany({ _id: { $in: removedIds(req.body.ids) }, voidedAt: null, reason: '', ...sectionBillFilter(req.user) }, { $set: { reason } });
+  res.json({ ok: true });
+}));
+
+app.post('/api/removed/void', billEditRateLimit, ah(async (req, res) => {
+  if (!await checkManagerPin(req, res)) return;
+  await RemovedItem.updateMany({ _id: { $in: removedIds(req.body.ids) }, voidedAt: null, ...sectionBillFilter(req.user) },
+    { $set: { voidedAt: new Date(), voidedBy: req.user.name || '' } });
+  res.json({ ok: true });
 }));
 
 app.delete('/api/bills/:id', (req, res) => {
@@ -472,6 +533,7 @@ app.delete('/api/bills/:id', (req, res) => {
 app.get('/api/bills', ah(async (req, res) => {
   const filter = { status: { $ne: 'open' }, ...sectionBillFilter(req.user) };
   if (req.query.held === '1') return res.json(await Bill.find({ ...filter, held: true }).sort('-createdAt'));
+  filter.voidedAt = null;
   const from = new Date(req.query.from || ''), to = new Date(req.query.to || '');
   const ranged = !Number.isNaN(from.getTime()) && !Number.isNaN(to.getTime());
   if (ranged) filter.createdAt = { $gte: from, $lte: to };
@@ -483,7 +545,7 @@ app.get('/api/bills/:id', ah(async (req, res) => res.json(await Bill.findById(re
 app.get('/api/reports/bonus', ah(async (req, res) => {
   const from = req.query.from ? new Date(req.query.from) : new Date(new Date().setHours(0, 0, 0, 0));
   const to = req.query.to ? new Date(req.query.to) : new Date();
-  const bills = await Bill.find({ status: { $ne: 'open' }, ...sectionBillFilter(req.user), createdAt: { $gte: from, $lte: to } });
+  const bills = await Bill.find({ status: { $ne: 'open' }, voidedAt: null, ...sectionBillFilter(req.user), createdAt: { $gte: from, $lte: to } });
   const out = {};
   bills.forEach(b => b.waiters.forEach(w => { out[w] = (out[w] || 0) + (b.bonus?.each || 0); }));
   res.json({ from, to, bills: bills.length, sales: bills.reduce((s, b) => s + b.total, 0), actualSell: bills.reduce((s, b) => s + (b.actualSell ?? b.total), 0), totalBonus: bills.reduce((s, b) => s + (b.totalBonus || 0), 0), waiters: out });
@@ -492,7 +554,7 @@ app.get('/api/reports/bonus', ah(async (req, res) => {
 app.get('/api/reports/waiters', ah(async (req, res) => {
   const from = req.query.from ? new Date(req.query.from) : new Date(new Date().setHours(0, 0, 0, 0));
   const to = req.query.to ? new Date(req.query.to) : new Date();
-  const bills = await Bill.find({ status: { $ne: 'open' }, ...sectionBillFilter(req.user), createdAt: { $gte: from, $lte: to } }).sort('-createdAt');
+  const bills = await Bill.find({ status: { $ne: 'open' }, voidedAt: null, ...sectionBillFilter(req.user), createdAt: { $gte: from, $lte: to } }).sort('-createdAt');
   const out = {};
   bills.forEach(b => b.waiters.forEach(w => {
     const o = out[w] || (out[w] = { name: w, bonus: 0, sales: 0, bills: [] });

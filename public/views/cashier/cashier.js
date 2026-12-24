@@ -22,7 +22,7 @@ const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>
 const T = n => '৳' + (Math.round(n * 100) / 100).toLocaleString('en-US');
 
 let M = [], W = [], CATS = [], CSEC = {}, CL = [], SEC = 'bangla';
-let sel = new Set(), cart = [], bill = null, dirty = true, Q = '', H = [], WD = [], tm;
+let gone = [], sel = new Set(), cart = [], bill = null, dirty = true, Q = '', H = [], WD = [], tm;
 let CURRENT_USER = null, clockTimer = null;
 let DR = [], CUR = 0, PQ = 0, printing = false;
 let editAuthorization = null, editAuthorizing = false;
@@ -550,7 +550,7 @@ function restoreDrafts() {
   if (!curDraft()) CUR = DR[0].k;
 }
 function show(d) {
-  CUR = d.k; cart = d.cart; sel = new Set(d.ws); bill = d.bill; dirty = d.dirty;
+  CUR = d.k; gone = d.gone || []; cart = d.cart; sel = new Set(d.ws); bill = d.bill; dirty = d.dirty;
   disc = d.dc || noDisc();
   cashGiven = d.cashGiven || '';
   tableNo = d.tableNo || (d.bill && d.bill.tableNo) || '';
@@ -566,7 +566,7 @@ function openDraft(d) {
 }
 function pickDraft(k) { if (!printing) openDraft(DR.find(d => d.k === k)); }
 function pickWaiter(i) { const w = activeW()[i]; if (w) chooseWaiter(w.name); }
-const isBlank = d => !d.cart.length && !d.bill;
+const isBlank = d => !d.cart.length && !(d.gone || []).length && !d.bill;
 function chooseWaiter(name) {
   if (printing) return;
   const now = curDraft();
@@ -714,11 +714,48 @@ function ac(x = '') {
   if (!Number.isFinite(p) || p <= 0) return toast('সঠিক দাম লিখুন', 1);
   const known = M.find(m => m.name === n);
   cart.push({ n, b: n, p, q: 1, sp: known ? known.special : false, pr: !!curDraft().parcel });
-  $('cn' + x).value = $('cp' + x).value = '';
   rc();
+  $('cn' + x).value = $('cp' + x).value = '';
 }
 
-function qy(i, d) { cart[i].q += d; if (cart[i].q < 1) cart.splice(i, 1); rc(); }
+/* ---------- সরানো আইটেম (শুধু নতুন অর্ডারে): বিলের মোটে ধরা হয় না, ফেরত আনা যায় না, সার্ভারে "সরানো" তালিকায় যায় ---------- */
+const uid = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+const readQueue = () => { try { return JSON.parse(localStorage.getItem('fpRemovedQueue') || '[]'); } catch (_) { return []; } };
+const writeQueue = q => { try { localStorage.setItem('fpRemovedQueue', JSON.stringify(q)); } catch (_) { } };
+let sending = null;
+// ইন্টারনেট না থাকলে কিউতে থাকে, পরে আবার পাঠানো হয়
+function sendRemoved() {
+  if (!sending) sending = (async () => {
+    for (let item; (item = readQueue()[0]);) {
+      try { await api('/removed', 'POST', item); } catch (_) { break; }
+      writeQueue(readQueue().filter(x => x.id !== item.id));
+    }
+  })().finally(() => { sending = null; });
+  return sending;
+}
+addEventListener('online', sendRemoved);
+setInterval(() => { if (readQueue().length) sendRemoved(); }, 30000);
+function toGone(x, q) {
+  if (isEditBill(bill)) return;
+  const g = gone.find(a => a.n === x.n && a.p === x.p && !!a.pr === !!x.pr);
+  g ? g.q += q : gone.push({ n: x.n, p: x.p, pr: !!x.pr, q });
+  writeQueue([...readQueue(), { id: uid(), draft: String(CUR), name: x.n, price: x.p, qty: q, parcel: !!x.pr, waiter: [...sel].join(', '), tableNo, section: curSection() }]);
+  sendRemoved();
+}
+function removeLine(i) {
+  if (printing) return;
+  toGone(cart[i], cart[i].q);
+  cart.splice(i, 1);
+  rc();
+}
+function qy(i, d) {
+  if (printing) return;
+  const x = cart[i];
+  if (d < 0) toGone(x, 1);
+  x.q += d;
+  if (x.q < 1) cart.splice(i, 1);
+  rc();
+}
 function togParcel(i) { cart[i].pr = !cart[i].pr; rc(); }
 function allParcel(on) { if (!cart.length) return; cart.forEach(x => x.pr = on); rc(); }
 function toggleAllParcel() {
@@ -744,12 +781,19 @@ function cartLineHtml(x, i) {
       <button type="button" onclick="qy(${i},1)" aria-label="বাড়ান">+</button>
     </span>
     <b class="ln-amt">${T(x.p * x.q)}</b>
-    <button type="button" class="x" onclick="cart.splice(${i},1);rc()" aria-label="সরান">×</button>
+    <button type="button" class="x${isEditBill(bill) ? '' : ' rm'}" onclick="removeLine(${i})" aria-label="সরান">${isEditBill(bill) ? '×' : 'সরান'}</button>
   </div>`;
 }
 
+function goneHtml() {
+  if (!gone.length || isEditBill(bill)) return '';
+  return `<div class="gone"><h4>সরানো (${gone.reduce((s, x) => s + x.q, 0)})</h4>${gone.map(x => `<div class="gone-ln">
+    <span>${e(x.n)}${x.pr ? ' · পার্সেল' : ''}</span><b>${x.q} × ${T(x.p)}</b>
+  </div>`).join('')}</div>`;
+}
+
 function rc(changed = true) {
-  const html = cart.map(cartLineHtml).join('') || emptyCartHtml;
+  const html = (cart.map(cartLineHtml).join('') || emptyCartHtml) + goneHtml();
   $('cb').innerHTML = html;
   $('cb-m').innerHTML = html;
   ri(changed);
@@ -862,7 +906,7 @@ function ri(d = true) {
   });
 
   const draft = curDraft();
-  if (draft) { Object.assign(draft, { ws, cart, bill, dirty, dc: disc, cashGiven, tableNo }); storeDrafts(); renderDesk(); }
+  if (draft) { Object.assign(draft, { ws, cart, gone, bill, dirty, dc: disc, cashGiven, tableNo }); storeDrafts(); renderDesk(); }
 }
 
 function setDiscValue(v) { if (printing) return; disc = { ...disc, value: v }; ri(true); }
@@ -1016,26 +1060,69 @@ async function loadPhotos() {
 const clockTime = d => new Date(d).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
 /* ---------- All Sales (Hard-locked: View & Duplicate Reprint) ---------- */
-let HELD_VIEW = false, HELD = [];
+let HELD_VIEW = false, HELD = [], VOIDED = [], GONE = [];
 const hl = G(async () => {
   const q = rangeQuery('h'); if (!q) return;
-  const [day, held] = await Promise.all([api('/bills?' + q), api('/bills?held=1')]);
-  HELD = held;
-  H = HELD_VIEW ? held : day;
+  await sendRemoved();
+  const [day, held, removed] = await Promise.all([api('/bills?' + q), api('/bills?held=1'), api('/removed')]);
+  HELD = held.filter(b => !b.voidedAt);
+  VOIDED = held.filter(b => b.voidedAt);
+  // একই অর্ডারের একই আইটেম এক সারিতে; ডিলিট করা ও বাকি আলাদা
+  const groups = new Map();
+  removed.forEach(r => {
+    const k = JSON.stringify([r.draft, r.name, r.price, r.parcel, r.waiter, r.cashierId, !!r.voidedAt, r.reason]);
+    const g = groups.get(k);
+    if (g) { g.qty += r.qty; g.ids.push(r._id); } else groups.set(k, { ...r, ids: [r._id] });
+  });
+  GONE = [...groups.values()];
+  H = HELD_VIEW ? HELD : day;
   rh();
 });
 function showHeld(on) { HELD_VIEW = on; hl(); }
 const holdBill = G(async i => {
-  await api(`/bills/${H[i]._id}/hold`, 'PUT');
-  toast('বিল #' + H[i].no + ' সাইডে রাখা হলো');
+  const reason = (prompt('বিল #' + H[i].no + ' কেন সরাচ্ছেন? (ম্যানেজার দেখবেন)') || '').trim();
+  if (!reason) return;
+  await api(`/bills/${H[i]._id}/hold`, 'PUT', { reason });
+  toast('বিল #' + H[i].no + ' সরানো তালিকায় গেল');
   await hl();
 });
-const unholdBill = G(async i => {
-  const managerPin = prompt('সাইডের তালিকা থেকে সরাতে ম্যানেজারের ৬ অঙ্কের PIN দিন।');
+const voidBill = G(async i => {
+  const managerPin = prompt('বিল #' + H[i].no + ' ডিলিট করতে ম্যানেজারের ৬ অঙ্কের PIN দিন।\nকারণ: ' + (H[i].heldReason || 'লেখা নেই'));
   if (managerPin === null) return;
-  await api(`/bills/${H[i]._id}/hold`, 'DELETE', { managerPin });
+  await api(`/bills/${H[i]._id}/void`, 'POST', { managerPin });
+  toast('বিল ডিলিট হলো, হিসাব থেকে বাদ');
   await hl();
 });
+const reasonRemoved = G(async i => {
+  const reason = (prompt('কেন সরানো হলো? (ম্যানেজার দেখবেন)') || '').trim();
+  if (!reason) return;
+  await api('/removed/reason', 'PUT', { ids: GONE[i].ids, reason });
+  await hl();
+});
+const voidRemoved = G(async i => {
+  const g = GONE[i];
+  const managerPin = prompt(`${g.name} × ${g.qty} ডিলিট করতে ম্যানেজারের ৬ অঙ্কের PIN দিন।\nকারণ: ${g.reason || 'লেখা নেই'}`);
+  if (managerPin === null) return;
+  await api('/removed/void', 'POST', { ids: g.ids, managerPin });
+  toast('ডিলিট হলো');
+  await hl();
+});
+// "সরানো" পাতার আইটেম ও ডিলিট করা রেকর্ড
+function removedHtml() {
+  const when = d => new Date(d).toLocaleDateString('en-GB') + ' ' + clockTime(d);
+  const row = (g, i) => `<div class="rmv">
+    <div><b>${e(g.name)} × ${g.qty}</b>${g.parcel ? ' · পার্সেল' : ''} <span>${T(g.price * g.qty)}</span>
+      <small>${when(g.createdAt)} · ওয়েটার: ${e(g.waiter || '-')}${g.tableNo ? ' · টেবিল ' + e(g.tableNo) : ''} · ক্যাশিয়ার: ${e(g.cashierName || '-')}</small>
+      <small>কারণ: ${e(g.reason || 'লেখা হয়নি')}${g.voidedAt ? ` · ডিলিট: ${when(g.voidedAt)} (${e(g.voidedBy || '-')})` : ''}</small></div>
+    ${g.voidedAt ? '' : `<span class="rmv-acts">${g.reason ? '' : `<button type="button" class="btn btn-sm" onclick="reasonRemoved(${i})">কারণ লিখুন</button>`}<button type="button" class="btn btn-sm" onclick="voidRemoved(${i})">ডিলিট</button></span>`}
+  </div>`;
+  const pick = done => GONE.map((g, i) => !!g.voidedAt === done ? row(g, i) : '').join('');
+  const open = pick(false);
+  const done = VOIDED.map(b => `<div class="rmv"><div><b>বিল #${b.no}</b> <span>${T(b.total)}</span>
+      <small>কারণ: ${e(b.heldReason || 'লেখা নেই')} · ডিলিট: ${when(b.voidedAt)} (${e(b.voidedBy || '-')})</small></div></div>`).join('') + pick(true);
+  return (open ? `<div class="dayhead"><h3>সরানো আইটেম</h3></div>${open}` : '')
+    + (done ? `<details class="rmv-done"><summary>ডিলিট করা রেকর্ড</summary>${done}</details>` : '');
+}
 const itemChips = lines => lines.map(l =>
   `<span class="bc-chip${l.parcel ? ' prc' : ''}">${e(l.name)} <b>× ${l.qty}</b>${l.parcel ? ' · পার্সেল' : ''}</span>`
 ).join('');
@@ -1133,7 +1220,7 @@ function rh() {
   const canEditBills = !!(CURRENT_USER && CURRENT_USER.canEditBills);
   $('h-all').classList.toggle('on', !HELD_VIEW);
   $('h-held').classList.toggle('on', HELD_VIEW);
-  $('h-held-count').textContent = HELD.length;
+  $('h-held-count').textContent = HELD.length + GONE.filter(g => !g.voidedAt).length;
   document.querySelector('#pg-hist .datenav').hidden = HELD_VIEW;
   $('hb').innerHTML = byDay(list, row => row[0].createdAt).map(([k, rows]) =>
     `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + netSell(x), 0))}</b></div>
@@ -1146,13 +1233,15 @@ function rh() {
         <div class="bl-who">${(x.waiters || []).length
           ? x.waiters.map(n => `<span class="bl-person">${avatar(n)}<b>${e(n)}</b></span>`).join('')
           : '<b>কাউন্টার / পার্সেল</b>'}<span class="bl-cashier">ক্যাশিয়ার: ${e(c.name)}</span></div>
-        <div class="bl-items"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}</div>
+        <div class="bl-items"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}${HELD_VIEW ? `<small class="why">কারণ: ${e(x.heldReason || 'লেখা নেই')}${x.heldBy ? ' · ' + e(x.heldBy) : ''}</small>` : ''}</div>
         <div class="bl-amt"><b>${T(netSell(x))}</b>${x.discount && x.discount.amount ? `<small>ডিসকাউন্ট ${T(x.discount.amount)}</small>` : ''}${cut ? `<small>বিল ${T(x.total)} · বোনাস ${T(x.totalBonus)}</small>` : ''}</div>
-        <div class="bl-acts">${canEditBills ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm" onclick="${HELD_VIEW ? 'unholdBill' : 'holdBill'}(${i})">${HELD_VIEW ? 'সরান' : 'সাইডে রাখুন'}</button><button type="button" class="btn btn-sm" onclick="reprintBill(${i})">প্রিন্ট</button></div>
+        <div class="bl-acts">${canEditBills ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm" onclick="${HELD_VIEW ? 'voidBill' : 'holdBill'}(${i})">${HELD_VIEW ? 'ডিলিট' : 'সরান'}</button><button type="button" class="btn btn-sm" onclick="reprintBill(${i})">প্রিন্ট</button></div>
       </div>`;
     }).join('') + '</div>' + (!HELD_VIEW && rows.some(([x]) => x.held)
-      ? `<p class="mu">${rows.filter(([x]) => x.held).length}টি বিল সাইডে রাখা আছে (উপরের মোটে ধরা আছে)।</p>` : '')
-  ).join('') || `<div class="blank">${HELD_VIEW ? 'সাইডে কোনো বিল নেই' : 'এই সময়ে কোনো বিল পাওয়া যায়নি'}</div>`;
+      ? `<p class="mu">${rows.filter(([x]) => x.held).length}টি বিল সরানো তালিকায় আছে (উপরের মোটে ধরা আছে)।</p>` : '')
+  ).join('');
+  if (HELD_VIEW) $('hb').innerHTML += removedHtml();
+  if (!$('hb').innerHTML) $('hb').innerHTML = `<div class="blank">${HELD_VIEW ? 'সরানো কিছু নেই' : 'এই সময়ে কোনো বিল পাওয়া যায়নি'}</div>`;
 }
 
 function reprintBill(i) {

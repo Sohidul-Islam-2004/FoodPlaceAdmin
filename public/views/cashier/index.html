@@ -14,7 +14,7 @@
   <link rel="icon" type="image/jpeg" href="/shared/images/logo.jpg">
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/shared/images/icons/icon-192.png">
-  <link rel="stylesheet" href="cashier.css">
+  <link rel="stylesheet" href="cashier.css?v=20261224b">
   <link rel="stylesheet" href="/shared/css/theme.css">
 <link rel="stylesheet" href="/shared/css/frontdesk.css">
 <link rel="stylesheet" href="/shared/css/sidebar.css">
@@ -247,14 +247,14 @@
       <div class="page-head">
         <div>
           <h1>সব বিক্রি</h1>
-          <p class="mu">সেভ ও প্রিন্ট হওয়া বিল লক থাকে। ভুল থাকলে “সাইডে রাখুন”, আর সংশোধন করতে “এডিট” চেপে ম্যানেজারের ৬ অঙ্কের PIN দিন। কে কত টাকা বদলেছে তা বিলের নিচে লেখা থাকবে।</p>
+          <p class="mu">সেভ ও প্রিন্ট হওয়া বিল লক থাকে। ভুল থাকলে “সরান” (ম্যানেজার কারণ দেখে ডিলিট করবেন), আর সংশোধন করতে “এডিট” চেপে ম্যানেজারের ৬ অঙ্কের PIN দিন। কে কত টাকা বদলেছে তা বিলের নিচে লেখা থাকবে।</p>
         </div>
         <span class="status-chip lock">লকড রেকর্ড</span>
       </div>
 
       <div class="h-views">
         <button type="button" id="h-all" class="on" onclick="showHeld(false)">সব বিল</button>
-        <button type="button" id="h-held" onclick="showHeld(true)">সাইডে রাখা (<span id="h-held-count">0</span>)</button>
+        <button type="button" id="h-held" onclick="showHeld(true)">সরানো (<span id="h-held-count">0</span>)</button>
       </div>
 
       <div class="bar">
@@ -357,7 +357,7 @@
   <script src="/shared/js/calc.js"></script>
 <script src="/shared/js/calc-input.js"></script>
   <script src="/shared/js/bangla-menu-codes.js"></script>
-  <script src="cashier.js?v=20261223f"></script>
+  <script src="cashier.js?v=20261224b"></script>
 </body>
 </html>
 

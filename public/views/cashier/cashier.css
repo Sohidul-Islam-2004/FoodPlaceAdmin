@@ -3381,3 +3381,16 @@ html body .slip-foot .go { min-height: 54px; margin: 0; border-radius: 12px; fon
 /* rong-er dag bad */
 html body #tabbar.tabbar { border-bottom: 0; }
 html body .slip { border-top: 1px solid color-mix(in srgb, var(--fp-accent,#d9a752) 22%, var(--fp-surface,#fff)); }
+
+/* সরানো আইটেমের তালিকা */
+.ln .x.rm, .slip .ln .x.rm { width: auto; padding: 0 8px; font-size: 12px; }
+.slip .ln { grid-template-columns: minmax(0, 1fr) auto 78px auto; }
+.gone { margin-top: 8px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; }
+.gone h4 { margin: 0 0 4px; font-size: 13px; color: var(--mu); }
+.gone-ln { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 4px 0; font-size: 13px; color: var(--mu); }
+.why { display: block; margin-top: 4px; color: var(--mu); }
+.rmv { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 10px; }
+.rmv small { display: block; color: var(--mu); }
+.rmv-acts { display: flex; gap: 6px; flex: none; }
+.rmv-done { margin-top: 14px; }
+.rmv-done summary { cursor: pointer; color: var(--mu); margin-bottom: 8px; }
