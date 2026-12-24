@@ -260,13 +260,21 @@ app.delete('/api/portal/inventory/item', invStaff(async (q, s, keys) => {
 
 // ---------- স্টাফ পোর্টাল: মূল ভাণ্ডার ও দোকান (ম্যানেজার যাকে অনুমতি দিয়েছেন শুধু সে) ----------
 // অনুমতি থাকলে স্টাফ ম্যানেজারের মতোই দেখতে ও বদলাতে পারে (আইটেম/ক্রয়/দোকানের খাতা)
-const PORTAL_KEYS = ['mainstock', 'shop'];
+const PORTAL_KEYS = ['mainstock']; // দোকানের অনুমতি আপাতত বন্ধ
 const portalKeys = v => PORTAL_KEYS.filter(k => [].concat(v || []).includes(k));
 const portalNeed = (key, msg) => f => staffOnly(async (q, s, st) => {
   if (!portalKeys(st.portalAccess).includes(key)) return s.status(403).json({ error: msg });
   s.set('Cache-Control', 'no-store');
   return f(q, s, st);
 });
+// ফর্মের একটাই "স্টোর অ্যাক্সেস": দিলে ইনভেন্টরির সব সেকশন ও মূল ভাণ্ডার, না দিলে কোনোটাই না
+const applyStoreAccess = b => {
+  if (b.storeAccess === undefined) return;
+  const on = isTruthyFlag(b.storeAccess);
+  b.invAccess = on ? inventory.KEYS : [];
+  b.portalAccess = on ? ['mainstock'] : [];
+  delete b.storeAccess;
+};
 // পোর্টাল কোন কোন ট্যাব দেখাবে
 app.get('/api/portal/access', staffOnly((q, s, st) => s.json({
   inventory: inventory.allowed(st.invAccess).length > 0,
@@ -390,6 +398,7 @@ app.post('/api/staff', wrap(async (q, s) => {
   q.body.section = normalizeSections(q.body.section);
   if (!String(q.body.role || '').trim()) throw new Error('পদবী লিখুন'); // নাম, পদবী ও বেতন বাধ্যতামূলক, বাকি সব ঐচ্ছিক
   q.body.show_in_pos = isWaiterRole(q.body.role) && isTruthyFlag(q.body.show_in_pos); // ওয়েটার না হলে সবসময় false
+  applyStoreAccess(q.body);
   q.body.invAccess = inventory.allowed([].concat(q.body.invAccess || []));
   q.body.portalAccess = portalKeys(q.body.portalAccess);
   if (!q.body.trackFrom) { // আগে যোগ দেওয়া কর্মীর হিসাব চলতি মাস থেকে শুরু
@@ -411,6 +420,7 @@ app.post('/api/staff', wrap(async (q, s) => {
 }));
 
 app.put('/api/staff/:id', wrap(async (q, s) => {
+  applyStoreAccess(q.body);
   const wantId = String(q.body.staffId ?? '').trim();
   delete q.body.staffId; delete q.body.hasPhoto;
   let oldId = null;
