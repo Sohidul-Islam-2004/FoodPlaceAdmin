@@ -547,14 +547,9 @@ function restoreDrafts() {
     CUR = v ? v.CUR : 0;
   } catch (_) { DR = []; }
   if (!DR.length) DR = [newDraft()];
-  if (!curDraft() || curDraft().held) {
-    let free = DR.find(d => !d.held);
-    if (!free) DR.push(free = newDraft());
-    CUR = free.k;
-  }
+  if (!curDraft()) CUR = DR[0].k;
 }
 function show(d) {
-  delete d.held; // খুললেই ট্যাবে ফিরে আসে; kept থেকে যায়, তাই মুছতে PIN লাগবে
   CUR = d.k; cart = d.cart; sel = new Set(d.ws); bill = d.bill; dirty = d.dirty;
   disc = d.dc || noDisc();
   cashGiven = d.cashGiven || '';
@@ -575,7 +570,7 @@ const isBlank = d => !d.cart.length && !d.bill;
 function chooseWaiter(name) {
   if (printing) return;
   const now = curDraft();
-  const own = DR.filter(d => !d.held && !d.bill && d.ws.length === 1 && d.ws[0] === name);
+  const own = DR.filter(d => !d.bill && d.ws.length === 1 && d.ws[0] === name);
   if (own.includes(now)) return openDraft(now);
   // খালি ট্যাবে ওয়েটার বাছলে সেই ট্যাবই তার নামে হবে
   if (isBlank(now) && !own.length) {
@@ -586,54 +581,16 @@ function chooseWaiter(name) {
 }
 function nb() { if (!printing) openDraft(newDraft()); }
 function dropDraft(k) {
-  const at = DR.filter(d => !d.held).findIndex(d => d.k === k);
+  const at = DR.findIndex(d => d.k === k);
   DR = DR.filter(d => d.k !== k);
-  if (!DR.some(d => !d.held)) DR.push(newDraft());
+  if (!DR.length) DR = [newDraft()];
   // Chrome-এর মতো: চালু ট্যাব বন্ধ হলে পাশের ট্যাবটি খুলবে
-  const open = DR.filter(d => !d.held);
-  if (k === CUR) show(open[Math.min(Math.max(at, 0), open.length - 1)]); else { storeDrafts(); renderDesk(); }
-}
-// সমস্যার বিল সাইডে রাখা: পরে খুলে ঠিক করা যায়, কিন্তু ম্যানেজার PIN ছাড়া মোছা যায় না
-function holdBill() {
-  if (printing) return;
-  const d = curDraft();
-  if (!d.cart.length) return toast('আগে আইটেম যোগ করুন', 1);
-  if (isEditBill(d.bill)) return toast('সেভ হওয়া বিলের সংশোধন সাইডে রাখা যায় না', 1);
-  d.held = d.kept = true;
-  let next = DR.find(x => !x.held);
-  if (!next) DR.push(next = newDraft());
-  openDraft(next);
-  toast('বিলটি সাইডে রাখা হলো');
-}
-function openHeld() {
-  const list = DR.filter(d => d.held);
-  $('held-list').innerHTML = list.length ? list.map(d => `<div class="held-row">
-      <div><b>${e(tabLabel(d))}</b><small>${e(d.cart.map(x => x.n + ' × ' + x.q).join(', '))}</small></div>
-      <strong>${T(netOf(d))}</strong>
-      <button type="button" class="btn btn-sm" onclick="resumeHeld(${d.k})">খুলুন</button>
-      <button type="button" class="btn btn-sm" onclick="closeTab(${d.k})">মুছুন</button>
-    </div>`).join('') : '<p>সাইডে কোনো বিল নেই।</p>';
-  if (!$('held-dlg').open) $('held-dlg').showModal();
-}
-function resumeHeld(k) { $('held-dlg').close(); pickDraft(k); }
-let deletingKept = false;
-async function deleteKept(k) {
-  if (deletingKept) return;
-  const managerPin = prompt('সাইডে রাখা বিল মুছতে ম্যানেজারের ৬ অঙ্কের PIN দিন।');
-  if (managerPin === null) return;
-  deletingKept = true;
-  try {
-    await api('/held-bills/delete-authorize', 'POST', { managerPin });
-    dropDraft(k);
-    if ($('held-dlg').open) openHeld();
-  } catch (error) { alert(error.message); }
-  finally { deletingKept = false; }
+  if (k === CUR) show(DR[Math.min(Math.max(at, 0), DR.length - 1)]); else { storeDrafts(); renderDesk(); }
 }
 function closeTab(k) {
   if (printing) return;
   const d = DR.find(x => x.k === k);
   if (!d) return;
-  if (d.kept) return deleteKept(k);
   if (d.cart.length && !saved(d) && !confirm(`“${draftName(d)}” ট্যাবে ${T(netOf(d))} টাকার আইটেম আছে। বন্ধ করবেন?`)) return;
   dropDraft(k);
 }
@@ -677,8 +634,7 @@ function tabLabel(d) {
 function renderTabs() {
   numberDrafts();
   const box = $('tabs');
-  $('held-count').textContent = DR.filter(d => d.held).length;
-  box.innerHTML = DR.filter(d => !d.held).map(d => {
+  box.innerHTML = DR.map(d => {
     const on = d.k === CUR, name = tabLabel(d);
     return `<div class="tab${on ? ' on' : ''}">
       <button type="button" class="tab-main" onclick="pickDraft(${d.k})" aria-pressed="${on}" title="${e(name)}">
@@ -1060,10 +1016,25 @@ async function loadPhotos() {
 const clockTime = d => new Date(d).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
 /* ---------- All Sales (Hard-locked: View & Duplicate Reprint) ---------- */
+let HELD_VIEW = false, HELD = [];
 const hl = G(async () => {
   const q = rangeQuery('h'); if (!q) return;
-  H = await api('/bills?' + q);
+  const [day, held] = await Promise.all([api('/bills?' + q), api('/bills?held=1')]);
+  HELD = held;
+  H = HELD_VIEW ? held : day;
   rh();
+});
+function showHeld(on) { HELD_VIEW = on; hl(); }
+const holdBill = G(async i => {
+  await api(`/bills/${H[i]._id}/hold`, 'PUT');
+  toast('বিল #' + H[i].no + ' সাইডে রাখা হলো');
+  await hl();
+});
+const unholdBill = G(async i => {
+  const managerPin = prompt('সাইডের তালিকা থেকে সরাতে ম্যানেজারের ৬ অঙ্কের PIN দিন।');
+  if (managerPin === null) return;
+  await api(`/bills/${H[i]._id}/hold`, 'DELETE', { managerPin });
+  await hl();
 });
 const itemChips = lines => lines.map(l =>
   `<span class="bc-chip${l.parcel ? ' prc' : ''}">${e(l.name)} <b>× ${l.qty}</b>${l.parcel ? ' · পার্সেল' : ''}</span>`
@@ -1160,10 +1131,14 @@ function rh() {
     return (!q || search.includes(q)) && (!activeCashier || cashier.key === activeCashier);
   });
   const canEditBills = !!(CURRENT_USER && CURRENT_USER.canEditBills);
+  $('h-all').classList.toggle('on', !HELD_VIEW);
+  $('h-held').classList.toggle('on', HELD_VIEW);
+  $('h-held-count').textContent = HELD.length;
+  document.querySelector('#pg-hist .datenav').hidden = HELD_VIEW;
   $('hb').innerHTML = byDay(list, row => row[0].createdAt).map(([k, rows]) =>
     `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + netSell(x), 0))}</b></div>
     <div class="bills">` +
-    rows.map(([x, i]) => {
+    rows.filter(([x]) => HELD_VIEW || !x.held).map(([x, i]) => {
       const c = cashierMeta(x);
       const cut = x.actualSell != null && +x.totalBonus > 0;
       return `<div class="bl">
@@ -1173,10 +1148,11 @@ function rh() {
           : '<b>কাউন্টার / পার্সেল</b>'}<span class="bl-cashier">ক্যাশিয়ার: ${e(c.name)}</span></div>
         <div class="bl-items"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}</div>
         <div class="bl-amt"><b>${T(netSell(x))}</b>${x.discount && x.discount.amount ? `<small>ডিসকাউন্ট ${T(x.discount.amount)}</small>` : ''}${cut ? `<small>বিল ${T(x.total)} · বোনাস ${T(x.totalBonus)}</small>` : ''}</div>
-        <div class="bl-acts">${canEditBills ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm" onclick="reprintBill(${i})">প্রিন্ট</button></div>
+        <div class="bl-acts">${canEditBills ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm" onclick="${HELD_VIEW ? 'unholdBill' : 'holdBill'}(${i})">${HELD_VIEW ? 'সরান' : 'সাইডে রাখুন'}</button><button type="button" class="btn btn-sm" onclick="reprintBill(${i})">প্রিন্ট</button></div>
       </div>`;
-    }).join('') + '</div>'
-  ).join('') || '<div class="blank">এই সময়ে কোনো বিল পাওয়া যায়নি</div>';
+    }).join('') + '</div>' + (!HELD_VIEW && rows.some(([x]) => x.held)
+      ? `<p class="mu">${rows.filter(([x]) => x.held).length}টি বিল সাইডে রাখা আছে (উপরের মোটে ধরা আছে)।</p>` : '')
+  ).join('') || `<div class="blank">${HELD_VIEW ? 'সাইডে কোনো বিল নেই' : 'এই সময়ে কোনো বিল পাওয়া যায়নি'}</div>`;
 }
 
 function reprintBill(i) {

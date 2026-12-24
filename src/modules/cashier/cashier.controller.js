@@ -56,6 +56,7 @@ const billSchema = new Schema({
     oldLines: [{ name: String, price: Number, qty: Number, special: Boolean, parcel: Boolean, _id: false }],
     _id: false
   }],
+  held: { type: Boolean, default: false }, // ভুল আছে, পরে সংশোধনের জন্য সাইডে রাখা
   claimBy: String, // cashier who opened this running table (soft lock)
   claimAt: Date,
   createdAt: { type: Date, default: Date.now }
@@ -203,16 +204,6 @@ app.post('/api/auth/login', cashierStaffLoginLimit, cashierLogin);
 app.post('/api/auth/admin-login', cashierStaffLoginLimit, cashierLogin);
 
 app.use('/api', authMiddleware);
-
-// সাইডে রাখা (সেভ না হওয়া) বিল মোছার আগে ম্যানেজার PIN যাচাই
-app.post('/api/held-bills/delete-authorize', billEditRateLimit, ah(async (req, res) => {
-  const pin = String(req.body.managerPin || '').replace(/[০-৯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit));
-  const configured = await CashierEditPin.findById('cashier-edit').select('hash').lean();
-  if (!configured) return res.status(403).json({ error: 'ম্যানেজার এখনো বিল এডিট PIN সেট করেননি।' });
-  if (!/^\d{6}$/.test(pin) || !(await bcrypt.compare(pin, configured.hash)))
-    return res.status(403).json({ error: 'ম্যানেজার বিল এডিট PIN সঠিক নয়।' });
-  res.json({ ok: true });
-}));
 
 app.post('/api/bills/:id/edit-authorize', billEditRateLimit, ah(async (req, res) => {
   const bill = await Bill.findById(req.params.id).select('status');
@@ -422,7 +413,7 @@ async function editPaidBill(req, res, existing) {
   };
   const saved = await Bill.findOneAndUpdate(
     { _id: req.params.id, status: { $ne: 'open' }, rev: rev || { $in: [0, null] } },
-    { $set: { lines: d.lines, waiters: d.waiters, tableNo: d.tableNo, subtotal: d.subtotal, discount: d.discount, total: d.total, actualSell: d.actualSell, totalBonus: d.totalBonus, bonus: d.bonus, rev: rev + 1 }, $push: { edits: entry } },
+    { $set: { lines: d.lines, waiters: d.waiters, tableNo: d.tableNo, subtotal: d.subtotal, discount: d.discount, total: d.total, actualSell: d.actualSell, totalBonus: d.totalBonus, bonus: d.bonus, rev: rev + 1, held: false }, $push: { edits: entry } },
     { new: true }
   );
   saved ? res.json(saved) : res.status(409).json(stale);
@@ -457,12 +448,30 @@ app.put('/api/bills/:id', ah(async (req, res) => {
   saved ? res.json(saved) : res.status(409).json(stale);
 }));
 
+// সেভ হওয়া ভুল বিল সাইডে রাখা: রাখতে PIN লাগে না, সংশোধন ছাড়া সরাতে ম্যানেজার PIN লাগে
+const setHeld = async (req, res, held) => {
+  const bill = await Bill.findOneAndUpdate(
+    { _id: req.params.id, status: { $ne: 'open' }, ...sectionBillFilter(req.user) },
+    { $set: { held } }, { new: true });
+  bill ? res.json(bill) : res.status(404).json({ error: 'সেভ হওয়া বিল পাওয়া যায়নি।' });
+};
+app.put('/api/bills/:id/hold', ah((req, res) => setHeld(req, res, true)));
+app.delete('/api/bills/:id/hold', billEditRateLimit, ah(async (req, res) => {
+  const pin = String(req.body.managerPin || '').replace(/[০-৯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit));
+  const configured = await CashierEditPin.findById('cashier-edit').select('hash').lean();
+  if (!configured) return res.status(403).json({ error: 'ম্যানেজার এখনো বিল এডিট PIN সেট করেননি।' });
+  if (!/^\d{6}$/.test(pin) || !(await bcrypt.compare(pin, configured.hash)))
+    return res.status(403).json({ error: 'ম্যানেজার বিল এডিট PIN সঠিক নয়।' });
+  return setHeld(req, res, false);
+}));
+
 app.delete('/api/bills/:id', (req, res) => {
   res.status(403).json({ error: 'সেভ ও প্রিন্ট হওয়া কোনো সেলস হিস্ট্রি ডিলিট করা যাবে না।' });
 });
 
 app.get('/api/bills', ah(async (req, res) => {
   const filter = { status: { $ne: 'open' }, ...sectionBillFilter(req.user) };
+  if (req.query.held === '1') return res.json(await Bill.find({ ...filter, held: true }).sort('-createdAt'));
   const from = new Date(req.query.from || ''), to = new Date(req.query.to || '');
   const ranged = !Number.isNaN(from.getTime()) && !Number.isNaN(to.getTime());
   if (ranged) filter.createdAt = { $gte: from, $lte: to };
