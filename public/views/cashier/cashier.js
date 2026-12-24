@@ -867,10 +867,7 @@ function ri(d = true) {
   repriceCart();
   const k = calc(), ws = [...sel], n = cart.reduce((s, x) => s + x.q, 0);
   const allAreParcel = cart.length > 0 && cart.every(x => x.pr);
-  const bonusDetails = [];
-  if (ws.length && k.b > 0) bonusDetails.push(`বোনাস ${T(k.b)}`);
-  if (k.prc > 0) bonusDetails.push(`পার্সেল ${T(k.prc)}`);
-  const bonusText = bonusDetails.join(' · ');
+  const bonusText = ws.length && k.b > 0 ? `বোনাস ${T(k.b)}` : '';
 
   ['', '-m'].forEach(x => {
     const input = $('dc-val' + x);
