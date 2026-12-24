@@ -36,13 +36,22 @@
     if (!p || p.hidden) { tabs.forEach(t => { if (t.added) { t.hide(); t.added = false; } }); return; }
     if (busy || !nav || nav.dataset.pt || !localStorage.ptoken) return;
     busy = true;
+    let failed = false;
     try {
       const a = await portalApi('/access');
       wrap();
       tabs.forEach(t => { if (a[t.need]) addButton(nav, t); });
-    } catch { /* অনুমতি নেই বা নেট সমস্যা — ট্যাব আসবে না */ }
+    } catch (err) { failed = err.status !== 401 && err.status !== 403; }
     nav.dataset.pt = '1'; busy = false;
+    if (failed) setTimeout(recheck, 10000); // নেট বা সার্ভার সমস্যা হলে আবার চেষ্টা
   }
+
+  // অ্যাপে ফিরলে অনুমতি আবার দেখা হয়, যাতে নতুন দেওয়া ট্যাব লগআউট ছাড়াই আসে
+  function recheck() {
+    const nav = document.querySelector('.po-nav');
+    if (nav) { delete nav.dataset.pt; setup(); }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) recheck(); });
 
   window.PortalTabs = {
     add(t) { tabs.push(t); if (portal()) setup(); }

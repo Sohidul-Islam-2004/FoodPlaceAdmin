@@ -59,7 +59,7 @@
   #portal .po-top .fp-po-btn { display: grid; position: fixed; z-index: 1000; top: 50%; left: 236px; place-items: center; width: 26px; height: 58px; min-height: 58px; margin: 0; padding: 0; transform: translate(-50%, -50%); border: 1px solid color-mix(in srgb,var(--fp-text,#201e1e) 14%,transparent); border-left: 0; border-radius: 0 12px 12px 0; background: var(--fp-surface,#fff); color: var(--fp-text,#201e1e); box-shadow: 5px 0 14px rgba(0,0,0,.12); cursor: pointer; transition: left .25s ease, background .18s ease, height .18s ease; }
   #portal .po-top .fp-po-btn:hover { height: 68px; background: color-mix(in srgb,var(--fp-accent,#a26f21) 12%,var(--fp-surface,#fff)); color: var(--fp-text,#242122); }
   .fp-po-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s ease; }
-  #portal .po-nav { margin-top: 128px !important; max-height: calc(100dvh - 310px) !important; }
+  #portal .po-nav { z-index: 1001 !important; margin-top: 128px !important; max-height: calc(100dvh - 310px) !important; }
 
   body.side-off #portal:not([hidden]) { grid-template-columns: 76px minmax(0, 1fr); }
   body.side-off #portal .po-top { padding-left: 8px; padding-right: 8px; }

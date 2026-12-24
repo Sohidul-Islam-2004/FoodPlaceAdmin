@@ -461,6 +461,7 @@
   // স্টাফ পোর্টাল: সাইডবারে আলাদা "ইনভেন্টরি" ট্যাব; চাপলে নিজের স্ক্রিনে খোলে, সাইডবার থেকে যায়
   let wrapped = false, opening = false;
   function addStaffTab(nav) {
+    if (nav.querySelector('[data-potab="inv"]')) return;
     const b = document.createElement('button');
     b.type = 'button'; b.dataset.potab = 'inv';
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg><span>ইনভেন্টরি</span>';
@@ -497,9 +498,17 @@
     if (portal.hidden) teardown();
     if (busy || portal.hidden || !nav || nav.dataset.inv || !localStorage.ptoken) return;
     busy = true;
-    try { await portalApi('/inventory/sections'); addStaffTab(nav); } catch { /* অনুমতি নেই */ }
+    let failed = false;
+    try { await portalApi('/inventory/sections'); addStaffTab(nav); }
+    catch (err) { failed = err.status !== 401 && err.status !== 403; }
     nav.dataset.inv = '1'; busy = false;
+    if (failed) setTimeout(recheck, 10000); // নেট বা সার্ভার সমস্যা হলে আবার চেষ্টা
   }
+  function recheck() {
+    const nav = document.querySelector('.po-nav');
+    if (nav) { delete nav.dataset.inv; setup(); }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) recheck(); });
   new MutationObserver(setup).observe(portal, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
   setup();
 })();
