@@ -14,7 +14,7 @@ const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace'
 const model = (name, schema) => menuDb.models[name] || menuDb.model(name, schema);
 
 const SECTIONS = ['bangla', 'chinese']; // মেনুর দুটি সেকশন: বাংলা খাবার ও চাইনিজ
-const { newTickets } = require('./kot');
+const { newTickets, removedSent } = require('./kot');
 const Item = model('Item', new Schema({
   code: String, // কোড লিখলেই আইটেম আসে (যেমন 52, B1, L20)
   name: String,
@@ -395,6 +395,7 @@ app.post('/api/kot', ah(async (req, res) => {
   const d = clean({ ...req.body, status: 'open' }, section);
   if (!validateTableNo(res, d.tableNo)) return;
   if (!await validateBillWaiters(req, res, d.waiters)) return;
+  if (existing && removedSent(req.body.lines, existing.kots)) return res.status(409).json({ error: 'কিচেনে পাঠানো আইটেম সরানো যাবে না।' });
   const tickets = newTickets(req.body.lines, existing && existing.kots);
   if (!tickets.length) return res.status(400).json({ error: 'কিচেনে পাঠানোর মতো নতুন আইটেম নেই।' });
   const who = { cashierId: (req.user && req.user.staffId) || '', cashierName: (req.user && req.user.name) || '' };
@@ -481,6 +482,7 @@ app.put('/api/bills/:id', ah(async (req, res) => {
   const existing = await Bill.findById(req.params.id);
   if (!existing || existing.voidedAt) return res.status(404).json({ error: 'বিল পাওয়া যায়নি' });
   if (existing.status !== 'open') return editPaidBill(req, res, existing);
+  if (removedSent(req.body.lines, existing.kots)) return res.status(409).json({ error: 'কিচেনে পাঠানো আইটেম সরানো যাবে না।' });
   const section = resolveBillSection(req.user, req.body.section, existing.section);
   const d = clean({ ...req.body, status: req.body.status || 'paid' }, section);
   if (!validateTableNo(res, d.tableNo)) return;

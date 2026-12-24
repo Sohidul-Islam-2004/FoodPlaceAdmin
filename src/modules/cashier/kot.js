@@ -16,4 +16,12 @@ function newTickets(lines, kots, at = new Date()) {
   return KITCHENS.filter(k => items[k].length).map(k => ({ id: String(++no), kitchen: k, sentAt: at, doneAt: null, items: items[k] }));
 }
 
-module.exports = { newTickets };
+// কিচেনে পাঠানো কোনো পিস বিল থেকে বাদ পড়েছে কি না
+function removedSent(lines, kots) {
+  const have = new Map();
+  (Array.isArray(lines) ? lines : []).filter(Boolean).forEach(l => have.set(key(l), (have.get(key(l)) || 0) + Math.max(1, +l.qty || 1)));
+  (kots || []).forEach(t => t.items.forEach(x => have.set(key(x), (have.get(key(x)) || 0) - x.qty)));
+  return [...have.values()].some(v => v < 0);
+}
+
+module.exports = { newTickets, removedSent };

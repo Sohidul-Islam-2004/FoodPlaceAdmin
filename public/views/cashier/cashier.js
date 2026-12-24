@@ -609,6 +609,7 @@ function closeTab(k) {
   if (printing) return;
   const d = DR.find(x => x.k === k);
   if (!d) return;
+  if (d.bill && !isEditBill(d.bill) && (d.bill.kots || []).length) return toast('কিচেনে অর্ডার গেছে, এই বিল বাতিল করা যাবে না', 1);
   if (d.cart.length && !saved(d) && !confirm(`“${draftName(d)}” ট্যাবে ${T(netOf(d))} টাকার আইটেম আছে। বন্ধ করবেন?`)) return;
   dropDraft(k);
 }
@@ -759,22 +760,37 @@ function toGone(x, q) {
   writeQueue([...readQueue(), { id: uid(), draft: String(CUR), name: x.n, price: x.p, qty: q, parcel: !!x.pr, waiter: [...sel].join(', '), tableNo, section: curSection() }]);
   sendRemoved();
 }
+// কিচেনের জন্য প্রিন্ট হওয়া পিস সরানো/বাতিল করা যায় না (শুধু খোলা বিলে; সেভ হওয়া বিলের সংশোধন আগের মতো ম্যানেজার PIN-এ)
+function freeQty(x) {
+  if (!bill || isEditBill(bill)) return Infinity;
+  const same = (name, pr) => name === x.n && !!pr === !!x.pr;
+  const sent = (bill.kots || []).reduce((s, t) => s + t.items.reduce((a, k) => a + (same(k.name, k.parcel) ? k.qty : 0), 0), 0);
+  return Math.max(0, cart.reduce((s, c) => s + (same(c.n, c.pr) ? c.q : 0), 0) - sent);
+}
+const lockedMsg = () => toast('কিচেনে প্রিন্ট হওয়া আইটেম সরানো যাবে না', 1);
 function removeLine(i) {
   if (printing) return;
-  toGone(cart[i], cart[i].q);
-  cart.splice(i, 1);
+  const x = cart[i], q = Math.min(x.q, freeQty(x));
+  if (!q) return lockedMsg();
+  toGone(x, q);
+  x.q -= q;
+  if (x.q < 1) cart.splice(i, 1);
   rc();
 }
 function qy(i, d) {
   if (printing) return;
   const x = cart[i];
+  if (d < 0 && !freeQty(x)) return lockedMsg();
   if (d < 0) toGone(x, 1);
   x.q += d;
   if (x.q < 1) cart.splice(i, 1);
   rc();
 }
-function togParcel(i) { cart[i].pr = !cart[i].pr; rc(); }
-function allParcel(on) { if (!cart.length) return; cart.forEach(x => x.pr = on); rc(); }
+function togParcel(i) {
+  if (freeQty(cart[i]) < cart[i].q) return lockedMsg();
+  cart[i].pr = !cart[i].pr; rc();
+}
+function allParcel(on) { if (!cart.length) return; cart.forEach(x => { if (freeQty(x) >= x.q) x.pr = on; }); rc(); }
 function toggleAllParcel() {
   if (!cart.length) return;
   const allOn = cart.every(x => x.pr);
@@ -793,12 +809,12 @@ function cartLineHtml(x, i) {
       <small>${T(x.p)}<button type="button" class="pb ${x.pr ? 'on' : ''}" onclick="togParcel(${i})" aria-pressed="${!!x.pr}">${x.pr ? '✓ পার্সেল' : 'পার্সেল'}</button></small>
     </div>
     <span class="stp">
-      <button type="button" onclick="qy(${i},-1)" aria-label="কমান">−</button>
+      <button type="button" onclick="qy(${i},-1)"${freeQty(x) ? '' : ' disabled style="opacity:.3"'} aria-label="কমান">−</button>
       <b>${x.q}</b>
       <button type="button" onclick="qy(${i},1)" aria-label="বাড়ান">+</button>
     </span>
     <b class="ln-amt">${T(x.p * x.q)}</b>
-    <button type="button" class="x${isEditBill(bill) ? '' : ' rm'}" onclick="removeLine(${i})" aria-label="সরান">${isEditBill(bill) ? '×' : 'সরান'}</button>
+    ${freeQty(x) ? `<button type="button" class="x${isEditBill(bill) ? '' : ' rm'}" onclick="removeLine(${i})" aria-label="সরান">${isEditBill(bill) ? '×' : 'সরান'}</button>` : '<small title="কিচেনে প্রিন্ট হয়ে গেছে">🔒</small>'}
   </div>`;
 }
 
@@ -810,7 +826,7 @@ function goneHtml() {
 }
 
 function rc(changed = true) {
-  const html = (cart.map(cartLineHtml).join('') || emptyCartHtml) + goneHtml();
+  const html = cart.map(cartLineHtml).join('') || emptyCartHtml;
   $('cb').innerHTML = html;
   $('cb-m').innerHTML = html;
   ri(changed);

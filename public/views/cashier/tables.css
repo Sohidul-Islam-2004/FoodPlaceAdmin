@@ -289,3 +289,30 @@ html body #pg-bill .slip-foot .tot .tot-sub{font-size:15px;opacity:.75}
   html body #pg-bill .slip .ln-amt{font-size:19px}
   html body #pg-bill .slip .ln .x{width:28px;height:28px}
 }
+
+/* ===== ছোট হিসাব অংশ: ডিসকাউন্ট ও দেওয়া টাকা পাশাপাশি, নিচে সরু মোট ===== */
+html body #pg-bill .slip>.slip-foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px 10px}
+html body #pg-bill .slip-foot>*{grid-area:auto;grid-column:1/-1}
+html body #pg-bill .slip-foot>.dc-row{grid-area:1/1;display:flex;align-items:center;gap:6px;padding:4px}
+html body #pg-bill .slip-foot .dc-row label{display:none}
+html body #pg-bill .slip-foot .dc-row input{flex:1;width:40px;min-width:0}
+html body #pg-bill .slip-foot>.cash-settle{grid-area:1/2;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;gap:2px 8px;padding:4px 4px 4px 8px}
+html body #pg-bill .cash-settle label{font-size:15px}
+html body #pg-bill .slip-foot .dc-row input,html body #pg-bill .slip-foot .dc-type button,html body #pg-bill .cash-given-wrap .cash-given{min-height:34px;height:34px;font-size:17px}
+html body #pg-bill .slip-foot .cash-change{grid-column:1/-1;font-size:13px}
+html body #pg-bill .slip-foot .cash-change b{font-size:16px}
+#pg-bill .cash-settle:has(.cash-given:placeholder-shown) .cash-change{display:none}
+html body #pg-bill .slip-foot>.tot{grid-area:2/1/3/3;display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:10px;padding:2px 14px;border-radius:10px}
+html body #pg-bill .slip-foot>.tot>b{font-size:30px;line-height:1.35}
+html body #pg-bill .slip-foot>.tot>div{text-align:left}
+html body #pg-bill .slip-foot>#kot-btn{grid-area:3/1}
+html body #pg-bill .slip-foot>#print-btn{grid-area:3/2}
+html body #pg-bill .slip-foot .go,html body #pg-bill #kot-btn{min-height:42px;font-size:16px}
+
+/* বামে ডিসকাউন্ট ও দিয়েছে (২ সারি), ডানে মোট (দুই সারি জুড়ে) */
+html body #pg-bill .slip-foot>.dc-row{grid-area:1/1}
+html body #pg-bill .slip-foot>.cash-settle{grid-area:2/1}
+html body #pg-bill .slip-foot>.tot{grid-area:1/2/3/3;flex-direction:column;justify-content:center;align-items:center;padding:4px 12px}
+html body #pg-bill .slip-foot>.tot>div{text-align:center}
+html body #pg-bill .slip-foot>.tot>b{font-size:42px;line-height:1.2}
+html body #pg-bill .slip-foot .dc-type button{min-width:44px}

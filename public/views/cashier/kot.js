@@ -43,7 +43,7 @@
         lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, special: x.sp, parcel: !!x.pr, kitchen: kitchenOf(x) }))
       });
       bill = draft.bill = done.bill;
-      ri(true);
+      rc(true);
     } catch (x) { toast(x.message, 1); }
     finally { sending = false; printing = false; syncButton(); }
     if (!done) return;

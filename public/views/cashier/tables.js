@@ -20,8 +20,8 @@
   function spot(n, x, y, w, h, label, chairs = '') {
     const list = running(n), amount = list.reduce((s, d) => s + netOf(d), 0);
     const now = !page.classList.contains('on-floor') && String(tableNo) === String(n);
-    const wait = window.kotWaiting?.(list.map(d => d.bill?._id).filter(Boolean));
-    const timer = wait ? `<g class="fl-wait" transform="translate(0 ${h / 2 + 9})"><rect x="-27" y="-10" width="54" height="20" rx="10"/><text y="5" data-since="${e(wait.from)}">${wait.text}</text></g>` : '';
+    const from = list.length ? Math.min(...list.map(d => d.startedAt || Date.now())) : 0;
+    const timer = from ? `<g class="fl-wait" transform="translate(0 ${h / 2 + 9})"><rect x="-27" y="-10" width="54" height="20" rx="10"/><text y="5" data-start="${from}">${elapsed(from)}</text></g>` : '';
     return `<g class="fl-table${now ? ' now' : ''}${list.length ? ' busy' : ''}" data-t="${n}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="${tableName(n)}, ${list.length ? 'বিল চলছে ' + T(amount) : 'ফাঁকা'}">${chairs}<rect class="top" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="8"/><text class="no" y="${list.length ? -2 : 7}">${label}</text>${list.length ? `<text class="amt" y="${h > 60 ? 34 : 16}">${T(amount)}</text>` : ''}${timer}</g>`;
   }
   function table([n, x, y, kind]) {
@@ -53,7 +53,24 @@
     <text class="small" x="705" y="992">রিসিপশন</text>
     <text class="small" transform="translate(66 555) rotate(-90)">জানালা</text><text class="small" transform="translate(66 925) rotate(-90)">জানালা</text>`;
 
+  function elapsed(from) {
+    const s = Math.max(0, Math.floor((Date.now() - from) / 1000));
+    const two = v => String(v).padStart(2, '0'), h = Math.floor(s / 3600);
+    return (h ? h + ':' + two(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + two(s % 60);
+  }
+  // প্রথম আইটেম যোগ হলে সময় শুরু; সেভ/প্রিন্টে খসড়া মুছে যায় বলে সময়ও শেষ
+  function stamp() {
+    let changed = false;
+    DR.forEach(d => {
+      if (d.cart.length && !d.startedAt) { d.startedAt = Date.now(); changed = true; }
+      else if (!d.cart.length && d.startedAt) { delete d.startedAt; changed = true; }
+    });
+    if (changed) storeDrafts();
+  }
+  setInterval(() => floor.querySelectorAll('[data-start]').forEach(x => { x.textContent = elapsed(+x.dataset.start); }), 1000);
+
   function draw() {
+    stamp();
     // টেবিলে চাপ দিয়ে যে বিল খোলা যায় না (সংশোধন, একই টেবিলের দ্বিতীয় বিল ইত্যাদি) সেগুলো প্ল্যানের নিচে থাকে
     const other = DR.filter(d => d.cart.length && (isEditBill(d.bill) || !d.tableNo || running(d.tableNo)[0] !== d));
     floor.innerHTML = `
