@@ -204,6 +204,16 @@ app.post('/api/auth/admin-login', cashierStaffLoginLimit, cashierLogin);
 
 app.use('/api', authMiddleware);
 
+// সাইডে রাখা (সেভ না হওয়া) বিল মোছার আগে ম্যানেজার PIN যাচাই
+app.post('/api/held-bills/delete-authorize', billEditRateLimit, ah(async (req, res) => {
+  const pin = String(req.body.managerPin || '').replace(/[০-৯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit));
+  const configured = await CashierEditPin.findById('cashier-edit').select('hash').lean();
+  if (!configured) return res.status(403).json({ error: 'ম্যানেজার এখনো বিল এডিট PIN সেট করেননি।' });
+  if (!/^\d{6}$/.test(pin) || !(await bcrypt.compare(pin, configured.hash)))
+    return res.status(403).json({ error: 'ম্যানেজার বিল এডিট PIN সঠিক নয়।' });
+  res.json({ ok: true });
+}));
+
 app.post('/api/bills/:id/edit-authorize', billEditRateLimit, ah(async (req, res) => {
   const bill = await Bill.findById(req.params.id).select('status');
   if (!bill || bill.status === 'open') return res.status(404).json({ error: 'সেভ হওয়া বিল পাওয়া যায়নি।' });

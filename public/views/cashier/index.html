@@ -52,6 +52,8 @@
   <div id="tabbar" class="tabbar" hidden>
     <div id="tabs" class="tabs" role="group" aria-label="চলমান অর্ডার"></div>
     <button type="button" class="tab-add" onclick="nb()" title="নতুন অর্ডার (Alt+N)" aria-label="নতুন অর্ডার">+</button>
+    <button type="button" class="held-btn" onclick="holdBill()">সাইডে রাখুন</button>
+    <button type="button" class="held-btn" onclick="openHeld()">সাইডে রাখা (<span id="held-count">0</span>)</button>
   </div>
 
   <!-- SIDEBAR (DESKTOP) / TOP HEADER (MOBILE) -->
@@ -388,6 +390,10 @@
 <script src="/shared/js/calc-input.js"></script>
   <script src="/shared/js/bangla-menu-codes.js"></script>
   <script src="cashier.js?v=20261223f"></script>
+<dialog id="held-dlg" aria-label="সাইডে রাখা বিল">
+  <header><h3>সাইডে রাখা বিল</h3><button type="button" class="btn btn-sm" onclick="this.closest('dialog').close()">বন্ধ</button></header>
+  <div id="held-list"></div>
+</dialog>
 <script src="tables.js"></script>
 <script src="voice-order.js"></script>
 </body>
