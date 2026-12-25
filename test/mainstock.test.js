@@ -14,18 +14,19 @@ test('future main-stock purchases can be saved', async () => {
     logFind: Log.find
   };
   const purchases = [];
-  MItem.findOne = () => ({ lean: async () => ({ id: 42, name: 'Rice' }) });
-  Entry.find = filter => ({
-    lean: async () => filter.date
-      ? purchases.filter(p => p.item === filter.item && p.date === filter.date)
-      : purchases.filter(p => p.item === filter.item)
-  });
+  const query = value => ({ session() { return this; }, lean: async () => value() });
+  const startSession = mongoose.startSession;
+  mongoose.startSession = async () => ({ withTransaction: async work => work(), endSession: async () => {} });
+  MItem.findOne = () => query(() => ({ id: 42, name: 'Rice' }));
+  Entry.find = filter => query(() => filter.date
+    ? purchases.filter(p => p.item === filter.item && p.date === filter.date)
+    : purchases.filter(p => p.item === filter.item));
   Entry.deleteMany = async filter => {
     for (let i = purchases.length - 1; i >= 0; i--)
       if (purchases[i].item === filter.item && purchases[i].date === filter.date) purchases.splice(i, 1);
   };
-  Entry.create = async purchase => { purchases.push(purchase); return purchase; };
-  Log.find = () => ({ lean: async () => [] });
+  Entry.create = async docs => { purchases.push(...docs); return docs; };
+  Log.find = () => query(() => []);
 
   try {
     const tomorrow = new Date(mainstock.today() + 'T00:00:00Z');
@@ -39,6 +40,7 @@ test('future main-stock purchases can be saved', async () => {
     Entry.deleteMany = original.entryDeleteMany;
     Entry.create = original.entryCreate;
     Log.find = original.logFind;
+    mongoose.startSession = startSession;
   }
 });
 

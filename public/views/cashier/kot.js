@@ -38,13 +38,14 @@
     let done;
     try {
       done = await api('/kot', 'POST', {
-        billId: bill && bill._id, section: SEC, tableNo, waiters: [...sel],
+        billId: bill && bill._id, requestId: draft.kotRid || (draft.kotRid = bill ? Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) : requestIdOf(draft)), section: SEC, tableNo, waiters: [...sel],
         discount: { type: disc.type, value: calc().dc.value },
         lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, special: x.sp, parcel: !!x.pr, kitchen: kitchenOf(x) }))
       });
+      delete draft.kotRid; // পরের কিচেন অর্ডার নতুন অনুরোধ
       bill = draft.bill = done.bill;
       rc(true);
-    } catch (x) { toast(x.message, 1); }
+    } catch (x) { storeDrafts(); toast(x.message, 1); }
     finally { sending = false; printing = false; syncButton(); }
     if (!done) return;
     printTickets(done.tickets, done.bill);

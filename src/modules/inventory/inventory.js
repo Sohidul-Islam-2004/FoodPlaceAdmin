@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { KEYS, sectionList } = require('./sections');
 const main = require('./mainstock');
+const { withLock } = require('../../utils/tx');
 
 // ইনভেন্টরি: ৯টি ক্যাটাগরি। প্রতিটিতে মূল ভাণ্ডারের আইটেম বেছে নেওয়া হয়,
 // আর প্রতিদিনের জন্য শুধু দুটি সংখ্যা: কত দেওয়া হয়েছে, কত ফেরত আনা হয়েছে।
@@ -108,6 +109,11 @@ async function save(date, body) {
   const change = {};
   for (const f of ['added', 'left', 'rate']) if (body[f] !== undefined) change[f] = num(body[f]);
   if (!Object.keys(change).length) return;
+  // যাচাই আর লেখার মাঝে অন্য কেউ একই আইটেম বদলাতে না পারে
+  await withLock(`stock:${section}:${id}`, () => saveStock(date, section, id, change));
+}
+
+async function saveStock(date, section, id, change) {
   const records = await Stock.find({ section, item: id }).sort({ date: 1 }).lean();
   const old = records.find(r => r.date === date);
   const next = [...records.filter(r => r.date !== date), { ...old, date, ...change }].sort((a, b) => a.date.localeCompare(b.date));

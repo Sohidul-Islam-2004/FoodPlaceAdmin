@@ -91,7 +91,7 @@ Only active staff whose role is cashier and whose staff PIN login is enabled can
 ## Run locally
 
 1. Use Node.js `>=20.19.0`, then install dependencies with `npm install`.
-2. Set the required environment variables in `.env`.
+2. Copy `.env.example` to `.env` and set the values. The server will not start without `JWT_SECRET`. Main-stock purchase edits need a MongoDB replica set (Atlas already is one).
 3. Run `npm start` (or `npm run dev` for Node's watch mode).
 4. Open `http://localhost:3000/`.
 

@@ -2,7 +2,8 @@ const api = (u, m = 'GET', b) => {
   const headers = { 'Content-Type': 'application/json' };
   const token = localStorage.getItem('ctoken');
   if (token) headers.Authorization = 'Bearer ' + token;
-  return fetch('/cashier/api' + u, { method: m, headers, body: b ? JSON.stringify(b) : undefined }).catch(() => {
+  const signal = AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined; // উত্তর না এলে অনন্তকাল অপেক্ষা নয়
+  return fetch('/cashier/api' + u, { method: m, headers, signal, body: b ? JSON.stringify(b) : undefined }).catch(() => {
     throw new Error('ইন্টারনেট বা সার্ভার সংযোগ নেই। সেভ হয়েছে কিনা “সব বিক্রি” দেখে আবার চেষ্টা করুন।');
   }).then(async r => {
     const d = await r.json().catch(() => ({ error: `সার্ভার সমস্যা (${r.status})। আবার চেষ্টা করুন।` }));
@@ -11,7 +12,8 @@ const api = (u, m = 'GET', b) => {
       if (r.status === 401 || (r.status === 403 && u === '/auth/session')) {
         showLogin();
       }
-      throw new Error(d.error || 'সমস্যা হয়েছে');
+      if (d.code === 'PRICE_CHANGED') load(); // মেনুর দাম বদলেছে: নতুন দাম আনা
+      throw Object.assign(new Error(d.error || 'সমস্যা হয়েছে'), { code: d.code });
     }
     return d;
   });
@@ -836,6 +838,11 @@ function qkey(ev) {
 }
 
 /* ---------- Running Bills ---------- */
+// প্রতিটি অর্ডার ট্যাবের একটি স্থায়ী অনুরোধ-নম্বর: উত্তর হারিয়ে আবার সেভ চাপলেও দ্বিতীয় বিল হয় না
+function requestIdOf(d) {
+  if (!d.rid) { d.rid = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); storeDrafts(); }
+  return d.rid;
+}
 const newDraft = (ws = [], extra = {}) => ({ k: Date.now() + Math.random(), ws, cart: [], bill: null, dirty: true, parcel: false, tableNo: '', ...extra });
 const curDraft = () => DR.find(d => d.k === CUR);
 const saved = d => isEditBill(d.bill) && !d.dirty;
@@ -1305,6 +1312,7 @@ async function pr() {
   try {
     const body = {
       status: 'paid',
+      requestId: requestIdOf(curDraft()),
       section: curSection(),
       rev: bill ? bill.rev || 0 : undefined,
       ...(editing ? { editToken: editAuthorization.token } : {}),

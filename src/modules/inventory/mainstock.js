@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const { KEYS, sectionList, labelOf } = require('./sections');
+const { withTx, withLock } = require('../../utils/tx');
 
 // মূল ভাণ্ডার: সব কেনা মাল প্রথমে এখানে ঢোকে (ক্রয়)।
 // ৯টি ইনভেন্টরি ক্যাটাগরিতে মাল "দেওয়া" হলে ভাণ্ডারের খরচ বাড়ে, "ফেরত আনা" হলে খরচ কমে (স্টক ফিরে আসে)।
@@ -79,12 +80,11 @@ function simulate(purchases, logs, strict) {
 }
 
 // দেওয়া/ফেরত সেভ বা ক্রয় মোছার পর ইতিহাস ঠিক আছে কিনা দেখে
-async function validateItem(itemId) {
-  const [item, purchases, logs] = await Promise.all([
-    MItem.findOne({ id: itemId }).lean(),
-    Entry.find({ item: itemId }).lean(),
-    Log.find({ item: itemId }).lean()
-  ]);
+async function validateItem(itemId, session) {
+  // একই session-এ অপারেশন একটার পর একটা চালাতে হয়
+  const item = await MItem.findOne({ id: itemId }).session(session || null).lean();
+  const purchases = await Entry.find({ item: itemId }).session(session || null).lean();
+  const logs = await Log.find({ item: itemId }).session(session || null).lean();
   const name = item ? item.name : '';
   const perSection = new Map();
   for (const l of [...logs].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))) {
@@ -192,13 +192,22 @@ async function addEntry(date, body) {
   await Entry.create({ date, item: item.id, type: 'in', qty: round(positive(body.qty, 'পরিমাণ')), rate: money(positive(body.rate, 'দর')) });
 }
 
+// বদল আর যাচাই একই transaction-এ: যাচাই ব্যর্থ হলে বা মাঝপথে সার্ভার বন্ধ হলে আগের ক্রয় অক্ষত থাকে
+async function changePurchases(itemId, change) {
+  await withLock('mainstock:' + itemId, () => withTx(async session => {
+    await change(session);
+    await validateItem(itemId, session);
+  }));
+}
+
 async function deleteEntry(id) {
   if (!mongoose.isValidObjectId(id)) throw new Error('লেনদেন সঠিক নয়');
   const e = await Entry.findById(id).lean();
   if (!e) throw new Error('লেনদেন পাওয়া যায়নি');
-  await Entry.deleteOne({ _id: e._id });
-  try { await validateItem(e.item); } catch (err) {
-    await Entry.create(e); // আগের অবস্থায় ফিরিয়ে দিই
+  try {
+    await changePurchases(e.item, session => Entry.deleteOne({ _id: e._id }, { session }));
+  } catch (err) {
+    if (err.code === 'TX_UNSUPPORTED') throw err;
     throw new Error('এই ক্রয় মোছা যাবে না — এর পরে এই মাল ক্যাটাগরিতে দেওয়া হয়েছে। ' + err.message);
   }
 }
@@ -209,14 +218,10 @@ async function setPurchase(date, body) {
   if (!item) throw new Error('আইটেম সঠিক নয়');
   const empty = body.qty === '' || body.qty == null || Number(body.qty) === 0;
   const doc = empty ? null : { date, item: item.id, type: 'in', qty: round(positive(body.qty, 'পরিমাণ')), rate: money(positive(body.rate, 'দর')) };
-  const before = await Entry.find({ item: item.id, date }).lean();
-  await Entry.deleteMany({ item: item.id, date });
-  if (doc) await Entry.create(doc);
-  try { await validateItem(item.id); } catch (e) {
-    await Entry.deleteMany({ item: item.id, date });
-    if (before.length) await Entry.insertMany(before);
-    throw e;
-  }
+  await changePurchases(item.id, async session => {
+    await Entry.deleteMany({ item: item.id, date }, { session });
+    if (doc) await Entry.create([doc], { session });
+  });
 }
 
 module.exports = { UNITS, unitOf, unitList, setPurchase, read, saveItem, reorderItems, deleteItem, addEntry, deleteEntry, ensureItem, validateItem, simulate, MItem, Log, round, today };

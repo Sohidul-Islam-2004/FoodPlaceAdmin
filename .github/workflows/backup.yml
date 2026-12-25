@@ -1,0 +1,38 @@
+# প্রতিদিন রাত ২:৩০ (বাংলাদেশ)-এ এনক্রিপ্টেড ব্যাকআপ, আলাদা MongoDB-তে restore করে যাচাই, তারপর artifact হিসেবে রাখা।
+# Repository PRIVATE রাখুন। Secrets: BACKUP_MONGO_URI (read-only ইউজার), BACKUP_PASSPHRASE
+name: database-backup
+on:
+  schedule:
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mongo:
+        image: mongo:8.0
+        ports: ['27017:27017']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --omit=dev
+      - name: Back up
+        env:
+          BACKUP_MONGO_URI: ${{ secrets.BACKUP_MONGO_URI }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: node scripts/backup.js backups
+      - name: Restore into a throwaway database
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          RESTORE_MONGO_URI: mongodb://127.0.0.1:27017/restorecheck
+        run: node scripts/restore.js backups/*.fpbk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foodplace-backup-${{ github.run_id }}
+          path: backups/*.fpbk
+          retention-days: 90
+          if-no-files-found: error

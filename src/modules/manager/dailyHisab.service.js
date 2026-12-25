@@ -113,7 +113,7 @@ async function getCashierDaySales(date) {
   const start = new Date(date + 'T00:00:00+06:00');
   const end = new Date(date + 'T23:59:59.999+06:00');
   const bills = await col.find(
-    { status: { $ne: 'open' }, createdAt: { $gte: start, $lte: end } },
+    { status: { $ne: 'open' }, voidedAt: null, createdAt: { $gte: start, $lte: end } }, // ম্যানেজারের ডিলিট করা বিল বাদ
     { projection: BILL_PROJECTION }
   ).toArray();
   for (const b of bills) addBillToSummary(summary, b);
@@ -129,7 +129,7 @@ async function getCashierMonthSales(ym) {
   const start = new Date(`${ym}-01T00:00:00+06:00`);
   const end = new Date(`${ym}-${lastDay}T23:59:59.999+06:00`);
   const bills = await col.find(
-    { status: { $ne: 'open' }, createdAt: { $gte: start, $lte: end } },
+    { status: { $ne: 'open' }, voidedAt: null, createdAt: { $gte: start, $lte: end } }, // ম্যানেজারের ডিলিট করা বিল বাদ
     { projection: BILL_PROJECTION }
   ).toArray();
   for (const b of bills) {
@@ -282,4 +282,4 @@ module.exports = {
   getCashierMonthSales,
   mergeCashierIntoSheet,
   sheetTotals
-};
+};

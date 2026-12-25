@@ -168,7 +168,7 @@ async function api(url, method = 'GET', body) {
   const r = await fetch('/manager/api' + url, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.token || '') }, body: body && JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401 && !url.startsWith('/auth/login')) { logout(); throw new Error('আপনার সেশনের মেয়াদ শেষ হয়েছে। আবার প্রবেশ করুন।'); }
-  if (!r.ok) throw new Error(d.error || 'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।');
+  if (!r.ok) throw Object.assign(new Error(d.error || 'অনুরোধটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।'), { code: d.code });
   return d;
 }
 const safe = f => async (...a) => { try { await f(...a); } catch (e) { toast(e.message); } };
@@ -1123,11 +1123,14 @@ async function flushAc() { // বদলানো তথ্য সার্ভা
   if (!ac.dirty || ac.loadedDate !== ac.date) return;
   const date = ac.date, snap = JSON.stringify(ac.data);
   ac.dirty = false; acStatus('saving');
-  acSaving = api('/daily/day/' + date, 'PUT', JSON.parse(snap));
+  acSaving = api('/daily/day/' + date, 'PUT', { ...JSON.parse(snap), rev: ac.rev });
   try {
-    await acSaving; ac.saved = true; acStatus(ac.dirty ? 'saving' : 'saved');
+    const result = await acSaving; ac.rev = result.rev; ac.saved = true; acStatus(ac.dirty ? 'saving' : 'saved');
   }
-  catch (e) { ac.dirty = true; acStatus('error'); throw e; }
+  catch (e) {
+    if (e.code === 'STALE') { ac.dirty = false; setTimeout(loadAcct); throw e; } // অন্যের বদল মুছে না দিয়ে নতুন করে আনা
+    ac.dirty = true; acStatus('error'); throw e;
+  }
   finally { acSaving = null; }
   if (ac.dirty) return flushAc();
 }
@@ -1768,7 +1771,7 @@ const loadAcct = safe(async () => {
     // আগের ঘণ্টাভিত্তিক সারি (টাকা ছাড়া) আর দেখানো হবে না; টাকা থাকলে থেকে যাবে
     ac.data.chinese = ac.data.chinese.filter((r, i) => i < AC_CHINESE_SLOTS.length || r.amount > 0);
   }
-  ac.loadedDate = ac.date; ac.saved = !!r.saved; ac.dirty = false;
+  ac.loadedDate = ac.date; ac.saved = !!r.saved; ac.dirty = false; ac.rev = r.rev || 0;
   acStatus(ac.saved ? 'saved' : 'draft');
   acRender();
 });
@@ -2646,4 +2649,4 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => registerPwaServiceWorker().catch(error => {
     console.error('Service worker registration failed:', error);
   }));
-}
+}

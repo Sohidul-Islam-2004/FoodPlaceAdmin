@@ -3,3 +3,6 @@ node_modules/
 .env.*
 !.env.example
 npm-debug.log*
+backups/
+*.fpbk
+mainstock-backup-*.json

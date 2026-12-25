@@ -70,6 +70,11 @@ router.get('/api/session', superAdminAuth, (req, res) => res.json({ authenticate
 
 router.get('/api/activity', superAdminAuth, require('../activity/activity').report);
 
+router.get('/api/storage', superAdminAuth, wrap(async (req, res) => {
+  if (mongoose.connection.readyState !== 1) return fail(res, 503, 'ডাটাবেসের সঙ্গে সংযোগ হয়নি।');
+  res.json(await require('../../utils/storage').storageReport());
+}));
+
 router.use('/api/admins', superAdminAuth, (req, res, next) => {
   if (mongoose.connection.readyState !== 1)
     return fail(res, 503, 'ডাটাবেসের সঙ্গে সংযোগ হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।');

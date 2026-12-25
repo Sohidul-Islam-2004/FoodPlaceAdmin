@@ -1,0 +1,34 @@
+// বিল খোঁজার index। আগে backup নিন।
+//   node scripts/create-indexes.js         (শুধু দেখায়)
+//   node scripts/create-indexes.js --yes   (বানায়; কোনো ডকুমেন্ট বদলায় না)
+require('dotenv').config();
+const mongoose = require('mongoose');
+
+const INDEXES = [
+  [{ status: 1 }, { name: 'open_bills', partialFilterExpression: { status: 'open' } }], // কিচেন টিকেট: প্রতি ২০ সেকেন্ডে
+  [{ held: 1, createdAt: -1 }, { name: 'held_bills', partialFilterExpression: { held: true } }], // "সরানো" তালিকা
+  [{ no: 1 }, { name: 'bill_no_unique', unique: true, partialFilterExpression: { no: { $type: 'number' } } }]
+];
+
+async function createIndexes(conn, apply) {
+  const bills = conn.useDb(process.env.MENU_DB_NAME || 'FoodPlace').db.collection('bills');
+  const dup = await bills.aggregate([{ $match: { no: { $type: 'number' } } }, { $group: { _id: '$no', n: { $sum: 1 } } }, { $match: { n: { $gt: 1 } } }, { $limit: 20 }]).toArray();
+  const done = [];
+  for (const [key, options] of INDEXES) {
+    if (options.unique && dup.length) { console.warn('একই বিল নম্বর একাধিকবার আছে, unique index বাদ:', dup.map(d => d._id).join(', ')); continue; }
+    if (apply) await bills.createIndex(key, options);
+    done.push(options.name);
+  }
+  return done;
+}
+
+module.exports = { createIndexes };
+if (require.main === module) {
+  (async () => {
+    const uri = process.env.MONGO_URI || process.env.MONGODB_URI;
+    if (!uri) throw new Error('MONGO_URI দিন');
+    const conn = await mongoose.createConnection(uri).asPromise();
+    const apply = process.argv.includes('--yes');
+    try { console.log(apply ? 'বানানো হলো:' : 'বানানো হবে (--yes দিলে):', await createIndexes(conn, apply)); } finally { await conn.close(); }
+  })().catch(e => { console.error(e.message); process.exitCode = 1; });
+}

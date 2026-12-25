@@ -102,6 +102,7 @@ Bill.findOneAndUpdate = async (_filter, update) => {
   return storedBill;
 };
 Bill.create = async value => value;
+billDb.models.Item.find = () => query([]); // মেনুতে নেই → কাস্টম আইটেম
 Counter.findOneAndUpdate = async () => ({ n: 72 });
 let managerPinHash = null;
 CashierEditPin.findById = () => ({

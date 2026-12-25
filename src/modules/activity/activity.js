@@ -28,6 +28,9 @@ async function whoIs(req) {
   return staff ? staff.name : '';
 }
 
+// "এখন সক্রিয়" তালিকা প্রতি অনুরোধে না লিখে মিনিটে একবার (Free cluster: সেকেন্ডে ১০০ অপারেশন)
+const seenAt = new Map();
+
 async function record(req, status, result) {
   if (mongoose.connection.readyState !== 1) return;
   const path = req.originalUrl.split('?')[0];
@@ -38,7 +41,10 @@ async function record(req, status, result) {
   const who = login
     ? String((req.body && (req.body.username || req.body.staffId)) || '').slice(0, 60)
     : await whoIs(req);
-  if (!login && ok && who) {
+  const key = `${today()}|${portal}|${who}`;
+  if (!login && ok && who && !(Date.now() - seenAt.get(key) < 60 * 1000)) {
+    seenAt.set(key, Date.now());
+    if (seenAt.size > 500) seenAt.clear();
     const day = today();
     await Seen.updateOne({ _id: `${day}|${portal}|${who}` }, { day, who, portal, lastAt: new Date() }, { upsert: true });
   }

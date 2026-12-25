@@ -122,8 +122,16 @@ const dailySheetSchema = new Schema({
   party: { type: [sheetRow], default: [] },      // পেছনের পাতা: পার্টি খরচ/বিল
   purchase: { type: [sheetRow], default: [] },   // পেছনের পাতা: নতুন ক্রয়
   staffCost: { type: [sheetRow], default: [] },  // পেছনের পাতা: স্টাফ খরচ + বেতন + অগ্রিম
+  rev: { type: Number, default: 0 } // দুজন একসাথে সেভ করলে পুরনোটা আটকায়
 }, { timestamps: true });
 const DailySheet = mongoose.model('DailySheet', dailySheetSchema);
+
+// দৈনিক/ব্যালেন্স শিট বদলানো বা মোছার আগের কপি (ভুল হলে ফিরিয়ে আনা যায়)। নিজে থেকে মোছে না।
+const SheetHistory = mongoose.model('SheetHistory', new Schema({
+  kind: String, date: String, action: String, by: String,
+  at: { type: Date, default: Date.now },
+  before: Schema.Types.Mixed
+}, { minimize: false }));
 
 const BalanceSheet = mongoose.model('BalanceSheet', new mongoose.Schema({
   date: { type: String, required: true, unique: true },
@@ -131,6 +139,6 @@ const BalanceSheet = mongoose.model('BalanceSheet', new mongoose.Schema({
   balanceFood: { type: Number, default: 0 }
 }, { timestamps: true, minimize: false }));
 
-module.exports = { BalanceSheet, Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, SiteTheme, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
+module.exports = { SheetHistory, BalanceSheet, Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, SiteTheme, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
 
 

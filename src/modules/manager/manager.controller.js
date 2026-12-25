@@ -11,8 +11,9 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const path = require('path');
 
-const { Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS, BalanceSheet } = require('../../config/schema');
+const { Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS, BalanceSheet, SheetHistory } = require('../../config/schema');
 const { BANGLA_BREAKFAST_SLOTS, BANGLA_LUNCH_SLOTS, BANGLA_DINNER_SLOTS, CHINESE_SLOTS, isChineseSellRow, emptyCashierDay, getCashierDaySales, getCashierMonthSales, mergeCashierIntoSheet, sheetTotals } = require('./dailyHisab.service');
+const { withLock } = require('../../utils/tx');
 const { createManagerAuth } = require('../../middlewares/auth.middleware');
 const { isWaiterRole, isTruthyFlag } = require('../../utils/roles');
 const { cardPath } = require('../../utils/cardKey');
@@ -420,6 +421,7 @@ app.post('/api/staff', wrap(async (q, s) => {
 }));
 
 app.put('/api/staff/:id', wrap(async (q, s) => {
+  for (const key of Object.keys(q.body)) if (key.startsWith('$') || key.includes('.')) delete q.body[key];
   applyStoreAccess(q.body);
   const wantId = String(q.body.staffId ?? '').trim();
   delete q.body.staffId; delete q.body.hasPhoto;
@@ -456,6 +458,9 @@ app.put('/api/staff/:id', wrap(async (q, s) => {
 
 app.delete('/api/staff/:id', wrap(async (q, s) => {
   if (q.query.hard) {
+    // হাজিরা বা বেতনের হিসাব আছে এমন কর্মী স্থায়ীভাবে মোছা যায় না (আর্কাইভ করুন)
+    if (await Attendance.exists({ staff: q.params.id }) || await Adjust.exists({ staff: q.params.id }))
+      throw new Error('এই কর্মীর হাজিরা/বেতনের হিসাব আছে, তাই স্থায়ীভাবে মোছা যাবে না');
     await Staff.findByIdAndDelete(q.params.id);
     await Attendance.deleteMany({ staff: q.params.id });
     await Adjust.deleteMany({ staff: q.params.id });
@@ -526,7 +531,7 @@ app.get('/api/attendance', wrap(async (q, s) => {
   s.json(await Attendance.find({ date: new RegExp('^' + m) }));
 }));
 
-app.put('/api/attendance', wrap(async (q, s) => {
+app.put('/api/attendance', wrap((q, s) => withLock(`att:${q.body.staff}:${q.body.date}`, async () => {
   const { staff, date, status } = q.body, st = await Staff.findById(staff);
   if (!st) throw new Error('কর্মী পাওয়া যায়নি');
   const todayStr = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10); // Bangladesh time (UTC+6)
@@ -542,7 +547,7 @@ app.put('/api/attendance', wrap(async (q, s) => {
   }
   else if (!ex) await Attendance.create({ staff, date, status: 'off' });
   s.json({ off: status ? status === 'off' : !ex, status: status || (ex ? 'off' : 'off') });
-}));
+})));
 
 const bdNow = () => new Date(Date.now() + 6 * 3600e3); // Bangladesh time (UTC+6)
 const validYm = m => /^\d{4}-\d{2}$/.test(m || '');
@@ -625,6 +630,14 @@ const cleanSheet = body => {
   return out;
 };
 
+// আগের কপি রাখা ব্যর্থ হলে সেভ/মোছাও হয় না। একই মানুষের একটানা অটো-সেভে প্রতি ১০ মিনিটে একটি কপি।
+async function keepSheet(kind, doc, action, by) {
+  if (!doc) return;
+  const before = doc.toObject ? doc.toObject() : doc;
+  if (action === 'update' && await SheetHistory.exists({ kind, date: before.date, by, action, at: { $gt: new Date(Date.now() - 10 * 60e3) } })) return;
+  await SheetHistory.create({ kind, date: before.date, action, by, before });
+}
+
 // ---------- ব্যালেন্স শিট ----------
 const bsDate = d => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 app.get('/api/balance-sheet/:date', wrap(async (q, s) => s.json((await BalanceSheet.findOne({ date: bsDate(q.params.date) }).lean()) || {})));
@@ -633,6 +646,7 @@ app.put('/api/balance-sheet/:date', wrap(async (q, s) => {
   for (const k of ['sales', 'raw', 'variable', 'salary', 'fixed', 'due'])
     groups[k] = (Array.isArray(q.body.groups?.[k]) ? q.body.groups[k] : []).slice(0, 100)
       .map(r => ({ label: String(r?.label || '').slice(0, 80), amount: Number(r?.amount) || 0 }));
+  await keepSheet('balance', await BalanceSheet.findOne({ date: bsDate(q.params.date) }).lean(), 'update', q.admin.name);
   await BalanceSheet.updateOne({ date: bsDate(q.params.date) }, { $set: { groups, balanceFood: Number(q.body.balanceFood) || 0 } }, { upsert: true });
   s.json({ ok: true });
 }));
@@ -674,23 +688,35 @@ app.get('/api/daily/day/:date', wrap(async (q, s) => {
   if (doc) {
     const plain = Object.fromEntries(SHEET_KEYS.map(k => [k, plainRows(doc[k])]));
     const sheet = mergeCashierIntoSheet(plain, cashier, { saved: true, force });
-    return s.json({ saved: true, sheet, cashier });
+    return s.json({ saved: true, rev: doc.rev || 0, sheet, cashier });
   }
   const prev = await DailySheet.findOne({ date: { $lt: q.params.date } }).sort('-date');
   const sheet = mergeCashierIntoSheet(draftFor(prev), cashier, { saved: false, force });
-  s.json({ saved: false, sheet, cashier });
+  s.json({ saved: false, rev: 0, sheet, cashier });
 }));
 
 app.put('/api/daily/day/:date', wrap(async (q, s) => {
-  if (!validDate(q.params.date)) throw new Error('তারিখ সঠিক নয়');
+  const date = q.params.date;
+  if (!validDate(date)) throw new Error('তারিখ সঠিক নয়');
   const data = cleanSheet(q.body || {});
-  const doc = await DailySheet.findOneAndUpdate({ date: q.params.date }, { $set: data }, { upsert: true, new: true, runValidators: true });
-  s.json({ ok: true, totals: sheetTotals(doc) });
+  const stale = () => s.status(409).json({ code: 'STALE', error: 'অন্য কেউ এই দিনের শিট বদলেছেন। নতুন তথ্য আনা হলো; আপনার শেষ বদলটি আবার লিখুন।' });
+  const base = Number.isInteger(q.body.rev) ? q.body.rev : null; // পুরনো অ্যাপ rev পাঠায় না
+  await withLock('daily:' + date, async () => {
+    const current = await DailySheet.findOne({ date });
+    if (base !== null && base !== (current ? current.rev || 0 : 0)) return stale();
+    await keepSheet('daily', current, 'update', q.admin.name);
+    const doc = await DailySheet.findOneAndUpdate({ date }, { $set: data, $inc: { rev: 1 } }, { upsert: true, new: true, runValidators: true });
+    s.json({ ok: true, rev: doc.rev, totals: sheetTotals(doc) });
+  });
 }));
 
 app.delete('/api/daily/day/:date', wrap(async (q, s) => {
-  if (!validDate(q.params.date)) throw new Error('তারিখ সঠিক নয়');
-  await DailySheet.deleteOne({ date: q.params.date });
+  const date = q.params.date;
+  if (!validDate(date)) throw new Error('তারিখ সঠিক নয়');
+  await withLock('daily:' + date, async () => {
+    await keepSheet('daily', await DailySheet.findOne({ date }), 'delete', q.admin.name);
+    await DailySheet.deleteOne({ date });
+  });
   s.json({ ok: true });
 }));
 
@@ -822,4 +848,4 @@ app.delete('/api/menu/categories', wrap(async (q, s) => {
   s.json({ ok: true });
 }));
 
-module.exports = app;
+module.exports = app;

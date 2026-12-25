@@ -32,6 +32,23 @@
     $('#nav').hidden = false;
     dashboard.hidden = false;
     $('#welcomeName').textContent = 'Super Admin';
+    showStorage();
+  }
+
+  // ডাটাবেস ভরে আসছে কি না (৭০% থেকে লাল সতর্কতা)
+  async function showStorage() {
+    try {
+      const r = await request('/storage');
+      let box = $('#storageNote');
+      if (!box) {
+        box = document.createElement('p');
+        box.id = 'storageNote';
+        dashboard.prepend(box);
+      }
+      box.textContent = `ডাটাবেস: ${r.percent}% ব্যবহৃত (${(r.usedBytes / 1048576).toFixed(1)} / 512 MB)`
+        + (r.level === 'ok' ? '' : ' — জায়গা ফুরিয়ে আসছে, ব্যাকআপ নিয়ে আপগ্রেডের ব্যবস্থা করুন।');
+      box.style.cssText = r.level === 'ok' ? 'opacity:.7' : 'color:#a3162d;font-weight:700';
+    } catch (_) { /* সতর্কতা দেখানো না গেলে পাতা আগের মতোই চলে */ }
   }
 
   function themeFromForm() {

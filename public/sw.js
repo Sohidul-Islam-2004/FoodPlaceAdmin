@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-place-pwa-v166';
+const CACHE_NAME = 'food-place-pwa-v167';
 const CACHE_PREFIX = 'food-place-pwa-';
 const LEGACY_CACHE_PREFIXES = ['food-place-root-', 'food-place-manager-', 'food-place-staff-', 'food-place-cashier-', 'karmi-hisab-staff-'];
 const SHELL_FILES = [
@@ -111,4 +111,4 @@ self.addEventListener('fetch', event => {
       })
       .catch(() => caches.match(request).then(cached => cached || Response.error()))
   );
-});
+});
