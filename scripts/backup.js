@@ -2,6 +2,7 @@
 //   BACKUP_PASSPHRASE=... node scripts/backup.js [ফোল্ডার]
 // উৎস: BACKUP_MONGO_URI, না থাকলে MONGO_URI
 require('dotenv').config();
+require('./lib/use-public-dns');
 const fs = require('fs');
 const path = require('path');
 const mongoose = require('mongoose');

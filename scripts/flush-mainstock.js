@@ -3,6 +3,7 @@
 // মুছতে:  node scripts/flush-mainstock.js --yes
 // আইটেমের নাম (mainitems) মোছা হয় না: স্ট্যান্ডের কিছু পুরনো সারি সেখান থেকে নাম পায়।
 require('dotenv').config();
+require('./lib/use-public-dns');
 const fs = require('fs');
 const mongoose = require('mongoose');
 

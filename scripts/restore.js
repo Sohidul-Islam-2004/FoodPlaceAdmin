@@ -3,6 +3,7 @@
 //   RESTORE_MONGO_URI=... node scripts/restore.js <ফাইল> [--suffix=_test]
 // কখনো কিছু মোছে বা ওভাররাইট করে না: গন্তব্যের collection ফাঁকা না হলে থেমে যায়।
 require('dotenv').config();
+require('./lib/use-public-dns');
 const mongoose = require('mongoose');
 const format = require('./lib/backup-format');
 const { EJSON } = mongoose.mongo.BSON;

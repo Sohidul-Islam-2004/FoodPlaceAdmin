@@ -1,6 +1,7 @@
 // দেখতে (কিছু বদলায় না):  node scripts/migrate-show-in-pos.js
 // বদলাতে:                 node scripts/migrate-show-in-pos.js --apply   (আগে backup নিন)
 require('dotenv').config();
+require('./lib/use-public-dns');
 const mongoose = require('mongoose');
 const { Staff } = require('../src/config/schema');
 const { planShowInPos, applyShowInPos } = require('../src/config/show-in-pos');
