@@ -19,13 +19,13 @@
   let dlg, queue = Promise.resolve(), loadId = 0;
 
   const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-  const cell = (r, f, label, v) => `<td data-l="${label}"><input data-f="${f}" value="${v == null ? '' : bnDigits(v)}" inputmode="decimal" data-calc placeholder="লিখুন" enterkeyhint="next" autocomplete="off" aria-label="${esc(r.name)} ${label}"></td>`;
+  const cell = (r, f, label, v) => `<td data-l="${label}"><input data-f="${f}" value="${v == null ? '' : bnDigits(v)}" inputmode="decimal" data-calc placeholder=" " enterkeyhint="next" autocomplete="off" aria-label="${esc(r.name)} ${label}"></td>`;
   const DEL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
   const DRAG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="8" cy="5" r="1.5"/><circle cx="16" cy="5" r="1.5"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/><circle cx="8" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg>';
-  const UNITS = [['pcs', 'পিস'], ['gram', 'গ্রাম'], ['kg', 'কেজি']];
+  const UNITS = [['kg', 'কেজি'], ['gram', 'গ্রাম'], ['liter', 'লিটার'], ['pcs', 'পিস'], ['packet', 'প্যাকেট'], ['bottle', 'বোতল'], ['dozen', 'ডজন'], ['hali', 'হালি'], ['ati', 'আঁটি'], ['bosta', 'বস্তা'], ['carton', 'কার্টন'], ['tin', 'টিন']];
   const unitOpts = sel => UNITS.map(([k, l]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${l}</option>`).join('');
-  const GROUPS = [['grocery', 'মুদি মাল'], ['kacha', 'কাঁচা বাজার'], ['other', 'অন্যান্য']];
+  const GROUPS = [['grocery', 'মুদি মাল'], ['kacha', 'কাঁচা বাজার'], ['meat', 'মাছ-মাংস-ডিম'], ['drinks', 'ড্রিংকস'], ['packaging', 'প্যাকেজিং'], ['cleaning', 'পরিষ্কার সামগ্রী'], ['other', 'অন্যান্য']];
   const $ = x => dlg.querySelector(x);
   const rowsEls = () => [...dlg.querySelectorAll('tbody tr[data-id]')];
   const groupOfRow = tr => S.rows[tr.dataset.i].group;
@@ -63,7 +63,7 @@
       const total = r.prev + (val('added') || 0), left = val('left') ?? total, rate = val('rate') ?? r.rate, used = total - left;
       tr.querySelector('[data-o="total"]').textContent = fmt(total);
       const u = tr.querySelector('[data-o="used"]'); u.textContent = fmt(used); u.classList.toggle('neg', used < -1e-9);
-      tr.querySelector('[data-o="amount"]').textContent = rate == null ? '—' : money(left * rate);
+      tr.querySelector('[data-o="amount"]').textContent = rate == null ? '' : money(left * rate);
       if (r.group !== S.group) return;
       stock += left * (rate || 0); spent += Math.max(used, 0) * (rate || 0);
     });
@@ -111,7 +111,7 @@
     const rows = [];
     inGroup(S.group).forEach(tr => {
       const r = S.rows[tr.dataset.i];
-      const cells = [...tr.children].slice(2).map(td => { const i = td.querySelector('input'); return (i ? i.value || '—' : td.textContent); });
+      const cells = [...tr.children].slice(2).map(td => { const i = td.querySelector('input'); return (i ? i.value : td.textContent); });
       rows.push(`<tr><td>${esc(tr.querySelector('.ms-no').textContent)}</td><td>${esc(r.name)} (${esc(r.unitLabel)})</td>${cells.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`);
     });
     const groupLabel = GROUPS.find(g => g[0] === S.group)[1];

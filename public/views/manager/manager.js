@@ -501,9 +501,10 @@ function attDays(r) {
   const upto = m < cur ? r.days : m === cur ? +today.slice(8) : 0;
   return { present: Math.max(0, upto - r.pre - r.used), paid: r.paid != null ? r.paid : Math.max(0, r.days - r.pre - r.unpaid) };
 }
+const bnDigit = v => String(v ?? '').replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 function xlRow(r, i, n) {
   const d = attDays(r);
-  const inp = (k, l) => `<input class="n" data-k="${k}" type="text" inputmode="decimal" data-calc="num" autocomplete="off" value="${r[k]}" aria-label="${esc(r.name)} — ${l}">`;
+  const inp = (k, l) => `<input class="n" data-k="${k}" type="text" inputmode="decimal" data-calc autocomplete="off" value="${bnDigit(r[k])}" placeholder="০" aria-label="${esc(r.name)} — ${l}">`;
   const sections = sectionList(r.section), shortSection = sections.length === 0 ? HEAD_OFFICE : sections.length > 1 ? ALL_DEPARTMENTS : sections[0].replace(' রেস্টুরেন্ট', '');
   return `<tr data-i="${i}"><td class="c seq">${bnNum(n)}</td><td class="nm">${esc(r.name)}</td><td class="role">${esc(rLabel(r.role))}</td><td class="secn"><span class="sec-tag" title="${esc(sectionText(sections))}">${esc(shortSection)}</span></td>
   <td class="num salary-c gs" data-l="মাসিক বেতন">${money(r.salary)}</td><td class="num daily" data-l="দৈনিক বেতন">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att present gs" data-l="মোট উপস্থিতি">${bnNum(d.present)}</td><td class="c att off${r.used ? ' has' : ''}" data-l="মোট ছুটি">${bnNum(r.used)}</td><td class="c cutd-c${r.unpaid ? '' : ' zero'}" data-l="কর্তনের দিন">${r.unpaid ? bnNum(r.unpaid) : '–'}</td><td class="c att paid" data-l="বেতনের দিন">${bnNum(d.paid)}</td><td class="num cut-c gs${r.leaveCut ? '' : ' zero'}" data-l="ছুটি কর্তন">${r.leaveCut ? '− ' + money(r.leaveCut) : '–'}</td>
@@ -722,9 +723,26 @@ const gridClick = safe(async e => {
 });
 $('#attGrid').onclick = gridClick;
 // শুধু বদলানো সারি ও সর্বমোট হালনাগাদ হয়, যাতে স্ক্রল ও কার্সর জায়গায় থাকে
+// লেখার সাথে সাথেই সংখ্যা বাংলা হয়
+$('#sheetView').addEventListener('input', e => {
+  const el = e.target;
+  if (!el.matches('input.n')) return;
+  const at = el.selectionStart;
+  el.value = bnDigit(el.value);
+  el.setSelectionRange(at, at);
+});
+// ঘরে ঢুকলেই পুরনো সংখ্যা সিলেক্ট হয়
+$('#sheetView').addEventListener('focusin', e => { if (e.target.matches('input.n')) setTimeout(() => e.target.select()); });
 $('#sheetView').onchange = safe(async e => {
   if (!e.target.matches('input.n')) return;
-  const tr = e.target.closest('tr'), v = k => tr.querySelector(`[data-k="${k}"]`).value;
+  const tr = e.target.closest('tr');
+  // ঘরে বাংলা সংখ্যা থাকে, সার্ভারে যায় সাধারণ সংখ্যা
+  const v = k => {
+    const el = tr.querySelector(`[data-k="${k}"]`), n = FPCalc.value(el.value, true);
+    if (!Number.isFinite(n)) { loadAtt(); throw new Error('সংখ্যাটি ঠিক নেই'); }
+    el.value = bnDigit(n);
+    return String(n);
+  };
   const id = payRows[+tr.dataset.i].id, month = $('#attMonth').value;
   try { await api('/adjust', 'PUT', { staff: id, month, bonus: v('bonus'), loan: v('loan'), advance: v('advance') }); }
   catch (err) { loadAtt(); throw err; }

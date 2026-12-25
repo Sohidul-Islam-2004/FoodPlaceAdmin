@@ -150,3 +150,103 @@
     box-shadow: none !important;
   }
 }
+
+/* =====================================================================
+   পরিষ্কার সংখ্যা ও ডাটা এন্ট্রি ঘর
+   সংখ্যা সবসময় গাঢ় রঙে (থিমের হালকা রঙে নয়), এন্ট্রির ঘর সবসময় দেখা যায়।
+   ===================================================================== */
+@media screen {
+  /* ---------- ইনভেন্টরি ---------- */
+  html body .inv .inv-card tbody tr:nth-child(n) td {
+    color: var(--fp-text, #161515);
+    font-size: 1.12rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  html body .inv .inv-card tbody tr:nth-child(n) td.u.neg { color: #b42318; }
+
+  html body .inv .inv-card tbody tr:nth-child(n) td input[data-f][data-f] {
+    width: 100%;
+    max-width: 170px;
+    height: 40px;
+    padding: 0 10px;
+    border: 1.5px solid color-mix(in srgb, var(--fp-text, #161515) 28%, var(--fp-surface, #fff)) !important;
+    border-radius: 9px !important;
+    background: var(--fp-surface, #fff) !important;
+    color: var(--fp-text, #161515) !important;
+    font-size: 1.18rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  html body .inv .inv-card tbody tr:nth-child(n) td input[data-f][data-f]:placeholder-shown {
+    border-style: dashed !important;
+  }
+  html body .inv .inv-card tbody tr:nth-child(n) td input[data-f][data-f]::placeholder {
+    color: color-mix(in srgb, var(--fp-text, #161515) 45%, var(--fp-surface, #fff)) !important;
+    font-weight: 500;
+  }
+  html body .inv .inv-card tbody tr:nth-child(n) td input[data-f][data-f]:hover {
+    border-color: var(--fp-accent, #a26f21) !important;
+  }
+  html body .inv .inv-card tbody tr:nth-child(n) td input[data-f][data-f]:focus {
+    border: 2px solid var(--fp-accent, #a26f21) !important;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--fp-accent, #a26f21) 28%, transparent) !important;
+  }
+  html body .inv .inv-card tbody tr:nth-child(n) td input[data-f][data-f].bad {
+    border-color: #b42318 !important;
+    color: #b42318 !important;
+  }
+
+  /* ---------- বেতন শিট ---------- */
+  html body .xl-book .xl tbody td {
+    color: var(--fp-text, #161515);
+    font-size: 1.08rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  html body .xl-book .xl tbody td.present { color: #05603a; font-weight: 700; }
+  html body .xl-book .xl tbody td.off.has,
+  html body .xl-book .xl tbody td.cutd-c:not(.zero),
+  html body .xl-book .xl tbody td.cut-c:not(.zero) { color: #a8142f; font-weight: 700; }
+  html body .xl-book .xl tbody td.net { font-size: 1.18rem; font-weight: 800; }
+
+  html body .xl-book .xl tbody td.adj input.n {
+    width: 100%;
+    min-width: 76px;
+    max-width: 130px;
+    height: 38px;
+    border: 1.5px solid color-mix(in srgb, var(--fp-text, #161515) 28%, var(--fp-surface, #fff)) !important;
+    border-radius: 9px !important;
+    background: var(--fp-surface, #fff) !important;
+    color: var(--fp-text, #161515) !important;
+    font-size: 1.12rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  html body .xl-book .xl tbody td.adj input.n:hover { border-color: var(--fp-accent, #a26f21) !important; }
+  html body .xl-book .xl tbody td.adj input.n:focus {
+    border: 2px solid var(--fp-accent, #a26f21) !important;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--fp-accent, #a26f21) 28%, transparent) !important;
+  }
+
+  /* যে সারিতে লিখছেন সেটা আলাদা করে চেনা যায় */
+  html body .inv .inv-card tbody tr:nth-child(n):focus-within td,
+  html body .xl-book .xl tbody tr:focus-within td {
+    background: color-mix(in srgb, var(--fp-accent, #a26f21) 13%, var(--fp-surface, #fff));
+  }
+
+  /* সোনালি মোটের ঘরে গাঢ় লেখা */
+  html body .inv .inv-card tfoot td:last-child,
+  html body .xl-book .xl tfoot td.net {
+    background: color-mix(in srgb, var(--fp-accent, #a26f21) 16%, var(--fp-surface, #fff));
+    color: var(--fp-text, #161515);
+    font-size: 1.2rem;
+    font-weight: 800;
+  }
+  html body .inv .inv-card tfoot td:last-child b { background: none; color: inherit; }
+}
+
+/* পূর্বের · মোট · খরচ কলামের সংখ্যাও গাঢ় */
+@media screen {
+  html body .inv .inv-card tbody tr:nth-child(n) td.auto.auto:not(.u.neg) { color: var(--fp-text, #161515); }
+}

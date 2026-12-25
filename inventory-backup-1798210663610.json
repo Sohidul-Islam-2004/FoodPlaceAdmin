@@ -1,0 +1,7844 @@
+{
+  "categorystocks": [
+    {
+      "_id": {
+        "$oid": "6b2a98835b0916bfc2f39693"
+      },
+      "item": {
+        "$numberLong": "1797953285559"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-22",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2b593c5b0916bfc2f3a876"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285570"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2b7f795b0916bfc2f3adff"
+      },
+      "item": {
+        "$numberLong": "1797953285557"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null,
+      "rate": null,
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2b82775b0916bfc2f3ae3f"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1797953285616"
+      },
+      "section": "ruti",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null,
+      "left": null,
+      "rate": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2b84285b0916bfc2f3aec8"
+      },
+      "item": {
+        "$numberLong": "1797953285576"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2b842c5b0916bfc2f3aec9"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285577"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null,
+      "rate": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2b842f5b0916bfc2f3aeca"
+      },
+      "item": {
+        "$numberLong": "1797953285578"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null,
+      "rate": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2b84325b0916bfc2f3aecb"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1797953285579"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "rate": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2ba9a85b0916bfc2f3b470"
+      },
+      "item": {
+        "$numberLong": "1798023533735"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "3.5"
+      },
+      "left": null,
+      "rate": {
+        "$numberInt": "44"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baa505b0916bfc2f3b47c"
+      },
+      "item": {
+        "$numberLong": "1798023752468"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "44"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baa6c5b0916bfc2f3b47e"
+      },
+      "date": "2026-12-23",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798023783289"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "44"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baa815b0916bfc2f3b480"
+      },
+      "item": {
+        "$numberLong": "1798023803305"
+      },
+      "section": "chall",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "rate": {
+        "$numberInt": "44"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baab35b0916bfc2f3b482"
+      },
+      "item": {
+        "$numberLong": "1798023852202"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "40"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baacf5b0916bfc2f3b483"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798023874563"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "40"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baaf25b0916bfc2f3b486"
+      },
+      "item": {
+        "$numberLong": "1798023917174"
+      },
+      "date": "2026-12-23",
+      "section": "paratha",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "40"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bab045b0916bfc2f3b488"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798023935683"
+      },
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "40"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bab5f5b0916bfc2f3b497"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798024025164"
+      },
+      "section": "chall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "90"
+      },
+      "rate": {
+        "$numberInt": "3"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bab745b0916bfc2f3b49b"
+      },
+      "date": "2026-12-23",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798023975328"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "135"
+      },
+      "rate": {
+        "$numberInt": "3"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baba75b0916bfc2f3b4a1"
+      },
+      "item": {
+        "$numberLong": "1798024096326"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "3.5"
+      },
+      "rate": {
+        "$numberInt": "30"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bad485b0916bfc2f3b528"
+      },
+      "item": {
+        "$numberLong": "1798024516592"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "30"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bad7f5b0916bfc2f3b52d"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798024570142"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "80"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2badac5b0916bfc2f3b533"
+      },
+      "date": "2026-12-23",
+      "section": "grill",
+      "item": {
+        "$numberLong": "1798024614578"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "80"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2badc05b0916bfc2f3b53a"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798024542131"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "80"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2badfc5b0916bfc2f3b544"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798024661938"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "25"
+      },
+      "left": null,
+      "rate": {
+        "$numberInt": "21"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bae285b0916bfc2f3b546"
+      },
+      "item": {
+        "$numberLong": "1798024661938"
+      },
+      "date": "2026-12-22",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "15"
+      },
+      "rate": {
+        "$numberInt": "22"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baeb95b0916bfc2f3b54a"
+      },
+      "item": {
+        "$numberLong": "1798024885646"
+      },
+      "section": "grill",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "8"
+      },
+      "rate": {
+        "$numberInt": "31"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baee55b0916bfc2f3b54b"
+      },
+      "item": {
+        "$numberLong": "1798024908104"
+      },
+      "section": "bhall",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "22"
+      },
+      "rate": {
+        "$numberInt": "31"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baefd5b0916bfc2f3b550"
+      },
+      "date": "2026-12-23",
+      "section": "chall",
+      "item": {
+        "$numberLong": "1798024954175"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "15"
+      },
+      "rate": {
+        "$numberInt": "31"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baf315b0916bfc2f3b553"
+      },
+      "item": {
+        "$numberLong": "1798025005088"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "50"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2baf435b0916bfc2f3b556"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798025022518"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.5"
+      },
+      "rate": {
+        "$numberDouble": "76.66"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2baf6f5b0916bfc2f3b55c"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798025060278"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "7.4"
+      },
+      "rate": {
+        "$numberInt": "35"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bafcd5b0916bfc2f3b563"
+      },
+      "item": {
+        "$numberLong": "1798025129590"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "6.2"
+      },
+      "rate": {
+        "$numberDouble": "32.25"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb0615b0916bfc2f3b57c"
+      },
+      "date": "2026-12-23",
+      "section": "ckitchen",
+      "item": {
+        "$numberLong": "1798025308742"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "80"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb0835b0916bfc2f3b580"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798025332190"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.125"
+      },
+      "rate": {
+        "$numberInt": "100"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb1585b0916bfc2f3b58c"
+      },
+      "date": "2026-12-23",
+      "section": "ckitchen",
+      "item": {
+        "$numberLong": "1798025390231"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "45"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb1725b0916bfc2f3b58d"
+      },
+      "date": "2026-12-23",
+      "section": "ckitchen",
+      "item": {
+        "$numberLong": "1798025544382"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.75"
+      },
+      "rate": {
+        "$numberInt": "70"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb18f5b0916bfc2f3b58f"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798025610265"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.1"
+      },
+      "rate": {
+        "$numberInt": "120"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb1a95b0916bfc2f3b590"
+      },
+      "item": {
+        "$numberLong": "1798025636560"
+      },
+      "date": "2026-12-23",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "70"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb1cd5b0916bfc2f3b596"
+      },
+      "date": "2026-12-23",
+      "section": "ckitchen",
+      "item": {
+        "$numberLong": "1798025667150"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "30"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb1f05b0916bfc2f3b599"
+      },
+      "item": {
+        "$numberLong": "1798025706411"
+      },
+      "date": "2026-12-23",
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "70"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb1ff5b0916bfc2f3b59b"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798025720081"
+      },
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.25"
+      },
+      "rate": {
+        "$numberInt": "70"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb2575b0916bfc2f3b5a4"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798025758237"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "40"
+      },
+      "rate": {
+        "$numberDouble": "3.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb2a75b0916bfc2f3b5ad"
+      },
+      "item": {
+        "$numberLong": "1798025888688"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.25"
+      },
+      "rate": {
+        "$numberInt": "600"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb2b85b0916bfc2f3b5af"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798025907966"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "30"
+      },
+      "rate": {
+        "$numberInt": "17"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb3395b0916bfc2f3b5b9"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798026025160"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "17.5"
+      },
+      "rate": {
+        "$numberInt": "38"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb3735b0916bfc2f3b5bd"
+      },
+      "item": {
+        "$numberLong": "1798026094670"
+      },
+      "section": "grill",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "38"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb3a35b0916bfc2f3b5c2"
+      },
+      "date": "2026-12-23",
+      "section": "grill",
+      "item": {
+        "$numberLong": "1798026139786"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.5"
+      },
+      "rate": {
+        "$numberInt": "110"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb3e25b0916bfc2f3b5c7"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798026166772"
+      },
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "120"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb4195b0916bfc2f3b5ca"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798026237791"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "3.5"
+      },
+      "rate": {
+        "$numberInt": "110"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb4285b0916bfc2f3b5cc"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798026276313"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "4"
+      },
+      "rate": {
+        "$numberInt": "120"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb4445b0916bfc2f3b640"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798026296196"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "70"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb45b5b0916bfc2f3b645"
+      },
+      "date": "2026-12-23",
+      "section": "ckitchen",
+      "item": {
+        "$numberLong": "1798026326624"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "120"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb4905b0916bfc2f3b64f"
+      },
+      "item": {
+        "$numberLong": "1798026379329"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "3"
+      },
+      "rate": {
+        "$numberInt": "40"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb4a65b0916bfc2f3b652"
+      },
+      "item": {
+        "$numberLong": "1798026402308"
+      },
+      "date": "2026-12-23",
+      "section": "paratha",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "40"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb54e5b0916bfc2f3b65a"
+      },
+      "date": "2026-12-23",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798026569519"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "rate": {
+        "$numberInt": "158"
+      },
+      "added": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb57c5b0916bfc2f3b65f"
+      },
+      "item": {
+        "$numberLong": "1798026617467"
+      },
+      "date": "2026-12-23",
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "rate": {
+        "$numberInt": "158"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb5935b0916bfc2f3b660"
+      },
+      "item": {
+        "$numberLong": "1798026639096"
+      },
+      "section": "bhall",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "rate": {
+        "$numberInt": "158"
+      },
+      "added": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb59c5b0916bfc2f3b661"
+      },
+      "item": {
+        "$numberLong": "1798026631547"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "rate": {
+        "$numberInt": "158"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb5a05b0916bfc2f3b662"
+      },
+      "item": {
+        "$numberLong": "1798026635141"
+      },
+      "date": "2026-12-23",
+      "section": "chall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "rate": {
+        "$numberInt": "158"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb6d15b0916bfc2f3b6e3"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798026955782"
+      },
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberDouble": "191.1"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb7a95b0916bfc2f3b6f5"
+      },
+      "date": "2026-12-23",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798027152875"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.25"
+      },
+      "rate": {
+        "$numberDouble": "191.1"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb9035b0916bfc2f3b71b"
+      },
+      "item": {
+        "$numberLong": "1798027251488"
+      },
+      "date": "2026-12-23",
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.75"
+      },
+      "rate": {
+        "$numberDouble": "253.3"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2bb97b5b0916bfc2f3b76d"
+      },
+      "date": "2026-12-23",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798027257770"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.25"
+      },
+      "rate": {
+        "$numberInt": "280"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2bba105b0916bfc2f3b776"
+      },
+      "item": {
+        "$numberLong": "1798027262515"
+      },
+      "section": "bhall",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "250"
+      },
+      "rate": {
+        "$numberDouble": "0.8"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2bba545b0916bfc2f3b779"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798027275979"
+      },
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "250"
+      },
+      "rate": {
+        "$numberDouble": "0.55"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2bbaa65b0916bfc2f3b77d"
+      },
+      "item": {
+        "$numberLong": "1798027292581"
+      },
+      "section": "bhall",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "200"
+      },
+      "rate": {
+        "$numberDouble": "0.45"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bbb7d5b0916bfc2f3b802"
+      },
+      "item": {
+        "$numberLong": "1798027322856"
+      },
+      "section": "bhall",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "10"
+      },
+      "rate": {
+        "$numberInt": "8"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bbb8e5b0916bfc2f3b803"
+      },
+      "date": "2026-12-23",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798027467214"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "5"
+      },
+      "rate": {
+        "$numberInt": "12"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bbc525b0916bfc2f3b81d"
+      },
+      "date": "2026-12-23",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798028340091"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "50"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bbcac5b0916bfc2f3b81f"
+      },
+      "date": "2026-12-23",
+      "item": {
+        "$numberLong": "1798027478749"
+      },
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.25"
+      },
+      "rate": {
+        "$numberInt": "380"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bbcd45b0916bfc2f3b826"
+      },
+      "date": "2026-12-23",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798028286639"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.5"
+      },
+      "rate": {
+        "$numberInt": "30"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2bcd065b0916bfc2f3ba62"
+      },
+      "item": {
+        "$numberLong": "1797953285663"
+      },
+      "section": "grill",
+      "date": "2026-12-23",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cbffa5b0916bfc2f44ef3"
+      },
+      "item": {
+        "$numberLong": "1798023533735"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "3.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cbffd5b0916bfc2f44ef4"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798023852202"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc0015b0916bfc2f44ef5"
+      },
+      "item": {
+        "$numberLong": "1798024096326"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "3.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc0035b0916bfc2f44ef6"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798024570142"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc0075b0916bfc2f44ef7"
+      },
+      "item": {
+        "$numberLong": "1798024661938"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "40"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc0095b0916bfc2f44ef8"
+      },
+      "item": {
+        "$numberLong": "1798025005088"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc00c5b0916bfc2f44efa"
+      },
+      "item": {
+        "$numberLong": "1798025022518"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc0125b0916bfc2f44efb"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798025060278"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "7.8"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc0145b0916bfc2f44efc"
+      },
+      "item": {
+        "$numberLong": "1798025129590"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "6.2"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc0175b0916bfc2f44efd"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798025758237"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "40"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc01c5b0916bfc2f44efe"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798025888688"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.25"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc01f5b0916bfc2f44eff"
+      },
+      "item": {
+        "$numberLong": "1798025907966"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "30"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc0215b0916bfc2f44f00"
+      },
+      "item": {
+        "$numberLong": "1798026025160"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "17.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc0295b0916bfc2f44f01"
+      },
+      "item": {
+        "$numberLong": "1798026237791"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "3.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc02b5b0916bfc2f44f02"
+      },
+      "item": {
+        "$numberLong": "1798026276313"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "4"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc02e5b0916bfc2f44f03"
+      },
+      "item": {
+        "$numberLong": "1798026296196"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc0b65b0916bfc2f44f10"
+      },
+      "date": "2026-12-24",
+      "section": "paratha",
+      "item": {
+        "$numberLong": "1798023917174"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc0bd5b0916bfc2f44f12"
+      },
+      "date": "2026-12-24",
+      "section": "paratha",
+      "item": {
+        "$numberLong": "1798026402308"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1655b0916bfc2f44f1d"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798023783289"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1685b0916bfc2f44f1e"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798023975328"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "135"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc16c5b0916bfc2f44f21"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798024908104"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "22"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1865b0916bfc2f44f23"
+      },
+      "item": {
+        "$numberLong": "1798023752468"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1895b0916bfc2f44f24"
+      },
+      "item": {
+        "$numberLong": "1798023874563"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc18c5b0916bfc2f44f25"
+      },
+      "item": {
+        "$numberLong": "1798024516592"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1905b0916bfc2f44f26"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "item": {
+        "$numberLong": "1798024542131"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc19a5b0916bfc2f44f28"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798025308742"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1a45b0916bfc2f44f29"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "item": {
+        "$numberLong": "1798025332190"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.125"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1aa5b0916bfc2f44f2a"
+      },
+      "item": {
+        "$numberLong": "1798025390231"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1ad5b0916bfc2f44f2b"
+      },
+      "item": {
+        "$numberLong": "1798025544382"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.75"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1b35b0916bfc2f44f2c"
+      },
+      "item": {
+        "$numberLong": "1798025610265"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.1"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1b95b0916bfc2f44f2d"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798025636560"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1bc5b0916bfc2f44f2e"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798025667150"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1bf5b0916bfc2f44f30"
+      },
+      "item": {
+        "$numberLong": "1798026326624"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1c25b0916bfc2f44f31"
+      },
+      "item": {
+        "$numberLong": "1798026379329"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "3"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1d05b0916bfc2f44f32"
+      },
+      "item": {
+        "$numberLong": "1798023803305"
+      },
+      "date": "2026-12-24",
+      "section": "chall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1d45b0916bfc2f44f34"
+      },
+      "item": {
+        "$numberLong": "1798024025164"
+      },
+      "date": "2026-12-24",
+      "section": "chall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "90"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1d85b0916bfc2f44f35"
+      },
+      "item": {
+        "$numberLong": "1798024954175"
+      },
+      "section": "chall",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "15"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc1fe5b0916bfc2f44f38"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798027152875"
+      },
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.25"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc2045b0916bfc2f44f39"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798027251488"
+      },
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.75"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc2065b0916bfc2f44f3a"
+      },
+      "item": {
+        "$numberLong": "1798027257770"
+      },
+      "section": "bhall",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.25"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc2085b0916bfc2f44f3b"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798027262515"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "250"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc20d5b0916bfc2f44f3c"
+      },
+      "item": {
+        "$numberLong": "1798027275979"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "250"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc2115b0916bfc2f44f3d"
+      },
+      "item": {
+        "$numberLong": "1798027292581"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "200"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc2135b0916bfc2f44f3e"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798027322856"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "10"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc2145b0916bfc2f44f3f"
+      },
+      "item": {
+        "$numberLong": "1798027467214"
+      },
+      "section": "bhall",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "5"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc2175b0916bfc2f44f40"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798027478749"
+      },
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.25"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc2195b0916bfc2f44f41"
+      },
+      "item": {
+        "$numberLong": "1798028286639"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.5"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc21c5b0916bfc2f44f42"
+      },
+      "item": {
+        "$numberLong": "1798028340091"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc24d5b0916bfc2f44f45"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798026639096"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": null,
+      "added": {
+        "$numberInt": "1"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cc29b5b0916bfc2f44f49"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798026955782"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": null,
+      "added": {
+        "$numberInt": "1"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ccb6c5b0916bfc2f462fc"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798026635141"
+      },
+      "section": "chall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce1625b0916bfc2f4841c"
+      },
+      "item": {
+        "$numberLong": "1797953285615"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "160"
+      },
+      "rate": {
+        "$numberDouble": "10.4"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce1e45b0916bfc2f48750"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285637"
+      },
+      "section": "ruti",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "40"
+      },
+      "rate": {
+        "$numberDouble": "10.4"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce1fb5b0916bfc2f48751"
+      },
+      "item": {
+        "$numberLong": "1797953285662"
+      },
+      "section": "paratha",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "150"
+      },
+      "rate": {
+        "$numberDouble": "10.4"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce2315b0916bfc2f48754"
+      },
+      "item": {
+        "$numberLong": "1798103584288"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce24f5b0916bfc2f48755"
+      },
+      "item": {
+        "$numberLong": "1798103623463"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "40"
+      },
+      "rate": {
+        "$numberDouble": "10.4"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce2ac5b0916bfc2f487c5"
+      },
+      "item": {
+        "$numberLong": "1798103714294"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "20"
+      },
+      "rate": {
+        "$numberInt": "19"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce2fb5b0916bfc2f487c8"
+      },
+      "item": {
+        "$numberLong": "1798103791718"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "65"
+      },
+      "rate": {
+        "$numberInt": "180"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce31b5b0916bfc2f487cb"
+      },
+      "item": {
+        "$numberLong": "1798103827544"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "180"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce33e5b0916bfc2f487ce"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798103860612"
+      },
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "55"
+      },
+      "rate": {
+        "$numberInt": "205"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce36e5b0916bfc2f487d2"
+      },
+      "item": {
+        "$numberLong": "1798103888256"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "4"
+      },
+      "rate": {
+        "$numberInt": "205"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce38b5b0916bfc2f487d5"
+      },
+      "item": {
+        "$numberLong": "1798103940318"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "3"
+      },
+      "rate": {
+        "$numberInt": "393"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce3c95b0916bfc2f487d8"
+      },
+      "item": {
+        "$numberLong": "1798103996925"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.55"
+      },
+      "rate": {
+        "$numberInt": "540"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce41c5b0916bfc2f487e4"
+      },
+      "item": {
+        "$numberLong": "1798104085050"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "5"
+      },
+      "rate": {
+        "$numberInt": "950"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce4455b0916bfc2f487ee"
+      },
+      "item": {
+        "$numberLong": "1798104129205"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "950"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce4cd5b0916bfc2f48804"
+      },
+      "item": {
+        "$numberLong": "1798104226907"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "950"
+      },
+      "left": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce5055b0916bfc2f4880c"
+      },
+      "item": {
+        "$numberLong": "1798104321596"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "450"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce5255b0916bfc2f48811"
+      },
+      "item": {
+        "$numberLong": "1798104347364"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "10"
+      },
+      "rate": {
+        "$numberInt": "25"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce53b5b0916bfc2f48817"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798104373812"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "350"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce56d5b0916bfc2f4881f"
+      },
+      "item": {
+        "$numberLong": "1798104423501"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "10"
+      },
+      "rate": {
+        "$numberInt": "720"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce5885b0916bfc2f48824"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798104448777"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "8"
+      },
+      "rate": {
+        "$numberInt": "720"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce5bd5b0916bfc2f4882e"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798104503111"
+      },
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "900"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce5ce5b0916bfc2f48830"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798104519463"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "900"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce6445b0916bfc2f4883b"
+      },
+      "item": {
+        "$numberLong": "1798104638647"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "70"
+      },
+      "rate": {
+        "$numberDouble": "5.1"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce6525b0916bfc2f4883c"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798104654350"
+      },
+      "section": "chall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "30"
+      },
+      "rate": {
+        "$numberDouble": "5.1"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce68d5b0916bfc2f4889f"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798104712442"
+      },
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "100"
+      },
+      "rate": {
+        "$numberDouble": "4.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce6b55b0916bfc2f488a0"
+      },
+      "item": {
+        "$numberLong": "1798104751440"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "60"
+      },
+      "rate": {
+        "$numberDouble": "4.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce6dc5b0916bfc2f488a3"
+      },
+      "item": {
+        "$numberLong": "1798104782911"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "40"
+      },
+      "rate": {
+        "$numberDouble": "4.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce8fc5b0916bfc2f488f1"
+      },
+      "item": {
+        "$numberLong": "1798105215384"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "50.42"
+      },
+      "rate": {
+        "$numberDouble": "182.46"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce9345b0916bfc2f48915"
+      },
+      "item": {
+        "$numberLong": "1798105390807"
+      },
+      "section": "ruti",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "13.7"
+      },
+      "rate": {
+        "$numberDouble": "182.46"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce9575b0916bfc2f48917"
+      },
+      "item": {
+        "$numberLong": "1798105418481"
+      },
+      "date": "2026-12-24",
+      "section": "paratha",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "13.7"
+      },
+      "rate": {
+        "$numberDouble": "182.46"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce9645b0916bfc2f48918"
+      },
+      "item": {
+        "$numberLong": "1798026617467"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "13.7"
+      },
+      "rate": {
+        "$numberDouble": "182.46"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ce97a5b0916bfc2f4891a"
+      },
+      "item": {
+        "$numberLong": "1798105461728"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "13.7"
+      },
+      "rate": {
+        "$numberDouble": "182.46"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cea095b0916bfc2f489be"
+      },
+      "item": {
+        "$numberLong": "1798105596683"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "10"
+      },
+      "rate": {
+        "$numberInt": "60"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cea1d5b0916bfc2f489bf"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285577"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "440"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cea895b0916bfc2f489ec"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798105730405"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "1100"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ceae95b0916bfc2f489fe"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "item": {
+        "$numberLong": "1798105790896"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "6"
+      },
+      "rate": {
+        "$numberInt": "60"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ceb095b0916bfc2f48a05"
+      },
+      "date": "2026-12-24",
+      "section": "faluda",
+      "item": {
+        "$numberLong": "1798105854397"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "170"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ceb8c5b0916bfc2f48a16"
+      },
+      "item": {
+        "$numberLong": "1798105980804"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "70"
+      },
+      "rate": {
+        "$numberInt": "80"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cebb35b0916bfc2f48a1c"
+      },
+      "item": {
+        "$numberLong": "1798106028684"
+      },
+      "date": "2026-12-24",
+      "section": "chall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "220"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cec5d5b0916bfc2f48a2f"
+      },
+      "item": {
+        "$numberLong": "1798106144617"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "790"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ced0e5b0916bfc2f49677"
+      },
+      "item": {
+        "$numberLong": "1798106376447"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "780"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ced265b0916bfc2f4967c"
+      },
+      "item": {
+        "$numberLong": "1798106395056"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "120"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cedaa5b0916bfc2f4968e"
+      },
+      "item": {
+        "$numberLong": "1798106490886"
+      },
+      "date": "2026-12-24",
+      "section": "chall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "36"
+      },
+      "rate": {
+        "$numberDouble": "18.33"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cedc15b0916bfc2f496c6"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798106556491"
+      },
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "12"
+      },
+      "rate": {
+        "$numberDouble": "18.33"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cee175b0916bfc2f496f6"
+      },
+      "item": {
+        "$numberLong": "1798106641962"
+      },
+      "section": "chall",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "24"
+      },
+      "rate": {
+        "$numberDouble": "9.17"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cee5b5b0916bfc2f496f9"
+      },
+      "item": {
+        "$numberLong": "1798106706930"
+      },
+      "section": "faluda",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "50"
+      },
+      "rate": {
+        "$numberInt": "3"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ceeb15b0916bfc2f496ff"
+      },
+      "item": {
+        "$numberLong": "1798106795000"
+      },
+      "section": "faluda",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.335"
+      },
+      "rate": {
+        "$numberInt": "300"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ceee55b0916bfc2f49708"
+      },
+      "item": {
+        "$numberLong": "1798106846147"
+      },
+      "date": "2026-12-24",
+      "section": "faluda",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.41"
+      },
+      "rate": {
+        "$numberInt": "340"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cef1e5b0916bfc2f4970c"
+      },
+      "item": {
+        "$numberLong": "1798106898165"
+      },
+      "date": "2026-12-24",
+      "section": "faluda",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.355"
+      },
+      "rate": {
+        "$numberInt": "450"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cef8e5b0916bfc2f49983"
+      },
+      "item": {
+        "$numberLong": "1798106953893"
+      },
+      "section": "faluda",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.92"
+      },
+      "rate": {
+        "$numberInt": "250"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cf1405b0916bfc2f49a1e"
+      },
+      "item": {
+        "$numberLong": "1798107049926"
+      },
+      "date": "2026-12-24",
+      "section": "faluda",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "280"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cf1725b0916bfc2f49a28"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798107499179"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "100"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cf1875b0916bfc2f49a29"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1798107523583"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "100"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cf1b45b0916bfc2f49a2b"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798107554971"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "100"
+      },
+      "rate": {
+        "$numberDouble": "16.67"
+      },
+      "left": {
+        "$numberInt": "20"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cf1e25b0916bfc2f49a2d"
+      },
+      "item": {
+        "$numberLong": "1798107607258"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "100"
+      },
+      "rate": {
+        "$numberDouble": "1.5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cf22b5b0916bfc2f49a99"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285557"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "25"
+      },
+      "rate": {
+        "$numberInt": "175"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cf2555b0916bfc2f49aa3"
+      },
+      "date": "2026-12-24",
+      "section": "ruti",
+      "item": {
+        "$numberLong": "1797953285616"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "5"
+      },
+      "rate": {
+        "$numberInt": "175"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cf25c5b0916bfc2f49aa4"
+      },
+      "item": {
+        "$numberLong": "1797953285638"
+      },
+      "section": "paratha",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "9"
+      },
+      "rate": {
+        "$numberInt": "175"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cf2735b0916bfc2f49aa7"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "item": {
+        "$numberLong": "1797953285663"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null,
+      "rate": {
+        "$numberInt": "175"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cf27e5b0916bfc2f49aa8"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "item": {
+        "$numberLong": "1797953285723"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "6"
+      },
+      "rate": {
+        "$numberInt": "175"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfb9a5b0916bfc2f49e8a"
+      },
+      "item": {
+        "$numberLong": "1797953285558"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.5"
+      },
+      "rate": {
+        "$numberInt": "205"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfbad5b0916bfc2f49e8c"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285559"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.5"
+      },
+      "rate": {
+        "$numberInt": "220"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfbbc5b0916bfc2f49e8f"
+      },
+      "item": {
+        "$numberLong": "1797953285560"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "12"
+      },
+      "rate": {
+        "$numberInt": "85"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfbc35b0916bfc2f49e90"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285561"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "12"
+      },
+      "rate": {
+        "$numberInt": "52"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfbca5b0916bfc2f49e91"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285562"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "20"
+      },
+      "rate": {
+        "$numberInt": "180"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfbd35b0916bfc2f49e95"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285563"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "5"
+      },
+      "rate": {
+        "$numberInt": "230"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfbde5b0916bfc2f49e98"
+      },
+      "item": {
+        "$numberLong": "1797953285564"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "14"
+      },
+      "rate": {
+        "$numberInt": "115"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfbe65b0916bfc2f49e99"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285565"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "145"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfbf05b0916bfc2f49e9a"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285566"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "150"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfc085b0916bfc2f49e9c"
+      },
+      "item": {
+        "$numberLong": "1797953285567"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "90"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfc135b0916bfc2f49e9e"
+      },
+      "item": {
+        "$numberLong": "1797953285568"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "180"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfc215b0916bfc2f49ea0"
+      },
+      "item": {
+        "$numberLong": "1797953285569"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "70"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfc315b0916bfc2f49ea4"
+      },
+      "item": {
+        "$numberLong": "1797953285570"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "660"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfc425b0916bfc2f49ea6"
+      },
+      "item": {
+        "$numberLong": "1797953285571"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "105"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfc525b0916bfc2f49ea7"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285572"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "400"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfc625b0916bfc2f49eaa"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285573"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "500"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfc7f5b0916bfc2f49ead"
+      },
+      "item": {
+        "$numberLong": "1797953285576"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "350"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfc975b0916bfc2f49eb9"
+      },
+      "item": {
+        "$numberLong": "1797953285578"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.15"
+      },
+      "rate": {
+        "$numberInt": "500"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfca55b0916bfc2f49ebd"
+      },
+      "item": {
+        "$numberLong": "1797953285579"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.03"
+      },
+      "rate": {
+        "$numberInt": "4600"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfcde5b0916bfc2f49ec1"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285580"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.03"
+      },
+      "rate": {
+        "$numberInt": "2800"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfceb5b0916bfc2f49ec5"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285581"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "160"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfcfc5b0916bfc2f49ec9"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285582"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.03"
+      },
+      "rate": {
+        "$numberInt": "1400"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfd0d5b0916bfc2f49ed0"
+      },
+      "item": {
+        "$numberLong": "1797953285583"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.03"
+      },
+      "rate": {
+        "$numberInt": "3300"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfd205b0916bfc2f49ed7"
+      },
+      "item": {
+        "$numberLong": "1797953285584"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.05"
+      },
+      "rate": {
+        "$numberInt": "900"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfd335b0916bfc2f49edb"
+      },
+      "item": {
+        "$numberLong": "1797953285585"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.05"
+      },
+      "rate": {
+        "$numberInt": "900"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfd525b0916bfc2f49ee4"
+      },
+      "item": {
+        "$numberLong": "1797953285586"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "120"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfd8f5b0916bfc2f49ee5"
+      },
+      "item": {
+        "$numberLong": "1797953285587"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.5"
+      },
+      "rate": {
+        "$numberInt": "190"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfda75b0916bfc2f49ee9"
+      },
+      "item": {
+        "$numberLong": "1797953285588"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.03"
+      },
+      "rate": {
+        "$numberInt": "1400"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfdce5b0916bfc2f49ef4"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285589"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.03"
+      },
+      "rate": {
+        "$numberInt": "4000"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfde65b0916bfc2f49efd"
+      },
+      "item": {
+        "$numberLong": "1797953285590"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.05"
+      },
+      "rate": {
+        "$numberInt": "200"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfe1b5b0916bfc2f49f0e"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285592"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "5"
+      },
+      "rate": {
+        "$numberInt": "25"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfe385b0916bfc2f49f0f"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285596"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "220"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfe485b0916bfc2f49f11"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285597"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.03"
+      },
+      "rate": {
+        "$numberInt": "1200"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfe5b5b0916bfc2f49f17"
+      },
+      "item": {
+        "$numberLong": "1797953285600"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "3"
+      },
+      "rate": {
+        "$numberInt": "30"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfe895b0916bfc2f49f1c"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285603"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "35"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfea65b0916bfc2f49f1e"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285604"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "15"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfec45b0916bfc2f49f89"
+      },
+      "item": {
+        "$numberLong": "1797953285606"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.03"
+      },
+      "rate": {
+        "$numberInt": "1700"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfee85b0916bfc2f49f8e"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285607"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.2"
+      },
+      "rate": {
+        "$numberInt": "900"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfefe5b0916bfc2f49f90"
+      },
+      "date": "2026-12-24",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285608"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "70"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cff385b0916bfc2f49f99"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285610"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.1"
+      },
+      "rate": {
+        "$numberInt": "550"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cff5d5b0916bfc2f49fa1"
+      },
+      "item": {
+        "$numberLong": "1797953285612"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.4"
+      },
+      "rate": {
+        "$numberInt": "120"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cff6c5b0916bfc2f49fa2"
+      },
+      "item": {
+        "$numberLong": "1797953285613"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "110"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cffd95b0916bfc2f49fad"
+      },
+      "date": "2026-12-24",
+      "section": "ruti",
+      "item": {
+        "$numberLong": "1797953285620"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "680"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2cfff95b0916bfc2f49fb8"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285621"
+      },
+      "section": "ruti",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "6"
+      },
+      "rate": {
+        "$numberInt": "105"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d00095b0916bfc2f49fba"
+      },
+      "date": "2026-12-24",
+      "section": "ruti",
+      "item": {
+        "$numberLong": "1797953285623"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "3"
+      },
+      "rate": {
+        "$numberInt": "25"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d00655b0916bfc2f49fcb"
+      },
+      "item": {
+        "$numberLong": "1797953285624"
+      },
+      "section": "ruti",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "350"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d007b5b0916bfc2f49fd2"
+      },
+      "date": "2026-12-24",
+      "section": "ruti",
+      "item": {
+        "$numberLong": "1797953285636"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "4"
+      },
+      "rate": {
+        "$numberInt": "15"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d00a65b0916bfc2f49fd7"
+      },
+      "date": "2026-12-24",
+      "section": "paratha",
+      "item": {
+        "$numberLong": "1797953285640"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "105"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d00b85b0916bfc2f49ff5"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285642"
+      },
+      "section": "paratha",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "220"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d00cb5b0916bfc2f49ff8"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285644"
+      },
+      "section": "paratha",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "45"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d00e55b0916bfc2f49ff9"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285648"
+      },
+      "section": "paratha",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "25"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d00ed5b0916bfc2f49ffb"
+      },
+      "item": {
+        "$numberLong": "1797953285649"
+      },
+      "date": "2026-12-24",
+      "section": "paratha",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.4"
+      },
+      "rate": {
+        "$numberInt": "700"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d014a5b0916bfc2f4a000"
+      },
+      "item": {
+        "$numberLong": "1798111547155"
+      },
+      "section": "paratha",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "4"
+      },
+      "rate": {
+        "$numberInt": "15"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d015c5b0916bfc2f4a001"
+      },
+      "item": {
+        "$numberLong": "1797953285665"
+      },
+      "section": "grill",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "220"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d01855b0916bfc2f4a016"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "item": {
+        "$numberLong": "1797953285669"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "4"
+      },
+      "rate": {
+        "$numberInt": "110"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d01905b0916bfc2f4a017"
+      },
+      "item": {
+        "$numberLong": "1797953285671"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "105"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d02065b0916bfc2f4a035"
+      },
+      "item": {
+        "$numberLong": "1797953285673"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "680"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d02585b0916bfc2f4a059"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "item": {
+        "$numberLong": "1797953285674"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.7"
+      },
+      "rate": {
+        "$numberInt": "450"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d02cb5b0916bfc2f4a060"
+      },
+      "item": {
+        "$numberLong": "1797953285678"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.1"
+      },
+      "rate": {
+        "$numberInt": "800"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d02d45b0916bfc2f4a061"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "item": {
+        "$numberLong": "1797953285679"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "40"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d02ee5b0916bfc2f4a064"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285681"
+      },
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "50"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d036f5b0916bfc2f4aff6"
+      },
+      "item": {
+        "$numberLong": "1797953285682"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "70"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d03845b0916bfc2f4aff7"
+      },
+      "item": {
+        "$numberLong": "1797953285686"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "130"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d043e5b0916bfc2f4b038"
+      },
+      "date": "2026-12-24",
+      "section": "grill",
+      "item": {
+        "$numberLong": "1797953285687"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "5"
+      },
+      "rate": {
+        "$numberInt": "90"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d06c95b0916bfc2f4b162"
+      },
+      "item": {
+        "$numberLong": "1797953285690"
+      },
+      "section": "faluda",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.2"
+      },
+      "rate": {
+        "$numberInt": "700"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d070e5b0916bfc2f4b16b"
+      },
+      "item": {
+        "$numberLong": "1797953285698"
+      },
+      "date": "2026-12-24",
+      "section": "faluda",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.1"
+      },
+      "rate": {
+        "$numberInt": "900"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d07275b0916bfc2f4b16d"
+      },
+      "date": "2026-12-24",
+      "section": "faluda",
+      "item": {
+        "$numberLong": "1797953285703"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "260"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d07545b0916bfc2f4b176"
+      },
+      "date": "2026-12-24",
+      "section": "faluda",
+      "item": {
+        "$numberLong": "1798113087771"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.2"
+      },
+      "rate": {
+        "$numberInt": "1200"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d07905b0916bfc2f4b17f"
+      },
+      "item": {
+        "$numberLong": "1797953285705"
+      },
+      "date": "2026-12-24",
+      "section": "tea",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "440"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d08535b0916bfc2f4b1fc"
+      },
+      "item": {
+        "$numberLong": "1797953285706"
+      },
+      "date": "2026-12-24",
+      "section": "tea",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "6"
+      },
+      "rate": {
+        "$numberInt": "650"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d08ec5b0916bfc2f4b211"
+      },
+      "item": {
+        "$numberLong": "1797953285707"
+      },
+      "date": "2026-12-24",
+      "section": "tea",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "13"
+      },
+      "rate": {
+        "$numberInt": "90"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d08f65b0916bfc2f4b212"
+      },
+      "item": {
+        "$numberLong": "1797953285708"
+      },
+      "section": "tea",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "105"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d09025b0916bfc2f4b213"
+      },
+      "date": "2026-12-24",
+      "section": "tea",
+      "item": {
+        "$numberLong": "1797953285710"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "370"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d09115b0916bfc2f4b21a"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285711"
+      },
+      "section": "tea",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "35"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d091f5b0916bfc2f4b21b"
+      },
+      "item": {
+        "$numberLong": "1797953285712"
+      },
+      "section": "tea",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "15"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d09515b0916bfc2f4b246"
+      },
+      "item": {
+        "$numberLong": "1797953285714"
+      },
+      "section": "tea",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.1"
+      },
+      "rate": {
+        "$numberInt": "1200"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d09625b0916bfc2f4b24e"
+      },
+      "item": {
+        "$numberLong": "1797953285715"
+      },
+      "section": "tea",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "10"
+      },
+      "rate": {
+        "$numberDouble": "10.4"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d09765b0916bfc2f4b25b"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285716"
+      },
+      "section": "bhall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "10"
+      },
+      "rate": {
+        "$numberInt": "14"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d09805b0916bfc2f4b263"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1797953285719"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "6"
+      },
+      "rate": {
+        "$numberInt": "10"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d098e5b0916bfc2f4b270"
+      },
+      "date": "2026-12-24",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1797953285721"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "3"
+      },
+      "rate": {
+        "$numberInt": "120"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d0fc65b0916bfc2f4b36c"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "item": {
+        "$numberLong": "1797953285722"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "3"
+      },
+      "rate": {
+        "$numberInt": "180"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d101b5b0916bfc2f4b377"
+      },
+      "item": {
+        "$numberLong": "1798115343667"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "205"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d10335b0916bfc2f4b379"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285724"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.2"
+      },
+      "rate": {
+        "$numberInt": "1800"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d10715b0916bfc2f4b382"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "item": {
+        "$numberLong": "1797953285726"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "450"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d108a5b0916bfc2f4b389"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285727"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "160"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d10925b0916bfc2f4b38a"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285728"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.2"
+      },
+      "rate": {
+        "$numberInt": "1200"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d10b75b0916bfc2f4b38c"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "item": {
+        "$numberLong": "1797953285729"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.5"
+      },
+      "rate": {
+        "$numberInt": "105"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d10cd5b0916bfc2f4b38d"
+      },
+      "item": {
+        "$numberLong": "1797953285730"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "40"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d10e35b0916bfc2f4b390"
+      },
+      "item": {
+        "$numberLong": "1797953285735"
+      },
+      "date": "2026-12-24",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "80"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d10ef5b0916bfc2f4b393"
+      },
+      "item": {
+        "$numberLong": "1797953285740"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.2"
+      },
+      "rate": {
+        "$numberInt": "700"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d11025b0916bfc2f4b399"
+      },
+      "item": {
+        "$numberLong": "1797953285741"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null
+    },
+    {
+      "_id": {
+        "$oid": "6b2d11115b0916bfc2f4b39b"
+      },
+      "item": {
+        "$numberLong": "1797953285747"
+      },
+      "section": "ckitchen",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "15"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d11185b0916bfc2f4b39c"
+      },
+      "date": "2026-12-24",
+      "item": {
+        "$numberLong": "1797953285748"
+      },
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "35"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d11255b0916bfc2f4b39d"
+      },
+      "item": {
+        "$numberLong": "1797953285770"
+      },
+      "section": "chall",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "450"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d112c5b0916bfc2f4b39e"
+      },
+      "item": {
+        "$numberLong": "1797953285771"
+      },
+      "section": "chall",
+      "date": "2026-12-24",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "40"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d11325b0916bfc2f4b39f"
+      },
+      "item": {
+        "$numberLong": "1797953285773"
+      },
+      "date": "2026-12-24",
+      "section": "chall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "20"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d11715b0916bfc2f4b3a0"
+      },
+      "item": {
+        "$numberLong": "1798115685532"
+      },
+      "date": "2026-12-24",
+      "section": "chall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "120"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d117b5b0916bfc2f4b3a1"
+      },
+      "date": "2026-12-24",
+      "section": "chall",
+      "item": {
+        "$numberLong": "1797953285777"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "70"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d11905b0916bfc2f4b3a2"
+      },
+      "item": {
+        "$numberLong": "1797953285781"
+      },
+      "date": "2026-12-24",
+      "section": "chall",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "5"
+      },
+      "rate": {
+        "$numberInt": "52"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d11b75b0916bfc2f4b3a3"
+      },
+      "date": "2026-12-24",
+      "section": "chall",
+      "item": {
+        "$numberLong": "1798115757743"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "160"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2d34585b0916bfc2f4bbc7"
+      },
+      "date": "2026-12-24",
+      "section": "ruti",
+      "item": {
+        "$numberLong": "1797953285629"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "120"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e514b5b0916bfc2f4e41d"
+      },
+      "item": {
+        "$numberLong": "1798023533735"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-25",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "3.5"
+      },
+      "rate": {
+        "$numberInt": "56"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e516f5b0916bfc2f4e427"
+      },
+      "item": {
+        "$numberLong": "1798023752468"
+      },
+      "date": "2026-12-25",
+      "section": "ckitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "1.5"
+      },
+      "rate": {
+        "$numberInt": "56"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e51865b0916bfc2f4e42c"
+      },
+      "date": "2026-12-25",
+      "section": "bhall",
+      "item": {
+        "$numberLong": "1798023783289"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "56"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e5c745b0916bfc2f4e670"
+      },
+      "item": {
+        "$numberLong": "1797953285557"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "25"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e65495b0916bfc2f4e791"
+      },
+      "item": {
+        "$numberLong": "1798104448777"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "8"
+      },
+      "left": {
+        "$numberInt": "5"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e65b25b0916bfc2f4e817"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798111127928"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "100"
+      },
+      "left": {
+        "$numberInt": "20"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e66165b0916bfc2f4e828"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285609"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "100"
+      },
+      "left": {
+        "$numberInt": "20"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e67925b0916bfc2f4e858"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1798107554971"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "20"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e6c405b0916bfc2f4e8c7"
+      },
+      "item": {
+        "$numberLong": "1797953285558"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-25",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e6c8e5b0916bfc2f4e941"
+      },
+      "date": "2026-12-25",
+      "item": {
+        "$numberLong": "1797953285615"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "20"
+      },
+      "left": {
+        "$numberInt": "20"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e6ca95b0916bfc2f4e952"
+      },
+      "item": {
+        "$numberLong": "1797953285561"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      },
+      "added": {
+        "$numberInt": "500"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e6cae5b0916bfc2f4e953"
+      },
+      "item": {
+        "$numberLong": "1797953285560"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e72165b0916bfc2f4e9e6"
+      },
+      "item": {
+        "$numberLong": "1797953285559"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e72195b0916bfc2f4e9e7"
+      },
+      "item": {
+        "$numberLong": "1797953285562"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-25",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e721a5b0916bfc2f4e9e8"
+      },
+      "date": "2026-12-25",
+      "item": {
+        "$numberLong": "1797953285563"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e721b5b0916bfc2f4e9ea"
+      },
+      "item": {
+        "$numberLong": "1797953285564"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-25",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e721d5b0916bfc2f4e9eb"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285565"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e721e5b0916bfc2f4e9ec"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285566"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e721f5b0916bfc2f4e9ed"
+      },
+      "item": {
+        "$numberLong": "1797953285567"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-25",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e72205b0916bfc2f4e9ee"
+      },
+      "item": {
+        "$numberLong": "1797953285568"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-25",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e72225b0916bfc2f4e9ef"
+      },
+      "item": {
+        "$numberLong": "1797953285569"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e72245b0916bfc2f4e9f0"
+      },
+      "date": "2026-12-25",
+      "item": {
+        "$numberLong": "1797953285570"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e72265b0916bfc2f4e9f1"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285571"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e72275b0916bfc2f4e9f3"
+      },
+      "date": "2026-12-25",
+      "section": "bkitchen",
+      "item": {
+        "$numberLong": "1797953285572"
+      },
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e72285b0916bfc2f4e9f4"
+      },
+      "item": {
+        "$numberLong": "1797953285573"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-25",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e722b5b0916bfc2f4e9f5"
+      },
+      "item": {
+        "$numberLong": "1797953285576"
+      },
+      "section": "bkitchen",
+      "date": "2026-12-25",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "left": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2e750c5b0916bfc2f4eaa4"
+      },
+      "date": "2026-12-25",
+      "item": {
+        "$numberLong": "1798105215384"
+      },
+      "section": "bkitchen",
+      "__v": {
+        "$numberInt": "0"
+      },
+      "added": null
+    }
+  ],
+  "mainentries": [
+    {
+      "_id": {
+        "$oid": "6b2a18981ab721ecc47f8adc"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797480241303"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "450"
+      },
+      "rate": {
+        "$numberDouble": "10.4"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797920920479"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797920920479"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a18a41ab721ecc47f8ade"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797480306747"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "20"
+      },
+      "rate": {
+        "$numberInt": "19"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797920932736"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797920932736"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a1bea1ab721ecc47f8ae1"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797921760344"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "540"
+      },
+      "rate": {
+        "$numberDouble": "10.4"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797921770277"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797921770277"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a1c071ab721ecc47f8ae4"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797921792394"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "20"
+      },
+      "rate": {
+        "$numberInt": "19"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797921799440"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797921799440"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a1c6b1ab721ecc47f8aeb"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797921888756"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "3"
+      },
+      "rate": {
+        "$numberInt": "205"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797921899751"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797921899751"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a1ce81ab721ecc47f8af3"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922006449"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "5"
+      },
+      "rate": {
+        "$numberInt": "950"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797922024929"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797922024929"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a1d1c1ab721ecc47f8af5"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922060732"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "950"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797922076043"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797922076043"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a1d421ab721ecc47f8af7"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922096500"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "950"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797922114060"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797922114060"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a1d5a1ab721ecc47f8af9"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922126364"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "450"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797922138609"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797922138609"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a1d871ab721ecc47f8afc"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922147746"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "10"
+      },
+      "rate": {
+        "$numberInt": "25"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797922183698"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797922183698"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a1e301ab721ecc47f8afe"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922343385"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "350"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797922352839"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797922352839"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a1f061ab721ecc47f8b03"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922541200"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "8"
+      },
+      "rate": {
+        "$numberInt": "720"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797922566895"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797922566895"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a1f221ab721ecc47f8b06"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922577333"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "3"
+      },
+      "rate": {
+        "$numberInt": "900"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797922594123"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797922594123"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a56261ab721ecc47f8b15"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797936655909"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "10"
+      },
+      "rate": {
+        "$numberInt": "10"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797936678046"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797936678046"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a57dd1ab721ecc47f8b26"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797936918786"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "440"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797937117719"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797937117719"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a58391ab721ecc47f8b2d"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797937121051"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "1100"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797937209332"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797937209332"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a587a1ab721ecc47f8b32"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797936815681"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "18"
+      },
+      "rate": {
+        "$numberInt": "60"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797937274691"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797937274691"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a59011ab721ecc47f8b36"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797937291176"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "50"
+      },
+      "rate": {
+        "$numberInt": "176"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797937409203"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797937409203"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a597d1ab721ecc47f8b3c"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797937509337"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "3"
+      },
+      "rate": {
+        "$numberInt": "6400"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797937533019"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797937533019"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a59e21ab721ecc47f8b3f"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797937608340"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "30"
+      },
+      "rate": {
+        "$numberInt": "80"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797937634119"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797937634119"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5a321ab721ecc47f8b44"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797937701422"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "9"
+      },
+      "rate": {
+        "$numberInt": "40"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797937714532"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797937714532"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5a591ab721ecc47f8b48"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797937745197"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "21"
+      },
+      "rate": {
+        "$numberInt": "30"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797937753539"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797937753539"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5aa21ab721ecc47f8b4d"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797937779471"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "173"
+      },
+      "rate": {
+        "$numberDouble": "22.08"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797937826738"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797937826738"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5b8f1ab721ecc47f8b55"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797938047831"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "72"
+      },
+      "rate": {
+        "$numberDouble": "17.09"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938063420"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938063420"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5bf41ab721ecc47f8b5a"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797938109755"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "62"
+      },
+      "rate": {
+        "$numberDouble": "9.17"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938164302"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938164302"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5c221ab721ecc47f8b5c"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797938113971"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "88"
+      },
+      "rate": {
+        "$numberDouble": "18.33"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938210177"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938210177"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5c801ab721ecc47f8b5e"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797938118340"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "89"
+      },
+      "rate": {
+        "$numberDouble": "23.32"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938304453"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938304453"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5d5b1ab721ecc47f8b60"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922468976"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "12"
+      },
+      "rate": {
+        "$numberInt": "720"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938523041"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938523041"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5da51ab721ecc47f8b62"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797938589264"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "50"
+      },
+      "rate": {
+        "$numberInt": "3"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938597991"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938597991"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5e411ab721ecc47f8b68"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797938677910"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "320"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938753333"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938753333"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5e521ab721ecc47f8b69"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797938682970"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.32"
+      },
+      "rate": {
+        "$numberInt": "420"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938770722"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938770722"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5e771ab721ecc47f8b6b"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797938781879"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.36"
+      },
+      "rate": {
+        "$numberInt": "480"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938807094"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938807094"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5eb01ab721ecc47f8b6c"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797938686974"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.69"
+      },
+      "rate": {
+        "$numberInt": "250"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938864732"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938864732"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5ed51ab721ecc47f8b6f"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797938881164"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "280"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938901220"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938901220"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a5ee51ab721ecc47f8b70"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797938720718"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "280"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797938917504"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797938917504"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a60cd1ab721ecc47f8b79"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797939100343"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "8"
+      },
+      "rate": {
+        "$numberInt": "47"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797939405436"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797939405436"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a60dc1ab721ecc47f8b7a"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797939103858"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "15"
+      },
+      "rate": {
+        "$numberInt": "120"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797939420951"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797939420951"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a60f81ab721ecc47f8b7e"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797939107934"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "8"
+      },
+      "rate": {
+        "$numberInt": "24"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797939448574"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797939448574"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a611c1ab721ecc47f8b7f"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797939115787"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "14"
+      },
+      "rate": {
+        "$numberInt": "200"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797939484490"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797939484490"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a61461ab721ecc47f8b81"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797939111765"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "15"
+      },
+      "rate": {
+        "$numberInt": "43"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797939526157"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797939526157"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a61a51ab721ecc47f8b83"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797939593128"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "1.83"
+      },
+      "rate": {
+        "$numberInt": "180"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797939621591"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797939621591"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a63b01ab721ecc47f8b8e"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797939036596"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "650"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797940144487"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797940144487"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a64161ab721ecc47f8b8f"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797939642279"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "7.2"
+      },
+      "rate": {
+        "$numberInt": "160"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797940246297"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797940246297"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a67e21ab721ecc47f8b91"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922652086"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "215"
+      },
+      "rate": {
+        "$numberDouble": "5.1"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797941218556"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797941218556"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a67f01ab721ecc47f8b93"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922679705"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "115"
+      },
+      "rate": {
+        "$numberDouble": "4.5"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797941232064"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797941232064"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a67f41ab721ecc47f8b94"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797922710255"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "100"
+      },
+      "rate": {
+        "$numberDouble": "5.5"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797941236943"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797941236943"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a68801ab721ecc47f8b98"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797941275827"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "116"
+      },
+      "rate": {
+        "$numberDouble": "6.5"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797941376254"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797941376254"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a688e1ab721ecc47f8b99"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797941280642"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "72"
+      },
+      "rate": {
+        "$numberDouble": "7.2"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797941390958"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797941390958"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a68b91ab721ecc47f8b9a"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797921830262"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "74"
+      },
+      "rate": {
+        "$numberInt": "205"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797941433331"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797941433331"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a68ca1ab721ecc47f8b9c"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797921809318"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "65"
+      },
+      "rate": {
+        "$numberInt": "180"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797941450407"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797941450407"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a69231ab721ecc47f8b9f"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797937227413"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "3"
+      },
+      "rate": {
+        "$numberInt": "170"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797941539209"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797941539209"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a75451ab721ecc47f8ba2"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797944608560"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "1.5"
+      },
+      "rate": {
+        "$numberInt": "205"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797944645661"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797944645661"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7d971ab721ecc47f8bc9"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797945665235"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "1.5"
+      },
+      "rate": {
+        "$numberInt": "220"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946775360"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946775360"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7da21ab721ecc47f8bcb"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797945839192"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "12"
+      },
+      "rate": {
+        "$numberInt": "64"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946786165"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946786165"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7daa1ab721ecc47f8bcc"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797945848243"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "15"
+      },
+      "rate": {
+        "$numberInt": "52"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946794975"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946794975"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7db91ab721ecc47f8bcf"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797945853508"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "20"
+      },
+      "rate": {
+        "$numberInt": "175"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946809405"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946809405"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7dc41ab721ecc47f8bd0"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797945858464"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "5"
+      },
+      "rate": {
+        "$numberInt": "230"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946820459"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946820459"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7dd31ab721ecc47f8bd2"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797946070692"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "9"
+      },
+      "rate": {
+        "$numberInt": "115"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946835913"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946835913"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7ddd1ab721ecc47f8bd5"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797946081281"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "145"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946845508"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946845508"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7dea1ab721ecc47f8bd8"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797946077226"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "150"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946858053"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946858053"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7e0c1ab721ecc47f8bd9"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797946086191"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "90"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946892829"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946892829"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7e281ab721ecc47f8bdb"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797946090707"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "100"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946920532"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946920532"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7e2d1ab721ecc47f8bdd"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797946094700"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "70"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946925996"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946925996"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7e3f1ab721ecc47f8bde"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797946100847"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "1"
+      },
+      "rate": {
+        "$numberInt": "660"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946943128"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946943128"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7e501ab721ecc47f8be1"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797946104856"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "2.5"
+      },
+      "rate": {
+        "$numberInt": "105"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946960607"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946960607"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7e5a1ab721ecc47f8be2"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797946109862"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "400"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946970387"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946970387"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7e701ab721ecc47f8be3"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797946142797"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.5"
+      },
+      "rate": {
+        "$numberInt": "350"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797946992273"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797946992273"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a7efa1ab721ecc47f8be6"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797947075088"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.15"
+      },
+      "rate": {
+        "$numberInt": "500"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797947130798"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797947130798"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a80481ab721ecc47f8bf2"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797947444277"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "2"
+      },
+      "rate": {
+        "$numberInt": "160"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797947464304"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797947464304"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a829a1ab721ecc47f8bfe"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797947150022"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.03"
+      },
+      "rate": {
+        "$numberInt": "4600"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797948058331"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797948058331"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a82a01ab721ecc47f8bff"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797947366912"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.3"
+      },
+      "rate": {
+        "$numberInt": "2000"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797948064282"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797948064282"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a837e1ab721ecc47f8c0c"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797947907651"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.03"
+      },
+      "rate": {
+        "$numberInt": "3400"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797948286135"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797948286135"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a83921ab721ecc47f8c0d"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797947713377"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.05"
+      },
+      "rate": {
+        "$numberInt": "900"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797948306040"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797948306040"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2a83d71ab721ecc47f8c0f"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797947501106"
+      },
+      "type": "in",
+      "qty": {
+        "$numberDouble": "0.03"
+      },
+      "rate": {
+        "$numberInt": "1400"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797948375931"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797948375931"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    },
+    {
+      "_id": {
+        "$oid": "6b2ac766782f90b9cc76b6e0"
+      },
+      "date": "2026-12-22",
+      "item": {
+        "$numberLong": "1797948327572"
+      },
+      "type": "in",
+      "qty": {
+        "$numberInt": "47"
+      },
+      "rate": {
+        "$numberInt": "568"
+      },
+      "createdAt": {
+        "$date": {
+          "$numberLong": "1797965670940"
+        }
+      },
+      "updatedAt": {
+        "$date": {
+          "$numberLong": "1797965670940"
+        }
+      },
+      "__v": {
+        "$numberInt": "0"
+      }
+    }
+  ],
+  "sectionlogs": []
+}

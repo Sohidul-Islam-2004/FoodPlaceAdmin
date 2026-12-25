@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const { KEYS, sectionList } = require('./sections');
 const main = require('./mainstock');
 const { withLock } = require('../../utils/tx');
+const { GROUPS, guessGroup } = require('./groups');
 
 // ইনভেন্টরি: ৯টি ক্যাটাগরি। প্রতিটিতে মূল ভাণ্ডারের আইটেম বেছে নেওয়া হয়,
 // আর প্রতিদিনের জন্য শুধু দুটি সংখ্যা: কত দেওয়া হয়েছে, কত ফেরত আনা হয়েছে।
@@ -17,7 +18,6 @@ stockSchema.index({ section: 1, date: 1, item: 1 });
 const Stock = mongoose.models.CategoryStock || mongoose.model('CategoryStock', stockSchema);
 const round = n => Math.round(n * 1000) / 1000;
 // স্ট্যান্ডের ভেতরের ভাগ (এই ক্রমেই দেখায়); কিছু বাছা না থাকলে মুদি মাল
-const GROUPS = ['grocery', 'kacha', 'other'];
 const groupOf = g => (GROUPS.includes(g) ? g : GROUPS[0]);
 // তারিখ অনুযায়ী সাজানো রেকর্ড থেকে ওই দিনের পূর্বের স্টক, নতুন, অবশিষ্ট, খরচ
 function dayOf(records, date) {
@@ -53,6 +53,7 @@ const ensureReady = () => ready || (ready = (async () => {
   await Meta.create({ key: 'links-v1' });
   }
   await seedItems();
+  await sortIntoGroups();
 })().catch(e => { ready = null; throw e; }));
 
 // একবারই: শিটের আইটেম স্ট্যান্ড অনুযায়ী শিটের ক্রমে যোগ হয় (একই নাম থাকলে দ্বিতীয়বার নয়)
@@ -72,6 +73,19 @@ async function seedItems() {
   }
   await Link.bulkWrite(ops); // একবারে সব পাঠানো হয়, তাই দ্রুত
   await Meta.create({ key: 'seed-v1' });
+}
+
+// একবারই: আগের আইটেমগুলো নাম দেখে ভাগে বসে। শুধু group বদলায়, স্টকের হিসাব অক্ষত থাকে
+async function sortIntoGroups() {
+  if (await Meta.exists({ key: 'groups-v1' })) return;
+  const names = new Map((await main.MItem.find().lean()).map(i => [i.id, i.name]));
+  const ops = [];
+  for (const l of await Link.find({}).lean()) {
+    const group = guessGroup(l.name || names.get(l.item));
+    if (group && group !== groupOf(l.group)) ops.push({ updateOne: { filter: { section: l.section, item: l.item }, update: { $set: { group } } } });
+  }
+  if (ops.length) await Link.bulkWrite(ops);
+  await Meta.create({ key: 'groups-v1' });
 }
 
 const checkSection = section => { if (!KEYS.includes(section)) throw new Error('সেকশন সঠিক নয়'); };
@@ -164,12 +178,12 @@ async function reorderItems({ section, ids }) {
   if (ids.length) await Link.bulkWrite(ids.map((item, ord) => ({ updateOne: { filter: { section, item }, update: { $set: { ord } } } })));
 }
 
-// মূল ভাণ্ডার = সব স্ট্যান্ডের যোগফল। একই নাম এক সারি; গ্রাম আর কেজি একসাথে হলে কেজিতে, পিস আলাদা সারি
+// মূল ভাণ্ডার = সব স্ট্যান্ডের যোগফল। একই নাম এক সারি; গ্রাম আর কেজি একসাথে হলে কেজিতে, বাকি প্রতিটি একক আলাদা সারি
 const sameName = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
 function combine(sheets) {
   const groups = new Map();
   for (const { section, rows } of sheets) for (const r of rows) {
-    const key = sameName(r.name) + '|' + (r.unit === 'pcs' ? 'pcs' : 'weight');
+    const key = sameName(r.name) + '|' + (r.unit === 'gram' || r.unit === 'kg' ? 'weight' : r.unit);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push({ ...r, section });
   }

@@ -5,8 +5,8 @@ const { withTx, withLock } = require('../../utils/tx');
 // মূল ভাণ্ডার: সব কেনা মাল প্রথমে এখানে ঢোকে (ক্রয়)।
 // ৯টি ইনভেন্টরি ক্যাটাগরিতে মাল "দেওয়া" হলে ভাণ্ডারের খরচ বাড়ে, "ফেরত আনা" হলে খরচ কমে (স্টক ফিরে আসে)।
 // দেওয়া/ফেরতের হিসাব থাকে SectionLog-এ (তারিখ + ক্যাটাগরি + আইটেম)।
-// একক: প্রতিটি আইটেমের একটি একক থাকে (পিস / গ্রাম / কেজি)। পুরনো আইটেমে একক না থাকলে পিস ধরা হয়।
-const UNITS = { pcs: 'পিস', gram: 'গ্রাম', kg: 'কেজি' };
+// একক: প্রতিটি আইটেমের একটি একক থাকে (UNITS দেখুন)। পুরনো আইটেমে একক না থাকলে পিস ধরা হয়।
+const UNITS = { pcs: 'পিস', gram: 'গ্রাম', kg: 'কেজি', liter: 'লিটার', packet: 'প্যাকেট', bottle: 'বোতল', dozen: 'ডজন', hali: 'হালি', ati: 'আঁটি', bosta: 'বস্তা', carton: 'কার্টন', tin: 'টিন' };
 const unitOf = u => (Object.prototype.hasOwnProperty.call(UNITS, u) ? u : 'pcs');
 const unitList = () => Object.keys(UNITS).map(key => ({ key, label: UNITS[key] }));
 const MItem = mongoose.models.MainItem || mongoose.model('MainItem', new mongoose.Schema({ id: Number, name: String, unit: { type: String, enum: Object.keys(UNITS), default: 'pcs' }, sortOrder: Number }));
@@ -137,7 +137,7 @@ async function saveItem(body) {
   const name = String(body.name || '').trim().slice(0, 80);
   if (!name) throw new Error('আইটেমের নাম দিন');
   const hasUnit = body.unit !== undefined && body.unit !== null && body.unit !== '';
-  if (hasUnit && !Object.prototype.hasOwnProperty.call(UNITS, body.unit)) throw new Error('একক সঠিক নয় (পিস, গ্রাম বা কেজি বেছে নিন)');
+  if (hasUnit && !Object.prototype.hasOwnProperty.call(UNITS, body.unit)) throw new Error('একক সঠিক নয়');
   const all = await MItem.find().lean();
   if (all.some(i => nameKey(i.name) === nameKey(name) && i.id !== body.id)) throw new Error('এই নামে আইটেম আগে থেকেই আছে');
   if (body.id != null) {

@@ -48,7 +48,7 @@
   }
   const clearSearch = () => { $('.ms-search').value = ''; filterRows(); };
 
-  const cells = r => [fmt(r.prev), r.added ? fmt(r.added) : '—', fmt(r.total), fmt(r.left), fmt(r.used), r.rate == null ? '—' : fmt(r.rate), r.money ? money(r.money) : '—'];
+  const cells = r => [fmt(r.prev), r.added ? fmt(r.added) : '', fmt(r.total), fmt(r.left), fmt(r.used), r.rate == null ? '' : fmt(r.rate), r.money ? money(r.money) : ''];
   function render() {
     const d = S.data;
     $('.inv-head .ms-date').textContent = longDate(d.date);
