@@ -79,6 +79,7 @@
   }
 
   window.drawFloor = draw;
+  let menuCat = ''; // ড্রপডাউনে বাছা ক্যাটাগরি; খালি = সব
   window.toggleMenu = (open = !page.classList.contains('menu-open')) => {
     page.classList.toggle('menu-open', open);
     $('menu-btn').setAttribute('aria-expanded', open);
@@ -93,6 +94,8 @@
     const groups = CATS.map(c => [c, pool.filter(([m]) => m.category === c).sort(byCode)]).filter(g => g[1].length);
     const fav = found ? [] : favList().filter(([m]) => availableInSection(m, SEC));
     if (fav.length) groups.unshift(['⭐ প্রিয়', fav]);
+    // অন্য বিভাগে গেলে বা সার্চে বাছা ক্যাটাগরি না থাকলে সব দেখায়
+    const picked = groups.filter(([c]) => c === menuCat), shown = picked.length ? picked : groups;
     const item = ([m, i]) => {
       const buttons = m.variants.map((v, j) => {
         const name = m.name + (m.variants.length > 1 ? ' (' + v.label + ')' : '');
@@ -102,14 +105,16 @@
       return `<div class="mp-item"><i>${e(menuCode(m))}</i><span>${e(m.name)}</span><div>${buttons}</div></div>`;
     };
     box.innerHTML = `<header><h2>মেনু · ${SECN[SEC]}</h2><button type="button" onclick="toggleMenu(false)">বন্ধ করুন (Esc)</button></header>
-      <nav>${groups.map(([c], k) => `<button type="button" data-g="${k}">${e(c)}</button>`).join('')}</nav>
-      <div class="mp-list">${groups.map(([c, l], k) => `<section data-s="${k}"><h3>${e(c)}</h3>${l.map(item).join('')}</section>`).join('') || '<p>কোনো আইটেম পাওয়া যায়নি</p>'}</div>`;
+      <select class="mp-cat" aria-label="ক্যাটাগরি"><option value="">সব ক্যাটাগরি</option>${groups.map(([c, l]) => `<option value="${e(c)}"${picked.length && c === menuCat ? ' selected' : ''}>${e(c)} (${l.length})</option>`).join('')}</select>
+      <div class="mp-list">${shown.map(([c, l]) => `<section><h3>${e(c)}</h3>${l.map(item).join('')}</section>`).join('') || '<p>কোনো আইটেম পাওয়া যায়নি</p>'}</div>`;
     box.querySelector('header').after(secs);
     box.querySelector('.mp-list').scrollTop = top;
   };
-  $('mpanel').addEventListener('click', ev => {
-    const g = ev.target.closest('[data-g]');
-    if (g) $('mpanel').querySelector(`[data-s="${g.dataset.g}"]`).scrollIntoView({ block: 'start' });
+  $('mpanel').addEventListener('change', ev => {
+    if (!ev.target.matches('.mp-cat')) return;
+    menuCat = ev.target.value;
+    renderMenu();
+    $('mpanel').querySelector('.mp-list').scrollTop = 0;
   });
 
   window.showFloor = () => {

@@ -243,13 +243,14 @@ html body #pg-bill #mpanel .secs button{font-size:17px;padding:8px 18px}
 html body #pg-bill #mpanel nav{flex-wrap:wrap;overflow:visible;max-height:none;padding:0 0 10px;border-bottom:1px solid var(--line)}
 html body #pg-bill #mpanel nav button{flex:none;font-size:15px;padding:5px 12px;border-radius:99px}
 html body #pg-bill #mpanel .mp-list{columns:auto;padding-right:6px}
-#mpanel .mp-list section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:8px;margin-bottom:14px}
-html body #pg-bill #mpanel .mp-list h3{grid-column:1/-1;margin:4px 0 0;padding-bottom:4px;font-size:18px}
-html body #pg-bill #mpanel .mp-item{flex-wrap:wrap;align-content:flex-start;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
-#mpanel .mp-item i{min-width:0;font-size:14px}
-#mpanel .mp-item span{font-size:18px}
-#mpanel .mp-item div{flex:1 0 100%;flex-wrap:wrap;gap:6px}
-html body #pg-bill #mpanel .mp-item div button{flex:1 1 auto;white-space:nowrap;min-height:42px;font-size:18px;font-weight:700;padding:4px 8px}
+#mpanel .mp-cat{flex:none;width:100%;font:inherit;font-size:16px;font-weight:600;color:var(--t);background:var(--s);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer}
+#mpanel .mp-list section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:6px;margin-bottom:10px}
+html body #pg-bill #mpanel .mp-list h3{grid-column:1/-1;margin:2px 0 0;padding-bottom:3px;font-size:16px}
+html body #pg-bill #mpanel .mp-item{flex-wrap:wrap;gap:6px;padding:5px 8px;border:1px solid var(--line);border-radius:10px}
+#mpanel .mp-item i{min-width:30px;font-size:12px}
+#mpanel .mp-item span{flex:1 1 130px;font-size:15px;line-height:1.25}
+#mpanel .mp-item div{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto}
+html body #pg-bill #mpanel .mp-item div button{white-space:nowrap;min-height:34px;font-size:15px;font-weight:700;padding:2px 9px}
 html body #pg-bill #mpanel .mp-item div button.in{background:#1d6b47;border-color:#1d6b47;color:#fff}
 
 /* ===== বিল কার্ড: বড় পরিষ্কার লেখা ===== */
