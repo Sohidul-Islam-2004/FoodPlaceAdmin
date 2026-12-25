@@ -141,3 +141,12 @@ html body #app > aside, html body #portal, html body #portal .po-top .fp-po-btn,
   html body #app > aside .fp-side-btn svg,
   html body #portal .po-top .fp-po-btn svg { width: 16px; height: 16px; stroke-width: 2.6; }
 }
+
+/* চাপ দিলে button:active-এর scale যেন বোতামটিকে কিনারা থেকে সরিয়ে না দেয় */
+@media screen and (min-width: 1025px) {
+  html body .side-toggle { transform: translate(-50%, -50%) !important; }
+}
+@media screen and (min-width: 860px) {
+  html body #portal .po-top .fp-po-btn { transform: translate(-50%, -50%) !important; }
+  html body #app > aside .fp-side-btn { transform: translateY(-50%) !important; }
+}
