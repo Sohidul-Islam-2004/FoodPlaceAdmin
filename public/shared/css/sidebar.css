@@ -116,3 +116,28 @@ html body #app > aside, html body #portal, html body #portal .po-top .fp-po-btn,
 ::view-transition-old(fp-main), ::view-transition-new(fp-main) { animation-duration: .32s; }
 ::view-transition-old(fp-side), ::view-transition-new(fp-side),
 ::view-transition-old(fp-main), ::view-transition-new(fp-main) { height: 100%; width: 100%; object-fit: none; object-position: left top; overflow: clip; }
+
+/* সাইডবার খোলা/বন্ধ: কিনারায় একটি পরিষ্কার গোল বোতাম (ক্যাশিয়ার, ম্যানেজার, স্টাফ) */
+@media screen and (min-width: 860px) {
+  html body .side-toggle,
+  html body #app > aside .fp-side-btn,
+  html body #portal .po-top .fp-po-btn {
+    width: 30px; height: 30px; min-height: 30px; padding: 0; border-radius: 50%;
+    border: 2px solid var(--fp-canvas, #fbf8f3);
+    background: var(--fp-sidebar, #242122); color: var(--fp-sidebar-ink, #fff) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .22);
+  }
+  html body #app > aside .fp-side-btn { right: -15px; }
+  html body .side-toggle:hover,
+  html body #app > aside .fp-side-btn:hover,
+  html body #portal .po-top .fp-po-btn:hover {
+    height: 30px; background: var(--fp-accent, #a26f21); color: var(--fp-accent-ink, #fff) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .26);
+  }
+  html body .side-toggle:focus-visible,
+  html body #app > aside .fp-side-btn:focus-visible,
+  html body #portal .po-top .fp-po-btn:focus-visible { outline: 2px solid var(--fp-accent, #a26f21); outline-offset: 2px; }
+  html body .side-toggle svg,
+  html body #app > aside .fp-side-btn svg,
+  html body #portal .po-top .fp-po-btn svg { width: 16px; height: 16px; stroke-width: 2.6; }
+}
