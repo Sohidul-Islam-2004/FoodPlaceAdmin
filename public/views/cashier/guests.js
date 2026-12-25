@@ -33,13 +33,15 @@
   const bubbles = document.createElementNS(NS, 'g'), says = [];
   bubbles.setAttribute('pointer-events', 'none');
   bubbles.setAttribute('aria-hidden', 'true');
-  function say(p, cat) {
-    if (hush > 0 || says.length >= 1 + Math.floor(Math.random() * 3) || says.some(b => Math.hypot(b.p.at[0] - p.at[0], b.p.at[1] - p.at[1]) < 120)) return;
-    hush = 3 + Math.random() * 6;
+  function say(p, cat, text) {
+    const pace = window.fpChat;
+    if (!text && (pace === 'off' || hush > 0 || says.length >= (pace === 'calm' ? 1 : pace === 'lively' ? 4 : 1 + Math.floor(Math.random() * 3)) || says.some(b => Math.hypot(b.p.at[0] - p.at[0], b.p.at[1] - p.at[1]) < 120))) return;
+    hush = (3 + Math.random() * 6) * (pace === 'calm' ? 2 : pace === 'lively' ? .35 : 1);
     const g = document.createElementNS(NS, 'g');
     g.setAttribute('class', 'fl-say');
-    g.innerHTML = `<path fill="#1b1511" stroke="#e9b949" stroke-width="1.4"/><text y="-12" style="font-size:13px;font-weight:600;fill:#fff">${line(cat)}</text>`;
+    g.innerHTML = `<path fill="#1b1511" stroke="#e9b949" stroke-width="1.4"/><text y="-12" style="font-size:13px;font-weight:600;fill:#fff">${text || line(cat)}</text>`;
     bubbles.appendChild(g);
+    p.el.dataset.talk = 1;
     const w = (g.lastChild.getComputedTextLength() || 110) / 2 + 11;
     g.firstChild.setAttribute('d', `M${-w + 11} -31H${w - 11}A13.5 13.5 0 0 1 ${w - 11} -4H5L0 3L-5 -4H${-w + 11}A13.5 13.5 0 0 1 ${-w + 11} -31Z`);
     says.push({ g, p, left: 3, w });
@@ -64,7 +66,7 @@
 
   function person(role) {
     const g = document.createElementNS(NS, 'g');
-    const shirt = role === 'chef' ? '#f8fafc' : role === 'waiter' ? '#1f2937' : pick(COLORS);
+    const shirt = role === 'chef' ? '#f8fafc' : role === 'waiter' ? '#f4efe8' : pick(COLORS);
     const hat = role === 'chef' ? '<circle cx="-1" r="8" fill="#fff" stroke="#cbd5e1"/>' : `<path d="M2 -8Q-11 -11 -10 0Q-11 11 2 8Q-3 0 2 -8Z" fill="${pick(['#1b1512', '#2b2320', '#4a2c1a'])}"/>`;
     g.innerHTML = `<ellipse cx="2" cy="4" rx="15" ry="11" fill="#000" opacity=".34"/><g class="body">
       <g fill="#18181b"><ellipse class="f1" cy="-6" rx="4.5" ry="3"/><ellipse class="f2" cy="6" rx="4.5" ry="3"/></g>
@@ -72,6 +74,10 @@
       <ellipse rx="9" ry="13" fill="${shirt}"/>
       <circle cx="1" r="8" fill="${pick(['#f6c9a0', '#e0a979', '#c68a5e'])}"/>${hat}
       ${role === 'waiter' ? '<g class="tray"><circle cx="18" r="11" fill="#18181b" stroke="#fbbf24" stroke-width="1.4"/><circle cx="16" cy="-4" r="4" fill="#f8fafc"/><circle cx="20" cy="4" r="3.8" fill="#d97706"/></g>' : ''}</g>`;
+    if (role === 'guest' || !['chef', 'waiter'].includes(role)) {
+      g.dataset.style = Math.floor(Math.random() * 4);
+      if (Math.random() < 0.25) g.dataset.glasses = 1;
+    }
     layer.appendChild(g);
     return g;
   }
@@ -88,8 +94,8 @@
   // পথ ধরে এক ধাপ এগোয়; হাঁটলে true
   function step(a, dt, speed) {
     if (a.next >= a.path.length) return false;
-    const [tx, ty] = a.path[a.next], [x, y] = a.at, d = Math.hypot(tx - x, ty - y), s = speed * dt;
-    if (d > 0.5) a.angle = Math.atan2(ty - y, tx - x);
+    const [tx, ty] = a.path[a.next], [x, y] = a.at, d = Math.hypot(tx - x, ty - y), s = speed * dt * (a.pace ||= 0.85 + Math.random() * 0.3);
+    if (d > 0.5) { const turn = Math.atan2(ty - y, tx - x) - a.angle; a.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 10); }
     if (d <= s) { a.at = [tx, ty]; a.next++; }
     else a.at = [x + (tx - x) * s / d, y + (ty - y) * s / d];
     a.phase += dt * 14;
@@ -102,33 +108,52 @@
   const SPOTS = [[128, 232], [170, 232], [212, 232], [254, 232], [170, 242], [240, 242], [325, 215], [325, 275]];
   const KDOOR = [[346, 285], [346, 345]];
   function hire() {
-    staff.push(actor('chef', [150, 232]), actor('chef', [250, 232]), actor('waiter', [346, 280]), actor('waiter', [310, 260]), actor('waiter', [330, 230]));
+    staff.push(actor('chef', [150, 232]), actor('chef', [250, 232]));
+    staff[0].el.dataset.name = 'বাংলা বাবুর্চি';
+    staff[1].el.dataset.name = 'চাইনিজ বাবুর্চি';
   }
 
+  // সিমুলেটরের নিয়ম: অর্ডার নেওয়া → কিচেন থেকে ট্রে → একবার পরিবেশন → নিজের জায়গায় ফেরা
+  const HOMES = [[415, 360], [415, 720], [580, 365]];
+  const tableSide = id => {
+    const t = floor.querySelector(`.fl-table[data-t="${id}"]`);
+    const m = t && /translate\(([\d.]+)[ ,]+([\d.]+)\)/.exec(t.getAttribute('transform'));
+    return m && { busy: t.classList.contains('busy'), at: [+m[1] + (+m[1] > 600 ? -50 : 68), +m[2] + 20] };
+  };
+  const walkTo = (a, to) => go(a, [a.at, ...findPath(a.at, to)]);
+
   function work(a, dt) {
-    const moving = step(a, dt, a.role === 'chef' ? 60 : 150);
+    const moving = step(a, dt, a.role === 'chef' ? 60 : 130);
     if (!moving && (a.wait -= dt) <= 0) {
       if (a.role === 'chef') { go(a, [a.at, pick(SPOTS)]); a.wait = 1 + Math.random() * 2; }
-      else if (a.served) { // কিচেনে ফেরা
-        say(a, a.task);
-        const back = findPath(a.at, KDOOR[1]);
-        go(a, [a.at, ...back, KDOOR[1], KDOOR[0], [310, 260]]);
-        a.served = false;
-        a.wait = 3 + Math.random() * 3;
-      } else {
+      else if (!a.job) {
         const job = jobs.shift();
-        const busy = [...floor.querySelectorAll('.fl-table.busy[data-t]')].filter(t => /^\d+$/.test(t.dataset.t));
-        const t = job ? floor.querySelector(`.fl-table[data-t="${job.id}"]`) : busy.length && pick(busy);
-        const m = t && /translate\(([\d.]+)[ ,]+([\d.]+)\)/.exec(t.getAttribute('transform'));
-        if (!m) { a.wait = 2; return; }
-        a.task = job?.kind || 'serve';
-        const x = +m[1], y = +m[2], side = [x + (x > 600 ? -50 : 68), y + 20];
-        go(a, [a.at, KDOOR[0], KDOOR[1], ...findPath(KDOOR[1], side)]);
-        a.served = true;
-        a.wait = 1.8;
+        const to = job && tableSide(job.id);
+        if (to) {
+          a.job = { id: job.id, kind: job.kind === 'serve' ? 'order' : job.kind, stage: 'table' };
+          walkTo(a, to.at);
+          a.wait = 2;
+        } else { // কাজ না থাকলে খালি হাতে ধীরে টহল
+          walkTo(a, pick(HOMES));
+          a.wait = 4 + Math.random() * 6;
+        }
+      } else if (a.job.stage === 'kitchen') { // ট্রে নিয়ে টেবিলে
+        const to = tableSide(a.job.id);
+        if (to?.busy) { go(a, [a.at, KDOOR[0], KDOOR[1], ...findPath(KDOOR[1], to.at)]); a.job.stage = 'table'; a.wait = 1.8; }
+        else { a.job = null; a.wait = 0; }
+      } else {
+        const guest = groups.get(String(a.job.id))?.people.find(p => !p.leaving && p.next >= p.path.length);
+        const [ask, reply] = a.job.kind === 'order' ? ['Sir, ki diben bolen?', 'Menu dekhe bolchi, pani den age'] : a.job.kind === 'serve' ? ['Sir, gorom gorom khabar!', 'Thank you bhai'] : ['Table-ta muche dicchi', null];
+        a.chain = guest && reply ? [[guest, reply]] : null;
+        say(a, '', ask);
+        if (a.job.kind === 'order') {
+          go(a, [a.at, ...findPath(a.at, KDOOR[1]), KDOOR[1], KDOOR[0], [310, 260]]);
+          a.job.kind = 'serve'; a.job.stage = 'kitchen'; a.wait = 2.5;
+        } else { a.job = null; walkTo(a, pick(HOMES)); a.wait = 3; }
       }
     }
-    const carrying = a.role === 'waiter' && a.served && a.task === 'serve';
+    a.el.dataset.pad = a.job?.kind === 'order' ? 1 : '';
+    const carrying = a.role === 'waiter' && a.job?.kind === 'serve' && a.job.stage === 'table';
     a.el.querySelector('.tray')?.setAttribute('display', carrying ? '' : 'none');
     pose(a.el, ...a.at, a.angle, moving, a.phase, a.role === 'chef' && !moving, carrying);
   }
@@ -231,19 +256,56 @@
   }
 
   let last = performance.now();
+  // একই টেবিলের দুজন পালা করে কথা বলে
+  const TALKS = {
+    enter: [['Ajke ki khabi?', 'Kacchi hole kharap hoy na', 'Tahole duita boli'], ['Jaigata bhaloi, na?', 'Ha, onek thanda'], ['Onek khida lagse', 'Aste, order dei age']],
+    order: [['Kotokkhon lagbe mone hoy?', 'Beshi na, waiter to gelo'], ['Borhani nibi?', 'Obosshoi, thanda dekhe'], ['Office-er ki khobor?', 'Ar bolish na, onek chap', 'Khaiya ne age']],
+    eat: [['Kemon hoise?', 'Sera! Tui kheye dekh', 'De ektu'], ['Jhal ta beshi na?', 'Na, thik ase'], ['Porer bar abar ashbo', 'Ha, family niye']]
+  };
+  function chat(p) {
+    const mates = [...groups.values()].find(x => x.people.includes(p))?.people.filter(m => m !== p && !m.leaving && !m.trip);
+    if (!mates?.length || says.length > 1) return;
+    const mate = pick(mates), phase = p.age < 8 ? 'enter' : p.age < 25 ? 'order' : 'eat';
+    const [first, ...rest] = pick(TALKS[phase]);
+    p.chain = rest.map((t, i) => [i % 2 ? p : mate, t]);
+    say(p, phase, first);
+    hush = 5 + Math.random() * 6;
+  }
+
+  // ওয়েটার সিস্টেমের তালিকা থেকে: যতজন, ততজন, নামসহ
+  function roster() {
+    const names = (typeof W === 'undefined' ? [] : W).filter(w => w.active !== false).map(w => w.name || String(w));
+    const now = staff.filter(a => a.role === 'waiter');
+    if (now.map(a => a.el.dataset.name).join('|') === names.join('|')) return;
+    now.forEach(a => { a.el.remove(); staff.splice(staff.indexOf(a), 1); });
+    names.forEach((name, i) => {
+      const [x, y] = HOMES[i % HOMES.length];
+      const a = actor('waiter', [x, y + Math.floor(i / HOMES.length) * 70]);
+      a.el.dataset.name = name;
+      staff.push(a);
+    });
+  }
+
   function frame(now) {
+    roster();
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     hush -= dt;
     if (hush <= 0) {
       const seated = [...groups.values()].flatMap(g => g.people.filter(p => !p.leaving && !p.trip && p.next >= p.path.length));
-      if (seated.length) { const p = pick(seated); say(p, p.age < 8 ? 'enter' : p.age < 25 ? 'order' : 'eat'); }
+      if (seated.length) { const p = pick(seated); chat(p); }
     }
     for (let i = says.length - 1; i >= 0; i--) {
       const b = says[i], [x, y] = b.p.at;
       b.left -= dt;
       b.g.setAttribute('transform', `translate(${Math.min(786 - b.w, Math.max(48 + b.w, x))} ${y - 20})`);
-      if (b.left <= 0 || !b.p.el.isConnected) { b.g.remove(); says.splice(i, 1); }
+      if (b.left <= 0 || !b.p.el.isConnected) {
+        b.g.remove(); says.splice(i, 1);
+        delete b.p.el.dataset.talk;
+        const next = b.p.chain?.shift();
+        if (next && next[0].el.isConnected) { next[0].chain = b.p.chain; say(next[0], '', next[1]); }
+        b.p.chain = null;
+      }
     }
     groups.forEach((g, id) => {
       g.people = g.people.filter(p => {

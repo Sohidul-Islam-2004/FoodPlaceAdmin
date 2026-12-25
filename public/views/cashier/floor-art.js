@@ -431,17 +431,26 @@
     if (wait) { box(x - 26, y + 30, 52, 18, 9, '#ffd45c'); text(wait, x, y + 43, '#14181c', 13); }
   }
 
+  function tag(text, x = 0, y = 26) {
+    ctx.font = '700 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(text).width + 10;
+    ctx.fillStyle = 'rgba(27,21,17,.82)'; ctx.fillRect(x - w / 2, y - 7, w, 14);
+    ctx.fillStyle = '#fef3c7'; ctx.fillText(text, x, y);
+  }
   function people() {
+    const cashier = document.getElementById('who')?.textContent.trim(); // লগইন করা ক্যাশিয়ার
+    if (cashier) tag(cashier, 707, 958);
     floor.querySelectorAll('.fl-people > g').forEach(g => {
       const body = g.querySelector('.body'), p = at(g);
       if (!body || !p.length || g.style.display === 'none') return;
       const shirt = body.querySelector(':scope > ellipse').getAttribute('fill'), stride = +g.querySelector('.f1').getAttribute('cx') || 0;
       const tray = g.querySelector('.tray'), chef = shirt === '#f8fafc';
       const angle = (+(/rotate\(([-\d.]+)/.exec(body.getAttribute('transform') || '') || [0, 0])[1]) * Math.PI / 180;
-      const ent = { x: 0, y: 0, angle, path: stride ? [1] : [], stepPhase: Math.asin(Math.max(-1, Math.min(1, stride / 6))), armPhase: state.time * 2 };
+      const ent = { x: 0, y: 0, angle: angle + (g.dataset.talk ? Math.sin(state.time * 5) * 0.14 : 0), path: stride ? [1] : [], stepPhase: Math.asin(Math.max(-1, Math.min(1, stride / 6))), armPhase: state.time * 2 };
       ctx.save(); ctx.translate(...p); ctx.scale(0.95, 0.95);
       drawCharacter(ent, { shirt, skin: body.querySelector('circle').getAttribute('fill'), hair: body.querySelector(':scope > path:not(.arms)')?.getAttribute('fill') || '#1b1512',
-        isChef: chef, apron: tray ? '#7c2d12' : chef ? '#e2e8f0' : null, carryingTray: tray && tray.getAttribute('display') !== 'none' });
+        isChef: chef, hairStyle: +g.dataset.style || 0, hasGlasses: !!g.dataset.glasses, holdingNotepad: !!g.dataset.pad, apron: tray ? '#1e293b' : chef ? '#e2e8f0' : null, carryingTray: tray && tray.getAttribute('display') !== 'none' });
+      if (g.dataset.name) tag(g.dataset.name);
       ctx.restore();
     });
   }
