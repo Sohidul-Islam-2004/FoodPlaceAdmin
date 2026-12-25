@@ -10,25 +10,27 @@
   const groups = new Map(), SPEED = 230, born = Date.now();
   const STAIR = [732, 465], DOOR = [[732, 690], [660, 690]], PAY = [596, 996]; // STAIR = মূল দরজার বাইরে
   const COLORS = ['#e4572e', '#2e86ab', '#8e5ea2', '#f2a104', '#3b7a57', '#d6336c'];
-  const LINES = {
-    enter: 'AC-ta darun thanda!|Ei table-ta bhalo hobe|Ajke Kacchi na Tehari?|Onek din por ashlam|Janalar pashe bosi?|Khida-y pet jolche|Aste, chair ta tani|Ajke treat amar!|Jaigata shundor to|Menu-ta dekhi age',
-    order: 'Bhai, mutton kacchi ar borhani den|Extra salad ar lebu diyen|Jhal ektu kom diyen|Pizza-ta 10 inch hobe?|Aj-ker special ki?|Thanda pani diyen age|Burger-e extra cheese|Duita naan beshi diyen|Chicken-ta gorom diyen|Order-ta taratari diben',
-    eat: 'Gondho-tai to shera!|Roast-ta ekdom soft|Borhani-ta sera lagche|Arekta pani diben bhai?|Uff, jhal ase!|Kacchir alu-ta amar|Eta abar khabo|Ek piece ami nilam|Sauce-ta joss|Pet vore gelo|Chhobi tulsi, darao|Dam onujayi bhaloi',
-    wash: 'Agey haat-ta dhuye ashi|Ektu fresh hoye ashi|Saban ase to?|Ami ashtesi, rekhe dio',
-    bye: 'Bhai bill-ta kore den|bKash korbo, QR koi?|Khabar khub bhalo chilo|Abar ashbo!|Cholo, deri hoye gelo|Vangti ase bhai?',
-    cashier: 'Thank you sir! Receipt-ta nin|Abar ashben!|Dhonnobad, bhalo thakben|Receipt ready bhai|Sob thik chilo to sir?',
-    serve: 'Ji sir, ekhoni ashche!|Gorom gorom ready sir!|Ar kichu lagbe sir?|Sabdhane, gorom ache|Enjoy korun sir|Pani diye dicchi',
-    clean: 'Table-ta clean kore dicchi|Plate gula niye jai|Porer guest-er jonno ready|Ekdom chokchoke!'
-  };
   const bags = {};
+  const mood = () => floor.querySelectorAll('.fl-table.busy').length >= 3 ? 'busy' : 'idle';
   function line(cat) { // শেষ না হওয়া পর্যন্ত কোনো লাইন আবার আসে না
-    let b = bags[cat];
-    if (!b?.length) {
-      b = bags[cat] = LINES[cat].split('|');
-      for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
-    }
+    const [who, state] = { enter: ['customer', 'waiting'], order: ['customer', 'waiting'], wash: ['customer', 'waiting'], eat: ['customer', 'eating'], bye: ['customer', 'billing'],
+      cashier: ['cashier', mood()], chef: ['chef', mood()] }[cat] || ['waiter', mood()];
+    let b = bags[who + state];
+    if (!b?.length) b = bags[who + state] = DIALOGUES[who][state].split('|').sort(() => Math.random() - 0.5);
     return b.pop();
   }
+  // এই টেবিলে যা অর্ডার হয়েছে তার একটা নাম
+  function dish(id) {
+    const items = DR.find(d => String(d.tableNo) === String(id) && d.cart.length)?.cart;
+    return items ? e(pick(items).n.replace(/\s*\(.*\)$/, '')) : '';
+  }
+  const FOOD = {
+    waiting: ['{x} কতক্ষণে আসবে ভাই? 😋', '{x} কিন্তু গরম গরম চাই!', 'আজকে {x} খাওয়ার জন্যই আসলাম।', '{x} এর কথা ভেবেই ক্ষুধা বাড়ছে!'],
+    eating: ['{x} টা দারুণ হইছে! 👌', '{x} আরেকটা নিবি?', '{x} এর টেস্ট সেরা! ❤️', 'আমাকে একটু {x} দে তো।'],
+    reply: ['হ, {x} আসলেই সেরা!', 'আমারও {x} খুব পছন্দ।', 'পরের বার আবার {x} নিবো।']
+  };
+  const food = (kind, x) => pick(FOOD[kind]).replace('{x}', x);
+
   let hush = 0;
   const bubbles = document.createElementNS(NS, 'g'), says = [];
   bubbles.setAttribute('pointer-events', 'none');
@@ -118,7 +120,7 @@
   const tableSide = id => {
     const t = floor.querySelector(`.fl-table[data-t="${id}"]`);
     const m = t && /translate\(([\d.]+)[ ,]+([\d.]+)\)/.exec(t.getAttribute('transform'));
-    return m && { busy: t.classList.contains('busy'), at: [+m[1] + (+m[1] > 600 ? -50 : 68), +m[2] + 20] };
+    return m && { busy: t.classList.contains('busy'), at: [+m[1] + (+m[1] > 600 ? -68 : 82), +m[2] + 20] };
   };
   const walkTo = (a, to) => go(a, [a.at, ...findPath(a.at, to)]);
 
@@ -143,7 +145,9 @@
         else { a.job = null; a.wait = 0; }
       } else {
         const guest = groups.get(String(a.job.id))?.people.find(p => !p.leaving && p.next >= p.path.length);
-        const [ask, reply] = a.job.kind === 'order' ? ['Sir, ki diben bolen?', 'Menu dekhe bolchi, pani den age'] : a.job.kind === 'serve' ? ['Sir, gorom gorom khabar!', 'Thank you bhai'] : ['Table-ta muche dicchi', null];
+        const x = dish(a.job.id);
+        const [ask, reply] = a.job.kind === 'order' ? ['স্যার, কী অর্ডার করবেন বলুন?', x ? `${x} দেন ভাই।` : 'মেনু কার্ডটা একটু দিবেন?']
+          : a.job.kind === 'serve' ? [x ? `স্যার, গরম গরম ${x} রেডি!` : 'স্যার, খাবার রেডি!', 'ধন্যবাদ ভাই! 😊'] : ['টেবিলটা মুছে রাখি। ✨', null];
         a.chain = guest && reply ? [[guest, reply]] : null;
         say(a, '', ask);
         if (a.job.kind === 'order') {
@@ -256,20 +260,16 @@
   }
 
   let last = performance.now();
-  // একই টেবিলের দুজন পালা করে কথা বলে
-  const TALKS = {
-    enter: [['Ajke ki khabi?', 'Kacchi hole kharap hoy na', 'Tahole duita boli'], ['Jaigata bhaloi, na?', 'Ha, onek thanda'], ['Onek khida lagse', 'Aste, order dei age']],
-    order: [['Kotokkhon lagbe mone hoy?', 'Beshi na, waiter to gelo'], ['Borhani nibi?', 'Obosshoi, thanda dekhe'], ['Office-er ki khobor?', 'Ar bolish na, onek chap', 'Khaiya ne age']],
-    eat: [['Kemon hoise?', 'Sera! Tui kheye dekh', 'De ektu'], ['Jhal ta beshi na?', 'Na, thik ase'], ['Porer bar abar ashbo', 'Ha, family niye']]
-  };
+  // একই টেবিলের দুজন পালা করে কথা বলে, বেশিরভাগ সময় নিজেদের অর্ডার নিয়ে
   function chat(p) {
-    const mates = [...groups.values()].find(x => x.people.includes(p))?.people.filter(m => m !== p && !m.leaving && !m.trip);
-    if (!mates?.length || says.length > 1) return;
-    const mate = pick(mates), phase = p.age < 8 ? 'enter' : p.age < 25 ? 'order' : 'eat';
-    const [first, ...rest] = pick(TALKS[phase]);
-    p.chain = rest.map((t, i) => [i % 2 ? p : mate, t]);
-    say(p, phase, first);
-    hush = 5 + Math.random() * 6;
+    const found = [...groups].find(([, g]) => g.people.includes(p));
+    const mates = found?.[1].people.filter(m => m !== p && !m.leaving && !m.trip);
+    if (!mates?.length) return;
+    const phase = p.age < 25 ? 'order' : 'eat', x = dish(found[0]), mate = pick(mates);
+    const about = x && Math.random() < 0.7;
+    p.chain = [[mate, about ? food('reply', x) : line(phase)]];
+    say(p, phase, about ? food(phase === 'eat' ? 'eating' : 'waiting', x) : line(phase));
+    hush = 4 + Math.random() * 5;
   }
 
   // ওয়েটার সিস্টেমের তালিকা থেকে: যতজন, ততজন, নামসহ
@@ -286,6 +286,31 @@
     });
   }
 
+  // ক্যাশিয়ার ডেস্কে ক্লিক → সব বিল; ওয়েটারে ক্লিক → তার বোনাস ও বিক্রির তালিকা
+  function personAt(ev) {
+    const m = floor.querySelector('svg.fl-room')?.getScreenCTM();
+    if (!m) return null;
+    const { x, y } = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+    const w = staff.find(a => a.role === 'waiter' && Math.hypot(a.at[0] - x, a.at[1] - y) < 30);
+    if (w) return { waiter: w.el.dataset.name };
+    return x > 620 && x < 768 && y > 955 && y < 1060 ? { cashier: true } : null;
+  }
+  floor.addEventListener('click', ev => {
+    const hit = personAt(ev);
+    if (!hit) return;
+    ev.stopPropagation();
+    if (hit.cashier) { go('hist'); return; }
+    go('wtr');
+    let tries = 25; // রিপোর্ট লোড হওয়া পর্যন্ত অপেক্ষা
+    const open = () => {
+      const i = WD.findIndex(w => w.name === hit.waiter);
+      if (i >= 0) wd(i);
+      else if (--tries) setTimeout(open, 200);
+    };
+    setTimeout(open, 300);
+  }, true);
+  floor.addEventListener('mousemove', ev => { floor.style.cursor = personAt(ev) ? 'pointer' : ''; });
+
   function frame(now) {
     roster();
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -293,7 +318,9 @@
     hush -= dt;
     if (hush <= 0) {
       const seated = [...groups.values()].flatMap(g => g.people.filter(p => !p.leaving && !p.trip && p.next >= p.path.length));
-      if (seated.length) { const p = pick(seated); chat(p); }
+      const crew = [...staff, { at: [690, 1000], el: desk, role: 'cashier' }];
+      if (seated.length && Math.random() < 0.65) chat(pick(seated));
+      else if (crew.length) { const c = pick(crew); say(c, c.role); }
     }
     for (let i = says.length - 1; i >= 0; i--) {
       const b = says[i], [x, y] = b.p.at;

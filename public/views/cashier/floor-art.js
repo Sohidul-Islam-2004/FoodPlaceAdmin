@@ -375,7 +375,7 @@
     line('M85 415V168H578V235H692V322H773V442H692V650M692 730V760H773V782M773 865V1063H85V1018M85 830V695M85 321H325M368 321H408M450 321H578V168M388 168V321', '#1e242c', 13);
     line('M85 415V695M85 830V1018', '#7dd3fc', 6);
     line('M699 646V450H766V646M699 482H766M699 514H766M699 546H766M699 578H766M699 610H766', '#8a6646', 3);
-    ctx.save(); ctx.translate(66, 555); ctx.rotate(-Math.PI / 2); text('জানালা', 0, 0, '#334155', 13); ctx.restore();
+
   }
 
   const DOORS = [[692, 690, Math.PI / 2, 80, true], [773, 823, Math.PI / 2, 83], [346.5, 321, Math.PI, 43], [429, 321, Math.PI, 42]]
@@ -431,15 +431,22 @@
     if (wait) { box(x - 26, y + 30, 52, 18, 9, '#ffd45c'); text(wait, x, y + 43, '#14181c', 13); }
   }
 
-  function tag(text, x = 0, y = 26) {
-    ctx.font = '700 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const w = ctx.measureText(text).width + 10;
-    ctx.fillStyle = 'rgba(27,21,17,.82)'; ctx.fillRect(x - w / 2, y - 7, w, 14);
-    ctx.fillStyle = '#fef3c7'; ctx.fillText(text, x, y);
+  // ছোট নাম: "মো:" বাদ, প্রথম অংশ; দুজনের এক হলে পরের অংশের আদ্যক্ষর
+  const parts = n => { const p = n.split(/\s+/).filter(w => !/^(মো[:ঃ.]?|মোঃ|মোহাম্মদ|md\.?|mr\.?)$/i.test(w)); return p.length ? p : [n]; };
+  // একই প্রথম নাম দুজনের হলে প্রথমজন সেটাই, পরেরজন দ্বিতীয় নাম
+  function short(name) {
+    const [first, next] = parts(name);
+    const same = [...floor.querySelectorAll('.fl-people > g[data-name]')].map(g => g.dataset.name).filter(n => parts(n)[0] === first);
+    return same.indexOf(name) > 0 && next ? next : first;
+  }
+  function tag(name, x = 0, y = 26) {
+    if (name.includes('বাবুর্চি')) return;
+    const text = short(name);
+    ctx.font = '700 12px "Hind Siliguri", "Noto Sans Bengali", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2b1a0f'; ctx.strokeText(text, x, y);
+    ctx.fillStyle = '#fff7e6'; ctx.fillText(text, x, y);
   }
   function people() {
-    const cashier = document.getElementById('who')?.textContent.trim(); // লগইন করা ক্যাশিয়ার
-    if (cashier) tag(cashier, 707, 958);
     floor.querySelectorAll('.fl-people > g').forEach(g => {
       const body = g.querySelector('.body'), p = at(g);
       if (!body || !p.length || g.style.display === 'none') return;
@@ -480,7 +487,7 @@
     Object.assign(cv.style, { left: r.left - f.left + floor.scrollLeft + 'px', top: r.top - f.top + floor.scrollTop + 'px', width: r.width + 'px', height: r.height + 'px' });
     const W = Math.round(r.width * d), H = Math.round(r.height * d);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-    const k = Math.min(W / 742, H / 920), view = [k, 0, 0, k, (W - 742 * k) / 2 - 46 * k, (H - 920 * k) / 2 - 154 * k];
+    const k = Math.min(W / 706, H / 916), view = [k, 0, 0, k, (W - 706 * k) / 2 - 76 * k, (H - 916 * k) / 2 - 158 * k];
     const tables = [...floor.querySelectorAll('.fl-table[data-t]')];
     const sign = [W, H, document.fonts?.status, ...tables.map(t => t.textContent + t.classList.contains('busy') + t.classList.contains('now') + t.matches(':hover'))].join('|');
     if (sign !== cached) { // টেবিল বদলালে বা সেকেন্ডে একবার
