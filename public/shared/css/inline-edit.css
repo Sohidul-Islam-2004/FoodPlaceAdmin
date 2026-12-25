@@ -250,3 +250,54 @@
 @media screen {
   html body .inv .inv-card tbody tr:nth-child(n) td.auto.auto:not(.u.neg) { color: var(--fp-text, #161515); }
 }
+
+/* =====================================================================
+   এন্ট্রি ঘর: পুরো ঘর জুড়ে রঙিন ব্যাকগ্রাউন্ড
+   ===================================================================== */
+:root { --ie-entry: color-mix(in srgb, #ffc933 11%, var(--fp-surface,#fff)); --ie-entry-line: color-mix(in srgb, var(--fp-accent,#a26f21) 38%, var(--fp-surface,#fff)); }
+
+@media screen {
+  /* আয়-ব্যয় ও অন্যান্য হিসাবের শিট */
+  html body .hs-table td:has(input:not([readonly])),
+  html body .ac-seg td:has(input:not([readonly])),
+  html body #acBody td:has(input[data-k]:not([readonly])) { background: var(--ie-entry) !important; }
+
+  /* বেতন শিট */
+  html body .xl-book .xl tbody tr td.adj:has(input.n) { padding: 0; background: var(--ie-entry); }
+  html body .xl-book .xl tbody td.adj input.n {
+    display: block; max-width: none; height: 44px; margin: 0;
+    border: 0 !important; border-radius: 0 !important; background: transparent !important;
+  }
+  html body .xl-book .xl tbody td.adj input.n:focus {
+    border: 0 !important; background: var(--fp-surface,#fff) !important;
+    box-shadow: inset 0 0 0 2px var(--fp-accent,#a26f21) !important;
+  }
+}
+
+/* ইনভেন্টরি ও মেইন স্টক: বড় স্ক্রিনে ইনপুটই পুরো ঘর */
+@media screen and (min-width: 721px) {
+  html body .inv .inv-card tbody tr:nth-child(n) td:has(input[data-f][data-f]) { height: 52px; padding: 0; background: var(--ie-entry); }
+  html body .inv .inv-card tbody tr:nth-child(n) td input[data-f][data-f] {
+    display: block; max-width: none; height: 51px; margin: 0;
+    border: 0 !important; border-radius: 0 !important; background: transparent !important;
+  }
+  html body .inv .inv-card tbody tr:nth-child(n) td input[data-f][data-f]:focus {
+    border: 0 !important; background: var(--fp-surface,#fff) !important;
+    box-shadow: inset 0 0 0 2px var(--fp-accent,#a26f21) !important;
+  }
+  html body .inv .inv-card tbody tr:nth-child(n) td input[data-f][data-f].bad { box-shadow: inset 0 0 0 2px #b42318 !important; }
+}
+
+/* মোবাইল: কার্ড লেআউটে ইনপুট বক্সটাই পুরো রঙিন */
+@media screen and (max-width: 720px) {
+  html body .inv .inv-card tbody tr:nth-child(n) td input[data-f][data-f] { max-width: none; background: var(--ie-entry) !important; }
+}
+
+/* এন্ট্রি ঘরের চারপাশে স্পষ্ট দাগ */
+@media screen {
+  html body .inv .inv-card tbody tr:nth-child(n) td:has(input[data-f][data-f]),
+  html body .xl-book .xl tbody tr td.adj:has(input.n) {
+    border-right: 1px solid var(--ie-entry-line) !important;
+    border-bottom: 1px solid var(--ie-entry-line) !important;
+  }
+}

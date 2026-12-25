@@ -2235,3 +2235,42 @@ dialog.inv {
     color: var(--fp-muted,#82786d) !important;
   }
 }
+
+/* Inventory sheet header — same compact two-row color layout used across portals */
+.inv .inv-card thead.inv-sheet-head tr:first-child th {
+  height: 34px;
+  border-bottom-width: 1px;
+  border-right: 1px solid rgba(255, 255, 255, .24);
+  font-size: .82rem;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+
+.inv .inv-card thead.inv-sheet-head tr:nth-child(2) th {
+  height: 34px;
+  border-right: 1px solid rgba(255, 255, 255, .24);
+  font-size: .82rem;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+
+.inv .inv-card thead.inv-sheet-head th.hx-green {
+  background: #287c68 !important;
+  color: #fff !important;
+}
+
+.inv .inv-card thead.inv-sheet-head th.hx-blue {
+  background: #98600a !important;
+  color: #fff !important;
+}
+
+.inv .inv-card thead.inv-sheet-head th.hx-purple,
+.inv .inv-card thead.inv-sheet-head th.hx-teal {
+  background: #70675e !important;
+  color: #fff !important;
+}
+
+.inv .inv-card thead.inv-sheet-head th.hx-brown {
+  background: #8a5a06 !important;
+  color: #fff !important;
+}

@@ -130,25 +130,25 @@
         fail(error);
       }
     };
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--fp-accent').trim() || '#a26f21';
     frame.srcdoc = `<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>ফুড প্লেস - ${esc(label)} ইনভেন্টরি - ${esc(S.date)}</title>
       <style>
         @page{size:A4 landscape;margin:12mm}
         *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-        body{font-family:'Noto Sans Bengali','Nirmala UI',sans-serif;color:#17231c}
+        body{font-family:'Noto Sans Bengali','Nirmala UI',sans-serif;color:#201e1e}
         header{text-align:center;margin:0 0 16px}
-        h1{margin:0 0 4px;color:#1d6f42;font-size:19px}
-        p{margin:0;color:#526357;font-size:12px}
+        h1{margin:0 0 4px;color:${accent};font-size:19px}
+        p{margin:0;color:#5f574e;font-size:12px}
         table{width:100%;border-collapse:collapse;font-size:12px}
         thead{display:table-header-group}
-        th,td{padding:8px 6px;border:1px solid #cfd8d3;text-align:center}
-        th{background:#1d6f42;color:#fff;font-weight:700}
-        th.g{background:#7f571a}th.r{background:#70675e}
+        th,td{padding:8px 6px;border:1px solid #d9d0c1;text-align:center}
+        th{background:color-mix(in srgb,${accent} 52%,#14100a);color:#fff;font-weight:700}
         tbody td:nth-child(2){text-align:left}
-        tbody tr:nth-child(even){background:#f1f7f3}
+        tbody tr:nth-child(even){background:#f8f5f0}
         tr{break-inside:avoid}
       </style></head><body>
       <header><h1>ফুড প্লেস — ${esc(label)} ইনভেন্টরি (${groupLabel})</h1><p>${new Date(S.date + 'T00:00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></header>
-      <table><thead><tr><th rowspan="2">ক্রমিক নং</th><th rowspan="2">আইটেমের নাম</th><th colspan="3" class="g">স্টক</th><th colspan="2" class="r">ব্যবহার</th><th rowspan="2">দর</th><th rowspan="2" class="g">মোট টাকা (অবশিষ্ট × দর)</th></tr><tr><th class="g">পূর্বের</th><th class="g">নতুন স্টক</th><th class="g">মোট</th><th class="r">অবশিষ্ট</th><th class="r">খরচ</th></tr></thead>
+      <table><thead><tr><th rowspan="2">ক্রমিক নং</th><th rowspan="2">আইটেমের নাম</th><th colspan="3">স্টক</th><th colspan="2">ব্যবহার</th><th rowspan="2">দর</th><th rowspan="2">মোট টাকা (অবশিষ্ট × দর)</th></tr><tr><th>পূর্বের</th><th>নতুন স্টক</th><th>মোট</th><th>অবশিষ্ট</th><th>খরচ</th></tr></thead>
       <tbody>${rows.join('')}</tbody></table><p>সর্বমোট টাকা: ${esc($('.inv-sum').textContent)} | খরচের টাকা: ${esc($('.inv-use').textContent)}</p>
       </body></html>`;
     document.body.appendChild(frame);
@@ -327,7 +327,8 @@
     dlg.innerHTML = `<div class="inv-bar"><div class="inv-date"><button type="button" data-step="-1" aria-label="আগের দিন">‹</button><input type="date" aria-label="তারিখ"><button type="button" data-step="1" aria-label="পরের দিন">›</button></div><label class="inv-pick"><span>ক্যাটাগরি</span><select aria-label="ক্যাটাগরি"></select></label><label class="inv-pick inv-sub"><span>ভাগ</span><select aria-label="ভাগ">${GROUPS.map(([g, l]) => `<option value="${g}"${g === S.group ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="ms-find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="ms-search" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="খুঁজুন: chal, tel, চিনি" aria-label="আইটেম খুঁজুন"><span class="ms-count" role="status"></span><button type="button" class="ms-clear" aria-label="খোঁজা মুছুন" hidden>×</button></div><button type="button" class="inv-print">প্রিন্ট করুন</button></div>
       <div class="inv-head"><h3></h3><span class="ms-date"></span><span class="inv-status" role="status"></span></div>
-      <div class="inv-card"><div class="inv-scroll"><table><colgroup><col class="c-no"><col class="c-name"><col><col><col><col><col><col><col class="c-money"></colgroup><thead><tr><th rowspan="2" class="hx-green">ক্রমিক<br>নং</th><th rowspan="2" class="hx-green">আইটেমের নাম</th><th colspan="3" class="hx-blue">স্টক</th><th colspan="2" class="hx-purple">ব্যবহার</th><th rowspan="2" class="hx-teal">দর</th><th rowspan="2" class="hx-brown">মোট টাকা<br><small>অবশিষ্ট × দর</small></th></tr><tr><th class="hx-blue">পূর্বের</th><th class="hx-blue">নতুন স্টক</th><th class="hx-blue">মোট</th><th class="hx-purple">অবশিষ্ট</th><th class="hx-purple">খরচ</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="8">সর্বমোট টাকা (অবশিষ্ট × দর)</td><td><b class="inv-sum"></b></td></tr><tr class="ms-use-row"><td colspan="8">সর্বমোট খরচের টাকা (খরচ × দর)</td><td><b class="inv-use"></b></td></tr></tfoot></table></div>
+      <div class="inv-card"><div class="inv-scroll"><table><colgroup><col class="c-no"><col class="c-name"><col><col><col><col><col><col><col class="c-money"></colgroup><thead class="inv-sheet-head"><tr><th rowspan="2" class="hx-green">ক্রমিক<br>নং</th><th rowspan="2" class="hx-green">আইটেমের নাম</th><th colspan="3" class="hx-blue">স্টক</th><th colspan="2" class="hx-purple">ব্যবহার</th><th rowspan="2" class="hx-teal">দর</th><th rowspan="2" class="hx-brown">মোট টাকা<br><small>অবশিষ্ট × দর</small></th></tr><tr><th class="hx-blue">পূর্বের</th><th class="hx-blue">নতুন স্টক</th><th class="hx-blue">মোট</th><th class="hx-purple">অবশিষ্ট</th><th class="hx-purple">খরচ</th></tr></thead><tbody></tbody></table></div>
+      <div class="inv-totals"><div class="inv-tcard"><span>সর্বমোট টাকা<small>অবশিষ্ট × দর</small></span><b class="inv-sum"></b></div><div class="inv-tcard use"><span>সর্বমোট খরচের টাকা<small>খরচ × দর</small></span><b class="inv-use"></b></div></div>
       <p class="ms-no-results" role="status" hidden>কোনো আইটেম পাওয়া যায়নি।</p>
       <p class="inv-empty" hidden>এই ক্যাটাগরিতে এখনো কোনো আইটেম নেই। নিচে নাম লিখে সারি যোগ করুন।</p></div>`;
     if (admin) {
