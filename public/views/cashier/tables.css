@@ -887,3 +887,8 @@ html body #pg-bill .slip .lns .ln .x,html body #pg-bill .slip .lns .ln .x.rm{hei
   html body #pg-bill .slip .lns .stp input.ln-qty { height: 38px !important; font-size: 20px; }
   html body #pg-bill .slip .lns .ln .x, html body #pg-bill .slip .lns .ln .x.rm { width: 36px; height: 36px; }
 }
+
+/* টাইলস মেঝে */
+.fl-room .floor{fill:url(#fl-tile)}
+/* কিচেনে যাওয়া আইটেমের তালা */
+#pg-bill .slip .ln-lock{justify-self:center;font-size:18px;line-height:1;cursor:not-allowed}

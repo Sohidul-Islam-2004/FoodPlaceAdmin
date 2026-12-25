@@ -38,6 +38,7 @@
 
   // দেয়াল, দরজা, জানালা ও রিসিপশন
   const ROOM = `
+    <defs><pattern id="fl-tile" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#f7f6f1"/><path d="M32 0H0V32" fill="none" stroke="#e2e0d8" stroke-width="1.5"/></pattern></defs>
     <path class="floor" d="M85 168H578V235H692V322H773V442H692V760H773V1063H85Z"/>
     <path class="wall" d="M85 415V168H578V235H692V322H773V442H692V650M692 730V760H773V782M773 865V1063H85V1018M85 830V695"/>
     <path class="wall" d="M85 321H325M368 321H408M450 321H578V168"/>

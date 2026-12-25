@@ -626,40 +626,7 @@ app.post('/api/removed', ah(async (req, res) => {
 }));
 
 // কিচেনে পাঠানো আইটেম চলমান বিল থেকে সরানো: "সরানো" তালিকায় যায়, সেখান থেকে ডিলিট করতে ম্যানেজার PIN লাগে
-app.post('/api/bills/:id/remove-line', ah(async (req, res) => {
-  const b = req.body, rid = String(b.rid || ''), name = String(b.name || ''), parcel = !!b.parcel;
-  if (!/^[\w-]{8,60}$/.test(rid) || !name) return res.status(400).json({ error: 'সরানো আইটেমের তথ্য ঠিক নয়।' });
-  const bill = await Bill.findOne({ _id: req.params.id, ...sectionBillFilter(req.user) });
-  if (!bill) return res.status(404).json({ error: 'বিল পাওয়া যায়নি' });
-  if (await RemovedItem.exists({ _id: rid })) return res.json(bill); // একই অনুরোধ আবার এসেছে
-  if (bill.status !== 'open' || bill.voidedAt) return res.status(409).json({ error: 'বিলটি আর চলমান নেই।' });
-  const rev = bill.rev || 0;
-  const stale = { error: 'বিলটি এর মধ্যে বদলে গেছে। টেবিলটি আবার লোড করুন।' };
-  if (+(b.rev || 0) !== rev) return res.status(409).json(stale);
-
-  const old = bill.toObject();
-  const lines = old.lines;
-  const line = lines.find(l => l.name === name && !!l.parcel === parcel && l.price === +b.price);
-  if (!line) return res.status(409).json(stale);
-  const qty = Math.min(line.qty, Math.max(1, Math.floor(+b.qty) || 1));
-  line.qty -= qty;
-  const kept = lines.filter(l => l.qty > 0);
-  const kots = trimTickets(kept, old.kots || [], name, parcel);
-  const { subtotal, discount, total, totalBonus, actualSell, bonus } = calc(kept, old.waiters, old.section, old.discount);
-
-  await RemovedItem.create({
-    _id: rid, draft: String(b.draft || ''), name, price: line.price, qty, parcel,
-    waiter: (old.waiters || []).join(', '), tableNo: old.tableNo, section: old.section,
-    cashierId: req.user.staffId || '', cashierName: req.user.name || ''
-  });
-  const saved = await Bill.findOneAndUpdate({ _id: bill._id, status: 'open', voidedAt: null, rev: rev || { $in: [0, null] } },
-    { $set: { lines: kept, kots, subtotal, discount, total, totalBonus, actualSell, bonus, rev: rev + 1,
-      // সব আইটেম সরালে টেবিল খালি হয়
-      ...(!kept.length && { voidedAt: new Date(), voidedBy: req.user.name || '' }) } }, { new: true });
-  if (saved) return res.json(saved);
-  await RemovedItem.deleteOne({ _id: rid });
-  res.status(409).json(stale);
-}));
+app.post('/api/bills/:id/remove-line', (req, res) => res.status(403).json({ error: 'কিচেনে পাঠানো আইটেম সরানো যাবে না।' }));
 
 app.get('/api/removed', ah(async (req, res) =>
   res.json(await RemovedItem.find(sectionBillFilter(req.user)).sort('-createdAt').limit(1000))));

@@ -1206,7 +1206,7 @@ function cartLineHtml(x, i) {
       <button type="button" onclick="qy(${i},1)" aria-label="বাড়ান">+</button>
     </span>
     <b class="ln-amt">${T(x.p * x.q)}</b>
-    ${freeQty(x) ? `<button type="button" class="x${isEditBill(bill) ? '' : ' rm'}" onclick="removeLine(${i})" aria-label="সরান">${isEditBill(bill) ? '×' : 'সরান'}</button>` : `<button type="button" class="x rm" onclick="removeSentLine(${i})" title="কিচেনে গেছে" aria-label="সরান">সরান</button>`}
+    ${freeQty(x) ? `<button type="button" class="x${isEditBill(bill) ? '' : ' rm'}" onclick="removeLine(${i})" aria-label="সরান">${isEditBill(bill) ? '×' : 'সরান'}</button>` : `<span class="ln-lock" role="img" aria-label="লক: কিচেনে গেছে" title="কিচেনে গেছে, সরানো যাবে না">🔒</span>`}
   </div>`;
 }
 
