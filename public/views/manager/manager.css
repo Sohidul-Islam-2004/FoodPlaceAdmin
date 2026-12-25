@@ -10665,3 +10665,15 @@ body {
     text-align: left;
     cursor: pointer;
 }
+
+/* সাইজ ও দামের ঘর পুরো চওড়া, আর ০–৪ স্টার বাছাই */
+#mnItemDlg .mn-vwrap { width: 100%; justify-self: stretch; box-sizing: border-box; }
+.mn-stars { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: .6rem .8rem .75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); }
+.mn-stars legend { padding: 0 .3rem; font-weight: 600; font-size: .85rem; }
+#mnItemDlg .mn-stars label { flex: 1 1 82px; display: block; position: relative; margin: 0; cursor: pointer; }
+#mnItemDlg .mn-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.mn-stars span { display: grid; place-items: center; gap: .1rem; padding: .45rem .3rem; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: #a06d1f; line-height: 1.4; }
+.mn-stars small { color: #555; }
+.mn-stars input:checked + span { border-color: #a06d1f; background: #fff3d6; box-shadow: 0 0 0 1px #a06d1f inset; }
+.mn-stars input:focus-visible + span { outline: 2px solid #a06d1f; outline-offset: 2px; }
+#menu .mn-card-top .mn-star.on { width: auto; min-width: 34px; padding-inline: .4rem; white-space: nowrap; }

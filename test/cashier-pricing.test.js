@@ -17,3 +17,9 @@ test('cashier uses Chinese prices for Bangla items only on Chinese business bill
 test('Chinese business pricing falls back to the regular price when no Chinese price is set', () => {
   assert.equal(unitPrice({ price: 30 }, 'chinese'), 30);
 });
+
+test('each star adds 5 taka per piece, up to four stars', () => {
+  const { bonus } = require('../public/shared/js/calc');
+  for (const [special, expected] of [[0, 0], [true, 10], [1, 10], [2, 20], [4, 40], [9, 40]])
+    assert.equal(bonus([{ price: 100, qty: 2, special }], 'bangla', 1).starBonus, expected);
+});

@@ -10,13 +10,13 @@ const express = require('express'),
   crypto = require('crypto');
 const { checkShape, authoritativeLines } = require('./pricing');
 const { Staff, StaffLogin, StaffPhoto, CashierEditPin } = require('../../config/schema');
-const { bonus: calcBonus, discount: calcDiscount } = require('../../../public/shared/js/calc'); // ব্রাউজারের সাথে একই বোনাস নিয়ম
+const { bonus: calcBonus, discount: calcDiscount, stars: calcStars } = require('../../../public/shared/js/calc'); // ব্রাউজারের সাথে একই বোনাস নিয়ম
 const { Schema } = mongoose;
 const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace', { useCache: true });
 const model = (name, schema) => menuDb.models[name] || menuDb.model(name, schema);
 
 const SECTIONS = ['bangla', 'chinese']; // মেনুর দুটি সেকশন: বাংলা খাবার ও চাইনিজ
-const { newTickets, removedSent } = require('./kot');
+const { newTickets, removedSent, trimTickets } = require('./kot');
 const Item = model('Item', new Schema({
   code: String, // কোড লিখলেই আইটেম আসে (যেমন 52, B1, L20)
   name: String,
@@ -24,7 +24,7 @@ const Item = model('Item', new Schema({
   note: { type: String, default: '' }, // সেট/কম্বোর ভেতরে কী কী আছে
   category: String,
   section: { type: String, enum: SECTIONS, default: 'bangla' },
-  special: { type: Boolean, default: false },
+  special: { type: Number, default: 0 }, // স্টার সংখ্যা ০–৪
   variants: [{ label: String, price: Number, chinese_price: Number, _id: false }] // chinese_price: চাইনিজ বিভাগে অর্ডার হলে ঐচ্ছিক বিকল্প দাম
 }));
 const Category = model('Category', new Schema({ name: { type: String, unique: true }, section: { type: String, enum: SECTIONS, default: 'bangla' } }));
@@ -35,7 +35,7 @@ const billSchema = new Schema({
   status: { type: String, default: 'paid' }, // 'open' = running table, 'paid' = completed bill
   rev: { type: Number, default: 0 }, // goes up every time a waiter adds to an open table
   waiters: [String],
-  lines: [{ name: String, price: Number, qty: Number, special: Boolean, parcel: { type: Boolean, default: false }, custom: Boolean, _id: false }], // custom: মেনুতে নেই, হাতে লেখা দাম
+  lines: [{ name: String, price: Number, qty: Number, special: Number, parcel: { type: Boolean, default: false }, custom: Boolean, _id: false }], // custom: মেনুতে নেই, হাতে লেখা দাম
   requestHash: String, // একই সেভ অনুরোধ আবার এলে চেনার জন্য
   saveRequestId: String, // খোলা বিল paid করার অনুরোধ
   subtotal: Number, // ডিসকাউন্টের আগের মোট
@@ -59,7 +59,7 @@ const billSchema = new Schema({
     oldTableNo: String,
     newTableNo: String,
     oldDiscount: Number,
-    oldLines: [{ name: String, price: Number, qty: Number, special: Boolean, parcel: Boolean, _id: false }],
+    oldLines: [{ name: String, price: Number, qty: Number, special: Number, parcel: Boolean, _id: false }],
     _id: false
   }],
   held: { type: Boolean, default: false }, // ভুল আছে, পরে সংশোধনের জন্য সাইডে রাখা
@@ -115,7 +115,7 @@ function clean(b, section) {
     name: String(l.name),
     price: Math.max(0, +l.price || 0),
     qty: Math.max(1, +l.qty || 1),
-    special: !!l.special,
+    special: calcStars(l.special),
     parcel: !!l.parcel
   }));
   const waiters = [...new Set((b.waiters || []).map(String).filter(Boolean))];
@@ -477,7 +477,7 @@ app.get('/api/kot', ah(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({
     now: new Date(),
-    tickets: bills.flatMap(b => b.kots.map(t => ({ billId: String(b._id), no: b.no, tableNo: b.tableNo, waiters: b.waiters, id: t.id, kitchen: t.kitchen, sentAt: t.sentAt, doneAt: t.doneAt, items: t.items })))
+    tickets: bills.flatMap(b => b.kots.filter(t => t.items.length).map(t => ({ billId: String(b._id), no: b.no, tableNo: b.tableNo, waiters: b.waiters, id: t.id, kitchen: t.kitchen, sentAt: t.sentAt, doneAt: t.doneAt, items: t.items })))
   });
 }));
 
@@ -488,7 +488,7 @@ app.put('/api/kot/:billId/:ticket/done', ah(async (req, res) => {
 }));
 
 // সেভ হওয়া বিলের ভুল শুধু অ্যাডমিন সংশোধন করতে পারবেন; প্রতিটি সংশোধন (কে, কত টাকা) বিলের ভেতরেই লেখা থাকে
-const lineKey = l => [String(l.name), +l.price || 0, +l.qty || 0, !!l.special, !!l.parcel].join('|');
+const lineKey = l => [String(l.name), +l.price || 0, +l.qty || 0, calcStars(l.special), !!l.parcel].join('|');
 const linesKey = lines => (lines || []).map(lineKey).sort().join('\n');
 
 async function editPaidBill(req, res, existing) {
@@ -529,7 +529,7 @@ async function editPaidBill(req, res, existing) {
     oldTableNo: old.tableNo || '',
     newTableNo: d.tableNo,
     oldDiscount: old.discount?.amount || 0,
-    oldLines: (old.lines || []).map(l => ({ name: l.name, price: l.price, qty: l.qty, special: !!l.special, parcel: !!l.parcel }))
+    oldLines: (old.lines || []).map(l => ({ name: l.name, price: l.price, qty: l.qty, special: calcStars(l.special), parcel: !!l.parcel }))
   };
   const saved = await Bill.findOneAndUpdate(
     { _id: req.params.id, status: { $ne: 'open' }, rev: rev || { $in: [0, null] } },
@@ -623,6 +623,42 @@ app.post('/api/removed', ah(async (req, res) => {
     cashierId: req.user.staffId || '', cashierName: req.user.name || '', reason: '', voidedAt: null, createdAt: new Date()
   } }, { upsert: true });
   res.json({ ok: true });
+}));
+
+// কিচেনে পাঠানো আইটেম চলমান বিল থেকে সরানো: "সরানো" তালিকায় যায়, সেখান থেকে ডিলিট করতে ম্যানেজার PIN লাগে
+app.post('/api/bills/:id/remove-line', ah(async (req, res) => {
+  const b = req.body, rid = String(b.rid || ''), name = String(b.name || ''), parcel = !!b.parcel;
+  if (!/^[\w-]{8,60}$/.test(rid) || !name) return res.status(400).json({ error: 'সরানো আইটেমের তথ্য ঠিক নয়।' });
+  const bill = await Bill.findOne({ _id: req.params.id, ...sectionBillFilter(req.user) });
+  if (!bill) return res.status(404).json({ error: 'বিল পাওয়া যায়নি' });
+  if (await RemovedItem.exists({ _id: rid })) return res.json(bill); // একই অনুরোধ আবার এসেছে
+  if (bill.status !== 'open' || bill.voidedAt) return res.status(409).json({ error: 'বিলটি আর চলমান নেই।' });
+  const rev = bill.rev || 0;
+  const stale = { error: 'বিলটি এর মধ্যে বদলে গেছে। টেবিলটি আবার লোড করুন।' };
+  if (+(b.rev || 0) !== rev) return res.status(409).json(stale);
+
+  const old = bill.toObject();
+  const lines = old.lines;
+  const line = lines.find(l => l.name === name && !!l.parcel === parcel && l.price === +b.price);
+  if (!line) return res.status(409).json(stale);
+  const qty = Math.min(line.qty, Math.max(1, Math.floor(+b.qty) || 1));
+  line.qty -= qty;
+  const kept = lines.filter(l => l.qty > 0);
+  const kots = trimTickets(kept, old.kots || [], name, parcel);
+  const { subtotal, discount, total, totalBonus, actualSell, bonus } = calc(kept, old.waiters, old.section, old.discount);
+
+  await RemovedItem.create({
+    _id: rid, draft: String(b.draft || ''), name, price: line.price, qty, parcel,
+    waiter: (old.waiters || []).join(', '), tableNo: old.tableNo, section: old.section,
+    cashierId: req.user.staffId || '', cashierName: req.user.name || ''
+  });
+  const saved = await Bill.findOneAndUpdate({ _id: bill._id, status: 'open', voidedAt: null, rev: rev || { $in: [0, null] } },
+    { $set: { lines: kept, kots, subtotal, discount, total, totalBonus, actualSell, bonus, rev: rev + 1,
+      // সব আইটেম সরালে টেবিল খালি হয়
+      ...(!kept.length && { voidedAt: new Date(), voidedBy: req.user.name || '' }) } }, { new: true });
+  if (saved) return res.json(saved);
+  await RemovedItem.deleteOne({ _id: rid });
+  res.status(409).json(stale);
 }));
 
 app.get('/api/removed', ah(async (req, res) =>

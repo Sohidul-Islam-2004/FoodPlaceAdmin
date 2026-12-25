@@ -855,3 +855,35 @@ html body #suggest .sg-hint kbd {
   font: 600 11px/1.25 system-ui, sans-serif;
   color: var(--t);
 }
+
+/* ===== বিলিং পেজ: সার্চ, পরিমাণ ঘর ও বিলের লাইন ===== */
+html body #pg-bill .bill-top .search-box input#q{min-height:58px;padding-left:52px;font-size:19px;border:2px solid var(--line);border-radius:99px;background:var(--s);box-shadow:0 4px 16px #0000000f;transition:border-color .15s,box-shadow .15s}
+html body #pg-bill .bill-top .search-box input#q:focus{outline:none;border-color:var(--a);box-shadow:0 0 0 4px color-mix(in srgb,var(--a) 20%,transparent),0 8px 24px #0000001a}
+html body #pg-bill .bill-top .search-box .search-ico{left:20px;width:22px;height:22px;color:var(--a);stroke:var(--a)}
+html body #suggest .sg-name mark{background:color-mix(in srgb,var(--a) 28%,transparent);color:inherit;border-radius:3px}
+html body #pg-bill .lns .ln{margin:2px 8px;padding:2px 10px;min-height:0;border:1px solid var(--line);border-radius:8px}
+html body #pg-bill .lns .ln:focus-within{border-color:var(--a)}
+html body #pg-bill .lns .ln-name>span{font-size:16px;font-weight:600}
+html body #pg-bill .lns .ln-name{line-height:1.2}
+html body #pg-bill .lns .ln-name small .pb{min-height:0;height:24px;padding:0 9px;font-size:12px}
+html body #pg-bill .lns .stp{min-height:0;height:30px;padding:0}
+html body #pg-bill .lns .stp button{min-height:0;width:34px;height:28px;font-size:20px;line-height:1}
+html body #pg-bill .lns .ln .x{min-height:0;width:28px;height:28px}
+html body #pg-bill .lns .stp input.ln-qty{width:56px;min-width:0;height:28px;margin:0;padding:0;border:0;border-radius:6px;background:transparent;color:var(--t);font-family:inherit;font-size:17px;font-weight:700;text-align:center;cursor:text}
+html body #pg-bill .lns .stp input.ln-qty:focus{outline:2px solid var(--a);background:var(--s)}
+html body #pg-bill .lns .ln-amt{min-width:76px;text-align:right;font-size:17px;font-variant-numeric:tabular-nums}
+html body #pg-bill .lns .stp input.ln-qty{min-height:0!important;height:28px}
+html body #pg-bill .slip .lns .ln .x,html body #pg-bill .slip .lns .ln .x.rm{height:30px;min-height:0}
+
+/* বিলের তালিকা: ৯টি আইটেমে পুরো জায়গা ভরে, বেশি হলে স্ক্রল */
+@media (min-width: 801px) {
+  html body #pg-bill .slip > .lns { container-type: size; overflow-y: auto; }
+  html body #pg-bill .slip .lns > .ln { box-sizing: border-box; height: clamp(44px, calc((100cqh - 36px) / 9), 72px); padding-block: 0; }
+  html body #pg-bill .slip .lns .ln-name > span { font-size: 20px; }
+  html body #pg-bill .slip .lns .ln-name small { font-size: 16px; }
+  html body #pg-bill .slip .lns .ln-amt { font-size: 21px; }
+  html body #pg-bill .slip .lns .stp { height: 40px; }
+  html body #pg-bill .slip .lns .stp button { width: 42px; height: 38px; font-size: 24px; }
+  html body #pg-bill .slip .lns .stp input.ln-qty { height: 38px !important; font-size: 20px; }
+  html body #pg-bill .slip .lns .ln .x, html body #pg-bill .slip .lns .ln .x.rm { width: 36px; height: 36px; }
+}

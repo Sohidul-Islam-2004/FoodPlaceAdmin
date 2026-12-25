@@ -50,12 +50,14 @@
   }
 
   // ---------- ওয়েটার বোনাস (ব্রাউজার ও সার্ভার দুই জায়গায় একই নিয়ম) ----------
-  // ১) স্টার (special) পণ্য: প্রতি পিসে ফ্ল্যাট ৫ টাকা (qty * 5) — দাম যাই হোক, ডাইন-ইন বা পার্সেল যাই হোক।
+  // ১) স্টার পণ্য (special = ১–৪টি স্টার): প্রতি পিসে স্টার × ৫ টাকা (১★=৫, ২★=১০, ৩★=১৫, ৪★=২০) — দাম যাই হোক, ডাইন-ইন বা পার্সেল যাই হোক।
   // ২) স্টার পণ্যের মোট দাম মূল বিল থেকে বাদ; বাকি (নন-স্টার) টাকায় প্রতি পূর্ণ ৫০০ টাকায় ৫ টাকা।
   //    চাইনিজ: নন-স্টার সব আইটেম (ডাইন-ইন + পার্সেল) ধরা হয়।
   //    বাংলা: নন-স্টার পার্সেল বাদ; শুধু নন-স্টার ডাইন-ইন ধরা হয়।
   // ৩) গ্রাহকের রসিদে grandTotal-ই যায়। পোর্টালে actualSell = grandTotal - totalBonus, totalBonus আলাদা জমা থাকে।
-  const BONUS_PER_STAR = 5, SLAB = 500, SLAB_BONUS = 5;
+  const BONUS_PER_STAR = 5, MAX_STARS = 4, SLAB = 500, SLAB_BONUS = 5;
+  // special = স্টার সংখ্যা ০–৪; পুরনো ডাটার true = ১ স্টার
+  const stars = v => Math.min(MAX_STARS, Math.max(0, Math.floor(Number(v) || 0)));
   const r2 = n => Math.round((+n || 0) * 100) / 100;
   const num = v => { const n = +v; return Number.isFinite(n) && n > 0 ? n : 0; };
 
@@ -63,12 +65,13 @@
   // ওয়েটার না বাছলে বোনাস ০ (আগের নিয়মের মতোই), তখন actualSell = grandTotal।
   function bonus(lines, section, waiterCount) {
     const isChinese = section === 'chinese';
-    let grandTotal = 0, starQty = 0, starTotal = 0, parcelTotal = 0, nonStarParcel = 0;
+    let grandTotal = 0, starQty = 0, starUnits = 0, starTotal = 0, parcelTotal = 0, nonStarParcel = 0;
     for (const l of lines || []) {
       const qty = num(l.qty), amount = r2(num(l.price) * qty);
       grandTotal += amount;
       if (l.parcel) parcelTotal += amount;
-      if (l.special) { starQty += qty; starTotal += amount; }
+      const s = stars(l.special);
+      if (s) { starQty += qty; starUnits += qty * s; starTotal += amount; }
       else if (l.parcel) nonStarParcel += amount;
     }
     grandTotal = r2(grandTotal); starTotal = r2(starTotal); parcelTotal = r2(parcelTotal); nonStarParcel = r2(nonStarParcel);
@@ -77,7 +80,7 @@
     const eligibleAmount = isChinese ? remainingNonStar : r2(remainingNonStar - nonStarParcel);
     const slabBlocks = Math.floor(eligibleAmount / SLAB);
     const hasWaiters = (+waiterCount || 0) > 0;
-    const starBonus = hasWaiters ? starQty * BONUS_PER_STAR : 0;
+    const starBonus = hasWaiters ? starUnits * BONUS_PER_STAR : 0;
     const slabBonus = hasWaiters ? slabBlocks * SLAB_BONUS : 0;
     const totalBonus = starBonus + slabBonus;
     return {
@@ -144,7 +147,7 @@
     return { type, value: v, amount };
   }
 
-  const api = { value, hasOp, pending, discount, bonus, unitPrice, isMenuItemAvailableInSection, fifo, dayLayers };
+  const api = { value, hasOp, pending, discount, stars, bonus, unitPrice, isMenuItemAvailableInSection, fifo, dayLayers };
   if (typeof window !== 'undefined') window.FPCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

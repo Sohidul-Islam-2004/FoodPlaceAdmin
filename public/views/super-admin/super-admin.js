@@ -313,6 +313,52 @@
   $('#actPortal').addEventListener('change', loadActivity);
   setInterval(loadActivity, 30000);
 
+  // ---- বিল মোছা ----
+  let salesFound = 0, salesSeq = 0;
+  const salesQuery = () => $('#salesAll').checked ? '' : $('#salesDate').value;
+  async function countSales() {
+    const seq = ++salesSeq, all = $('#salesAll').checked, date = salesQuery();
+    $('#salesDate').disabled = all;
+    $('#salesButton').disabled = true;
+    $('#salesError').textContent = '';
+    if (!all && !date) { $('#salesCount').textContent = 'তারিখ বাছুন'; return; }
+    $('#salesCount').textContent = 'গোনা হচ্ছে…';
+    try {
+      const r = await request('/sales?date=' + date);
+      if (seq !== salesSeq) return;
+      salesFound = r.bills + r.removed;
+      $('#salesCount').textContent = `বিল: ${r.bills.toLocaleString('bn-BD')}টি · সরানো আইটেম: ${r.removed.toLocaleString('bn-BD')}টি`;
+      $('#salesButton').disabled = !salesFound;
+    } catch (error) {
+      if (seq === salesSeq) { $('#salesCount').textContent = ''; $('#salesError').textContent = error.message; }
+    }
+  }
+  const refreshSales = () => { $('#salesOk').textContent = ''; countSales(); };
+  $('#salesAll').addEventListener('change', refreshSales);
+  $('#salesDate').addEventListener('change', refreshSales);
+  $('#nav').addEventListener('click', e => {
+    if (!e.target.closest('[data-view="sales"]')) return;
+    if (!$('#salesDate').value) $('#salesDate').value = new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10);
+    $('#salesPass').value = '';
+    refreshSales();
+  });
+  $('#salesForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const all = $('#salesAll').checked, date = salesQuery(), button = $('#salesButton');
+    if (!confirm(`${all ? 'সব দিনের' : date + ' তারিখের'} বিল ও সরানো আইটেম মুছবেন?\n${$('#salesCount').textContent}`)) return;
+    button.disabled = true;
+    $('#salesError').textContent = '';
+    try {
+      const r = await request('/sales/clear', 'POST', { all, date, password: $('#salesPass').value });
+      $('#salesPass').value = '';
+      await countSales();
+      $('#salesOk').textContent = `${r.bills.toLocaleString('bn-BD')}টি বিল ও ${r.removed.toLocaleString('bn-BD')}টি সরানো আইটেম মোছা হয়েছে`;
+    } catch (error) {
+      $('#salesError').textContent = error.message;
+      button.disabled = false;
+    }
+  });
+
   async function restoreSession() {
     if (!token()) return;
     try {

@@ -1968,7 +1968,7 @@ function mnRender() {
             ${m.nameEn && m.nameEn.toLowerCase() !== m.name.toLowerCase() ? `<small>${esc(m.nameEn)}</small>` : ''}
             ${m.note ? `<small class="mn-note">${esc(m.note)}</small>` : ''}
           </div>
-          <button type="button" class="mn-star${m.special ? ' on' : ''}" title="★ স্পেশাল" aria-pressed="${!!m.special}" data-mn-star="${m._id}">★</button>
+          <button type="button" class="mn-star${FPCalc.stars(m.special) ? ' on' : ''}" title="চাপলে স্টার বাড়বে (৪-এর পর বন্ধ)" aria-label="${bnNum(FPCalc.stars(m.special))}টি স্টার" data-mn-star="${m._id}">${'★'.repeat(FPCalc.stars(m.special)) || '☆'}</button>
         </div>
         <div class="mn-prices">${(m.variants || []).map(v => `<div class="mn-price-row${v.price > 0 ? '' : ' is-missing'}"><span>${m.variants.length > 1 ? esc(v.label) : 'দাম'}</span><b>${v.price > 0 ? '৳ ' + money(v.price) : 'দাম নেই'}${v.chinese_price > 0 ? ` <small title="চাইনিজ সেকশনে">· চাইনিজ ৳ ${money(v.chinese_price)}</small>` : ''}</b></div>`).join('')}</div>
         <div class="mn-card-acts">
@@ -1998,7 +1998,7 @@ function mnOpenForm(id = null) {
   $('#mnName').value = m ? m.name : '';
   $('#mnNameEn').value = m && m.nameEn ? m.nameEn : '';
   $('#mnNote').value = m && m.note ? m.note : '';
-  $('#mnSpecial').checked = !!(m && m.special);
+  $(`input[name=mnStars][value="${FPCalc.stars(m && m.special)}"]`).checked = true;
   $('#mnVars').innerHTML = '';
   if (m && m.variants && m.variants.length) {
     m.variants.forEach(v => mnAddVarRow(m.variants.length > 1 ? v.label : (v.label === 'Full' ? '' : v.label), v.price || '', v.chinese_price || ''));
@@ -2051,7 +2051,7 @@ $('#mnItemForm').onsubmit = safe(async e => {
     nameEn: $('#mnNameEn').value.trim(),
     note: $('#mnNote').value.trim(),
     category,
-    special: $('#mnSpecial').checked,
+    special: +$('input[name=mnStars]:checked').value,
     variants: rows.map(v => ({ label: v.label || 'Full', price: +v.price, chinese_price: v.cprice === '' ? null : +v.cprice }))
   };
   const editing = mn.editId;
@@ -2138,11 +2138,14 @@ $('#menu').onclick = safe(async e => {
   if (starBtn) {
     const m = mn.items.find(x => x._id === starBtn.dataset.mnStar);
     if (!m) return;
-    const on = !m.special;
-    await api('/menu/items/special', 'PUT', { name: m.name, special: on });
-    mn.items.forEach(x => { if (x.name === m.name) x.special = on; });
+    const n = (FPCalc.stars(m.special) + 1) % 5;
+    starBtn.disabled = true; // সেভ শেষ হওয়ার আগে আবার চাপ নয়
+    try {
+      await api('/menu/items/special', 'PUT', { name: m.name, special: n });
+    } finally { starBtn.disabled = false; }
+    mn.items.forEach(x => { if (x.name === m.name) x.special = n; });
     mnRender();
-    toast(on ? `★ ${m.name} স্পেশাল করা হয়েছে` : `${m.name} সাধারণ আইটেম করা হয়েছে`);
+    toast(n ? `${'★'.repeat(n)} ${m.name}: প্রতি পিসে ৳${bnNum(n * 5)} বোনাস` : `${m.name} সাধারণ আইটেম করা হয়েছে`);
     return;
   }
 

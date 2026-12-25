@@ -575,7 +575,8 @@ function itemRow(m, i, fn, big) {
   const code = menuCode(m);
   const en = m.nameEn && m.nameEn.toLowerCase() !== m.name.toLowerCase() ? `<small class="en">${e(m.nameEn)}</small>` : '';
   const note = m.note ? `<small class="nt">${e(m.note)}</small>` : '';
-  const sp = m.special ? '<span class="sp-badge" title="স্পেশাল আইটেম (+৳৫ বোনাস)">★ স্পেশাল</span>' : '';
+  const sn = FPCalc.stars(m.special);
+  const sp = sn ? `<span class="sp-badge" title="স্টার আইটেম (প্রতি পিসে +৳${sn * 5} বোনাস)">${'★'.repeat(sn)}</span>` : '';
   const btns = m.variants.map((v, j) =>
     `<button type="button" onclick="${fn}(${i},${j})">${m.variants.length > 1 ? '<small>' + e(v.label) + '</small>' : ''}৳${unitPrice(v, m) || '?'}</button>`
   ).join('');
@@ -606,7 +607,8 @@ const starBtn = (m, fav) => fav
 
 function gridCard(m, i, ci, fav) {
   const itemCode = menuCode(m);
-  const sp = m.special ? '<b class="gstar" title="স্পেশাল">★</b>' : '';
+  const sn = FPCalc.stars(m.special);
+  const sp = sn ? `<b class="gstar" title="প্রতি পিসে +৳${sn * 5} বোনাস">${'★'.repeat(sn)}</b>` : '';
   const code = itemCode ? `<i class="gcode">${e(itemCode)}</i>` : '';
   if (m.variants.length === 1) {
     const v = m.variants[0], tip = `${m.name} — ৳${unitPrice(v, m) || '?'}`;
@@ -653,6 +655,13 @@ function rm() {
 }
 
 // ফাস্ট POS সাজেশন লিস্ট: প্রথমটা নিজে থেকে সিলেক্টেড, ↑ ↓ দিয়ে ঘোরানো যায়, Enter চাপলে সাথে সাথে এন্ট্রি
+// লেখা অংশটি নামের মধ্যে রঙ করে দেখায়
+function markHit(name) {
+  const q = Q.trim().toLowerCase(), at = q ? name.toLowerCase().indexOf(q) : -1;
+  if (at < 0) return e(name);
+  return e(name.slice(0, at)) + '<mark>' + e(name.slice(at, at + q.length)) + '</mark>' + e(name.slice(at + q.length));
+}
+
 function renderSuggest(res) {
   const box = $('suggest');
   if (!res) {
@@ -686,7 +695,7 @@ function renderSuggest(res) {
     const qtyTag = PQ ? `<em class="sg-qty">×${PQ}</em>` : '';
     return `<div class="sg${k === SUG_IDX ? ' on' : ''}" role="option" aria-selected="${k === SUG_IDX}" data-sg="${k}" onmouseenter="setSugIdx(${k})" onmousedown="event.preventDefault()" onclick="pickSug(${k})">
       <i class="sg-code">${e(code || '–')}</i>
-      <span class="sg-name"><b>${e(s.m.name)}</b>${varLbl}${secBadge}${qtyTag}${subEn}</span>
+      <span class="sg-name"><b>${markHit(s.m.name)}</b>${varLbl}${secBadge}${qtyTag}${subEn}</span>
       <span class="sg-price">${T(unitPrice(s.v, s.m))}</span>
     </div>`;
   }).join('');
@@ -1094,6 +1103,46 @@ function removeLine(i) {
   if (x.q < 1) cart.splice(i, 1);
   rc();
 }
+// কিচেনে যাওয়া আইটেম সরানো: সার্ভারে বিল ও টিকেট থেকে কমে, "সরানো" তালিকায় জমা হয়
+let removingSent = false;
+async function removeSentLine(i) {
+  const x = cart[i], draft = curDraft();
+  if (printing || removingSent || !x || !bill) return;
+  if (!confirm(`${x.n} × ${x.q} কিচেনে গেছে। তবুও সরাবেন?`)) return;
+  removingSent = true;
+  printing = true; // শেষ না হওয়া পর্যন্ত সেভ বা ট্যাব বদল নয়
+  try {
+    const q = x.q;
+    const saved = await api(`/bills/${bill._id}/remove-line`, 'POST', {
+      rid: uid(), draft: String(CUR), name: x.n, price: x.p, parcel: !!x.pr, qty: q, rev: bill.rev || 0
+    });
+    cart.splice(cart.indexOf(x), 1);
+    printing = false;
+    if (saved.voidedAt) { // সার্ভারে আর কোনো আইটেম নেই
+      bill = draft.bill = null; delete draft.rid; delete draft.kotRid;
+      window.clearKotMini?.();
+      if (!cart.length) dropDraft(draft.k); else rc();
+    } else {
+      bill = draft.bill = saved;
+      rc();
+    }
+    toast(`${x.n} সরানো তালিকায় গেল`);
+    window.refreshKot?.();
+  } catch (err) {
+    if (err.message === 'বিল পাওয়া যায়নি') { printing = false; dropMissingBill(); }
+    else toast(err.message, 1);
+  } finally {
+    removingSent = false;
+    printing = false;
+  }
+}
+// সার্ভার থেকে বিল মুছে গেলে এই কম্পিউটারে থাকা টেবিলটি আটকে থাকে, তাই খালি করার সুযোগ
+function dropMissingBill() {
+  if (confirm('এই টেবিলের বিলটি আর সার্ভারে নেই। টেবিল খালি করবেন?')) {
+    window.clearKotMini?.();
+    dropDraft(CUR);
+  }
+}
 function qy(i, d) {
   if (printing) return;
   const x = cart[i];
@@ -1103,6 +1152,32 @@ function qy(i, d) {
   if (x.q < 1) cart.splice(i, 1);
   rc();
 }
+// সংখ্যা সরাসরি লেখা (বাংলা/ইংরেজি); কমালে − বাটনের নিয়মই চলে (কিচেনে যাওয়া পিস কমে না)
+function setQty(i, raw) {
+  const x = cart[i];
+  if (printing || !x) return;
+  const text = toEnDigits(String(raw)).trim(), typed = /^\d+$/.test(text) ? +text : 0;
+  if (!typed) { toast('সঠিক পরিমাণ লিখুন (কমপক্ষে ১)', 1); return rc(false); }
+  let n = Math.min(typed, 10000);
+  if (n === x.q) return rc(false);
+  if (n < x.q) {
+    const cut = Math.min(x.q - n, freeQty(x));
+    if (cut < x.q - n) lockedMsg();
+    if (!cut) return rc(false);
+    toGone(x, cut);
+    n = x.q - cut;
+  }
+  x.q = n;
+  rc();
+}
+// F8/F9 চাপার আগেই লেখা সংখ্যা বসে যায়; Esc আগের সংখ্যা ফেরায়
+addEventListener('keydown', ev => {
+  const box = ev.target;
+  if (!(box instanceof HTMLInputElement) || !box.classList.contains('ln-qty')) return;
+  if (ev.key === 'Escape') { box.value = box.defaultValue; ev.stopPropagation(); box.blur(); }
+  else if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); box.blur(); }
+  else if (/^F\d+$/.test(ev.key)) box.blur();
+}, true);
 function togParcel(i) {
   if (freeQty(cart[i]) < cart[i].q) return lockedMsg();
   cart[i].pr = !cart[i].pr; rc();
@@ -1122,16 +1197,16 @@ const emptyCartHtml = `<div class="emp">
 function cartLineHtml(x, i) {
   return `<div class="ln">
     <div class="ln-name">
-      <span>${x.sp ? '<i class="ln-star" title="স্পেশাল আইটেম (+৳৫ বোনাস)">★</i> ' : ''}${e(x.n)}</span>
+      <span>${FPCalc.stars(x.sp) ? `<i class="ln-star" title="প্রতি পিসে +৳${FPCalc.stars(x.sp) * 5} বোনাস">${'★'.repeat(FPCalc.stars(x.sp))}</i> ` : ''}${e(x.n)}</span>
       <small>${T(x.p)}<button type="button" class="pb ${x.pr ? 'on' : ''}" onclick="togParcel(${i})" aria-pressed="${!!x.pr}">${x.pr ? '✓ পার্সেল' : 'পার্সেল'}</button></small>
     </div>
     <span class="stp">
       <button type="button" onclick="qy(${i},-1)"${freeQty(x) ? '' : ' disabled style="opacity:.3"'} aria-label="কমান">−</button>
-      <b>${x.q}</b>
+      <input class="ln-qty" type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="পরিমাণ" value="${x.q}" onfocus="this.select()" onchange="setQty(${i},this.value)">
       <button type="button" onclick="qy(${i},1)" aria-label="বাড়ান">+</button>
     </span>
     <b class="ln-amt">${T(x.p * x.q)}</b>
-    ${freeQty(x) ? `<button type="button" class="x${isEditBill(bill) ? '' : ' rm'}" onclick="removeLine(${i})" aria-label="সরান">${isEditBill(bill) ? '×' : 'সরান'}</button>` : '<small title="কিচেনে প্রিন্ট হয়ে গেছে">🔒</small>'}
+    ${freeQty(x) ? `<button type="button" class="x${isEditBill(bill) ? '' : ' rm'}" onclick="removeLine(${i})" aria-label="সরান">${isEditBill(bill) ? '×' : 'সরান'}</button>` : `<button type="button" class="x rm" onclick="removeSentLine(${i})" title="কিচেনে গেছে" aria-label="সরান">সরান</button>`}
   </div>`;
 }
 
@@ -1153,7 +1228,13 @@ function rc(changed = true) {
 // বোনাসের নিয়ম /shared/js/calc.js-এ (সার্ভারও একই ফাংশন ব্যবহার করে)।
 // t = grandTotal (গ্রাহকের রসিদে যা দেখায়); b = ওয়েটার বোনাস; actual = রেস্টুরেন্টের আসল নিট বিক্রি (শুধু পোর্টালে সেভ হয়)
 // অর্ডারের বিভাগ: সংরক্ষিত বিলের নিজের সেকশন, নইলে এখন যে সেকশনে আছি (সেভের সময় এটাই বিলে যায়)
-const curSection = () => isEditBill(bill) && bill.section ? bill.section : SEC;
+// শুধু এক বিভাগের ক্যাশিয়ার হলে অন্য বিভাগের মেনু দেখলেও বিল ও দাম তার নিজের বিভাগেরই থাকে (সার্ভারের নিয়মের মতো)
+const lockedSection = () => {
+  const s = (CURRENT_USER && CURRENT_USER.section) || [];
+  const b = s.includes('বাংলা রেস্টুরেন্ট'), c = s.includes('চাইনিজ রেস্টুরেন্ট');
+  return b === c ? null : b ? 'bangla' : 'chinese';
+};
+const curSection = () => isEditBill(bill) && bill.section ? bill.section : lockedSection() || SEC;
 // ডুয়াল প্রাইসিং: চাইনিজ বিভাগ + chinese_price > 0 হলে সেই দাম, নইলে সাধারণ দাম
 const unitPrice = (v, m) => FPCalc.unitPrice(v, curSection(), m ? secOf(m) : 'bangla');
 // মেনু থেকে যোড়া লাইনের (mid/vl আছে) দাম বর্তমান বিভাগ অনুযায়ী মিলিয়ে নেয়; কাস্টম ও সংরক্ষিত বিল থেকে আসা লাইন অপরিবর্তিত
@@ -1349,7 +1430,8 @@ async function pr() {
     window.refreshKot?.();
     closeSlipSheet();
   } catch (x) {
-    toast(x.message, 1);
+    if (x.message === 'বিল পাওয়া যায়নি' && bill && !isEditBill(bill)) { printing = false; dropMissingBill(); }
+    else toast(x.message, 1);
   } finally {
     printing = false;
     setPrintBusy(false);
@@ -1549,7 +1631,7 @@ async function startEdit(i) {
       parcel: false,
       tableNo: b.tableNo || '',
       dc: b.discount && b.discount.amount ? { type: b.discount.type, value: String(b.discount.value) } : noDisc(),
-      cart: b.lines.map(l => ({ n: l.name, b: l.name, p: l.price, q: l.qty, sp: !!l.special, pr: !!l.parcel }))
+      cart: b.lines.map(l => ({ n: l.name, b: l.name, p: l.price, q: l.qty, sp: FPCalc.stars(l.special), pr: !!l.parcel }))
     });
   }
   go('bill', false);

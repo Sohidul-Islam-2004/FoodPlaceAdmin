@@ -23,6 +23,7 @@
       <button type="button" data-view="activity">অ্যাক্টিভিটি</button>
       <button type="button" data-view="create">নতুন Admin</button>
       <button type="button" data-view="theme">থিম</button>
+      <button type="button" data-view="sales">বিল মোছা</button>
       <button type="button" id="logoutButton" class="out">লগ আউট</button>
     </nav>
   </header>
@@ -55,6 +56,19 @@
         <div id="actStats" class="act-stats"></div>
         <div id="actOnline" class="act-online"></div>
         <div class="act-log"><table><thead><tr><th>সময়</th><th>কে</th><th>পোর্টাল</th><th>কী হয়েছে</th></tr></thead><tbody id="actRows"></tbody></table></div>
+      </section>
+
+      <section data-page="sales" hidden class="panel">
+        <div class="section-title"><div><h2>বিল মোছা</h2><p class="muted">ক্যাশিয়ারের বিল (চলমান টেবিল সহ) ও সরানো আইটেম মুছবে। মেনু, কর্মী, হাজিরা, ইনভেন্টরি বদলাবে না।</p></div></div>
+        <form id="salesForm" autocomplete="off">
+          <label class="access-switch"><input id="salesAll" type="checkbox"><span><b>সব দিনের বিল</b><small>টিক না দিলে শুধু নিচের তারিখের বিল</small></span></label>
+          <label class="field"><span>তারিখ</span><input id="salesDate" type="date"></label>
+          <p id="salesCount" class="muted" role="status"></p>
+          <label class="field"><span>Super Admin পাসওয়ার্ড</span><input id="salesPass" type="password" autocomplete="new-password" required></label>
+          <p id="salesError" class="error" role="alert"></p>
+          <p id="salesOk" class="ok" role="status"></p>
+          <button id="salesButton" class="danger" type="submit" disabled>বিল মুছুন</button>
+        </form>
       </section>
 
       <section data-page="theme" hidden class="panel theme-panel" aria-labelledby="themeTitle">

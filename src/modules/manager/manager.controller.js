@@ -1,4 +1,5 @@
 const dns = require('dns');
+const { stars } = require('../../../public/shared/js/calc');
 dns.setServers(['8.8.8.8', '1.1.1.1']);
 
 require('dotenv').config();
@@ -732,7 +733,7 @@ const MenuItem = menuModel('Item', new mongoose.Schema({
   note: { type: String, default: '' },
   category: String,
   section: { type: String, enum: MENU_SECTIONS, default: 'bangla' },
-  special: { type: Boolean, default: false },
+  special: { type: Number, default: 0 }, // স্টার সংখ্যা ০–৪
   variants: [{ label: String, price: Number, chinese_price: Number, _id: false }] // chinese_price: চাইনিজ বিভাগে অর্ডার হলে ঐচ্ছিক বিকল্প দাম
 }));
 const MenuCategory = menuModel('Category', new mongoose.Schema({
@@ -772,7 +773,7 @@ function cleanMenuItem(b) {
     nameEn: String(b.nameEn || '').trim(),
     note: String(b.note || '').trim(),
     category,
-    special: !!b.special,
+    special: stars(b.special),
     variants
   };
 }
@@ -796,7 +797,7 @@ async function saveMenuItem(req, res, id) {
 app.get('/api/menu/items', wrap(async (q, s) => s.json(await MenuItem.find().sort('_id'))));
 app.post('/api/menu/items', wrap((q, s) => saveMenuItem(q, s)));
 app.put('/api/menu/items/special', wrap(async (q, s) => {
-  await MenuItem.updateMany({ name: q.body.name }, { special: !!q.body.special });
+  await MenuItem.updateMany({ name: q.body.name }, { special: stars(q.body.special) });
   s.json({ ok: true });
 }));
 app.put('/api/menu/items/:id', wrap((q, s) => saveMenuItem(q, s, q.params.id)));

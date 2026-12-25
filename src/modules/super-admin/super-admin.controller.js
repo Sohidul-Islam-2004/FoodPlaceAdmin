@@ -75,6 +75,46 @@ router.get('/api/storage', superAdminAuth, wrap(async (req, res) => {
   res.json(await require('../../utils/storage').storageReport());
 }));
 
+// ---- টেস্টিং-এর বিল মোছা (শুধু Super Admin, আবার পাসওয়ার্ড দিয়ে) ----
+// মোছার আগে সব রেকর্ড deleted_bills / deleted_removeditems-এ কপি থাকে
+const SALES = ['bills', 'removeditems'];
+const salesDb = () => {
+  if (mongoose.connection.readyState !== 1) throw new Error('ডাটাবেসের সঙ্গে সংযোগ হয়নি।');
+  return mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace', { useCache: true }).db;
+};
+const salesFilter = date => { // খালি = সব; নইলে ওই দিন (বাংলাদেশ সময়)
+  if (!date) return {};
+  const from = new Date(`${date}T00:00:00+06:00`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || Number.isNaN(+from)) throw new Error('তারিখ সঠিক নয়');
+  return { createdAt: { $gte: from, $lt: new Date(+from + 864e5) } };
+};
+
+router.get('/api/sales', superAdminAuth, wrap(async (req, res) => {
+  const db = salesDb(), filter = salesFilter(req.query.date);
+  const [bills, removed] = await Promise.all(SALES.map(n => db.collection(n).countDocuments(filter)));
+  res.json({ bills, removed });
+}));
+
+const clearLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 8, message: { error: 'অনেকবার চেষ্টা করা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।' } });
+router.post('/api/sales/clear', clearLimit, superAdminAuth, wrap(async (req, res) => {
+  const { date = '', all = false, password = '' } = req.body || {};
+  // তারিখ খালি থাকলে সব মোছা হবে, তাই আলাদা করে all চাওয়া হয়
+  if (!date && all !== true) throw new Error('তারিখ বাছুন, অথবা “সব দিনের” বাছুন');
+  if (!safeEqualText(String(password), rootAccount().password)) throw new Error('পাসওয়ার্ড ভুল');
+  const db = salesDb(), filter = salesFilter(date), deleted = {};
+  for (const name of SALES) {
+    const docs = await db.collection(name).find(filter).toArray();
+    if (docs.length) {
+      await db.collection('deleted_' + name).bulkWrite(docs.map(d => ({ replaceOne: { filter: { _id: d._id }, replacement: d, upsert: true } })));
+      await db.collection(name).deleteMany({ _id: { $in: docs.map(d => d._id) } });
+    }
+    deleted[name] = docs.length;
+  }
+  // কোনো বিল না থাকলে বিল নম্বর আবার ১ থেকে
+  if (!await db.collection('bills').countDocuments()) await db.collection('counters').deleteOne({ _id: 'bill' });
+  res.json({ bills: deleted.bills, removed: deleted.removeditems });
+}));
+
 router.use('/api/admins', superAdminAuth, (req, res, next) => {
   if (mongoose.connection.readyState !== 1)
     return fail(res, 503, 'ডাটাবেসের সঙ্গে সংযোগ হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।');

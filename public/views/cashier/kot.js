@@ -2,6 +2,7 @@
 (() => {
   const KN = { bangla: 'বাংলা কিচেন', chinese: 'চাইনিজ কিচেন' };
   let tickets = [], skew = 0, sending = false;
+  const KOT_PRINT = false; // প্রিন্টার বসলে true করুন
 
   const kitchenOf = x => { const m = x.mid && M.find(i => i._id === x.mid); return m ? secOf(m) : SEC; };
   // এখনো কিচেনে যায়নি এমন পিস (সার্ভার একই নিয়মে আবার মিলিয়ে নেয়)
@@ -48,7 +49,7 @@
     } catch (x) { storeDrafts(); toast(x.message, 1); }
     finally { sending = false; printing = false; syncButton(); }
     if (!done) return;
-    printTickets(done.tickets, done.bill);
+    if (KOT_PRINT) printTickets(done.tickets, done.bill);
     toast('বিল #' + done.bill.no + ' কিচেনে পাঠানো হয়েছে');
     refresh();
   };
@@ -64,7 +65,7 @@
   const row = t => `<div class="km-row${t.doneAt ? ' done' : ''}" title="${e(itemsText(t))}">
     <button type="button" class="k" data-items="${t.billId}:${t.id}">K${e(t.id)}</button>
     ${t.doneAt ? `<small>${since(t.sentAt, new Date(t.doneAt))} ✓</small>` : clock(t)}
-    <button type="button" data-print="${t.billId}:${t.id}" title="কিচেন টিকেট আবার প্রিন্ট" aria-label="K${e(t.id)} আবার প্রিন্ট">⎙</button>
+    ${KOT_PRINT ? `<button type="button" data-print="${t.billId}:${t.id}" title="কিচেন টিকেট আবার প্রিন্ট" aria-label="K${e(t.id)} আবার প্রিন্ট">⎙</button>` : ''}
     ${t.doneAt ? '' : `<button type="button" class="ok" data-done="${t.billId}:${t.id}">এসেছে</button>`}</div>`;
   function drawMini() {
     const active = !!bill && bill.status === 'open' && !isEditBill(bill) && cart.length > 0;
