@@ -892,3 +892,46 @@ html body #pg-bill .slip .lns .ln .x,html body #pg-bill .slip .lns .ln .x.rm{hei
 .fl-room .floor{fill:url(#fl-tile)}
 /* কিচেনে যাওয়া আইটেমের তালা */
 #pg-bill .slip .ln-lock{justify-self:center;font-size:18px;line-height:1;cursor:not-allowed}
+
+/* রেস্টুরেন্টের মতো কাঠের টেবিল: সবুজ চেয়ার = ফাঁকা, লাল = বিল চলছে */
+.fl-room .fl-table{filter:drop-shadow(0 4px 3px rgba(70,45,20,.28))}
+.fl-room .fl-table .top{fill:url(#fl-wood)}
+.fl-room .fl-table .ch{fill:#5fa873;stroke:#2f6b42}
+.fl-room .fl-table.busy .top{fill:url(#fl-cloth)}
+.fl-room .fl-table.busy .ch{fill:#9a5b3c;stroke:#5e3420}
+
+/* রাতের রেস্টুরেন্ট থিম: কাঠের মেঝে, গাঢ় টেবিল, ক্রিম চেয়ার */
+.fl-room .wall{stroke:#1e242c}
+.fl-room .pillar{fill:#1e242c}
+.fl-room .window{fill:#7dd3fc;stroke:#38bdf8;filter:drop-shadow(0 0 5px #38bdf8)}
+.fl-room .door{stroke:#d8c3a5}
+.fl-room .stair-rail,.fl-room .stair-step{stroke:#8a7560}
+.fl-room .desk{fill:#3a2114;stroke:#8a5a3a}
+.fl-room .seat{fill:#1d222b}
+.fl-room text[x="705"]{fill:#f3e6d0}
+.fl-room .fl-table{filter:drop-shadow(0 6px 5px rgba(0,0,0,.45))}
+.fl-room .fl-table .top{stroke:#8a5a3a}
+.fl-room .fl-table .ch,.fl-room .fl-table.busy .ch{fill:#efe4d0;stroke:#7a5236}
+.fl-room .fl-table .no,.fl-room .fl-table .pl{fill:#fbeed6}
+.fl-room .fl-table.busy .top{fill:url(#fl-cloth);stroke:#f6c453;stroke-width:2.5}
+.fl-room .fl-table.now .top,.fl-room .fl-table:hover .top,.fl-room .fl-table:focus-visible .top{stroke:#ffd45c;stroke-width:4}
+
+/* কিচেনের আগুন ও ধোঁয়া */
+.fl-room .fl-fire{animation:fl-fire .5s ease-in-out infinite alternate}
+.fl-room .fl-steam{opacity:0;animation:fl-steam 2s linear infinite}
+@keyframes fl-fire{to{opacity:.45}}
+@keyframes fl-steam{0%{opacity:.5;transform:translateY(0)}100%{opacity:0;transform:translateY(-16px)}}
+@media (prefers-reduced-motion:reduce){.fl-room .fl-fire,.fl-room .fl-steam{animation:none}}
+
+/* চেয়ার টানা, ক্যাশিয়ার ও বাবল */
+.fl-room .fl-table.busy .ch{transform:translate(0,-5px)}
+.fl-screen{fill:#38bdf8;animation:fl-fire .8s steps(3) infinite alternate}
+.fl-hand{animation:fl-type .3s ease-in-out infinite alternate}.fl-hand.two{animation-delay:-.3s}
+.fl-say{animation:fl-in .3s ease-out}
+.fl-money{animation:fl-up 2s ease-out forwards}
+@keyframes fl-type{to{transform:translateY(-4px)}}
+@keyframes fl-in{from{opacity:0}}
+@keyframes fl-up{to{transform:translateY(-34px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.fl-screen,.fl-hand,.fl-say,.fl-money{animation:none}}
+
+.fl-canvas .fl-room{opacity:0}
