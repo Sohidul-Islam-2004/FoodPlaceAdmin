@@ -1027,3 +1027,9 @@ html body .bl-acts .btn{background:var(--fp-surface,#fff)!important;border:1px s
 html body .bl-acts .btn:hover{border-color:#d99a35!important;background:#fdf6e8!important;color:#2b1a10!important}
 html body .bl-acts .btn[onclick^="holdBill"],html body .bl-acts .btn[onclick^="voidBill"]{color:#b3261e!important}
 html body #mpanel .secs button small{color:inherit!important}
+
+/* ক্যাশ ডেস্ক ও টেবিলের ওপর মাউস রাখলে ছোট তথ্য */
+.fl-room .fl-till{fill:transparent;cursor:pointer;outline:none}
+.fl-tip{position:fixed;z-index:1000;transform:translateX(-50%);display:grid;gap:2px;padding:7px 12px;border-radius:8px;background:#1d140d;color:#fff7e6;font-size:14px;text-align:center;white-space:nowrap;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.fl-tip[hidden]{display:none}
+.fl-tip b{font-size:15px}

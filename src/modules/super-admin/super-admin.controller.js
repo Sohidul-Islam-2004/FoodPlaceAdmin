@@ -121,7 +121,15 @@ router.use('/api/admins', superAdminAuth, (req, res, next) => {
   next();
 });
 
+const photoUrl = b => b ? 'data:image/jpeg;base64,' + Buffer.from(b.buffer || b).toString('base64') : '';
+const cleanPhoto = v => {
+  const b = Buffer.from(String(v || ''), 'base64');
+  if (b[0] !== 0xFF || b[1] !== 0xD8 || b[2] !== 0xFF) throw new Error('ছবিটি সঠিক নয়');
+  if (b.length > 100 * 1024) throw new Error('ছবি অনেক বড়, ছোট ছবি দিন');
+  return b;
+};
 const adminView = admin => ({
+  photo: photoUrl(admin.photo) || undefined,
   perm: admin.perm || null,
   id: admin._id,
   name: admin.name || admin.username,
@@ -217,7 +225,7 @@ router.put('/api/theme', superAdminAuth, wrap(async (req, res) => {
 }));
 
 router.get('/api/admins', wrap(async (req, res) => {
-  const admins = await Admin.find({}).sort({ createdAt: 1 }).lean();
+  const admins = await Admin.find({}, '+photo').sort({ createdAt: 1 }).lean();
   res.json(admins.map(adminView));
 }));
 
@@ -226,7 +234,9 @@ router.post('/api/admins', wrap(async (req, res) => {
   const name = cleanName(body.name);
   const username = cleanUsername(body.username);
   const password = cleanPassword(body.password);
+  const photo = body.photo ? cleanPhoto(body.photo) : undefined;
   const admin = await Admin.create({
+    photo,
     perm: { manager: defaultManagerPermissions() },
     name,
     username,
@@ -244,6 +254,7 @@ router.put('/api/admins/:id', wrap(async (req, res) => {
     set.username = cleanUsername(body.username);
     inc.ver = 1;
   }
+  if (body.photo !== undefined) set.photo = body.photo ? cleanPhoto(body.photo) : null; // খালি = ছবি মুছুন
   if (body.active !== undefined) set.active = body.active === true;
   if (body.password !== undefined) {
     set.password = await bcrypt.hash(cleanPassword(body.password), 10);
@@ -254,7 +265,7 @@ router.put('/api/admins/:id', wrap(async (req, res) => {
   const admin = await Admin.findByIdAndUpdate(
     adminId(req),
     { $set: set, ...(Object.keys(inc).length ? { $inc: inc } : {}) },
-    { new: true, runValidators: true }
+    { new: true, runValidators: true, projection: '+photo' }
   );
   if (!admin) throw new Error('অ্যাডমিন অ্যাকাউন্ট পাওয়া যায়নি');
   res.json(adminView(admin));
@@ -264,7 +275,7 @@ router.put('/api/admins/:id/perm', wrap(async (req, res) => {
   const { manager: m = {} } = req.body || {};
   const manager = { on: m.on === true };
   MANAGER_MODULES.forEach(k => { manager[k] = ['view', 'edit'].includes(m[k]) ? m[k] : 'none'; });
-  const admin = await Admin.findByIdAndUpdate(adminId(req), { $set: { 'perm.manager': manager } }, { new: true });
+  const admin = await Admin.findByIdAndUpdate(adminId(req), { $set: { 'perm.manager': manager } }, { new: true, projection: '+photo' });
   if (!admin) throw new Error('অ্যাডমিন অ্যাকাউন্ট পাওয়া যায়নি');
   res.json(adminView(admin));
 }));

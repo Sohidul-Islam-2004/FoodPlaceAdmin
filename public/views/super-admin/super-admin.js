@@ -152,6 +152,31 @@
     }
   });
 
+  const face = a => a.photo ? `<img src="${esc(a.photo)}" alt="">` : esc([...a.name][0] || '?');
+  // মাঝখান থেকে চৌকো করে ছোট JPEG
+  async function shrink(file) {
+    const img = await createImageBitmap(file).catch(() => { throw new Error('ছবিটি পড়া যায়নি, JPG বা PNG দিন'); });
+    const side = Math.min(img.width, img.height), canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 320;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 320, 320);
+    ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 320, 320);
+    return canvas.toDataURL('image/jpeg', .85).split(',')[1];
+  }
+  $('#adminList').addEventListener('change', async event => {
+    const input = event.target;
+    if (!input.classList.contains('photo-input') || !input.files[0]) return;
+    $('#listError').textContent = $('#listOk').textContent = '';
+    try {
+      await request('/admins/' + input.closest('.admin-card').dataset.id, 'PUT', { photo: await shrink(input.files[0]) });
+      await loadAdmins();
+      $('#listOk').textContent = 'ছবি সেভ হয়েছে';
+    } catch (error) {
+      $('#listError').textContent = error.message;
+    }
+  });
+
   let selected = '';
   function select(id) {
     selected = id;
@@ -171,8 +196,13 @@
     $('#adminList').innerHTML = list.length ? list.map(admin => `
       <article class="admin-card${admin.active ? '' : ' disabled'}" data-id="${esc(admin.id)}">
         <div class="admin-head">
-          <span class="avatar" aria-hidden="true">${esc([...admin.name][0] || '?')}</span>
-          <span class="admin-title"><b>${esc(admin.name)}</b><small>@${esc(admin.username)}</small></span>
+          <span class="avatar" aria-hidden="true">${face(admin)}</span>
+          <span class="admin-title"><b>${esc(admin.name)}</b><small>@${esc(admin.username)}</small>
+        <span class="photo-row">
+          <label class="secondary">${admin.photo ? 'ছবি বদলান' : 'ছবি যোগ করুন'}<input class="photo-input" type="file" accept="image/*"></label>
+          ${admin.photo ? '<button type="button" class="danger" data-action="remove-photo">ছবি সরান</button>' : ''}
+        </span>
+</span>
           <span class="badge${admin.active ? ' on' : ''}">${admin.active ? 'অ্যাক্সেস চালু' : 'অ্যাক্সেস বন্ধ'}</span>
         </div>
         <div class="edit-grid">
@@ -188,7 +218,7 @@
         </div>
       </article>
     `).join('') : '<div class="empty-state">এখনো কোনো Admin account নেই।<br>“নতুন Admin” থেকে প্রথম Admin তৈরি করুন—তারপর সে Manager portal-এ ঢুকতে পারবে।</div>';
-    $('#people').innerHTML = list.map(a => `<button type="button" data-id="${esc(a.id)}"><i class="${a.active ? 'on' : ''}"></i><span><b>${esc(a.name)}</b><small>@${esc(a.username)}${a.active ? '' : ' (বন্ধ)'}</small></span></button>`).join('');
+    $('#people').innerHTML = list.map(a => `<button type="button" data-id="${esc(a.id)}"><span class="mini${a.active ? ' on' : ''}">${face(a)}</span><span><b>${esc(a.name)}</b><small>@${esc(a.username)}${a.active ? '' : ' (বন্ধ)'}</small></span></button>`).join('');
     select(list.some(a => String(a.id) === selected) ? selected : String(list[0]?.id || ''));
   }
 
@@ -210,6 +240,13 @@
     }
   });
 
+  function previewPhoto() {
+    const file = $('#createPhoto').files[0];
+    $('#createPreview').innerHTML = file ? `<img src="${URL.createObjectURL(file)}" alt="">` : '📷';
+  }
+  $('#createPhoto').addEventListener('change', previewPhoto);
+  $('#createForm').addEventListener('reset', () => setTimeout(previewPhoto));
+
   $('#createForm').addEventListener('submit', async event => {
     event.preventDefault();
     const button = $('#createButton');
@@ -217,7 +254,9 @@
     setBusy(button, true);
     try {
       const username = $('#createUsername').value.trim();
+      const file = $('#createPhoto').files[0];
       await request('/admins', 'POST', {
+        photo: file ? await shrink(file) : undefined,
         name: $('#createName').value,
         username: $('#createUsername').value,
         password: $('#createPassword').value,
@@ -255,6 +294,8 @@
         const passwordInput = card.querySelector('.new-password');
         if (passwordInput.value.length < 12) throw new Error('নতুন password কমপক্ষে ১২ অক্ষরের হতে হবে');
         await request('/admins/' + id, 'PUT', { password: passwordInput.value });
+      } else if (action === 'remove-photo') {
+        await request('/admins/' + id, 'PUT', { photo: '' });
       } else if (action === 'delete') {
         if (!window.confirm(`${name || username}-এর Admin account স্থায়ীভাবে মুছে দেবেন?`)) return;
         await request('/admins/' + id, 'DELETE');
@@ -297,20 +338,37 @@
     }
   });
 
+  const bdDay = () => new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10);
+  const num = v => v.toLocaleString('bn-BD');
+  const clock = at => at ? new Date(at).toLocaleTimeString('bn-BD', { timeZone: 'Asia/Dhaka', hour: 'numeric', minute: '2-digit' }) : '—';
+  let activity = null;
+  const PORTALS = { manager: 'ব্যবস্থাপক', cashier: 'ক্যাশিয়ার', staff: 'কর্মী', 'super-admin': 'সুপার অ্যাডমিন' };
+  function drawActivity() {
+    if (!activity) return;
+    const a = activity, portal = $('#actPortal').value, word = $('#actSearch').value.trim().toLowerCase();
+    const match = x => !word || `${x.who} ${x.what || ''}`.toLowerCase().includes(word);
+    const isToday = a.day === bdDay();
+    $('#actStats').innerHTML = [['এখন সক্রিয়', a.people.filter(p => p.online).length], ['মোট এসেছে', a.people.length], ['লগইন', a.logins], ['ব্যর্থ লগইন', a.failed], ['পরিবর্তন', a.changes]]
+      .map(([label, v]) => `<div><b>${num(v)}</b><span>${label}</span></div>`).join('');
+    $('#actPeople').innerHTML = a.people.filter(p => (!portal || p.portal === portal) && match(p)).map(p => `<article class="${p.online ? 'live' : ''}">
+      <b>${esc(p.who)}</b><em>${esc(PORTALS[p.portal] || p.portal)}</em>
+      <span>${p.online ? '● এখন সক্রিয়' : 'শেষ দেখা ' + clock(p.last)}</span>
+      <small>প্রথম ${clock(p.first)} · লগইন ${num(p.logins)} · পরিবর্তন ${num(p.changes)}</small></article>`).join('') || '<small>কেউ নেই।</small>';
+    $('#actRows').innerHTML = a.logs.filter(match).map(l => `<tr class="${l.ok ? '' : 'bad'}"><td>${clock(l.at)}</td><td>${esc(l.who)}</td><td>${esc(PORTALS[l.portal] || l.portal)}</td><td>${esc(l.what)}</td><td>${esc(l.device || '—')}</td></tr>`).join('') || '<tr><td colspan="5">কোনো রেকর্ড নেই।</td></tr>';
+    $('#actStatus').textContent = isToday ? 'আজকের হিসাব · প্রতি ৩০ সেকেন্ডে হালনাগাদ হয়' : `${a.day} তারিখের হিসাব`;
+  }
   async function loadActivity() {
     if (dashboard.hidden || $('[data-page="activity"]').hidden) return;
+    if (!$('#actDate').value) $('#actDate').value = $('#actDate').max = bdDay();
     try {
-      const a = await request('/activity?portal=' + $('#actPortal').value);
-      const n = v => v.toLocaleString('bn-BD');
-      $('#actStats').innerHTML = [['এখন সক্রিয়', a.online.length], ['আজ ঢুকেছে', a.visitors], ['আজ লগইন', a.logins], ['ব্যর্থ লগইন', a.failed], ['আজ পরিবর্তন', a.changes]]
-        .map(([label, v]) => `<div><b>${n(v)}</b><span>${label}</span></div>`).join('');
-      $('#actOnline').innerHTML = a.online.map(o => `<span>${esc(o.who)} <small>${esc(o.portal)}</small></span>`).join('') || '<small>গত ৫ মিনিটে কেউ সক্রিয় নেই।</small>';
-      $('#actRows').innerHTML = a.logs.map(l => `<tr class="${l.ok ? '' : 'bad'}"><td>${new Date(l.at).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</td><td>${esc(l.who)}</td><td>${esc(l.portal)}</td><td>${esc(l.what)}</td></tr>`).join('') || '<tr><td colspan="4">এখনো কোনো রেকর্ড নেই।</td></tr>';
-      $('#actStatus').textContent = 'প্রতি ৩০ সেকেন্ডে হালনাগাদ হয়';
+      activity = await request(`/activity?portal=${$('#actPortal').value}&date=${$('#actDate').value}`);
+      drawActivity();
     } catch (error) {
       $('#actStatus').textContent = error.message;
     }
   }
+  $('#actDate').addEventListener('change', loadActivity);
+  $('#actSearch').addEventListener('input', drawActivity);
   $('#nav').addEventListener('click', () => setTimeout(loadActivity));
   $('#actPortal').addEventListener('change', loadActivity);
   setInterval(loadActivity, 30000);

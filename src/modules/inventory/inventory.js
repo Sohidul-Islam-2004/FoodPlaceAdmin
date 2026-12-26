@@ -4,7 +4,7 @@ const main = require('./mainstock');
 const { withLock } = require('../../utils/tx');
 const { GROUPS, guessGroup } = require('./groups');
 
-// ইনভেন্টরি: ৯টি ক্যাটাগরি। প্রতিটিতে মূল ভাণ্ডারের আইটেম বেছে নেওয়া হয়,
+// ইনভেন্টরি: ১০টি ক্যাটাগরি। প্রতিটিতে মূল ভাণ্ডারের আইটেম বেছে নেওয়া হয়,
 // আর প্রতিদিনের জন্য শুধু দুটি সংখ্যা: কত দেওয়া হয়েছে, কত ফেরত আনা হয়েছে।
 // দেওয়া → মূল ভাণ্ডারের খরচ বাড়ে; ফেরত → কমে (হিসাব mainstock.js-এ)।
 const linkSchema = new mongoose.Schema({ section: String, item: Number, ord: Number, name: String, unit: String, group: String });
@@ -90,6 +90,39 @@ async function sortIntoGroups() {
 
 const checkSection = section => { if (!KEYS.includes(section)) throw new Error('সেকশন সঠিক নয়'); };
 
+// একই নামের আইটেমের দর সব স্ট্যান্ডে এক। গ্রাম আর কেজি একই জিনিস ধরা হয়, বাকি একক আলাদা
+const sameName = n => String(n || '').normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+const priceKey = (name, unit) => sameName(name) + '|' + (unit === 'gram' || unit === 'kg' ? 'weight' : unit);
+const fine = n => Math.round(n * 1e6) / 1e6;
+const toBase = (rate, unit) => (unit === 'gram' ? fine(rate * 1000) : rate); // কেজি প্রতি
+const fromBase = (rate, unit) => (unit === 'gram' ? fine(rate / 1000) : rate);
+
+// সব স্ট্যান্ডের আইটেম: কোন সারি কোন জিনিস ও কোন এককে
+async function itemIndex(catalog) {
+  const index = new Map();
+  for (const l of await Link.find({}).lean()) {
+    const src = l.name ? l : catalog.get(l.item);
+    if (!src) continue;
+    const unit = main.unitOf(src.unit);
+    index.set(`${l.section}:${l.item}`, { section: l.section, item: l.item, unit, key: priceKey(src.name, unit) });
+  }
+  return index;
+}
+
+// ওই দিন পর্যন্ত প্রতিটি জিনিসের সবচেয়ে নতুন দর, যে স্ট্যান্ডেই লেখা হোক
+async function sharedRates(date, catalog) {
+  const [index, records] = await Promise.all([
+    itemIndex(catalog),
+    Stock.find({ date: { $lte: date }, rate: { $ne: null } }).sort({ date: 1 }).lean()
+  ]);
+  const rates = new Map();
+  for (const r of records) {
+    const it = index.get(`${r.section}:${r.item}`);
+    if (it && r.rate != null) rates.set(it.key, { date: r.date, base: toBase(r.rate, it.unit) });
+  }
+  return rates;
+}
+
 async function read(date, section) {
   await ensureReady();
   checkSection(section);
@@ -106,10 +139,15 @@ async function read(date, section) {
     itemRecords.push(record);
   }
   const rank = x => GROUPS.indexOf(groupOf(x.l.group));
-  const rows = links.map(l => ({ l, src: l.name ? l : catalog.get(l.item) })).filter(x => x.src).sort((a, b) => rank(a) - rank(b)).map(({ l, src }, i) => ({
-    id: l.item, no: i + 1, group: groupOf(l.group), name: src.name, unit: main.unitOf(src.unit), unitLabel: main.UNITS[main.unitOf(src.unit)],
-    ...dayOf(recordsByItem.get(l.item) || [], date)
-  }));
+  const shared = await sharedRates(date, catalog);
+  const rows = links.map(l => ({ l, src: l.name ? l : catalog.get(l.item) })).filter(x => x.src).sort((a, b) => rank(a) - rank(b)).map(({ l, src }, i) => {
+    const unit = main.unitOf(src.unit), own = recordsByItem.get(l.item) || [];
+    const day = dayOf(own, date);
+    const ownDate = own.reduce((d, r) => (r.rate != null && r.date <= date ? r.date : d), '');
+    const other = shared.get(priceKey(src.name, unit));
+    if (other && other.date > ownDate) day.rate = fromBase(other.base, unit);
+    return { id: l.item, no: i + 1, group: groupOf(l.group), name: src.name, unit, unitLabel: main.UNITS[unit], ...day };
+  });
   return { date, section, rows };
 }
 
@@ -125,6 +163,20 @@ async function save(date, body) {
   if (!Object.keys(change).length) return;
   // যাচাই আর লেখার মাঝে অন্য কেউ একই আইটেম বদলাতে না পারে
   await withLock(`stock:${section}:${id}`, () => saveStock(date, section, id, change));
+  if (change.rate !== undefined) await shareRate(date, section, id, change.rate);
+}
+
+// এক স্ট্যান্ডে দর লিখলে বাকি সব স্ট্যান্ডের একই আইটেমে ওই দিনের দর বসে (শুধু দর, স্টক বদলায় না)
+async function shareRate(date, section, id, rate) {
+  const index = await itemIndex(new Map((await main.MItem.find().lean()).map(i => [i.id, i])));
+  const source = index.get(`${section}:${id}`);
+  if (!source) return;
+  for (const it of index.values()) {
+    if (it.key !== source.key || (it.section === section && it.item === id)) continue;
+    const value = rate == null ? null : fromBase(toBase(rate, source.unit), it.unit);
+    await withLock(`stock:${it.section}:${it.item}`, () => Stock.updateOne(
+      { section: it.section, item: it.item, date }, { $set: { rate: value } }, { upsert: value != null }));
+  }
 }
 
 async function saveStock(date, section, id, change) {
@@ -179,7 +231,6 @@ async function reorderItems({ section, ids }) {
 }
 
 // মূল ভাণ্ডার = সব স্ট্যান্ডের যোগফল। একই নাম এক সারি; গ্রাম আর কেজি একসাথে হলে কেজিতে, বাকি প্রতিটি একক আলাদা সারি
-const sameName = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
 function combine(sheets) {
   const groups = new Map();
   for (const { section, rows } of sheets) for (const r of rows) {
@@ -211,6 +262,10 @@ async function summary(date) {
   return { date, ...combine(sheets) };
 }
 
-const allowed = list => KEYS.filter(k => (list || []).includes(k));
+// পার্টি পরে যোগ হয়েছে: আগে থেকে যার বাকি সব সেকশনের অনুমতি আছে, সে পার্টিও পায়
+const allowed = list => {
+  const own = KEYS.filter(k => (list || []).includes(k));
+  return KEYS.every(k => k === 'party' || own.includes(k)) ? [...KEYS] : own;
+};
 
 module.exports = { KEYS, read, combine, summary, save, saveItem, deleteItem, reorderItems, allowed, sectionList };

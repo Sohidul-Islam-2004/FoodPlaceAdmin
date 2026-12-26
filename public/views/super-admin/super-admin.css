@@ -112,4 +112,54 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--a)}
 .act-log{overflow:auto;max-height:60vh}.act-log table{width:100%;border-collapse:collapse;font-size:14px}
 .act-log th,.act-log td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}.act-log th{position:sticky;top:0;background:var(--s)}.act-log tr.bad td{color:#b42336}
 
-:root{--fp-accent:#0f766e!important;--fp-accent-ink:#fff!important;--fp-canvas:#f3f4f6!important;--fp-surface:#fff!important;--fp-text:#0f172a!important;--fp-sidebar:#181a1f!important;--fp-sidebar-ink:#fff!important}
+
+/* ---- ব্যবস্থাপক পোর্টালের মতো পরিষ্কার চেহারা ---- */
+body{font:400 16px/1.55 "Noto Sans Bengali","Nirmala UI",system-ui,sans-serif}
+h2{font-size:23px}h3{margin:22px 0 10px;font-size:17px}
+.nav button{min-height:48px;font-size:16px;font-weight:500}
+.panel,.admin-card{box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.muted,.field{font-size:15px}
+input:not([type=checkbox],[type=radio],[type=range],[type=color]){min-height:46px}
+.avatar{width:76px;height:76px;font-size:28px;overflow:hidden;flex:none}
+.mini{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--soft);color:var(--a);font-weight:700;overflow:hidden;border:2px solid var(--sa-danger)}
+.mini.on{border-color:var(--sa-success)}
+.avatar img,.mini img{width:100%;height:100%;object-fit:cover}
+.photo-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.photo-row label{display:inline-flex;align-items:center;position:relative}
+.photo-input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photo-row label:focus-within{outline:2px solid var(--a)}
+.act-tools{display:flex;flex-wrap:wrap;gap:8px}.act-tools input{width:auto!important}
+.act-stats div{background:var(--soft);border-color:transparent}
+.act-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;max-height:340px;overflow:auto}
+.act-people article{display:grid;gap:2px;padding:14px;border:1px solid var(--line);border-radius:12px}
+.act-people article.live{border-color:var(--sa-success)}.act-people .live span{color:var(--sa-success);font-weight:600}
+.act-people em{font-style:normal;font-size:13px;color:var(--a);font-weight:600}.act-people small{color:var(--mu)}
+.act-log{border:1px solid var(--line);border-radius:12px}
+
+.shell{max-width:none}
+.nav button{justify-content:flex-start;gap:12px}
+.nav button b{margin-left:auto}
+.nav svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+#storageNote{display:inline-block;margin:0 0 18px;padding:5px 14px;border:1px solid var(--line);border-radius:99px;background:var(--s);font-size:14px}
+.admin-head{align-items:center;gap:18px;flex-wrap:wrap}
+.avatar{width:104px;height:104px}
+.admin-head .badge{align-self:flex-start}
+.admin-head .photo-row{display:flex;margin:10px 0 0}
+.photo-row .secondary,.photo-row .danger{min-height:36px;padding:4px 14px;font-size:14px}
+.password-change button{flex:none;white-space:nowrap}
+@media(min-width:1300px){.perm-mods{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}}
+
+.create-panel,.sales-panel{max-width:760px;margin-inline:auto;padding:30px}
+#createForm{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;margin-top:4px}
+#createForm>*{grid-column:1/-1}
+#createForm>.field:nth-of-type(2),#createForm>.field:nth-of-type(3){grid-column:auto}
+#createButton,#salesButton{width:100%}
+.photo-pick{position:relative;display:flex;align-items:center;gap:16px;margin-bottom:18px;padding:16px;border:2px dashed var(--line);border-radius:14px;cursor:pointer}
+.photo-pick:hover,.photo-pick:focus-within{border-color:var(--a);background:var(--soft)}
+.photo-pick>span{display:grid;place-items:center;flex:none;width:80px;height:80px;border-radius:50%;background:var(--soft);font-size:28px;overflow:hidden}
+.photo-pick img{width:100%;height:100%;object-fit:cover}
+.photo-pick small{display:block;font-weight:400;color:var(--mu)}
+.photo-pick input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#salesCount{margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--soft)}
+@media(max-width:560px){#createForm{grid-template-columns:1fr}#createForm>.field{grid-column:1/-1!important}}

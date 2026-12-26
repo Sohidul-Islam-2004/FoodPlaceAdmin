@@ -7,7 +7,8 @@
   layer.setAttribute('pointer-events', 'none');
   layer.setAttribute('class', 'fl-people');
   layer.setAttribute('aria-hidden', 'true');
-  const groups = new Map(), SPEED = 230, born = Date.now();
+  const served = window.fpServed = new Set(); // যে টেবিলে খাবার পৌঁছেছে
+  const groups = new Map(), SPEED = 150, born = Date.now();
   const STAIR = [732, 465], DOOR = [[732, 690], [660, 690]], PAY = [596, 996]; // STAIR = মূল দরজার বাইরে
   const COLORS = ['#e4572e', '#2e86ab', '#8e5ea2', '#f2a104', '#3b7a57', '#d6336c'];
   const bags = {};
@@ -80,6 +81,7 @@
       g.dataset.style = Math.floor(Math.random() * 4);
       if (Math.random() < 0.25) g.dataset.glasses = 1;
     }
+    g.dataset.seed = (Math.random() * 6).toFixed(2);
     layer.appendChild(g);
     return g;
   }
@@ -93,15 +95,44 @@
     q('.arms').setAttribute('d', tray ? 'M2 -11L14 -7M2 11L14 7' : `M0 -11L${7 + s * 0.7 + e} -11M0 11L${7 - s * 0.7 - e} 11`);
   }
 
-  // পথ ধরে এক ধাপ এগোয়; হাঁটলে true
+  // পথ ধরে এক ধাপ এগোয়; হাঁটলে true। ধীরে শুরু, গন্তব্যের আগে গতি কমে, বাঁকে আস্তে ঘোরে
   function step(a, dt, speed) {
-    if (a.next >= a.path.length) return false;
-    const [tx, ty] = a.path[a.next], [x, y] = a.at, d = Math.hypot(tx - x, ty - y), s = speed * dt * (a.pace ||= 0.85 + Math.random() * 0.3);
-    if (d > 0.5) { const turn = Math.atan2(ty - y, tx - x) - a.angle; a.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 10); }
-    if (d <= s) { a.at = [tx, ty]; a.next++; }
+    if (a.next >= a.path.length) { a.v = 0; return false; }
+    const [tx, ty] = a.path[a.next], [x, y] = a.at, d = Math.hypot(tx - x, ty - y);
+    let turn = 0;
+    if (d > 0.5) {
+      turn = Math.atan2(ty - y, tx - x) - a.angle;
+      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+      a.angle += turn * Math.min(1, dt * 8);
+    }
+    let want = speed * (a.pace ||= 0.85 + Math.random() * 0.3) * (Math.abs(turn) > 1.4 ? 0.5 : 1);
+    if (a.next === a.path.length - 1) want *= Math.max(0.3, Math.min(1, d / 40));
+    a.v = (a.v || 0) + (want - (a.v || 0)) * Math.min(1, dt * 5);
+    const s = a.v * dt;
+    if (d <= Math.max(s, 0.5)) { a.at = [tx, ty]; a.next++; }
     else a.at = [x + (tx - x) * s / d, y + (ty - y) * s / d];
-    a.phase += dt * 14;
+    a.phase += Math.min(s, d) * 0.21; // পা ফেলা দূরত্বের সাথে মেলে, পিছলায় না
     return true;
+  }
+
+  // হাঁটার সময় একজন আরেকজনের গায়ের ভেতর দিয়ে যায় না, পাশ কাটায়
+  function avoid(dt) {
+    const walkers = [...staff, ...[...groups.values()].flatMap(g => g.people)]
+      .filter(a => a.next < a.path.length && !(a.wait > 0 && a.leaving !== undefined));
+    if (walkers.length < 2) return;
+    const ok = walkable();
+    for (let i = 0; i < walkers.length; i++) for (let j = i + 1; j < walkers.length; j++) {
+      const a = walkers[i], b = walkers[j];
+      const dx = b.at[0] - a.at[0], dy = b.at[1] - a.at[1], d = Math.hypot(dx, dy);
+      if (d >= 24 || d < 0.1) continue;
+      const push = (24 - d) * Math.min(1, dt * 4);
+      // সামান্য পাশেও সরে, যাতে মুখোমুখি আটকে না থাকে
+      const ux = (dx - dy * 0.6) / d * push, uy = (dy + dx * 0.6) / d * push;
+      for (const [m, sign] of [[a, -1], [b, 1]]) {
+        const to = [m.at[0] + ux * sign, m.at[1] + uy * sign];
+        if (ok(...to)) m.at = to;
+      }
+    }
   }
 
   const actor = (role, at) => ({ role, el: person(role), at, path: [at], next: 1, angle: 0, phase: 0, wait: Math.random() * 3 });
@@ -125,7 +156,7 @@
   const walkTo = (a, to) => go(a, [a.at, ...findPath(a.at, to)]);
 
   function work(a, dt) {
-    const moving = step(a, dt, a.role === 'chef' ? 60 : 130);
+    const moving = step(a, dt, a.role === 'chef' ? 55 : a.job?.kind === 'serve' ? 88 : 108);
     if (!moving && (a.wait -= dt) <= 0) {
       if (a.role === 'chef') { go(a, [a.at, pick(SPOTS)]); a.wait = 1 + Math.random() * 2; }
       else if (!a.job) {
@@ -146,6 +177,7 @@
       } else {
         const guest = groups.get(String(a.job.id))?.people.find(p => !p.leaving && p.next >= p.path.length);
         const x = dish(a.job.id);
+        if (a.job.kind === 'serve') served.add(a.job.id);
         const [ask, reply] = a.job.kind === 'order' ? ['স্যার, কী অর্ডার করবেন বলুন?', x ? `${x} দেন ভাই।` : 'মেনু কার্ডটা একটু দিবেন?']
           : a.job.kind === 'serve' ? [x ? `স্যার, গরম গরম ${x} রেডি!` : 'স্যার, খাবার রেডি!', 'ধন্যবাদ ভাই! 😊'] : ['টেবিলটা মুছে রাখি। ✨', null];
         a.chain = guest && reply ? [[guest, reply]] : null;
@@ -159,6 +191,8 @@
     a.el.dataset.pad = a.job?.kind === 'order' ? 1 : '';
     const carrying = a.role === 'waiter' && a.job?.kind === 'serve' && a.job.stage === 'table';
     a.el.querySelector('.tray')?.setAttribute('display', carrying ? '' : 'none');
+    // দাঁড়িয়ে থাকলে এদিক-ওদিক তাকায়
+    if (!moving && a.role === 'waiter' && !calm) a.angle += Math.sin(performance.now() / 900 + +a.el.dataset.seed) * dt * 0.9;
     pose(a.el, ...a.at, a.angle, moving, a.phase, a.role === 'chef' && !moving, carrying);
   }
 
@@ -212,7 +246,16 @@
       out.push(raw[j]);
       i = j;
     }
-    return out;
+    // কোণা গোল করা, যাতে হঠাৎ না ঘোরে
+    return out.flatMap((p, i) => {
+      if (!i || i === out.length - 1) return [p];
+      const toward = q => {
+        const d = Math.hypot(q[0] - p[0], q[1] - p[1]), k = d ? Math.min(14, d / 3) / d : 0;
+        return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+      };
+      const before = toward(out[i - 1]), after = toward(out[i + 1]);
+      return [before, [(before[0] + 2 * p[0] + after[0]) / 4, (before[1] + 2 * p[1] + after[1]) / 4], after];
+    });
   }
 
   function arrive(x, y) {
@@ -248,6 +291,8 @@
       const id = t.dataset.t, m = /translate\(([\d.]+)[ ,]+([\d.]+)\)/.exec(t.getAttribute('transform') || '');
       if (!m || !/^\d+$/.test(id) || isParcelNo(id)) return; // পার্সেল বাদ
       const busy = t.classList.contains('busy'), g = groups.get(id);
+      if (!busy) served.delete(id);
+      else if (Date.now() - born <= 2500) served.add(id);
       if (busy && g) g.amount = amt;
       if (Date.now() - born > 2500) {
         if (busy && (!g || g.leaving)) jobs.push({ id, kind: 'serve' });
@@ -299,8 +344,8 @@
     const hit = personAt(ev);
     if (!hit) return;
     ev.stopPropagation();
-    if (hit.cashier) { go('hist'); return; }
-    go('wtr');
+    if (hit.cashier) { window.go('hist'); return; } // এই ফাইলের go() হাঁটার পথ বসায়
+    window.go('wtr');
     let tries = 25; // রিপোর্ট লোড হওয়া পর্যন্ত অপেক্ষা
     const open = () => {
       const i = WD.findIndex(w => w.name === hit.waiter);
@@ -338,7 +383,8 @@
       g.people = g.people.filter(p => {
         if (p.wait > 0) p.wait -= dt;
         else if (p.payIndex && p.next >= p.payIndex) { p.payIndex = 0; p.wait = 1.8; if (p.amount) settle(p.amount); }
-        else if (!step(p, dt, SPEED * 0.7)) {
+        else if (!step(p, dt, SPEED * 0.7)) { // অতিথি স্বাভাবিক গতিতে হাঁটে
+          p.phase ||= 0;
           if (p.leaving) { p.el.remove(); p.plate?.remove(); return false; }
           if (p.trip) { // ওয়াশরুমে কিছুক্ষণ, তারপর নিজের চেয়ারে
             if ((p.stay -= dt) <= 0) { go(p, [p.at, [429, 270], [429, 345], ...findPath([429, 345], p.path[0]), p.seat]); p.trip = false; }
@@ -352,10 +398,19 @@
         }
         const walking = p.wait <= 0 && p.next < p.path.length;
         const seated = !walking && !p.leaving && !p.trip;
-        if (seated) { p.angle = Math.atan2(p.center[1] - p.at[1], p.center[0] - p.at[0]); p.phase += dt * 5; }
+        if (seated) {
+          const face = Math.atan2(p.center[1] - p.at[1], p.center[0] - p.at[0]) + Math.sin(performance.now() / 1400 + +p.el.dataset.seed) * 0.16;
+          const turn = face - p.angle;
+          p.angle += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 4);
+          p.phase += dt * 5;
+        }
+        p.sit = Math.max(0, Math.min(1, (p.sit || 0) + (seated ? dt : -dt) * 2.5)); // আস্তে বসে, আস্তে ওঠে
+        p.el.dataset.sit = p.sit.toFixed(2);
+        p.el.dataset.meal = seated && served.has(id) && !p.el.dataset.talk ? 1 : '';
         p.el.style.display = p.wait > 0 && !p.leaving ? 'none' : '';
         pose(p.el, ...p.at, p.angle, walking, p.phase, seated);
         if (seated) p.age = (p.age || 0) + dt;
+        if (p.age > 40) served.add(id); // ওয়েটার তালিকায় কেউ না থাকলেও খাবার আসে
         const seatedNow = seated;
         if (seatedNow && !p.plate) { // বসলে সামনে খাবারের প্লেট
           const [cx, cy] = p.center, dx = p.seat[0] - cx, dy = p.seat[1] - cy;
@@ -369,6 +424,7 @@
       if (g.leaving && !g.people.length) groups.delete(id);
     });
     staff.forEach(a => work(a, dt));
+    avoid(dt);
     requestAnimationFrame(frame);
   }
 

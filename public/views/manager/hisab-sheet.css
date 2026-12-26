@@ -2495,3 +2495,166 @@ body.hs-print .ac-addrow {
     #acFlow button span { font-size: .72rem; }
     #acFlow button b { font-size: .95rem; }
 }
+
+/* ===== দৈনিক হিসাব: ভাগ করা কলাম ও ঘন সারি ===== */
+#acBody .cb-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+#acBody .cb-group { min-width: 0; }
+#acBody .cb .cb-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding: 0 .2rem .45rem; }
+#acBody .cb .cb-head h3 { margin: 0; font-size: 1.05rem; }
+#acBody .cb .cb-head b { font-size: 1.15rem; color: var(--cb-main); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#acBody .cb-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; align-items: start; }
+#acBody .g-rest .cb-cols { grid-template-columns: minmax(0, 1fr); }
+#acBody .cb-cols.cb-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#acBody .cb-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; min-width: 0; }
+#acBody .cb.cb .cb-card header { padding: .45rem .7rem; border-bottom-width: 1px; background: color-mix(in srgb, var(--cb-main) 8%, var(--fp-surface,#fff)); }
+#acBody .cb.cb .cb-card h4 { font-size: .95rem; }
+#acBody .cb.cb td { height: 32px; padding-block: 0; }
+#acBody .cb.cb td.l { background: transparent; color: #5f554e; }
+#acBody .cb.cb td.a { width: 6.5rem; padding-right: .45rem; }
+#acBody .cb.cb td.a.auto { background: #eaf5ee; }
+#acBody .cb.cb input { min-height: 28px; background: transparent !important; }
+#acBody .cb.cb td.a input { border: 1px solid transparent !important; border-radius: 6px !important; }
+#acBody .cb.cb td.a input:placeholder-shown { border-bottom: 1px dashed #cfc2b4 !important; font-weight: 400; }
+#acBody .cb.cb td.a input::placeholder { color: #b9ada2; }
+#acBody .cb.cb input:hover { border-color: #cfc4b8 !important; }
+#acBody .cb.cb input:focus { border-color: var(--cb-main) !important; background: var(--fp-surface,#fff) !important; }
+/* টাকা লেখা সারি সহজে চোখে পড়ে */
+#acBody .cb tr:has(input[data-f="amount"]:not(:placeholder-shown)) td.l { color: #1f1a18; font-weight: 700; }
+#acBody .cb.cb .cb-add { min-height: 30px; margin: .35rem .5rem; width: calc(100% - 1rem); }
+@media (max-width: 1150px) {
+    #acBody .cb-split { grid-template-columns: minmax(0, 1fr); }
+    #acBody .g-rest .cb-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #acBody .g-rest .cb-col { display: contents; }
+    #acBody .cb-cols.cb-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+    #acBody .cb-cols, #acBody .g-rest .cb-cols, #acBody .cb-cols.cb-three { grid-template-columns: minmax(0, 1fr); }
+    #acBody .cb.cb td { height: 40px; }
+    #acBody .cb.cb input { min-height: 34px; font-size: 16px; }
+}
+
+/* বড় স্ক্রিন: কার্ডগুলো নিচ পর্যন্ত লম্বা হয়, বিক্রির সারি সমানভাবে ছড়ায় */
+@media (min-width: 1151px) {
+    #acBody .cb-split, #acBody .cb-cols.cb-three { align-items: stretch; }
+    #acBody .cb-group { display: flex; flex-direction: column; }
+    #acBody .cb-group .cb-cols { flex: 1; align-items: stretch; }
+    #acBody .cb-col { display: flex; flex-direction: column; }
+    #acBody .cb-sell .cb-card { display: flex; flex-direction: column; flex: 1 1 auto; }
+    #acBody .cb-sell .cb-card table { flex: 1; }
+    #acBody .cb-sell .cb-card[data-card="other"] { flex-grow: 0; }
+    #acBody .cb-cost .cb-card { flex: 1 0 auto; }
+    #acBody .cb-sell .cb-card td.l, #acBody .cb-sell .cb-card td.a input { font-size: 1rem; }
+}
+/* লেখা স্পষ্ট: ফাঁকা সারিও গাঢ় রঙে, টাকা লেখা সারিতে হালকা সবুজ */
+#acBody .cb.cb td.l { color: #1f1a18; font-weight: 600; }
+#acBody .cb.cb td.l input { color: #1f1a18; font-weight: 600; }
+#acBody .cb.cb td.a input::placeholder { color: #776b60; }
+#acBody .cb.cb tr:has(input[data-f="amount"]:not(:placeholder-shown)) td.l { font-weight: 800; }
+#acBody .cb-sell.cb tr:has(input[data-f="amount"]:not(:placeholder-shown)) td { background: #e6f2ea; }
+
+/* ===== দৈনিক হিসাব: সমান উচ্চতার সারি, চওড়া টাকার ঘর, পরিষ্কার রঙ ===== */
+@media (min-width: 641px) {
+    #acBody .cb-split, #acBody .cb-cols.cb-three { align-items: start; }
+    #acBody .cb-group .cb-cols { align-items: start; }
+    #acBody .cb-sell .cb-card, #acBody .cb-sell .cb-card table { flex: 0 0 auto; }
+    #acBody .cb.cb td { height: 46px; }
+    #acBody .cb.cb td.a { width: 9.5rem; padding: 0 .6rem; }
+    #acBody .cb.cb td.a input { min-height: 36px; font-size: 1.1rem; font-variant-numeric: tabular-nums; border-color: #d9dee5 !important; background: #fff !important; }
+    #acBody .cb.cb td.a input:focus { border-color: var(--cb-main) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--cb-main) 20%, transparent); }
+    #acBody .cb.cb td.l { padding-left: .9rem; font-size: 1rem; font-weight: 500; }
+}
+#acBody .cb.cb tr td { background: #fff !important; }
+#acBody .cb.cb tr:nth-child(even) td { background: #f7f8fa !important; }
+#acBody .cb.cb tr:focus-within td { background: color-mix(in srgb, var(--cb-main) 9%, #fff) !important; }
+#acBody .cb.cb .cb-card { border: 1px solid #e3e7ec; box-shadow: 0 2px 10px rgba(15,23,42,.06); }
+#acBody .cb.cb .cb-card header { padding: .7rem .9rem; border-left: 5px solid var(--cb-main); border-bottom: 1px solid #e3e7ec; }
+#acBody .cb.cb .cb-card h4 { font-size: 1.05rem; }
+#acBody .cb .cb-head { padding: .3rem .2rem .6rem; }
+#acBody .cb .cb-head h3 { font-size: 1.2rem; }
+#acBody .cb .cb-head b { font-size: 1.35rem; }
+
+/* ===== দৈনিক হিসাব পুরো স্ক্রিনে ===== */
+@media (min-width: 1151px) {
+    #acBody .cb-split { min-height: calc(100dvh - 265px); align-items: stretch; }
+    #acBody .cb-group .cb-cols, #acBody .cb-group .cb-cols.cb-three { flex: 1; align-items: stretch; }
+    #acBody .cb-sell .cb-card { flex: 1 1 auto; }
+    #acBody .cb-sell .cb-card table { flex: 1 1 auto; }
+    #acBody .cb-sell .cb-card[data-card="other"] { flex-grow: 0; }
+    #acBody .cb.cb td { height: clamp(30px, calc((100dvh - 415px) / 12), 52px); }
+    #acBody .cb.cb td.a input { min-height: clamp(26px, calc((100dvh - 415px) / 12 - 8px), 38px); padding-block: 0; }
+    #acBody .cb.cb .cb-card header { padding-block: clamp(.3rem, .8dvh, .7rem); }
+}
+
+/* ===== বেতন শিটের মতো Excel ধাঁচ ===== */
+#acBody .cb-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .6rem; padding: .6rem 1rem; border: 1px solid color-mix(in srgb, var(--fp-accent,#0f766e) 35%, #fff); border-radius: 10px; background: color-mix(in srgb, var(--fp-accent,#0f766e) 8%, #fff); }
+#acBody .cb-title h3 { margin: 0; font-size: 1.2rem; }
+#acBody .cb-title span { font-weight: 700; }
+#acBody .cb.cb .cb-card { border: 1px solid #b9c9c6; border-radius: 8px; overflow: hidden; }
+#acBody .cb.cb .cb-card header { border: 0; background: var(--cb-main, var(--fp-accent,#0f766e)); }
+#acBody .cb.cb .cb-card header h4, #acBody .cb.cb .cb-card header b, #acBody .cb.cb .cb-card header i { color: #fff; }
+#acBody .cb.cb table { border-collapse: collapse; }
+#acBody .cb.cb table td { border: 1px solid #cfdcd9; }
+#acBody .cb.cb tr td:first-child { border-left: 0; }
+#acBody .cb.cb tr td:last-child { border-right: 0; }
+#acBody .cb.cb tr td.a { background: #fffbe6 !important; }
+#acBody .cb.cb td.a input { border-color: transparent !important; background: transparent !important; text-align: right; }
+#acBody .cb.cb td.a input:focus { border-color: var(--cb-main) !important; background: #fff !important; }
+#acBody .cb.cb dl > div { border-bottom: 1px solid #cfdcd9; padding: .6rem .9rem; margin: 0; }
+#acBody .cb.cb dl > div:nth-child(even) { background: #f4f8f7; }
+
+/* ===== সব রঙ সিস্টেম থিম থেকে (লোকসানের লাল সংকেত ছাড়া) ===== */
+#acBody .cb, #acBody .cb-sell, #acBody .cb-cost, #acBody .cb-final .is-sell, #acBody .cb-final .is-cost { --cb-main: var(--fp-accent,#a26f21); color: var(--fp-text,#1f1c1d); }
+#acFlow button, #acFlow .f-cost, #acFlow .f-net { --c: var(--fp-accent,#a26f21); color: var(--fp-text,#1f1c1d); }
+#acFlow button[aria-pressed="true"], #acFlow button[aria-pressed="true"] span, #acFlow button[aria-pressed="true"] b,
+#acBody .cb.cb .cb-card header h4, #acBody .cb.cb .cb-card header b, #acBody .cb.cb .cb-card header i, #acBody .cb-final footer, #acBody .cb-final footer * { color: var(--fp-accent-ink,#fff); }
+#acBody .cb.cb .cb-head b { color: var(--fp-accent,#a26f21); }
+#acBody .cb.cb tr td, #acBody .cb.cb dl > div { background: var(--fp-surface,#fff) !important; }
+#acBody .cb.cb tr:nth-child(even) td, #acBody .cb.cb dl > div:nth-child(even) { background: color-mix(in srgb, var(--fp-accent,#a26f21) 4%, var(--fp-surface,#fff)) !important; }
+#acBody .cb.cb tr td.a, #acBody .cb.cb tr:focus-within td { background: color-mix(in srgb, var(--fp-accent,#a26f21) 8%, var(--fp-surface,#fff)) !important; }
+#acBody .cb.cb .cb-card, #acBody .cb.cb table td, #acBody .cb.cb dl > div { border-color: color-mix(in srgb, var(--fp-accent,#a26f21) 24%, var(--fp-surface,#fff)); }
+
+/* বেতন শিটের মাথার সব ঘর একই থিম রঙে */
+#app .xl thead th, #app .xl thead th[class] { background: var(--fp-accent,#a26f21); color: var(--fp-accent-ink,#fff); }
+
+/* ===== মোট বিক্রি সবসময় সবুজ, মোট খরচ সবসময় লাল, লাভ সবুজ / লোকসান লাল ===== */
+#acct #acFlow button.f-sell, #acct #acFlow button.f-net { --c: #1f6f43; }
+#acct #acFlow button.f-cost, #acct #acFlow button.f-net.loss { --c: #9d3033; }
+#acct #acFlow button { border: 2px solid var(--c); background: var(--fp-surface,#fff); color: var(--c); }
+#acct #acFlow button span, #acct #acFlow button b, #acct #acFlow button [data-t] { color: var(--c); }
+#acct #acFlow button[aria-pressed="true"] { background: var(--c); }
+#acct #acFlow button[aria-pressed="true"] span, #acct #acFlow button[aria-pressed="true"] b, #acct #acFlow button[aria-pressed="true"] [data-t] { color: #fff; }
+#acct #acBody .cb .cb-final .is-sell footer { background: #1f6f43; color: #fff; }
+#acct #acBody .cb .cb-final .is-cost footer { background: #9d3033; color: #fff; }
+#acct #acBody .cb-final .is-sell footer *, #acct #acBody .cb-final .is-cost footer * { color: #fff; }
+
+/* ===== লেখার ঘর: ঘরটাই ইনপুট, ভেতরে আলাদা বাক্স বা ড্যাশ দাগ নেই ===== */
+#acct #acBody .cb.cb tr td.l { background: var(--fp-surface,#fff) !important; }
+#acct #acBody .cb.cb tr:nth-child(even) td.l { background: color-mix(in srgb, var(--fp-accent,#a26f21) 4%, var(--fp-surface,#fff)) !important; }
+#acct #acBody .cb.cb tr td.a { padding: 0; }
+#acct #acBody .cb.cb tr td input, #acct #acBody .cb.cb tr td input:hover, #acct #acBody .cb.cb tr td input:focus {
+    width: 100%; margin: 0; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; outline: 0 !important; }
+#acct #acBody .cb.cb tr td.a input { min-height: clamp(30px, calc((100dvh - 415px) / 12), 46px); padding: 0 .9rem; text-align: right; }
+#acct #acBody .cb.cb tr td.l input { padding-inline: 0; }
+#acct #acBody .cb.cb tr td:focus-within { background: var(--fp-surface,#fff) !important; box-shadow: inset 0 0 0 2px var(--fp-accent,#a26f21); }
+#acct #acBody .cb.cb tr td input:focus::placeholder { color: transparent; }
+
+/* ===== রেসপনসিভ বোর্ড: লেখা স্বাভাবিক মাপে, বেশি সারি হলে কার্ডের ভেতরে স্ক্রল ===== */
+#acct #acBody .cb.cb .cb-card { display: flex; flex-direction: column; min-height: 0; }
+#acct #acBody .cb.cb .cb-scroll { overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--fp-accent,#a26f21) 45%, transparent) transparent; }
+#acct #acBody .cb.cb .cb-scroll table { width: 100%; }
+#acct #acBody .cb.cb .cb-card h4 small { margin-left: .4rem; padding: 0 .5rem; border-radius: 99px; border: 1px solid currentColor; font-size: .72rem; font-weight: 600; }
+#acct #acBody .cb.cb tr td { height: clamp(34px, 4.4vh, 44px); font-size: 1rem; }
+#acct #acBody .cb.cb tr td input { min-height: 0; height: 32px; font-size: 1rem; }
+#acct #acBody .cb.cb tr td.a input { font-size: 1.1rem; }
+@media (min-width: 1151px) {
+    #acct #acBody .cb.cb.fit .cb-col { display: flex; flex-direction: column; height: var(--avail); min-height: 0; overflow: auto; }
+    #acct #acBody .cb.cb.fit .cb-split, #acct #acBody .cb.cb.fit .cb-cols { min-height: 0; align-items: start; }
+    #acct #acBody .cb.cb.fit .cb-card { flex: 0 1 auto; min-height: min-content; }
+    #acct #acBody .cb.cb.fit .cb-card:has(.cb-scroll) { min-height: 150px; }
+    #acct #acBody .cb.cb.fit .cb-scroll { flex: 1 1 auto; }
+    #acct #acBody .cb.cb-sell.fit .cb-card:not([data-card="other"]) { flex-grow: 1; }
+    #acct #acBody .cb.cb-sell.fit .cb-card:not([data-card="other"]) .cb-scroll table { height: 100%; }
+}
+@media (max-width: 1150px) {
+    #acct #acBody .cb.cb .cb-scroll { max-height: 60vh; }
+}

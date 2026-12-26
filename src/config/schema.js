@@ -11,6 +11,7 @@ const Admin = mongoose.model('Admin', new Schema({
   password: String,
   active: { type: Boolean, default: false },
   ver: { type: Number, default: 0 },
+  photo: { type: Buffer, select: false }, // সুপার অ্যাডমিনের দেওয়া ছবি (ছোট JPEG)
   perm: { type: Object } // সুপার অ্যাডমিনের দেওয়া manager portal access
 }, { timestamps: true }));
 

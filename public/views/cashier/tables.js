@@ -46,14 +46,11 @@
     <rect class="pillar" x="85" y="745" width="48" height="40"/>
     <path class="window" d="M81 415H97V695H81ZM89 415V695M81 830H97V1018H81ZM89 830V1018"/>
     <path class="door" d="M368 321V278A43 43 0 0 0 325 321M408 321V278A43 43 0 0 1 450 321M692 650H648A44 44 0 0 0 692 690A44 44 0 0 0 648 730H692M773 782H728A45 42 0 0 0 773 823A45 42 0 0 0 728 865H773"/>
-    <g class="stairs" aria-label="সিঁড়ি টেবিল ৪-এর দিকে">
-      <path class="stair-rail" d="M699 646V450H766V646"/>
-      <path class="stair-step" d="M699 466H766M699 484H766M699 502H766M699 520H766M699 538H766M699 556H766M699 574H766M699 592H766M699 610H766M699 628H766"/>
-    </g>
     <path class="desk" d="M620 970H767V1057H651V1010H620ZM620 1010V1057H651"/>
     <rect class="seat" x="690" y="1022" width="34" height="28" rx="9"/>
     <g transform="translate(110 348)"><circle r="13" fill="#000" opacity=".3"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(0)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(51)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(102)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(153)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(204)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(255)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(306)"/><circle r="5" fill="#78350f"/></g><g transform="translate(110 1036)"><circle r="13" fill="#000" opacity=".3"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(0)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(51)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(102)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(153)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(204)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(255)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(306)"/><circle r="5" fill="#78350f"/></g><g transform="translate(556 348)"><circle r="13" fill="#000" opacity=".3"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(0)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(51)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(102)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(153)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(204)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(255)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(306)"/><circle r="5" fill="#78350f"/></g><g transform="translate(594 1036)"><circle r="13" fill="#000" opacity=".3"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(0)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(51)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(102)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(153)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(204)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(255)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(306)"/><circle r="5" fill="#78350f"/></g><g transform="translate(752 745)"><circle r="13" fill="#000" opacity=".3"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(0)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(51)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(102)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(153)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(204)"/><ellipse cx="8" rx="9" ry="4" fill="#15803d" transform="rotate(255)"/><ellipse cx="8" rx="9" ry="4" fill="#22a34a" transform="rotate(306)"/><circle r="5" fill="#78350f"/></g><g transform="translate(707 1025)"><ellipse rx="17" ry="11" fill="#1f2a3c"/><circle cy="-3" r="9" fill="#e0a979"/><path d="M-9 -4Q0 -18 9 -4Q0 -9 -9 -4Z" fill="#1b1512"/></g>
-    <text class="small" x="705" y="992">রিসিপশন</text>`;
+    <text class="small" x="705" y="992">রিসিপশন</text>
+    <rect class="fl-till" x="618" y="962" width="154" height="101" rx="8" role="button" tabindex="0" aria-label="ক্যাশ ডেস্ক: সব বিল দেখুন"/>`;
 
   function elapsed(from) {
     const s = Math.max(0, Math.floor((Date.now() - from) / 1000));
@@ -145,16 +142,51 @@
     openDraft(d);
   }
 
+  // টেবিলের ওপর মাউস রাখলে ওয়েটারের নাম, ক্যাশ ডেস্কে রাখলে কী হবে তা দেখায়
+  const tip = document.createElement('div');
+  tip.className = 'fl-tip';
+  tip.hidden = true;
+  document.body.append(tip);
+  const hideTip = () => { tip.hidden = true; };
+  function tipHtml(el) {
+    if (el.classList.contains('fl-till')) return '<b>সব বিল দেখুন</b>';
+    const n = el.dataset.t, list = running(n);
+    if (!list.length) return '';
+    const names = [...new Set(list.flatMap(d => d.ws || []))];
+    return `<b>${e(tableName(n))}</b><span>ওয়েটার: ${e(names.join(', ') || 'বাছা হয়নি')}</span>`;
+  }
+  function showTip(ev) {
+    const el = ev.target.closest('.fl-table, .fl-till');
+    const html = el ? tipHtml(el) : '';
+    if (!html) return hideTip();
+    tip.innerHTML = html;
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(), half = tip.offsetWidth / 2;
+    tip.style.left = Math.max(half + 6, Math.min(innerWidth - half - 6, r.left + r.width / 2)) + 'px';
+    const above = r.top - tip.offsetHeight - 8;
+    tip.style.top = (above > 6 ? above : r.bottom + 8) + 'px';
+  }
+  floor.addEventListener('pointerover', ev => { if (ev.pointerType !== 'touch') showTip(ev); });
+  floor.addEventListener('pointerleave', hideTip);
+  floor.addEventListener('focusin', ev => { if (ev.target.matches(':focus-visible')) showTip(ev); });
+  floor.addEventListener('focusout', hideTip);
+
   floor.addEventListener('click', ev => {
-    const b = ev.target.closest('[data-t], button');
+    const b = ev.target.closest('[data-t], button, .fl-till');
     if (!b) return;
+    hideTip();
+    if (b.classList.contains('fl-till')) return go('hist');
     if (b.dataset.t) pick(b.dataset.t);
     else if (b.dataset.k) pickDraft(+b.dataset.k);
     else if (b.dataset.x) { closeTab(+b.dataset.x); draw(); }
   });
   floor.addEventListener('keydown', ev => {
-    const t = ev.target.closest('.fl-table');
-    if (t && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); pick(t.dataset.t); }
+    const t = ev.target.closest('.fl-table, .fl-till');
+    if (!t || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+    ev.preventDefault();
+    hideTip();
+    if (t.dataset.t) pick(t.dataset.t);
+    else go('hist');
   });
   // কিবোর্ডেই পুরো বিল: খালি কোড ঘরে Enter → টাকার ঘর, টাকা লিখে Enter → সেভ, Esc → টেবিল প্ল্যান
   // capture: qkey() কোড ঘর মুছে ফেলার আগেই অবস্থা দেখা হয়

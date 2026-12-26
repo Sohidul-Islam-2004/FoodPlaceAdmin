@@ -26,14 +26,13 @@ test('inventory read groups stock history per item and keeps items without histo
     { section: 'bkitchen', item: 2, date: '2025-01-02', added: 5, left: 5, rate: 4 }
   ];
   Meta.exists = async () => true;
-  Link.find = filter => {
-    assert.deepEqual(filter, { section: 'bkitchen' });
-    return { sort: () => ({ lean: async () => links }) };
-  };
-  Stock.find = filter => {
-    assert.deepEqual(filter, { section: 'bkitchen', date: { $lte: '2025-01-02' } });
-    return { sort: () => ({ lean: async () => records }) };
-  };
+  // দ্বিতীয় স্ট্যান্ডে ডিমের দর দেওয়া আছে: প্রথম স্ট্যান্ডেও সেটাই দেখাবে
+  const otherLink = { section: 'tea', item: 9, ord: 0, name: 'Eggs', unit: 'pcs' };
+  const otherRecord = { section: 'tea', item: 9, date: '2025-01-02', rate: 10 };
+  Link.find = filter => (filter.section
+    ? { sort: () => ({ lean: async () => links }) }
+    : { lean: async () => [...links, otherLink] });
+  Stock.find = filter => ({ sort: () => ({ lean: async () => (filter.section ? records : [...records, otherRecord]) }) });
   MItem.find = () => ({ lean: async () => [] });
 
   try {
@@ -41,7 +40,7 @@ test('inventory read groups stock history per item and keeps items without histo
     assert.deepEqual(result.rows, [
       { id: 1, no: 1, group: 'grocery', name: 'Rice', unit: 'kg', unitLabel: 'কেজি', prev: 7, added: 4, total: 11, left: 8, used: 3, rate: 3 },
       { id: 2, no: 2, group: 'grocery', name: 'Oil', unit: 'pcs', unitLabel: 'পিস', prev: 0, added: 5, total: 5, left: 5, used: 0, rate: 4 },
-      { id: 3, no: 3, group: 'grocery', name: 'Eggs', unit: 'pcs', unitLabel: 'পিস', prev: 0, added: null, total: 0, left: null, used: 0, rate: null }
+      { id: 3, no: 3, group: 'grocery', name: 'Eggs', unit: 'pcs', unitLabel: 'পিস', prev: 0, added: null, total: 0, left: null, used: 0, rate: 10 }
     ]);
   } finally {
     Meta.exists = original.metaExists;

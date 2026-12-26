@@ -273,12 +273,12 @@ async function boot() {
   $('#app').hidden = true;
   $('#auth-check').hidden = false;
   try {
-    const { name, perm } = await api('/auth/me');
+    const { name, perm, photo } = await api('/auth/me');
     $('#cashierEditPinBtn').hidden = !!perm && perm.logins !== 'edit';
     if (perm) limitNav(perm); else show('staff');
     const displayName = String(name || '').trim() || 'Admin';
     $('#meName').textContent = displayName;
-    $('#meAv').innerHTML = avSvg('person');
+    $('#meAv').innerHTML = photo ? `<img src="${photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : avSvg('person');
     $('#auth-check').hidden = true;
     $('#app').hidden = false;
   } catch (error) {
@@ -1334,10 +1334,10 @@ function acBoardCard({ k, name, slots }) {
   const rows = ac.data[k] || [];
   const order = Array.from({ length: Math.max(rows.length, slots ? slots.length : 0) }, (_, i) => i)
     .filter(i => !(k === 'other' && isChineseSellRow(rows[i]))); // চাইনিজ সেল আলাদা কার্ডে গোনা হয়
-  const body = order.map(i => `<tr>${acCells(k, i, false, { fixed: slots ? slots[i] ?? null : null, bn: true, del: !slots })}</tr>`).join('');
+  const body = order.map(i => `<tr>${acCells(k, i, false, { fixed: slots ? slots[i] ?? null : null, bn: true, del: !slots }).replace(' data-calc ', ' data-calc placeholder="০" ')}</tr>`).join('');
   return `<section class="cb-card" data-card="${k}">
-    <header><h4>${name}</h4>${acMoney(acTotalKey(k))}</header>
-    ${order.length ? `<table><tbody>${body}</tbody></table>` : '<p class="cb-empty">এখনো কিছু লেখা হয়নি</p>'}
+    <header><h4>${name}${order.length ? ` <small>${order.length.toLocaleString('bn-BD')}</small>` : ''}</h4>${acMoney(acTotalKey(k))}</header>
+    ${order.length ? `<div class="cb-scroll"><table><tbody>${body}</tbody></table></div>` : '<p class="cb-empty">এখনো কিছু লেখা হয়নি</p>'}
     ${slots ? '' : `<button type="button" class="ac-add cb-add" data-add="${k}">+ নতুন সারি</button>`}
   </section>`;
 }
@@ -1350,8 +1350,16 @@ function acFinalBoard() {
     ${side('is-cost', 'খরচ', AC_SEGMENTS.fr.cards.map(c => [c.name, acTotalKey(c.k)]), 'totalCost', 'মোট খরচ')}
   </div>`;
 }
-const acBoard = () => ac.view === 'final' ? acFinalBoard()
-  : `<div class="cb ${ac.view === 'income' ? 'cb-sell' : 'cb-cost'}"><div class="cb-grid">${AC_SEGMENTS[ac.view].cards.map(acBoardCard).join('')}</div></div>`;
+// বিক্রি: বাংলা (সকাল-দুপুর, রাত) আর চাইনিজ-অন্যান্য আলাদা ভাগে। খরচ: তিন কলাম, ছোট অংশগুলো একসাথে
+function acBoard() {
+  if (ac.view === 'final') return acFinalBoard();
+  const sell = ac.view === 'income', cards = AC_SEGMENTS[ac.view].cards;
+  const col = (...keys) => `<div class="cb-col">${keys.map(k => acBoardCard(cards.find(c => c.k === k))).join('')}</div>`;
+  const group = (cls, title, key, cols) => `<section class="cb-group ${cls}"><div class="cb-head"><h3>${title}</h3>${acMoney(key)}</div><div class="cb-cols">${cols}</div></section>`;
+  return sell
+    ? `<div class="cb cb-sell"><div class="cb-split">${group('g-bangla', 'বাংলা রেস্টুরেন্ট', 'bangla', col('breakfast', 'lunch') + col('dinner'))}${group('g-rest', 'চাইনিজ ও অন্যান্য', 'other', col('chinese', 'other'))}</div></div>`
+    : `<div class="cb cb-cost"><div class="cb-cols cb-three">${col('foundation', 'purchase', 'staffCost')}${col('running')}${col('party')}</div></div>`;
+}
 function acSegment(print) {
   const cfg = AC_SEGMENTS[ac.view];
   if (!print && ['income', 'fr', 'final'].includes(ac.view)) return acBoard();
@@ -1383,7 +1391,12 @@ function acTotalsInto(root) {
   const t = acTotals(ac.data);
   root.querySelectorAll('[data-t]').forEach(el => {
     el.textContent = acFmt(t[el.dataset.t]);
-    if (el.dataset.t === 'balance') el.classList.toggle('neg', t.balance < 0);
+    if (el.dataset.t !== 'balance') return;
+    el.classList.toggle('neg', t.balance < 0);
+    const card = el.closest('.f-net');
+    if (!card) return;
+    card.classList.toggle('loss', t.balance < 0);
+    card.querySelector('span').textContent = t.balance < 0 ? 'লোকসান' : 'লাভ';
   });
   root.querySelectorAll('.seg-ded').forEach(el => { el.style.display = 'none'; }); // সারিতেই কমানো টাকা দেখায়, আলাদা বাদের লাইন লাগে না
 }
@@ -1396,11 +1409,21 @@ function acSyncSalary() { // স্টাফ খরচ/অগ্রিম বদ
 }
 function acUpdate() {
   acSyncChinese(); acTotalsInto($('#acBody')); acTotalsInto($('#acFlow')); acSyncSalary();
-  $('#acBalLabel').textContent = acTotals(ac.data).balance < 0 ? 'ঘাটতি' : 'হাতে থাকল';
+  $('#acBalLabel').textContent = acTotals(ac.data).balance < 0 ? 'লোকসান' : 'লাভ';
 }
 
 // পুরো পাতা যেন একবারে দেখা যায়, তাই স্ক্রিন অনুযায়ী ছোট-বড় হয়
 function acFit() {
+  // বড় স্ক্রিনে বিক্রি/খরচের বোর্ড নিচ পর্যন্ত ভরে থাকে; সারি বেশি হলে স্বাভাবিকভাবে স্ক্রল হয়
+  const board = $('#acBody .cb-split, #acBody .cb-three');
+  if (board && board.offsetParent) {
+    board.style.minHeight = '';
+    if (window.innerWidth > 1150) {
+      const foot = $('#acBody .ac-foot-bar')?.offsetHeight || 0;
+      const top = board.getBoundingClientRect().top + window.scrollY + $('#acBody').scrollTop;
+      board.style.minHeight = Math.max(0, window.innerHeight - top - foot - 40) + 'px';
+    }
+  }
   const el = $('#acBody .hs-sheet'); // শুধু কাগজের পাতা ছোট-বড় হয়; আলাদা অংশগুলো স্ক্রল করে
   if (!el || !el.offsetParent) return;
   el.style.zoom = 1;
@@ -2671,3 +2694,29 @@ if ('serviceWorker' in navigator) {
     console.error('Service worker registration failed:', error);
   }));
 }
+// ----- দৈনিক হিসাব: পাতা স্ক্রিনের সমান, সারি বেশি হলে শুধু সেই কার্ডের ভেতরে স্ক্রল -----
+(() => {
+  const body = $('#acBody'), spots = new Map();
+  let frame = 0;
+  function fit() {
+    const board = body.querySelector('.cb-sell, .cb-cost');
+    if (!board || !board.offsetParent) return;
+    board.classList.add('fit');
+    const top = board.getBoundingClientRect().top + body.scrollTop + scrollY;
+    const head = board.querySelector('.cb-head');
+    board.style.setProperty('--avail', Math.max(360, Math.floor(innerHeight - top - 70 - (head ? head.offsetHeight : 0))) + 'px');
+  }
+  const plan = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
+  const keyOf = el => el.closest('.cb-card').dataset.card;
+  body.addEventListener('scroll', e => { if (e.target.classList?.contains('cb-scroll')) spots.set(keyOf(e.target), e.target.scrollTop); }, true);
+  new MutationObserver(records => {
+    // নতুন করে আঁকা হলে আগের স্ক্রল-জায়গা ফেরত (যে কার্ডে লেখা হচ্ছে সেটি বাদে)
+    if (records.some(r => r.target === body)) {
+      fit();
+      body.querySelectorAll('.cb-scroll').forEach(el => { if (!el.contains(document.activeElement)) el.scrollTop = spots.get(keyOf(el)) || 0; });
+    }
+    plan();
+  }).observe(body, { childList: true, subtree: true });
+  new ResizeObserver(plan).observe(body);
+  addEventListener('resize', plan);
+})();

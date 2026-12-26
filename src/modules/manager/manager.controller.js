@@ -331,7 +331,12 @@ app.use('/api', (q, s, next) => {
   if (!ok) return s.status(403).json({ error: 'এই কাজের অনুমতি আপনার নেই।' });
   next();
 });
-app.get('/api/auth/me', (q, s) => s.json({ name: q.admin.name, perm: (q.admin.perm && q.admin.perm.manager) || null }));
+app.get('/api/auth/me', wrap(async (q, s) => {
+  const found = mongoose.isValidObjectId(q.admin.id) ? await Admin.findById(q.admin.id).select('+photo').lean() : null;
+  const b = found && found.photo;
+  const photo = b ? 'data:image/jpeg;base64,' + Buffer.from(b.buffer || b).toString('base64') : undefined;
+  s.json({ name: q.admin.name, photo, perm: (q.admin.perm && q.admin.perm.manager) || null });
+}));
 app.get('/api/cashier-edit-pin', wrap(async (q, s) => {
   const pin = await CashierEditPin.findById('cashier-edit').select('_id').lean();
   s.json({ configured: !!pin });

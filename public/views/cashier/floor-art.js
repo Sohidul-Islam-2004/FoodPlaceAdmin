@@ -101,7 +101,9 @@
     ctx.fillStyle = 'rgba(0,0,0,0.34)';
     ctx.beginPath(); ctx.ellipse(2, 4, 15, 11, 0, 0, Math.PI * 2); ctx.fill();
 
-    ctx.rotate(ent.angle);
+    ctx.rotate(ent.angle + (ent.path && ent.path.length ? Math.sin(ent.stepPhase) * 0.07 : 0));
+    const breathe = 1 + Math.sin(state.time * 2.2 + (opts.seed || 0)) * 0.018 - (opts.sit || 0) * 0.06;
+    ctx.scale(breathe, breathe);
 
     // Animated stepping feet when walking
     const isMoving = ent.path && ent.path.length > 0;
@@ -139,6 +141,14 @@
       const sw = Math.sin(state.time * 14) * 7;
       ctx.beginPath(); ctx.moveTo(2, 10); ctx.lineTo(14, sw); ctx.stroke();
       ctx.fillStyle = '#e0f2fe'; ctx.fillRect(13, sw - 3, 6, 6);
+    } else if (opts.meal) {
+      // এক হাত প্লেট থেকে মুখে ওঠে, অন্য হাত টেবিলে
+      const bite = Math.max(0, Math.sin(state.time * 2.4 + opts.seed)) ** 2;
+      const hx = 19 - 9 * bite, hy = -9 + 7 * bite;
+      ctx.beginPath(); ctx.moveTo(0, -11); ctx.quadraticCurveTo(13, -15 + 4 * bite, hx, hy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(13, 9); ctx.stroke();
+      ctx.fillStyle = opts.skin;
+      ctx.beginPath(); ctx.arc(hx, hy, 3, 0, Math.PI * 2); ctx.arc(13, 9, 3, 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(4 + swing + eatOff, -12); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(4 - swing, 12); ctx.stroke();
@@ -370,12 +380,10 @@
     [424, 470].forEach(x => { box(x - 19, 180, 38, 24, 5, '#334155'); ctx.fillStyle = '#7dd3fc'; ctx.fillRect(x - 13, 180, 26, 3); dot(x, 193, 8, '#f8fafc'); });
     [180, 228].forEach(y => { box(510, y, 60, 44, 4, '#9ca9b8', '#1e293b', 3); dot(543, y + 22, 9, '#fff'); box(553, y + 11, 8, 22, 2, '#fff'); });
     box(478, 298, 86, 18, 4, '#475569'); text('WASHROOM', 521, 311, '#e2e8f0', 10);
-    // দেয়াল, জানালা, দরজা, সিঁড়ি
+    // দেয়াল, জানালা, দরজা
     const line = (d, color, w) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(new Path2D(d)); };
     line('M85 415V168H578V235H692V322H773V442H692V650M692 730V760H773V782M773 865V1063H85V1018M85 830V695M85 321H325M368 321H408M450 321H578V168M388 168V321', '#1e242c', 13);
     line('M85 415V695M85 830V1018', '#7dd3fc', 6);
-    line('M699 646V450H766V646M699 482H766M699 514H766M699 546H766M699 578H766M699 610H766', '#8a6646', 3);
-
   }
 
   const DOORS = [[692, 690, Math.PI / 2, 80, true], [773, 823, Math.PI / 2, 83], [346.5, 321, Math.PI, 43], [429, 321, Math.PI, 42]]
@@ -408,6 +416,19 @@
     });
   }
 
+  // সদ্য পরিবেশন করা খাবার থেকে ধোঁয়া
+  function steam(tables) {
+    tables.forEach(el => {
+      const id = el.dataset.t, p = at(el);
+      if (!since[id] || state.time - since[id] > 25 || !p.length) return;
+      const fade = 1 - (state.time - since[id]) / 25;
+      [-19, 19].forEach((ox, i) => {
+        const k = (state.time * 0.7 + i * 0.45) % 1;
+        dot(p[0] + (p[0] > 600 ? ox * 0.6 : ox) + Math.sin(k * 7) * 3, p[1] - 12 - k * 18, 2.5 + k * 3.5, `rgba(255,255,255,${0.38 * (1 - k) * fade})`);
+      });
+    });
+  }
+
   // কিচেনের পার্সেল ডেস্ক: কাউন্টার, প্যাকেট, আর চলমান বিল থাকলে টাকা ও সময়
   function parcelDesk(el, x, y, busy) {
     const active = el.classList.contains('now') || el.matches(':hover');
@@ -429,9 +450,10 @@
     for (const ox of small ? [0] : [-28, 28]) { chair(ox, -h / 2 - 13, Math.PI / 2); chair(ox, h / 2 + 13, -Math.PI / 2); }
     if (x > 250) { chair(-w / 2 - 13, 0, 0); chair(w / 2 + 13, 0, Math.PI); }
     if (isParcelNo(id)) return parcelDesk(el, x, y, busy);
-    since[id] = busy ? since[id] || state.time : 0;
+    const served = busy && (window.fpServed?.has(id) ?? true);
+    since[id] = served ? since[id] || state.time : 0;
     const eaten = Math.min(0.9, (state.time - since[id]) / 300);
-    const foodPlates = busy ? [[-34, -14, '#d97706'], [34, -14, '#b91c1c'], [-34, 12, '#ca8a04'], [34, 12, '#65a30d']].slice(small ? 2 : 0)
+    const foodPlates = served ? [[-34, -14, '#d97706'], [34, -14, '#b91c1c'], [-34, 12, '#ca8a04'], [34, 12, '#65a30d']].slice(small ? 2 : 0)
       .map(([ox, oy, color]) => ({ ox: small ? ox * 0.6 : ox, oy, color, eaten })) : [];
     state.tables = [{ id: 'T' + id, x: 0, y: 0, w, h, chairs, foodPlates, status: busy ? 'eating' : 'free' }];
     state.selectedTarget = el.classList.contains('now') ? { type: 'table', id: 'T' + id } : null;
@@ -469,7 +491,7 @@
       const ent = { x: 0, y: 0, angle: angle + (g.dataset.talk ? Math.sin(state.time * 5) * 0.14 : 0), path: stride ? [1] : [], stepPhase: Math.asin(Math.max(-1, Math.min(1, stride / 6))), armPhase: state.time * 2 };
       ctx.save(); ctx.translate(...p); ctx.scale(0.95, 0.95);
       drawCharacter(ent, { shirt, skin: body.querySelector('circle').getAttribute('fill'), hair: body.querySelector(':scope > path:not(.arms)')?.getAttribute('fill') || '#1b1512',
-        isChef: chef, hairStyle: +g.dataset.style || 0, hasGlasses: !!g.dataset.glasses, holdingNotepad: !!g.dataset.pad, apron: tray ? '#1e293b' : chef ? '#e2e8f0' : null, carryingTray: tray && tray.getAttribute('display') !== 'none' });
+        isChef: chef, hairStyle: +g.dataset.style || 0, hasGlasses: !!g.dataset.glasses, holdingNotepad: !!g.dataset.pad, meal: !!g.dataset.meal, sit: +g.dataset.sit || 0, seed: +g.dataset.seed || 0, apron: tray ? '#1e293b' : chef ? '#e2e8f0' : null, carryingTray: tray && tray.getAttribute('display') !== 'none' });
       if (g.dataset.name) tag(g.dataset.name);
       ctx.restore();
     });
@@ -502,7 +524,7 @@
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const k = Math.min(W / 706, H / 916), view = [k, 0, 0, k, (W - 706 * k) / 2 - 76 * k, (H - 916 * k) / 2 - 158 * k];
     const tables = [...floor.querySelectorAll('.fl-table[data-t]')];
-    const sign = [W, H, document.fonts?.status, ...tables.map(t => t.textContent + t.classList.contains('busy') + t.classList.contains('now') + t.matches(':hover'))].join('|');
+    const sign = [W, H, document.fonts?.status, ...tables.map(t => t.textContent + t.classList.contains('busy') + t.classList.contains('now') + t.matches(':hover') + window.fpServed?.has(t.dataset.t))].join('|');
     if (sign !== cached) { // টেবিল বদলালে বা সেকেন্ডে একবার
       cached = sign;
       still.width = W; still.height = H;
@@ -517,9 +539,11 @@
     c.monitorFlicker = Math.abs(Math.sin(state.time * 3)); c.typing = paid ? 1 : 0.5; c.armPhase = state.time * 9;
     c.monitorFlash = c.receiptAnim = c.drawerAnim = paid ? 1 : 0;
     flames();
+    steam(tables);
     // কাউন্টার উল্টো করে বসানো, যাতে কাস্টমারের দিক ঘরের দিকে থাকে
     ctx.save(); ctx.translate(626, 1062); ctx.rotate(-Math.PI / 2); ctx.scale(0.6, 0.6);
     const write = ctx.fillText; ctx.fillText = () => {};
+    state.hoverTarget = floor.querySelector('.fl-till:is(:hover, :focus-visible)') ? { type: 'cashier' } : null;
     drawCashierDesk(); drawCashierCharacter(); ctx.fillText = write; ctx.restore();
     text('CASHIER', 698, 1057, '#ffe2b9', 10);
     doors(dt);

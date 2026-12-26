@@ -7,10 +7,10 @@
   <title>Super Admin — Food Place</title>
   <link rel="icon" type="image/jpeg" href="/shared/images/logo.jpg">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/views/super-admin/super-admin.css?v=4">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/views/super-admin/super-admin.css?v=8">
   <script src="/shared/js/theme.js" defer></script>
-  <script src="/views/super-admin/super-admin.js" defer></script>
+  <script src="/views/super-admin/super-admin.js?v=7" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -19,11 +19,11 @@
       <span><b>ফুড প্লেস</b><small>Super Admin Console</small></span>
     </a>
     <nav id="nav" class="nav" hidden>
-      <button type="button" data-view="accounts" class="on">অ্যাডমিন অ্যাকাউন্ট <b id="adminCount">০</b></button>
-      <button type="button" data-view="activity">অ্যাক্টিভিটি</button>
-      <button type="button" data-view="create">নতুন Admin</button>
-      <button type="button" data-view="theme">থিম</button>
-      <button type="button" data-view="sales">বিল মোছা</button>
+      <button type="button" data-view="accounts" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 010 7M19 15c2 1 3 3 3 6"/></svg>অ্যাডমিন অ্যাকাউন্ট <b id="adminCount">০</b></button>
+      <button type="button" data-view="activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>অ্যাক্টিভিটি</button>
+      <button type="button" data-view="create"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6"/></svg>নতুন Admin</button>
+      <button type="button" data-view="theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8l7-1M12 13h9"/></svg>থিম</button>
+      <button type="button" data-view="sales"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg>বিল মোছা</button>
       <button type="button" id="logoutButton" class="out">লগ আউট</button>
     </nav>
   </header>
@@ -52,13 +52,15 @@
 
       <section data-page="activity" hidden class="panel">
         <div class="section-title"><div><h2>সিস্টেম অ্যাক্টিভিটি</h2><p class="muted" id="actStatus">লোড হচ্ছে…</p></div>
-          <select id="actPortal" aria-label="পোর্টাল"><option value="">সব পোর্টাল</option><option value="manager">Manager</option><option value="cashier">Cashier</option><option value="staff">Staff</option><option value="super-admin">Super Admin</option></select></div>
+          <div class="act-tools"><input id="actDate" type="date" aria-label="তারিখ"><input id="actSearch" type="search" placeholder="নাম বা কাজ খুঁজুন" aria-label="খুঁজুন"><select id="actPortal" aria-label="পোর্টাল"><option value="">সব পোর্টাল</option><option value="manager">Manager</option><option value="cashier">Cashier</option><option value="staff">Staff</option><option value="super-admin">Super Admin</option></select></div></div>
         <div id="actStats" class="act-stats"></div>
-        <div id="actOnline" class="act-online"></div>
-        <div class="act-log"><table><thead><tr><th>সময়</th><th>কে</th><th>পোর্টাল</th><th>কী হয়েছে</th></tr></thead><tbody id="actRows"></tbody></table></div>
+        <h3>এই দিনে কে কে এসেছে</h3>
+        <div id="actPeople" class="act-people"></div>
+        <h3>পূর্ণ লগ</h3>
+        <div class="act-log"><table><thead><tr><th>সময়</th><th>কে</th><th>পোর্টাল</th><th>কী হয়েছে</th><th>ডিভাইস</th></tr></thead><tbody id="actRows"></tbody></table></div>
       </section>
 
-      <section data-page="sales" hidden class="panel">
+      <section data-page="sales" hidden class="panel sales-panel">
         <div class="section-title"><div><h2>বিল মোছা</h2><p class="muted">ক্যাশিয়ারের বিল (চলমান টেবিল সহ) ও সরানো আইটেম মুছবে। মেনু, কর্মী, হাজিরা, ইনভেন্টরি বদলাবে না।</p></div></div>
         <form id="salesForm" autocomplete="off">
           <label class="access-switch"><input id="salesAll" type="checkbox"><span><b>সব দিনের বিল</b><small>টিক না দিলে শুধু নিচের তারিখের বিল</small></span></label>
@@ -117,6 +119,7 @@
         <section data-page="create" hidden class="panel create-panel">
           <div class="section-title"><div><h2>নতুন Admin তৈরি</h2><p class="muted">তৈরি করার পর admin সরাসরি Manager portal-এ লগইন করতে পারবে।</p></div></div>
           <form id="createForm" autocomplete="off">
+            <label class="photo-pick"><span id="createPreview">📷</span><b>ছবি যোগ করুন<small>ঐচ্ছিক · JPG বা PNG</small></b><input id="createPhoto" type="file" accept="image/*"></label>
             <label class="field"><span>Admin-এর নাম</span><input id="createName" placeholder="যেমন: আব্দুল করিম" autocomplete="name" required minlength="2" maxlength="60"></label>
             <label class="field"><span>Login username</span><input id="createUsername" placeholder="ইউনিক username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="40"></label>
             <label class="field"><span>প্রাথমিক password</span><input id="createPassword" type="password" placeholder="কমপক্ষে ১২ অক্ষর" autocomplete="new-password" required minlength="12" maxlength="72"></label>
