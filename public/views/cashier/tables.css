@@ -949,25 +949,25 @@ html body #pg-bill .slip .emp .emp-ico{background:linear-gradient(160deg,#4a2d1c
 html body #pg-bill .slip > .custom-wrap{background:#fff8ea !important;border-top:1px dashed #c99a55 !important;border-radius:0 0 12px 12px !important;margin-top:-8px !important}
 html body #pg-bill .slip > .slip-foot{background:transparent !important;border:0 !important;padding:4px !important}
 html body #pg-bill .slip-foot > .dc-row, html body #pg-bill .slip-foot > .cash-settle{background:#fff7e8 !important;border:1px solid #c99a55 !important;color:#2b1a10 !important}
-html body #pg-bill .slip-foot .dc-type button.on{background:#4a2d1c !important;color:#fff7e8 !important}
-html body #pg-bill .slip-foot > .tot{background:#1d110a !important;border:1.5px solid #e0a94a !important;border-radius:12px !important;color:#ffd98a !important}
-html body #pg-bill .slip-foot > .tot *{color:#ffd98a !important}
-html body #pg-bill .slip-foot > #kot-btn, html body #pg-bill .slip-foot > #kot-btn:disabled{background:#6b4226 !important;border:1.5px solid #c99a55 !important;color:#fff7e8 !important}
-html body #pg-bill .slip-foot > #print-btn{background:linear-gradient(135deg,#efc06a,#b9772a) !important;border:1.5px solid #ffd98a !important;color:#2b1a10 !important;font-weight:800 !important}
+html body #pg-bill .slip-foot .dc-type button.on{background:var(--fp-accent,#a26f21) !important;color:var(--fp-accent-ink,#fff) !important}
+html body #pg-bill .slip-foot > .tot{background:linear-gradient(135deg,var(--fp-accent,#a26f21),color-mix(in srgb,var(--fp-accent,#a26f21) 82%,var(--fp-sidebar,#181a1f))) !important;border:1.5px solid var(--fp-accent,#a26f21) !important;border-radius:12px !important;color:var(--fp-accent-ink,#fff) !important}
+html body #pg-bill .slip-foot > .tot *{color:var(--fp-accent-ink,#fff) !important}
+html body #pg-bill .slip-foot > #kot-btn, html body #pg-bill .slip-foot > #kot-btn:disabled{background:var(--fp-accent,#a26f21) !important;border:1.5px solid var(--fp-accent,#a26f21) !important;color:var(--fp-accent-ink,#fff) !important}
+html body #pg-bill .slip-foot > #print-btn{background:var(--fp-accent,#a26f21) !important;border:1.5px solid var(--fp-accent,#a26f21) !important;color:var(--fp-accent-ink,#fff) !important;font-weight:800 !important}
 html body #pg-bill .slip-foot > #kot-btn:disabled{opacity:.6 !important}
 html body #mpanel{background:linear-gradient(160deg,#4a2d1c,#2b1a10) !important;border:2px solid #e0a94a !important;border-radius:20px !important;box-shadow:0 14px 34px #2b1a1055 !important}
 html body #mpanel header h2{color:#ffd98a !important}
 html body #mpanel header button{background:#fff7e8 !important;border:1px solid #e0a94a !important;color:#2b1a10 !important}
 html body #mpanel .secs{background:#1d110a !important;border:1px solid #6b4226 !important}
 html body #mpanel .secs button{background:#fff7e8 !important;color:#2b1a10 !important}
-html body #mpanel .secs button.on{background:linear-gradient(135deg,#efc06a,#b9772a) !important;color:#2b1a10 !important}
+html body #mpanel .secs button.on{background:var(--fp-accent,#a26f21) !important;color:var(--fp-accent-ink,#fff) !important}
 html body #mpanel .mp-cat{background:#fff7e8 !important;border:1px solid #e0a94a !important;color:#2b1a10 !important}
 html body #mpanel .mp-list{background:#f6e9cf !important;border-radius:12px !important;padding:8px !important}
 html body #mpanel .mp-list h3{color:#7a4a14 !important;border-bottom:2px solid #c99a55 !important;background:#f6e9cf !important}
 html body #mpanel .mp-item{background:#fffaf0 !important;border:1px solid #dcc193 !important;color:#2b1a10 !important}
 html body #mpanel .mp-item button{background:#fff !important;border:1px solid #c99a55 !important;color:#2b1a10 !important}
-html body #mpanel .mp-item button.in{background:#4a2d1c !important;border-color:#e0a94a !important;color:#ffd98a !important}
-html body #mpanel .mp-item button.in *{color:#ffd98a !important}
+html body #mpanel .mp-item button.in{background:var(--fp-accent,#a26f21) !important;border-color:var(--fp-accent,#a26f21) !important;color:var(--fp-accent-ink,#fff) !important}
+html body #mpanel .mp-item button.in *{color:var(--fp-accent-ink,#fff) !important}
 html body #pg-bill .slip #cb{background:#fff8ea !important}
 html body #pg-bill .bill-top .search-box{border-radius:999px !important;overflow:visible !important}
 html body #pg-bill .slip.desktop-slip,html body #pg-bill #mpanel{border-radius:14px !important}

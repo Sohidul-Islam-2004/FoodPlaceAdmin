@@ -16,10 +16,11 @@
   <link rel="apple-touch-icon" href="/shared/images/icons/icon-192.png">
   <link rel="stylesheet" href="cashier.css?v=20261226r">
   <link rel="stylesheet" href="receipt.css?v=20261226t">
-  <link rel="stylesheet" href="/shared/css/theme.css">
+  <link rel="stylesheet" href="/shared/css/theme.css?v=5">
 <link rel="stylesheet" href="/shared/css/frontdesk.css">
 <link rel="stylesheet" href="/shared/css/sidebar.css?v=20261225v">
-<link rel="stylesheet" href="tables.css?v=20261226zz">
+<link rel="stylesheet" href="tables.css?v=20261226theme">
+<link rel="stylesheet" href="pos-theme.css?v=6">
 <script src="/shared/js/theme.js" defer></script>
 </head>
 <body>
@@ -107,9 +108,10 @@
       <div id="bill-top" class="bill-top">
         <button type="button" class="bt-btn" onclick="showFloor()">‹ টেবিল</button>
         <h1 id="bill-title"></h1>
+        <div id="wl"></div>
         <div class="search-box">
                 <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-                <input id="q" placeholder="কোড বা নাম লিখুন · ২টা হলে 52*2 লিখে Enter" oninput="qin(this.value)" onkeydown="qkey(event)" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <input id="q" placeholder="সার্চ করুন..." oninput="qin(this.value)" onkeydown="qkey(event)" autocomplete="off" autocapitalize="off" spellcheck="false">
                 <span id="q-qty" class="qty-pill" hidden></span>
                 <button id="q-clear" type="button" class="q-clear" onclick="clearQ()" aria-label="সার্চ মুছুন" hidden>×</button>
               </div>
@@ -137,10 +139,10 @@
         <!-- RIGHT: DESKTOP ORDER SLIP -->
         <aside class="slip desktop-slip" id="slip" aria-label="অর্ডার স্লিপ">
           <div class="waiter-box">
-            <div id="wl"></div>
             <div id="kot-mini" class="kot-mini" aria-label="কিচেনে থাকা অর্ডার" hidden></div>
           </div>
 
+          <div class="cart-head" aria-hidden="true"><span>আইটেম</span><span>পরিমাণ</span><span>মোট</span><span></span></div>
           <div id="cb" class="lns"></div>
 
           <div class="custom-wrap">
@@ -361,7 +363,7 @@
   <script src="/shared/js/bangla-menu-codes.js"></script>
   <script src="/shared/js/bn-search.js"></script>
   <script src="receipt.js?v=20261226t"></script>
-  <script src="cashier.js?v=20261226t"></script>
+  <script src="cashier.js?v=20261226zz"></script>
   <script src="kot.js?v=20261225t"></script>
   <script src="tables.js?v=20261226zz"></script>
   <script src="dialogues.js?v=1" defer></script>

@@ -64,7 +64,9 @@
     $('#themeRadiusValue').textContent = Number(theme.radius).toLocaleString('bn-BD') + 'px';
     updateThemePreview();
     document.querySelectorAll('[data-theme-preset]').forEach(button => button.classList.remove('on'));
-    const preset = Object.keys(THEME_PRESETS).find(key => THEME_PRESETS[key].name === theme.name);
+    const preset = Object.keys(THEME_PRESETS).find(key =>
+      Object.entries(THEME_PRESETS[key]).every(([field, value]) =>
+        String(theme[field]).toLowerCase() === String(value).toLowerCase()));
     if (preset) document.querySelector(`[data-theme-preset="${preset}"]`).classList.add('on');
   }
 

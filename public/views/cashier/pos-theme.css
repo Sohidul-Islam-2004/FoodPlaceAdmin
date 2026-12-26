@@ -1,0 +1,176 @@
+/* ক্যাশিয়ার POS থিম। সবার শেষে লোড হয়; শুধু স্ক্রিন, রসিদ প্রিন্টে প্রভাব নেই। */
+@media screen {
+:root{--px-canvas:var(--bg-billing-canvas,var(--fp-canvas,#f1f5f9));--px-card:var(--bg-billing-card,var(--fp-surface,#fff));--px-line:var(--billing-border,var(--fp-line,#e2e8f0));--px-ink:var(--fp-text,#0f172a);--px-soft:color-mix(in srgb,var(--fp-accent,#0f766e) 4%,var(--px-card))}
+#app-main,#pg-bill{--line:var(--fp-line,var(--px-line));--a:var(--fp-accent,#a26f21);--ink:var(--fp-text,var(--px-ink));--t:var(--fp-text,var(--px-ink));--fp-surface:var(--px-card);font-variant-numeric:tabular-nums}
+html body,html body #app-main,html body #pg-bill{background:var(--px-canvas)!important}
+
+html body #pg-bill button,html body .bl-acts .btn{transition:transform .15s cubic-bezier(.4,0,.2,1),background-color .15s,border-color .15s}
+html body #pg-bill button:not(:disabled):active,html body .bl-acts .btn:active{transform:scale(.97)}
+html body #pg-bill :focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+
+html body #pg-bill .slip.desktop-slip,html body #pg-bill #mpanel{background:var(--px-card)!important;border:1px solid var(--px-line)!important;border-radius:14px!important;box-shadow:0 4px 12px rgba(15,23,42,.06)!important}
+html body #pg-bill .bill-top h1{background:#1e293b!important;color:#fff!important;border:0!important}
+
+/* বিলের লাইন */
+html body #pg-bill .slip .ln{background:transparent;border-bottom:1px solid var(--px-line)}
+html body #pg-bill .slip .stp{height:36px;display:inline-flex;align-items:center;border:1px solid var(--px-line);border-radius:8px;overflow:hidden;background:var(--px-soft)}
+html body #pg-bill .slip .stp button{height:34px;width:38px;border:0}
+html body #pg-bill .slip .stp :is(b,input){background:var(--px-card);border:0;text-align:center;font-weight:700}
+html body #pg-bill .slip .ln .x.rm{background:transparent;color:#dc2626;border:1px solid transparent;border-radius:8px}
+html body #pg-bill .slip .ln .x.rm:hover{background:#fef2f2;border-color:#fecaca}
+html body #pg-bill .slip>.waiter-box select{background:var(--px-soft)!important;border:1px solid var(--px-line)!important;color:var(--px-ink)!important}
+html body #pg-bill .custom-toggle{color:var(--fp-accent,#a26f21)}
+
+/* হিসাব ও বোতাম */
+html body #pg-bill .slip>.slip-foot{background:var(--px-soft)!important}
+html body #pg-bill .slip-foot>.tot{background:#ecfdf5!important;border:1px solid #a7f3d0!important}
+html body #pg-bill .slip-foot>.tot :is(b,span,small){color:#065f46!important}
+html body #pg-bill .dc-type button.on{background:var(--fp-accent,#a26f21);color:var(--fp-accent-ink,#fff)}
+html body #pg-bill .slip-foot>:is(#kot-btn,#print-btn){min-height:54px;border-radius:10px!important;font-weight:700}
+html body #pg-bill .slip-foot>#kot-btn{background:var(--fp-accent,#a26f21)!important;border-color:var(--fp-accent,#a26f21)!important;color:var(--fp-accent-ink,#fff)!important}
+html body #pg-bill .slip-foot>#kot-btn:hover:not(:disabled){background:color-mix(in srgb,var(--fp-accent,#a26f21) 88%,var(--fp-text,#1a1818))!important}
+html body #pg-bill .slip-foot>#print-btn{background:var(--fp-accent,#a26f21)!important;border:0!important;color:var(--fp-accent-ink,#fff)!important;box-shadow:0 4px 12px color-mix(in srgb,var(--fp-accent,#a26f21) 28%,transparent)}
+html body #pg-bill .slip-foot>#print-btn:hover:not(:disabled){background:color-mix(in srgb,var(--fp-accent,#a26f21) 88%,var(--fp-text,#1a1818))!important}
+html body #pg-bill .slip-foot kbd{background:#ffffff30;color:inherit}
+
+/* মেনু */
+html body #mpanel .secs{background:var(--px-canvas)!important}
+html body #mpanel .secs button{border-radius:99px;min-height:42px}
+html body #mpanel .secs button.on{background:var(--fp-accent,#a26f21)!important;color:var(--fp-accent-ink,#fff)!important}
+html body #mpanel .mp-item{border-radius:12px!important;min-height:52px}
+html body #mpanel .mp-item:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(15,23,42,.08)}
+html body #mpanel .mp-item:has(button.in){border:2px solid var(--fp-accent,#a26f21)!important}
+html body #mpanel .mp-item i{font:600 11px ui-monospace,Consolas,monospace;background:#f1f5f9;color:#475569;padding:2px 6px;border-radius:99px;text-align:center}
+html body #mpanel .mp-item span{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html body #mpanel .mp-item div button{min-height:40px}
+html body #mpanel .mp-item button.in,html body #mpanel .mp-item button.in *{background:var(--fp-accent,#a26f21)!important;border-color:var(--fp-accent,#a26f21)!important;color:var(--fp-accent-ink,#fff)!important}
+
+/* বিল চলছে এমন টেবিল: কমলা */
+html body #pg-bill .fl-table.busy{--f:#b45309;--c:#f59e0b;--l:#78350f}
+
+html body .bl-acts .btn{min-height:40px;border-radius:10px}
+html body .bl-acts .btn[onclick^="holdBill"],html body .bl-acts .btn[onclick^="voidBill"]{background:#fef2f2!important;border-color:#fecaca!important;color:#dc2626!important}
+}
+@media (prefers-reduced-motion:reduce){#pg-bill *{transition:none!important}#mpanel .mp-item:hover{transform:none!important}}
+@media screen {
+html body #app-main #pg-bill#pg-bill,html body #pg-bill#pg-bill>.pos,html body #pg-bill#pg-bill>.bill-top,html body #pg-bill#pg-bill #floor{background:var(--px-canvas)!important}
+html body #pg-bill#pg-bill .slip #cb .ln{background:transparent!important;border-bottom:1px solid var(--px-line)!important}
+html body #pg-bill#pg-bill .slip-foot .dc-type button.on{background:var(--fp-accent,#a26f21)!important;color:var(--fp-accent-ink,#fff)!important}
+}
+
+/* ---------- mid-tone লেআউট ---------- */
+.cart-head{display:none}
+@media screen and (min-width:1025px){
+html body #app-header{background:var(--bg-sidebar)!important}
+html body #app-header .nv.on{background:var(--fp-accent,#a26f21)!important;color:var(--fp-accent-ink,#fff)!important}
+
+/* ফ্লোর: হালকা পাথুরে রং */
+html body #pg-bill#pg-bill .fl-room .floor{fill:#d6d3d1!important}
+html body #pg-bill .fl-room .wall{stroke:#475569}
+html body #pg-bill .fl-room .fl-table:not(.busy){--f:#92400e;--c:#b45309;--l:#78350f}
+html body #pg-bill .fl-room .fl-table .amt rect{fill:#c2410c}
+html body #pg-bill .fl-room .fl-table.now .top{stroke:#0d9488!important;stroke-width:5px!important;filter:drop-shadow(0 0 6px #0d9488)}
+html body #pg-bill .fl-room .small{letter-spacing:1px}
+
+/* দুই সারির হেডার */
+html body #pg-bill#pg-bill>.bill-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html body #pg-bill .bill-top>h1{order:1;margin:0}
+html body #pg-bill .bill-top>#wl{order:2;flex:0 1 260px}
+html body #pg-bill .bill-top>#wl select{width:100%;height:44px;border-radius:99px;border:1px solid #94a3b8;background:var(--px-card);color:var(--px-ink);padding:0 14px;font:600 15px inherit}
+html body #pg-bill .bill-top>#menu-btn{order:3;margin-left:auto;border:1.5px solid var(--fp-accent,#a26f21)!important;border-radius:99px;min-height:44px}
+html body #pg-bill .bill-top>.search-box{order:4;flex:1 0 100%;height:46px!important;min-height:46px!important;border:1.5px solid #94a3b8!important}
+html body #pg-bill .bill-top>.search-box:focus-within{border-color:var(--fp-accent,#a26f21)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--fp-accent,#a26f21) 20%,transparent)}
+html body #pg-bill .bill-top>.search-box::after{content:"52*2 ↵";position:absolute;right:10px;top:50%;translate:0 -50%;padding:2px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;color:#64748b;pointer-events:none}
+html body #pg-bill .bill-top>.search-box:focus-within::after{display:none}
+html body #pg-bill .bill-top>#suggest{order:5;flex-basis:100%}
+html body #pg-bill .bill-top>button:not(#menu-btn){order:0}
+html body #pg-bill .slip>.waiter-box{padding:0!important;border:0!important}
+html body #pg-bill .slip>.waiter-box>.kot-mini:not([hidden]){padding:8px 12px}
+
+/* বিলের তালিকা */
+html body #pg-bill#pg-bill .slip.desktop-slip{background:var(--px-canvas)!important;border-color:#cbd5e1!important}
+html body #pg-bill .slip>.cart-head,html body #pg-bill .slip .ln{display:grid;grid-template-columns:minmax(0,1fr) 120px 92px 36px;gap:10px;align-items:center}
+html body #pg-bill .slip>.cart-head{padding:7px 16px;background:#e2e8f0;color:#475569;font-size:12px;font-weight:700}
+.cart-head span:nth-child(2){text-align:center}.cart-head span:nth-child(3){text-align:right}
+html body #pg-bill .slip>#cb{background:var(--px-card)!important}
+html body #pg-bill .slip .ln-amt{text-align:right}
+html body #pg-bill .slip .ln-name small{background:#fef3c7;color:#b45309;border-radius:6px;padding:1px 6px}
+html body #pg-bill .slip .ln .x.rm{border-radius:50%;width:32px;height:32px;padding:0}
+html body #pg-bill .custom-toggle{border:1px dashed var(--fp-accent,#a26f21);border-radius:99px;padding:6px 14px;color:var(--fp-accent,#a26f21)}
+
+/* নিচের হিসাব */
+html body #pg-bill#pg-bill .slip-foot>.tot{background:linear-gradient(135deg,var(--fp-accent,#a26f21),color-mix(in srgb,var(--fp-accent,#a26f21) 82%,var(--fp-sidebar,#181a1f)))!important;border:0!important}
+html body #pg-bill#pg-bill .slip-foot>.tot :is(b,span,small){color:var(--fp-accent-ink,#fff)!important}
+html body #pg-bill#pg-bill .slip-foot>#kot-btn{background:var(--fp-accent,#a26f21)!important;border-color:var(--fp-accent,#a26f21)!important}
+}
+
+/* ---------- একই token সব প্যানেলে ---------- */
+html body #pg-bill .bill-top #wl .table-picker{display:none!important}
+@media screen{
+:root:not([data-theme="dark"]){--px-canvas:var(--bg-billing-canvas);--px-card:var(--bg-billing-card);--px-line:var(--billing-border)}
+html body #app-header{background:var(--bg-sidebar)!important;border-right:1px solid #2a2e37!important}
+html body #app-header .nv.on{background:var(--fp-accent,#a26f21)!important;color:var(--fp-accent-ink,#fff)!important}
+html body #pg-bill#pg-bill #floor{background:var(--bg-floor)!important}
+html body #pg-bill#pg-bill .fl-room .floor{fill:var(--bg-floor)!important;stroke:var(--floor-grid)}
+html body #pg-bill .fl-room .wall{stroke:var(--floor-wall)}
+html body #pg-bill .fl-room .fl-table .amt rect{rx:6px;fill:#b45309}
+html body #pg-bill .fl-room .fl-table .amt{font-variant-numeric:tabular-nums}
+html body #pg-bill .fl-room .fl-table.now .top{stroke:var(--accent-gold)!important;stroke-width:4px!important;filter:drop-shadow(0 0 5px #0d9488) drop-shadow(0 0 3px #0d9488)}
+html body #pg-bill .bill-top h1{background:var(--accent-slate)!important}
+html body #pg-bill#pg-bill .slip-foot>.tot{background:linear-gradient(135deg,var(--fp-accent,#a26f21),color-mix(in srgb,var(--fp-accent,#a26f21) 82%,var(--fp-sidebar,#181a1f)))!important}
+html body #pg-bill#pg-bill .slip-foot>#kot-btn{background:var(--fp-accent,#a26f21)!important;border-color:var(--fp-accent,#a26f21)!important;color:var(--fp-accent-ink,#fff)!important}
+html body #pg-bill#pg-bill .slip-foot>#print-btn{background:var(--fp-accent,#a26f21)!important;color:var(--fp-accent-ink,#fff)!important}
+html body #pg-bill .slip-foot>:is(#kot-btn,#print-btn,.dc-row,.cash-settle,.tot){border-radius:10px!important;box-shadow:0 2px 6px #181a1f14}
+html body dialog{background:var(--px-canvas);color:var(--px-ink);border:1px solid var(--px-line);border-radius:16px;--fp-accent:var(--accent-primary);--a:var(--accent-primary)}
+html body dialog::backdrop{background:#181a1f99;backdrop-filter:blur(4px)}
+html body .vo-mic{--fp-accent:var(--accent-primary)}
+html body #pg-bill#pg-bill #mpanel{background:var(--px-canvas)!important}
+}
+
+/* টেবিল না বাছলে বিলের হেডার থাকবে না; সিঁড়ি লাগবে না */
+html body #pg-bill#pg-bill.on-floor>.bill-top{display:none!important}
+html body #pg-bill .fl-room .stairs{display:none}
+@media screen and (min-width:1025px){
+/* এক লাইনে: টেবিল · ওয়েটার · সার্চ · মেনু */
+html body #pg-bill#pg-bill>.bill-top:not(.x){flex-wrap:nowrap;gap:10px}
+html body #pg-bill .bill-top>h1{flex:none;white-space:nowrap}
+html body #pg-bill .bill-top>#wl{flex:0 0 220px}
+html body #pg-bill .bill-top>.search-box{order:3;flex:1 1 0!important;min-width:160px!important;height:48px!important;min-height:48px!important}
+html body #pg-bill .bill-top>.search-box::after{content:none}
+html body #pg-bill .bill-top>#menu-btn{order:4;flex:none;margin:0;white-space:nowrap}
+html body #pg-bill .bill-top>#suggest{order:5}
+html body #pg-bill .bill-top>#wl select{-webkit-appearance:none;appearance:none;height:48px;border-radius:12px;border:1px solid var(--px-line);cursor:pointer;padding:0 36px 0 42px;text-overflow:ellipsis;
+  background:var(--px-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%230f766e' stroke-width='2'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c1-5 5-6 8-6s7 1 8 6'/%3E%3C/svg%3E") no-repeat 13px center}
+html body #pg-bill .bill-top>#wl{position:relative}
+html body #pg-bill .bill-top>#wl::after{content:"";position:absolute;right:16px;top:18px;width:7px;height:7px;border:solid #64748b;border-width:0 2px 2px 0;rotate:45deg;pointer-events:none}
+html body #pg-bill .bill-top>#wl select:hover{border-color:var(--fp-accent,#a26f21)}
+html body #pg-bill .bill-top>#wl select:focus-visible{outline:0;border-color:var(--fp-accent,#a26f21);box-shadow:0 0 0 3px color-mix(in srgb,var(--fp-accent,#a26f21) 20%,transparent)}
+}
+
+/* Primary and selected controls follow the current Super Admin accent. */
+html body #app-header .nv.on,
+html body #pg-bill .slip-foot .dc-type button.on,
+html body #pg-bill #mpanel .secs button.on,
+html body #pg-bill #mpanel .mp-item button.in,
+html body #pg-bill .slip-foot>#kot-btn,
+html body #pg-bill .slip-foot>#print-btn {
+  background: var(--fp-accent, #a26f21) !important;
+  border-color: var(--fp-accent, #a26f21) !important;
+  color: var(--fp-accent-ink, #fff) !important;
+}
+html body #pg-bill #mpanel .mp-item button.in * {
+  background: var(--fp-accent, #a26f21) !important;
+  color: var(--fp-accent-ink, #fff) !important;
+}
+html body #pg-bill .custom-toggle,
+html body #pg-bill .bill-top>#menu-btn,
+html body #pg-bill .bill-top>.search-box:focus-within,
+html body #pg-bill .bill-top>#wl select:hover,
+html body #pg-bill .bill-top>#wl select:focus-visible {
+  border-color: var(--fp-accent, #a26f21) !important;
+}
+html body #pg-bill .custom-toggle { color: var(--fp-accent, #a26f21) !important; }
+html body #pg-bill .bill-top>.search-box:focus-within,
+html body #pg-bill .bill-top>#wl select:focus-visible {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fp-accent, #a26f21) 20%, transparent);
+}

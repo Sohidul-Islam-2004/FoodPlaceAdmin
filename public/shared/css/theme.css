@@ -191,3 +191,17 @@ button, .btn, a { -webkit-tap-highlight-color: transparent; }
 #calSum .cal .sd.fut>b,#calSum .cal .sd.today:not(:has(.p))>b{color:var(--fp-muted,#958a7f)}
 #calSum .cal .sd:not(:disabled):hover{border-color:#aea69e}
 #calSum .cal .sd.today,#calSum .cal .sd.sel{border-color:var(--fp-accent,#8c601d)}
+
+/* Cashier POS palette stays derived from the saved system theme. */
+:root {
+  --bg-sidebar: var(--fp-sidebar, #181a1f);
+  --bg-floor: color-mix(in srgb, var(--fp-sidebar, #23262e) 84%, var(--fp-canvas, #f3f4f6));
+  --floor-grid: color-mix(in srgb, var(--fp-sidebar, #2e323c) 72%, var(--fp-accent, #0f766e));
+  --floor-wall: color-mix(in srgb, var(--fp-sidebar, #3b404c) 80%, var(--fp-accent, #0f766e));
+  --bg-billing-canvas: var(--fp-canvas, #f3f4f6);
+  --bg-billing-card: var(--fp-surface, #fff);
+  --billing-border: var(--fp-line, #e2e0d8);
+  --accent-gold: var(--fp-accent, #f59e0b);
+  --accent-primary: var(--fp-accent, #0f766e);
+  --accent-slate: var(--fp-sidebar, #272b34);
+}

@@ -111,3 +111,5 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--a)}
 #actPortal{height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--s);color:var(--t);font:inherit}
 .act-log{overflow:auto;max-height:60vh}.act-log table{width:100%;border-collapse:collapse;font-size:14px}
 .act-log th,.act-log td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}.act-log th{position:sticky;top:0;background:var(--s)}.act-log tr.bad td{color:#b42336}
+
+:root{--fp-accent:#0f766e!important;--fp-accent-ink:#fff!important;--fp-canvas:#f3f4f6!important;--fp-surface:#fff!important;--fp-text:#0f172a!important;--fp-sidebar:#181a1f!important;--fp-sidebar-ink:#fff!important}

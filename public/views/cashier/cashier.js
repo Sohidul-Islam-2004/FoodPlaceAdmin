@@ -953,7 +953,7 @@ function renderDesk() {
   // ওয়েটার এক ক্লিকে বাছা যায় (Alt+১…৯ ও কাজ করে)
   const waiterBox = `<select class="wsel" aria-label="ওয়েটার" onchange="onPick(this.value); $('q').focus()">
     <option value="" disabled${value ? '' : ' selected'}>${names.length ? 'ওয়েটার বাছুন' : 'কোনো ওয়েটার নেই'}</option>${names.map((n, i) =>
-    `<option value="${e(n)}"${n === value ? ' selected' : ''}>${i + 1}. ${e(n)}</option>`).join('')}</select>`;
+    `<option value="${e(n)}"${n === value ? ' selected' : ''}>${e(n)}</option>`).join('')}</select>`;
   const tableOptions = [...Array.from({ length: 23 }, (_, i) => String(i + 1)), ...PARCEL_NOS]
     .map(n => `<button type="button" class="${n === tableNo ? 'selected' : ''}" aria-label="${tableName(n)}" aria-pressed="${n === tableNo}" onclick="setTableNo('${n}')">${tableShort(n)}</button>`).join('');
   renderTabs();
