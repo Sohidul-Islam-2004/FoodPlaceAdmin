@@ -182,10 +182,21 @@ const ah = fn => (req, res) => fn(req, res).catch(e => {
 
 const { normalizeRoleKey, isWaiterRole } = require('../../utils/roles');
 const { STAFF_SECRET, authenticateStaffPin } = require('../staff/staff-pin-auth');
-const EDIT_TOKEN_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+// অ্যাডমিন কন্ট্রোল: ম্যানেজার একবার PIN দিলে বের না হওয়া পর্যন্ত আর PIN লাগে না
+const ADMIN_MODE_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const adminToken = req => String(req.headers['x-admin-token'] || '');
+function isAdminMode(req) {
+  try {
+    const t = jwt.verify(adminToken(req), ADMIN_MODE_SECRET);
+    return t.purpose === 'cashier-admin-mode' && t.accountId === req.user.accountId;
+  } catch {
+    return false;
+  }
+}
 const billEditRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
+  skipSuccessfulRequests: true, // শুধু ভুল চেষ্টা গোনা হয়
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'অনেকবার PIN দেওয়ার চেষ্টা হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।' }
@@ -259,22 +270,10 @@ app.post('/api/auth/admin-login', cashierStaffLoginLimit, cashierLogin);
 
 app.use('/api', authMiddleware);
 
-app.post('/api/bills/:id/edit-authorize', billEditRateLimit, ah(async (req, res) => {
-  const bill = await Bill.findById(req.params.id).select('status voidedAt');
-  if (!bill || bill.voidedAt || bill.status === 'open') return res.status(404).json({ error: 'সেভ হওয়া বিল পাওয়া যায়নি।' });
-
-  const enteredPin = String(req.body.managerPin || '').replace(/[০-৯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit));
-  const configuredPin = await CashierEditPin.findById('cashier-edit').select('hash').lean();
-  if (!configuredPin) return res.status(403).json({ error: 'ম্যানেজার এখনো বিল এডিট PIN সেট করেননি।' });
-  if (!/^\d{6}$/.test(enteredPin) || !(await bcrypt.compare(enteredPin, configuredPin.hash)))
-    return res.status(403).json({ error: 'ম্যানেজার বিল এডিট PIN সঠিক নয়।' });
-
-  const editToken = jwt.sign(
-    { purpose: 'cashier-bill-edit', billId: String(bill._id), accountId: req.user.accountId },
-    EDIT_TOKEN_SECRET,
-    { expiresIn: '5m' }
-  );
-  res.json({ editToken });
+app.post('/api/admin-mode', (req, res, next) => billEditRateLimit(req, res, next), ah(async (req, res) => {
+  if (!req.body.managerPin) return res.status(400).json({ error: 'PIN দিন।' });
+  if (!await checkManagerPin({ body: req.body, headers: {} }, res)) return;
+  res.json({ token: jwt.sign({ purpose: 'cashier-admin-mode', accountId: req.user.accountId }, ADMIN_MODE_SECRET, { expiresIn: '12h' }) });
 }));
 
 app.get('/api/auth/session', (req, res) => {
@@ -508,38 +507,32 @@ function removedSaved(oldLines, newLines) {
 }
 
 async function editPaidBill(req, res, existing) {
-  let authorization;
-  try {
-    authorization = jwt.verify(String(req.body.editToken || ''), EDIT_TOKEN_SECRET);
-  } catch {
-    return res.status(403).json({ error: 'এডিট অনুমতির মেয়াদ শেষ। বিলটি আবার খুলে ম্যানেজার PIN দিন।' });
-  }
-  if (authorization.purpose !== 'cashier-bill-edit'
-    || authorization.billId !== String(existing._id)
-    || authorization.accountId !== req.user.accountId) {
-    return res.status(403).json({ error: 'এই বিল এডিট করার অনুমতি নেই।' });
-  }
+  const admin = isAdminMode(req);
+  if (adminToken(req) && !admin) return res.status(403).json({ error: 'অ্যাডমিন কন্ট্রোলের সময় শেষ। আবার PIN দিন।', code: 'ADMIN_EXPIRED' });
   const d = await buildOrder({ ...req.body, status: 'paid' }, existing.section, existing); // সেকশন বিলের আগের সেকশনই থাকে
   if (!validateTableNo(res, d.tableNo)) return;
   if (!d.lines.length) return res.status(400).json({ error: 'বিলে কোনো আইটেম নেই' });
-  if (!await validateBillWaiters(req, res, d.waiters)) return;
 
   const old = existing.toObject();
-  if (removedSaved(old.lines, d.lines)) return res.status(409).json({ error: 'সেভ হওয়া আইটেম কমানো বা সরানো যাবে না, শুধু নতুন আইটেম যোগ করা যাবে।' });
+  if (!admin && removedSaved(old.lines, d.lines)) return res.status(409).json({ error: 'সেভ হওয়া আইটেম কমানো বা সরানো যাবে না, শুধু নতুন আইটেম যোগ করা যাবে।' });
   const sameLines = linesKey(old.lines) === linesKey(d.lines);
   const sameWaiters = [...(old.waiters || [])].sort().join('|') === [...d.waiters].sort().join('|');
   const sameTable = String(old.tableNo || '') === d.tableNo;
-  const sameDiscount = (old.discount?.amount || 0) === d.discount.amount && old.total === d.total;
+  const sameDiscount = (old.discount?.type || 'tk') === d.discount.type && (old.discount?.value || 0) === d.discount.value;
+  // PIN ছাড়া সংশোধন মানে শুধু নতুন আইটেম: ডিসকাউন্ট ও ওয়েটার আগেরটাই থাকবে
+  if (!admin && !sameDiscount) return res.status(403).json({ error: 'সেভ হওয়া বিলের ডিসকাউন্ট বদলানো যাবে না।' });
+  if (!admin && !sameWaiters) return res.status(403).json({ error: 'সেভ হওয়া বিলের ওয়েটার বদলানো যাবে না।' });
+  if (!sameWaiters && !await validateBillWaiters(req, res, d.waiters)) return;
   const samePaid = (old.paid || 0) === d.paid;
   if (sameLines && sameWaiters && sameTable && sameDiscount && samePaid && old.actualSell != null) return res.status(400).json({ error: 'কোনো পরিবর্তন করা হয়নি।' });
 
   const rev = old.rev || 0;
   const stale = { error: 'বিলটি এর মধ্যে বদলে গেছে। "সব বিক্রি" পাতা নতুন করে খুলে আবার চেষ্টা করুন।' };
-  if (req.body.rev !== undefined && +req.body.rev !== rev) return res.status(409).json(stale);
+  if (req.body.rev === undefined || +req.body.rev !== rev) return res.status(409).json(stale);
 
   const entry = {
     at: new Date(),
-    by: (req.user && req.user.name) || 'Admin',
+    by: ((req.user && req.user.name) || 'Admin') + (admin ? ' (অ্যাডমিন কন্ট্রোল)' : ''),
     oldTotal: old.total,
     newTotal: d.total,
     diff: Math.round((d.total - old.total) * 100) / 100,
@@ -594,7 +587,7 @@ app.put('/api/bills/:id', ah(async (req, res) => {
   if (existing.status === 'open') return finishOpenBill(req, res, existing);
   // সেভ সফল হলেও উত্তর হারালে একই অনুরোধ আবার আসে: আগের ফলই ফেরত
   const requestId = cleanRequestId(req.body.requestId);
-  if (requestId && existing.saveRequestId === requestId && !req.body.editToken) {
+  if (requestId && existing.saveRequestId === requestId) {
     const d = await buildOrder({ ...req.body, status: 'paid' }, existing.section, existing);
     return orderHash(d) === existing.requestHash ? res.json(existing) : alreadySaved(res, existing);
   }
@@ -605,6 +598,11 @@ app.put('/api/bills/:id', ah(async (req, res) => {
 // ম্যানেজার কারণ দেখে PIN দিয়ে ডিলিট করেন (হিসাব থেকে বাদ যায়, রেকর্ড থাকে)
 const cleanReason = v => String(v || '').trim().slice(0, 200);
 async function checkManagerPin(req, res) {
+  if (isAdminMode(req)) return true;
+  if (adminToken(req) && !req.body.managerPin) {
+    res.status(403).json({ error: 'অ্যাডমিন কন্ট্রোলের সময় শেষ। আবার PIN দিন।', code: 'ADMIN_EXPIRED' });
+    return false;
+  }
   const pin = String(req.body.managerPin || '').replace(/[০-৯]/g, digit => '০১২৩৪৫৬৭৮৯'.indexOf(digit));
   const configured = await CashierEditPin.findById('cashier-edit').select('hash').lean();
   if (!configured) { res.status(403).json({ error: 'ম্যানেজার এখনো বিল এডিট PIN সেট করেননি।' }); return false; }
@@ -626,8 +624,9 @@ app.put('/api/bills/:id/hold', ah(async (req, res) => {
 
 app.post('/api/bills/:id/void', billEditRateLimit, ah(async (req, res) => {
   if (!await checkManagerPin(req, res)) return;
-  const bill = await Bill.findOneAndUpdate({ ...savedBillFilter(req), held: true },
-    { $set: { voidedAt: new Date(), voidedBy: req.user.name || '' } }, { new: true });
+  const admin = isAdminMode(req);
+  const bill = await Bill.findOneAndUpdate({ ...savedBillFilter(req), ...(!admin && { held: true }) },
+    { $set: { held: true, voidedAt: new Date(), voidedBy: (req.user.name || '') + (admin ? ' (অ্যাডমিন)' : '') } }, { new: true });
   bill ? res.json(bill) : res.status(404).json({ error: 'সরানো তালিকায় বিলটি পাওয়া যায়নি।' });
 }));
 
@@ -644,8 +643,52 @@ app.post('/api/removed', ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// কিচেনে পাঠানো আইটেম চলমান বিল থেকে সরানো: "সরানো" তালিকায় যায়, সেখান থেকে ডিলিট করতে ম্যানেজার PIN লাগে
-app.post('/api/bills/:id/remove-line', (req, res) => res.status(403).json({ error: 'কিচেনে পাঠানো আইটেম সরানো যাবে না।' }));
+// কিচেনে পাঠানো আইটেম চলমান বিল থেকে সরানো (কাস্টমার খাবে না / খাবার নষ্ট): ম্যানেজার PIN ও কারণ লাগে।
+// বিল ও কিচেন টিকেট থেকে কমে। অ্যাডমিন নিজে করছেন, তাই "সরানো"-তে অপেক্ষায় থাকে না; শুধু রেকর্ড থাকে।
+app.post('/api/bills/:id/remove-line', billEditRateLimit, ah(async (req, res) => {
+  const b = req.body, rid = String(b.rid || ''), name = String(b.name || ''), price = +b.price, qty = +b.qty;
+  const parcel = !!b.parcel;
+  if (!/^[\w-]{8,60}$/.test(rid) || !name || !Number.isInteger(qty) || qty < 1) return res.status(400).json({ error: 'সরানো আইটেমের তথ্য ঠিক নয়।' });
+  if (!await checkManagerPin(req, res)) return;
+
+  const existing = await Bill.findOne({ _id: req.params.id, ...sectionBillFilter(req.user) });
+  if (!existing) return res.status(404).json({ error: 'বিল পাওয়া যায়নি' });
+  // উত্তর হারিয়ে একই অনুরোধ আবার এলে দ্বিতীয়বার কমে না
+  if (await RemovedItem.findById(rid)) return res.json(existing);
+  if (existing.status !== 'open' || existing.voidedAt) return res.status(409).json({ error: 'শুধু চলমান বিল থেকে আইটেম সরানো যায়।' });
+  const stale = { error: 'বিলটি এর মধ্যে বদলে গেছে। টেবিলটি আবার লোড করুন।' };
+  const rev = existing.rev || 0;
+  if (+b.rev !== rev) return res.status(409).json(stale);
+
+  const old = existing.toObject();
+  const lines = old.lines.map(l => ({ ...l }));
+  let left = qty;
+  for (let i = lines.length - 1; i >= 0 && left; i--) {
+    const l = lines[i];
+    if (l.name !== name || l.price !== price || !!l.parcel !== parcel) continue;
+    const cut = Math.min(l.qty, left);
+    l.qty -= cut; left -= cut;
+  }
+  if (left) return res.status(409).json(stale);
+  const rest = lines.filter(l => l.qty > 0);
+
+  let update;
+  if (rest.length) {
+    const kots = trimTickets(rest, (old.kots || []).map(t => ({ ...t, items: t.items.map(x => ({ ...x })) })), name, parcel);
+    update = { lines: rest, kots, rev: rev + 1, ...calc(rest, old.waiters || [], existing.section, old.discount) };
+  } else {
+    update = { rev: rev + 1, voidedAt: new Date(), voidedBy: req.user.name || '' }; // সব আইটেম সরলে টেবিল খালি, রেকর্ড থাকে
+  }
+  const saved = await Bill.findOneAndUpdate({ _id: existing._id, status: 'open', voidedAt: null, rev: rev || { $in: [0, null] } }, { $set: update }, { new: true });
+  if (!saved) return res.status(409).json(stale);
+  await RemovedItem.updateOne({ _id: rid }, { $setOnInsert: {
+    draft: String(b.draft || ''), name, price, qty, parcel,
+    waiter: (old.waiters || []).join(', '), tableNo: old.tableNo || '', section: existing.section,
+    cashierId: req.user.staffId || '', cashierName: req.user.name || '',
+    reason: `অ্যাডমিন সরিয়েছেন (বিল #${old.no})`, voidedAt: new Date(), voidedBy: 'অ্যাডমিন', createdAt: new Date()
+  } }, { upsert: true });
+  res.json(saved);
+}));
 
 app.get('/api/removed', ah(async (req, res) =>
   res.json(await RemovedItem.find(sectionBillFilter(req.user)).sort('-createdAt').limit(1000))));

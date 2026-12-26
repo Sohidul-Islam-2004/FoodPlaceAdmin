@@ -8,8 +8,8 @@
     [12,329,429,'ws'],[13,329,528,'ws',1],[14,329,631,'ws'],[15,329,733,'ws',1],[16,329,864,'ws'],[17,329,991,'ws'],
     [18,166,429,'w'],[19,166,548,'w'],[20,166,669,'w'],[21,172,822,'w'],[22,172,917,'w',1],[23,172,1012,'w']
   ];
-  // উপরের সারিতে ৫টি পার্সেল ঘর
-  const PARCELS = PARCEL_NOS.map((n, i) => [n, 135 + i * 98, 224]);
+  // কিচেনের ভেতরে ৩টি পার্সেল ডেস্ক
+  const PARCELS = PARCEL_DESKS.map((n, i) => [n, 135 + i * 85, 274]);
   const page = $('pg-bill'), floor = $('floor');
   const secs = $('secs');
   const of = n => DR.filter(d => !isEditBill(d.bill) && String(d.tableNo) === String(n));
@@ -34,13 +34,13 @@
     if (kind === 'ws' || kind.includes('r')) chairs += chair(w / 2 + 6, 0, 90);
     return spot(n, x, y, w, h, n, chairs);
   }
-  const parcel = ([n, x, y], i) => spot(n, x, y, 84, 92, `<tspan class="pl" x="0" dy="-16">পার্সেল</tspan><tspan x="0" dy="24">${bnNo(i + 1)}</tspan>`);
+  const parcel = ([n, x, y]) => spot(n, x, y, 70, 44, tableShort(n));
 
   // দেয়াল, দরজা, জানালা ও রিসিপশন
   const ROOM = `
     <defs><linearGradient id="fl-wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6e4329"/><stop offset=".5" stop-color="#5a3420"/><stop offset="1" stop-color="#3f2315"/></linearGradient><linearGradient id="fl-cloth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2574a"/><stop offset="1" stop-color="#b32f22"/></linearGradient><pattern id="fl-tile" width="160" height="56" patternUnits="userSpaceOnUse"><rect width="160" height="56" fill="#4a3524"/><rect width="160" height="28" fill="#503928"/><path d="M0 0H160M0 28H160M45 0V28M125 28V56" stroke="#2c1e13" stroke-width="1.5"/></pattern></defs>
     <path class="floor" d="M85 168H578V235H692V322H773V442H692V760H773V1063H85Z"/>
-    <rect x="91" y="174" width="297" height="141" fill="#232c3b"/><rect x="388" y="174" width="184" height="141" fill="#3b4a60"/><path d="M388 168V321" stroke="#1e242c" stroke-width="10"/><rect x="105" y="182" width="190" height="34" rx="5" fill="#94a3b8"/><circle cx="128" cy="199" r="12" fill="#111827"/><circle class="fl-fire" cx="128" cy="199" r="7" fill="#f97316"/><circle class="fl-steam" cx="128" cy="190" r="6" fill="#fff" style="animation-delay:-0.0s"/><circle cx="170" cy="199" r="12" fill="#111827"/><circle class="fl-fire" cx="170" cy="199" r="7" fill="#f97316"/><circle class="fl-steam" cx="170" cy="190" r="6" fill="#fff" style="animation-delay:-0.5s"/><circle cx="212" cy="199" r="12" fill="#111827"/><circle class="fl-fire" cx="212" cy="199" r="7" fill="#f97316"/><circle class="fl-steam" cx="212" cy="190" r="6" fill="#fff" style="animation-delay:-1.0s"/><circle cx="254" cy="199" r="12" fill="#111827"/><circle class="fl-fire" cx="254" cy="199" r="7" fill="#f97316"/><circle class="fl-steam" cx="254" cy="190" r="6" fill="#fff" style="animation-delay:-1.5s"/><rect x="140" y="252" width="130" height="34" rx="4" fill="#aab6c8"/><rect x="340" y="182" width="36" height="62" rx="4" fill="#cbd5e1"/><rect x="404" y="180" width="32" height="18" rx="4" fill="#64748b"/><ellipse cx="420" cy="189" rx="9" ry="6" fill="#fff"/><rect x="449" y="180" width="32" height="18" rx="4" fill="#64748b"/><ellipse cx="465" cy="189" rx="9" ry="6" fill="#fff"/><rect x="505" y="180" width="60" height="64" rx="4" fill="none" stroke="#1e242c" stroke-width="4"/><ellipse cx="538" cy="210" rx="14" ry="10" fill="#fff"/><rect x="549" y="197" width="9" height="26" rx="2" fill="#e2e8f0"/><text x="120" y="308" style="font-size:12px;fill:#e2e8f0">কিচেন</text><text x="534" y="308" style="font-size:12px;fill:#e2e8f0">ওয়াশরুম</text>
+    <rect x="91" y="174" width="297" height="141" fill="#232c3b"/><rect x="388" y="174" width="184" height="141" fill="#3b4a60"/><path d="M388 168V321" stroke="#1e242c" stroke-width="10"/><rect x="105" y="182" width="190" height="34" rx="5" fill="#94a3b8"/><circle cx="128" cy="199" r="12" fill="#111827"/><circle class="fl-fire" cx="128" cy="199" r="7" fill="#f97316"/><circle class="fl-steam" cx="128" cy="190" r="6" fill="#fff" style="animation-delay:-0.0s"/><circle cx="170" cy="199" r="12" fill="#111827"/><circle class="fl-fire" cx="170" cy="199" r="7" fill="#f97316"/><circle class="fl-steam" cx="170" cy="190" r="6" fill="#fff" style="animation-delay:-0.5s"/><circle cx="212" cy="199" r="12" fill="#111827"/><circle class="fl-fire" cx="212" cy="199" r="7" fill="#f97316"/><circle class="fl-steam" cx="212" cy="190" r="6" fill="#fff" style="animation-delay:-1.0s"/><circle cx="254" cy="199" r="12" fill="#111827"/><circle class="fl-fire" cx="254" cy="199" r="7" fill="#f97316"/><circle class="fl-steam" cx="254" cy="190" r="6" fill="#fff" style="animation-delay:-1.5s"/><rect x="340" y="182" width="36" height="62" rx="4" fill="#cbd5e1"/><rect x="404" y="180" width="32" height="18" rx="4" fill="#64748b"/><ellipse cx="420" cy="189" rx="9" ry="6" fill="#fff"/><rect x="449" y="180" width="32" height="18" rx="4" fill="#64748b"/><ellipse cx="465" cy="189" rx="9" ry="6" fill="#fff"/><rect x="505" y="180" width="60" height="64" rx="4" fill="none" stroke="#1e242c" stroke-width="4"/><ellipse cx="538" cy="210" rx="14" ry="10" fill="#fff"/><rect x="549" y="197" width="9" height="26" rx="2" fill="#e2e8f0"/><text x="120" y="308" style="font-size:12px;fill:#e2e8f0">কিচেন</text><text x="534" y="308" style="font-size:12px;fill:#e2e8f0">ওয়াশরুম</text>
     <path class="wall" d="M85 415V168H578V235H692V322H773V442H692V650M692 730V760H773V782M773 865V1063H85V1018M85 830V695"/>
     <path class="wall" d="M85 321H325M368 321H408M450 321H578V168"/>
     <rect class="pillar" x="85" y="745" width="48" height="40"/>
@@ -76,7 +76,7 @@
     // টেবিলে চাপ দিয়ে যে বিল খোলা যায় না (সংশোধন, একই টেবিলের দ্বিতীয় বিল ইত্যাদি) সেগুলো প্ল্যানের নিচে থাকে
     const other = DR.filter(d => d.cart.length && (isEditBill(d.bill) || !d.tableNo || running(d.tableNo)[0] !== d));
     floor.innerHTML = `
-      <svg class="fl-room" viewBox="76 158 706 916" aria-label="রেস্টুরেন্টের টেবিল প্ল্যান">${ROOM}${PLAN.map(table).join('')}</svg>
+      <svg class="fl-room" viewBox="76 158 706 916" aria-label="রেস্টুরেন্টের টেবিল প্ল্যান">${ROOM}${PLAN.map(table).join('')}${PARCELS.map(parcel).join('')}</svg>
       ${other.length ? `<div class="fl-side"><h2>অন্য চলমান বিল</h2>` + other.map(d => `<div class="fl-other"><button type="button" data-k="${d.k}"><span>${e(isEditBill(d.bill) ? draftName(d) : tableName(d.tableNo))}</span><b>${T(netOf(d))}</b></button><button type="button" data-x="${d.k}" aria-label="বাতিল করুন">×</button></div>`).join('') + '</div>' : ''}`;
   }
 
@@ -163,7 +163,7 @@
     if (ev.key === 'F2') { ev.preventDefault(); toggleMenu(); }
     else if (ev.key === 'Escape') {
       if (page.classList.contains('menu-open')) toggleMenu(false);
-      else if (!$('q').value && !document.querySelector('dialog[open], .table-picker[open]')) showFloor();
+      else if (!$('q').value && !document.querySelector('dialog[open], .table-picker[open], .wdd[open]')) showFloor();
     } else if (ev.key === 'Enter') {
       if (ev.target === $('q') && !$('q').value.trim() && cart.length) { ev.preventDefault(); $('cash-given').focus(); }
       else if (ev.target === $('cash-given') && cashGiven.trim()) { ev.preventDefault(); pr(); }

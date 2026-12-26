@@ -134,7 +134,7 @@ async function json(path, { method = 'GET', body, token } = {}) {
   return { status: response.status, body: await response.json() };
 }
 
-test('only active cashier staff can sign in; bill edits require manager PIN', async () => {
+test('only active cashier staff can sign in; saved bills only allow additions', async () => {
   const managerLogin = await json('/manager/api/auth/login', {
     method: 'POST',
     body: { username: manager.username, password: 'manager-test-password' }
@@ -210,32 +210,46 @@ test('only active cashier staff can sign in; bill edits require manager PIN', as
   assert.equal(saved.status, 200);
   assert.equal(saved.body.tableNo, '7');
 
-  const wrongPin = await json(`/cashier/api/bills/${storedBill._id}/edit-authorize`, {
-    method: 'POST',
-    token,
-    body: { managerPin: '000000' }
-  });
-  assert.equal(wrongPin.status, 403);
-  const directEdit = await json(`/cashier/api/bills/${storedBill._id}`, {
+  storedBill.waiters = ['Waiter Test'];
+  const edit = body => json(`/cashier/api/bills/${storedBill._id}`, {
     method: 'PUT',
     token,
-    body: { lines: [{ name: 'Test item', price: 200, qty: 1 }], waiters: [] }
+    body: { rev: storedBill.rev, lines: [{ name: 'Test item', price: 100, qty: 2 }], waiters: ['Waiter Test'], tableNo: '7', ...body }
   });
-  assert.equal(directEdit.status, 403);
-  const authorized = await json(`/cashier/api/bills/${storedBill._id}/edit-authorize`, {
-    method: 'POST',
-    token,
-    body: { managerPin: '১২৩৪৫৬' }
-  });
-  assert.equal(authorized.status, 200);
-  const corrected = await json(`/cashier/api/bills/${storedBill._id}`, {
-    method: 'PUT',
-    token,
-    body: { editToken: authorized.body.editToken, lines: [{ name: 'Test item', price: 200, qty: 1 }], waiters: ['Waiter Test'], tableNo: '8' }
-  });
+  assert.equal((await edit({ lines: [] })).status, 400);
+  assert.equal((await edit({ lines: [{ name: 'Other', price: 500, qty: 1 }] })).status, 409);
+  assert.equal((await edit({ discount: { type: 'tk', value: 50 } })).status, 403);
+  assert.equal((await edit({ waiters: [] })).status, 403);
+  assert.equal((await edit({ rev: undefined })).status, 409);
+  const corrected = await edit({ tableNo: '8' });
   assert.equal(corrected.status, 200);
   assert.equal(corrected.body.total, 200);
   assert.equal(corrected.body.tableNo, '8');
+
+  // অ্যাডমিন কন্ট্রোল: একবার PIN, তারপর টোকেনে কমানো ও ডিসকাউন্ট চলে
+  assert.equal((await json('/cashier/api/admin-mode', { method: 'POST', token, body: { managerPin: '000000' } })).status, 403);
+  const mode = await json('/cashier/api/admin-mode', { method: 'POST', token, body: { managerPin: '১২৩৪৫৬' } });
+  assert.equal(mode.status, 200);
+  const reduce = adminToken => fetch(`${base}/cashier/api/bills/${storedBill._id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'X-Admin-Token': adminToken },
+    body: JSON.stringify({ rev: storedBill.rev, lines: [{ name: 'Test item', price: 100, qty: 1 }], waiters: ['Waiter Test'], tableNo: '8', discount: { type: 'tk', value: 10 } })
+  });
+  assert.equal((await reduce('bad-token')).status, 403);
+  const reduced = await reduce(mode.body.token);
+  assert.equal(reduced.status, 200);
+  assert.equal((await reduced.json()).total, 90);
+
+  // অ্যাডমিন কন্ট্রোলে সেভ হওয়া বিল সরাসরি ডিলিট; "সরানো"-তে রাখতে হয় না
+  let voidFilter;
+  const original = Bill.findOneAndUpdate;
+  Bill.findOneAndUpdate = async filter => { voidFilter = filter; return storedBill; };
+  const voided = await fetch(`${base}/cashier/api/bills/${storedBill._id}/void`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'X-Admin-Token': mode.body.token }
+  });
+  assert.equal(voided.status, 200);
+  assert.equal('held' in voidFilter, false);
+  Bill.findOneAndUpdate = original;
 
   cashierStaff.status = 'archived';
   const archivedSession = await json('/cashier/api/auth/session', { token });

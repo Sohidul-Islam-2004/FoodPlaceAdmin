@@ -363,8 +363,8 @@
       ctx.fillStyle = (r + c) % 2 ? '#cbd5e1' : '#e2e8f0'; ctx.fillRect(x, y, Math.min(23, 388 - x), Math.min(22, 321 - y));
     }
     box(103, 180, 190, 38, 5, '#94a3b8'); box(114, 184, 160, 30, 4, '#181b20');
-    box(140, 250, 130, 38, 4, '#94a3b8', '#64748b'); box(342, 186, 34, 60, 4, '#cbd5e1', '#64748b');
-    box(352, 252, 26, 60, 4, '#64748b'); text('KITCHEN', 98, 311, '#475569', 11, 'left');
+    box(342, 186, 34, 60, 4, '#cbd5e1', '#64748b');
+    box(352, 252, 26, 60, 4, '#64748b');
     // ওয়াশরুম
     ctx.fillStyle = '#cbd5e1'; ctx.fillRect(388, 172, 186, 149);
     [424, 470].forEach(x => { box(x - 19, 180, 38, 24, 5, '#334155'); ctx.fillStyle = '#7dd3fc'; ctx.fillRect(x - 13, 180, 26, 3); dot(x, 193, 8, '#f8fafc'); });
@@ -408,6 +408,18 @@
     });
   }
 
+  // কিচেনের পার্সেল ডেস্ক: কাউন্টার, প্যাকেট, আর চলমান বিল থাকলে টাকা ও সময়
+  function parcelDesk(el, x, y, busy) {
+    const active = el.classList.contains('now') || el.matches(':hover');
+    box(x - 35, y - 22, 70, 44, 6, busy ? '#b32f22' : '#7a4a2a', active ? '#f59e0b' : '#3f2315', active ? 4 : 2);
+    box(x + 15, y - 17, 15, 14, 2, '#e7c58f', '#8a6646'); // কাগজের প্যাকেট
+    text(el.querySelector('.no').textContent, x - 7, busy ? y - 5 : y + 7, '#fff7e6', 19);
+    if (!busy) return;
+    const amt = el.querySelector('.amt')?.textContent, wait = el.querySelector('.fl-wait text')?.textContent;
+    if (amt) text(amt, x, y + 16, '#fff', 14);
+    if (wait) { box(x - 26, y + 22, 52, 18, 9, '#ffd45c'); text(wait, x, y + 35, '#14181c', 13); }
+  }
+
   function table(el) {
     const id = el.dataset.t, p = at(el);
     if (!/^\d+$/.test(id) || !p.length) return;
@@ -416,6 +428,7 @@
     const chair = (ox, oy, angle) => chairs.push({ ox, oy, angle, slide: busy ? 1 : 0 });
     for (const ox of small ? [0] : [-28, 28]) { chair(ox, -h / 2 - 13, Math.PI / 2); chair(ox, h / 2 + 13, -Math.PI / 2); }
     if (x > 250) { chair(-w / 2 - 13, 0, 0); chair(w / 2 + 13, 0, Math.PI); }
+    if (isParcelNo(id)) return parcelDesk(el, x, y, busy);
     since[id] = busy ? since[id] || state.time : 0;
     const eaten = Math.min(0.9, (state.time - since[id]) / 300);
     const foodPlates = busy ? [[-34, -14, '#d97706'], [34, -14, '#b91c1c'], [-34, 12, '#ca8a04'], [34, 12, '#65a30d']].slice(small ? 2 : 0)

@@ -1,0 +1,44 @@
+/* লক খোলার পপ-আপ */
+#unlock-dlg{width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;border:0;border-radius:20px;background:var(--fp-surface,#fff);color:var(--fp-text,#1d1b1b);box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:auto;font-family:"Hind Siliguri",sans-serif}
+#unlock-dlg::backdrop{background:rgba(10,10,12,.6);backdrop-filter:blur(3px)}
+#unlock-dlg[open]{animation:ul-pop .18s ease-out}
+#unlock-dlg button{font-family:inherit;cursor:pointer;margin:0;min-height:0;box-shadow:none}
+#unlock-dlg button:disabled{opacity:.4;cursor:default}
+#unlock-dlg button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.ul-box{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 22px 22px}
+.ul-box>*{width:100%;text-align:center}
+#unlock-dlg .ul-close{position:absolute;top:10px;right:10px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:#f1f5f9;color:#334155;font-size:20px;line-height:1}
+.ul-box>.ul-ico{width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:#fef3c7;font-size:26px}
+.ul-box h2{margin:0;font-size:21px}
+.ul-item{margin:0;font-size:16px;font-weight:600;opacity:.75}
+.ul-qty{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.ul-qty div{display:flex;align-items:center;gap:6px}
+.ul-qty b{min-width:36px;font-size:20px}
+#unlock-dlg .ul-qty button{width:34px;height:34px;padding:0;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font-size:20px}
+.ul-pin{position:relative;display:block;cursor:text}
+#unlock-dlg .ul-pin input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.ul-dots{display:flex;justify-content:center;gap:8px}
+.ul-dots i{width:38px;height:44px;display:grid;place-items:center;border:2px solid #cbd5e1;border-radius:10px;background:#fff}
+.ul-dots i.on{border-color:#0f172a}
+.ul-dots i.on::after{content:"";width:12px;height:12px;border-radius:50%;background:#0f172a}
+.ul-pin:focus-within .ul-dots i:not(.on){border-color:#f59e0b}
+.ul-box>.ul-qty[hidden]{display:none}
+.ul-hint{margin:0;font-size:13px;opacity:.65}
+.ul-err{min-height:20px;margin:0;color:#dc2626;font-size:14px;font-weight:600}
+#unlock-dlg .ul-ok{width:100%;padding:12px;border:0;border-radius:12px;background:#0f172a;color:#fff;font-size:17px;font-weight:700}
+.ul-box.shake{animation:ul-shake .35s}
+#pg-bill .slip button.ln-lock{width:36px;height:36px;padding:0;border:1px solid #fcd34d;border-radius:50%;background:#fffbeb;cursor:pointer}
+#pg-bill .slip button.ln-lock:hover{background:#fde68a}
+@keyframes ul-pop{from{opacity:0;transform:scale(.92)}}
+@keyframes ul-shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){#unlock-dlg[open],.ul-box.shake{animation:none}}
+/* অ্যাডমিন কন্ট্রোল বাটন; চালু থাকলে লাল */
+html body #app-header .admin-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:40px;margin:0 0 8px;padding:6px 8px;border:1px solid #f59e0b;border-radius:10px;background:transparent;color:#f59e0b;font:600 14px "Hind Siliguri",sans-serif;cursor:pointer;font-variant-numeric:tabular-nums}
+html body #app-header .admin-btn svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+html body.admin-on #app-header .admin-btn{border-color:#dc2626;background:#dc2626;color:#fff}
+@media (min-width:901px){body.side-off #app-header .admin-btn span{display:none}}
+/* কাস্টমার বিল বাটন: "কিচেনে পাঠান" ও "সেভ ও প্রিন্ট"-এর মাঝে, একই ধাঁচে */
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#pre-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-width:0;min-height:54px;margin:0;padding:4px 6px;border:0;border-radius:10px;background:var(--fp-accent,#a26f21)!important;color:var(--fp-accent-ink,#fff)!important;font:700 18px "Hind Siliguri",sans-serif;box-shadow:0 2px 6px #181a1f14;cursor:pointer}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#pre-btn:hover{filter:brightness(1.15)}
+html body #pg-bill #pre-btn kbd{font:600 12px sans-serif;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.25)!important;color:inherit!important;border:0}
+#pre-btn-m{width:100%;min-height:44px;margin-bottom:8px;border:2px solid var(--fp-accent,#a26f21);border-radius:12px;background:transparent;color:inherit;font:700 16px "Hind Siliguri",sans-serif}

@@ -7,17 +7,18 @@ const rcNum = n => (Math.round(n * 100) / 100).toLocaleString('en-US', { minimum
 const rcTk = n => 'Tk ' + rcNum(n);
 const rcRow = (label, value, cls = '') => `<div class="r-row ${cls}"><span>${label}</span><span>${value}</span></div>`;
 
-function buildInvoiceHtml({ no, createdAt, waiters, cashier, tableNo, lines, total, discount, paid = 0, status, duplicate = false }) {
+function buildInvoiceHtml({ no, createdAt, waiters, cashier, tableNo, lines, total, discount, paid = 0, status, duplicate = false, preBill = false }) {
   const off = discount && discount.amount > 0 ? discount : null;
   const when = new Date(createdAt || Date.now());
   const date = when.toLocaleDateString('en-GB');
   const time = when.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   const table = isParcelNo(tableNo) ? `Parcel ${PARCEL_NOS.indexOf(String(tableNo)) + 1}` : tableNo ? `Table No: ${e(tableNo)}` : '';
 
-  const rows = lines.map(l => `<div class="r-item">
-<div class="r-item-name">${e(l.name)}${l.parcel ? ' [Parcel]' : ''}</div>
-${rcRow(`${l.qty} × ${rcNum(l.price)}`, rcNum(l.price * l.qty), 'r-qty')}
+  const rows = lines.map(l => `<div class="r-item r-cols">
+<span class="r-item-name">${e(l.name)}${l.parcel ? ' [Parcel]' : ''}</span>
+<span>${l.qty}</span><span>${rcNum(l.price)}</span><span>${rcNum(l.price * l.qty)}</span>
 </div>`).join('');
+  const count = lines.reduce((sum, l) => sum + Number(l.qty), 0);
 
   // টাকা লেখা না থাকলে "দিয়েছে/ফেরত" ছাপা হয় না; কম দিলে "বাকি"
   const diff = Math.round((paid - total) * 100) / 100;
@@ -25,10 +26,12 @@ ${rcRow(`${l.qty} × ${rcNum(l.price)}`, rcNum(l.price * l.qty), 'r-qty')}
   const cash = paid > 0
     ? rcRow('Cash Received:', rcTk(paid)) + rcRow(due ? 'Due:' : 'Change Return:', rcTk(Math.abs(diff)))
     : '';
-  // শুধু সেভ হওয়া (paid) বিলে, এবং বাকি না থাকলে
-  const stamp = status === 'paid' && !due
-    ? `<div class="r-paid"><div><b>★ PAID ★</b><span>CASH RECEIVED</span></div></div>`
-    : '';
+  // নিচের সিল: কাস্টমার বিল ও খোলা বিলে NOT PAID, কম দিলে DUE, পুরো দেওয়া সেভ বিলে PAID
+  const seal = (title, note) => `<div class="r-stamp"><div><b>${title}</b><span>${note}</span></div></div>`;
+  const stamp = preBill || status === 'open' ? seal('NOT PAID', 'PLEASE PAY AT THE COUNTER')
+    : status !== 'paid' ? ''
+    : due ? seal('DUE', rcTk(-diff))
+    : seal('★ PAID ★', 'CASH RECEIVED');
 
   return `<div class="rcpt">
 <header class="r-head">
@@ -37,23 +40,18 @@ ${rcRow(`${l.qty} × ${rcNum(l.price)}`, rcNum(l.price * l.qty), 'r-qty')}
 <div>Main Road, Konapara Paradogair,<br>Demra, Dhaka</div>
 <div>Phone: 01931-905088, 01991-660265</div>
 </header>
+<div class="r-title">${preBill ? 'CUSTOMER BILL' : 'CASH MEMO'}${duplicate ? ' <span class="r-dup">DUPLICATE</span>' : ''}</div>
 <div class="r-meta">
-<div class="r-meta-left">
-<b>Bill No: #${no || '—'}</b>
-<div>Date: ${date} ${time}</div>
+<div class="r-meta-top"><b>Bill No: #${no || '—'}</b><b>${table}</b></div>
+${rcRow(`Date: ${date}`, time)}
 <div>Cashier: ${e(cashier || '-')}</div>
 <div>Waiter: ${e((waiters || []).join(', ') || '-')}</div>
 </div>
-<div class="r-meta-right">
-<div>${duplicate ? '<span class="r-dup">[ DUPLICATE ]</span>' : ''}</div>
-<div>${table}</div>
-</div>
-</div>
-${rcRow('Item (Qty × Rate)', 'Amount', 'r-th')}
+<div class="r-cols r-th"><span>Item</span><span>Qty</span><span>Rate</span><span>Amount</span></div>
 <div class="r-items">${rows}</div>
 <div class="r-sum">
-${rcRow('Subtotal:', rcTk(total + (off ? off.amount : 0)))}
-${off ? rcRow(`Discount${off.type === 'pct' ? ` (${off.value}%)` : ''}:`, `-${rcTk(off.amount)}`) : ''}
+${rcRow(`Subtotal (${count} items):`, rcTk(total + (off ? off.amount : 0)))}
+${rcRow(`Discount${off && off.type === 'pct' ? ` (${off.value}%)` : ''}:`, off ? `-${rcTk(off.amount)}` : rcTk(0))}
 ${rcRow('NET TOTAL:', rcTk(total), 'r-total')}
 ${cash}
 </div>

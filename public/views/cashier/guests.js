@@ -107,10 +107,10 @@
   const actor = (role, at) => ({ role, el: person(role), at, path: [at], next: 1, angle: 0, phase: 0, wait: Math.random() * 3 });
   const go = (a, path) => Object.assign(a, { path, next: 1 });
   const staff = [];
-  const SPOTS = [[128, 232], [170, 232], [212, 232], [254, 232], [170, 242], [240, 242], [325, 215], [325, 275]];
+  const SPOTS = [[128, 234], [178, 234], [220, 234], [262, 234], [320, 234]]; // চুলার সামনে, পার্সেল ডেস্কের উপরে
   const KDOOR = [[346, 285], [346, 345]];
   function hire() {
-    staff.push(actor('chef', [150, 232]), actor('chef', [250, 232]));
+    staff.push(actor('chef', [178, 234]), actor('chef', [262, 234]));
     staff[0].el.dataset.name = 'বাংলা বাবুর্চি';
     staff[1].el.dataset.name = 'চাইনিজ বাবুর্চি';
   }
@@ -171,7 +171,7 @@
     const boxes = [[620, 963, 773, 1063], [85, 735, 145, 795]];
     floor.querySelectorAll('.fl-table[data-t]').forEach(t => {
       const m = /translate\(([\d.]+)[ ,]+([\d.]+)\)/.exec(t.getAttribute('transform') || '');
-      if (!m || !/^\d+$/.test(t.dataset.t)) return;
+      if (!m || !/^\d+$/.test(t.dataset.t) || isParcelNo(t.dataset.t)) return;
       const x = +m[1], y = +m[2], w = x > 600 ? 40 : 62, h = x > 600 ? 40 : 44;
       boxes.push([x - w, y - h, x + w, y + h]);
     });
@@ -246,7 +246,7 @@
     svg.querySelectorAll('.fl-table[data-t]').forEach(t => {
       const amt = t.querySelector('.amt')?.textContent;
       const id = t.dataset.t, m = /translate\(([\d.]+)[ ,]+([\d.]+)\)/.exec(t.getAttribute('transform') || '');
-      if (!m || !/^\d+$/.test(id)) return; // পার্সেল বাদ
+      if (!m || !/^\d+$/.test(id) || isParcelNo(id)) return; // পার্সেল বাদ
       const busy = t.classList.contains('busy'), g = groups.get(id);
       if (busy && g) g.amount = amt;
       if (Date.now() - born > 2500) {

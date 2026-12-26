@@ -15,12 +15,13 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/shared/images/icons/icon-192.png">
   <link rel="stylesheet" href="cashier.css?v=20261226r">
-  <link rel="stylesheet" href="receipt.css?v=20261226t">
+  <link rel="stylesheet" href="receipt.css?v=20261227r2">
   <link rel="stylesheet" href="/shared/css/theme.css?v=5">
 <link rel="stylesheet" href="/shared/css/frontdesk.css">
 <link rel="stylesheet" href="/shared/css/sidebar.css?v=20261225v">
 <link rel="stylesheet" href="tables.css?v=20261226theme">
-<link rel="stylesheet" href="pos-theme.css?v=6">
+<link rel="stylesheet" href="pos-theme.css?v=11">
+<link rel="stylesheet" href="unlock.css?v=7">
 <script src="/shared/js/theme.js" defer></script>
 </head>
 <body>
@@ -85,6 +86,10 @@
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 17v3h16v-3"></path></svg>
         <span>অ্যাপ ইনস্টল করুন</span>
       </button>
+      <button type="button" id="admin-btn" class="admin-btn" onclick="toggleAdmin()" title="অ্যাডমিন কন্ট্রোল">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z"></path></svg>
+        <span>অ্যাডমিন কন্ট্রোল</span>
+      </button>
       <div class="user-summary">
         <span id="who-avatar" class="user-avatar" aria-hidden="true"></span>
         <div class="user-meta">
@@ -111,7 +116,7 @@
         <div id="wl"></div>
         <div class="search-box">
                 <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-                <input id="q" placeholder="সার্চ করুন..." oninput="qin(this.value)" onkeydown="qkey(event)" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <input id="q" placeholder="কোড, বাংলা, বাংলিশ বা English (A1, porota, rice)" oninput="qin(this.value)" onkeydown="qkey(event)" autocomplete="off" autocapitalize="off" spellcheck="false">
                 <span id="q-qty" class="qty-pill" hidden></span>
                 <button id="q-clear" type="button" class="q-clear" onclick="clearQ()" aria-label="সার্চ মুছুন" hidden>×</button>
               </div>
@@ -165,8 +170,6 @@
           </div>
             <div class="tot">
               <div>
-                <span class="tot-lbl">মোট · <span id="item-cnt">0 আইটেম</span></span>
-                <small id="dc-info" class="tot-sub"></small>
                 <small id="bn" class="tot-sub"></small>
               </div>
               <b id="tt">৳0</b>
@@ -177,6 +180,7 @@
               <div id="cash-change" class="cash-change" aria-live="polite"></div>
             </div>
             <button type="button" id="kot-btn" class="btn" onclick="sendKot()">কিচেনে পাঠান <kbd>F8</kbd></button>
+            <button type="button" id="pre-btn" class="btn" onclick="preBill()">কাস্টমার বিল <kbd>F7</kbd></button>
             <button type="button" id="print-btn" class="btn btn-primary go" onclick="pr()">
               <span>সেভ</span>
               <kbd>F9</kbd>
@@ -217,8 +221,6 @@
               </div>
               <div class="tot">
                 <div>
-                  <span class="tot-lbl">মোট · <span id="item-cnt-m">0 আইটেম</span></span>
-                  <small id="dc-info-m" class="tot-sub"></small>
                   <small id="bn-m" class="tot-sub"></small>
                 </div>
                 <b id="tt-m">৳0</b>
@@ -228,6 +230,7 @@
                 <div class="cash-given-wrap"><span>৳</span><input id="cash-given-m" class="cash-given" type="text" inputmode="decimal" autocomplete="off" placeholder=" " oninput="setCashGiven(this.value)"></div>
                 <div id="cash-change-m" class="cash-change" aria-live="polite"></div>
               </div>
+              <button type="button" id="pre-btn-m" onclick="preBill()">কাস্টমার বিল</button>
               <button type="button" id="print-btn-m" class="btn btn-primary go" onclick="pr()">
               <span>সেভ</span>
               </button>
@@ -362,13 +365,15 @@
 <script src="/shared/js/calc-input.js"></script>
   <script src="/shared/js/bangla-menu-codes.js"></script>
   <script src="/shared/js/bn-search.js"></script>
-  <script src="receipt.js?v=20261226t"></script>
-  <script src="cashier.js?v=20261226zz"></script>
+  <script src="receipt.js?v=20261227r2"></script>
+  <script src="/shared/js/menu-search.js?v=1"></script>
+  <script src="cashier.js?v=20261227z"></script>
   <script src="kot.js?v=20261225t"></script>
-  <script src="tables.js?v=20261226zz"></script>
+  <script src="unlock.js?v=5"></script>
+  <script src="tables.js?v=20261227d"></script>
   <script src="dialogues.js?v=1" defer></script>
-  <script src="guests.js?v=20261226zk" defer></script>
-  <script src="floor-art.js?v=20261226zh" defer></script>
+  <script src="guests.js?v=20261227d" defer></script>
+  <script src="floor-art.js?v=20261227d" defer></script>
 </body>
 </html>
 

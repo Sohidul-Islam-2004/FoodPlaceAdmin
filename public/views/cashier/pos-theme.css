@@ -94,7 +94,7 @@ html body #pg-bill .slip>.cart-head{padding:7px 16px;background:#e2e8f0;color:#4
 .cart-head span:nth-child(2){text-align:center}.cart-head span:nth-child(3){text-align:right}
 html body #pg-bill .slip>#cb{background:var(--px-card)!important}
 html body #pg-bill .slip .ln-amt{text-align:right}
-html body #pg-bill .slip .ln-name small{background:#fef3c7;color:#b45309;border-radius:6px;padding:1px 6px}
+html body #pg-bill .slip .ln-name small{background:none;color:#475569;padding:0}
 html body #pg-bill .slip .ln .x.rm{border-radius:50%;width:32px;height:32px;padding:0}
 html body #pg-bill .custom-toggle{border:1px dashed var(--fp-accent,#a26f21);border-radius:99px;padding:6px 14px;color:var(--fp-accent,#a26f21)}
 
@@ -173,4 +173,62 @@ html body #pg-bill .custom-toggle { color: var(--fp-accent, #a26f21) !important;
 html body #pg-bill .bill-top>.search-box:focus-within,
 html body #pg-bill .bill-top>#wl select:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--fp-accent, #a26f21) 20%, transparent);
+}
+
+/* ওয়েটার বাছাই: ছবিসহ তালিকা */
+.wdd{position:relative;flex:1;min-width:0}
+.wdd[open]{z-index:40}
+.wdd summary,.wdd-menu button{display:flex;align-items:center;gap:10px;min-width:0;cursor:pointer;color:#0f172a;font:inherit}
+.wdd summary{height:48px;padding:0 34px 0 8px;list-style:none;background:var(--fp-surface,#fff);border:1px solid #94a3b8;border-radius:12px;position:relative}
+.wdd summary::-webkit-details-marker{display:none}
+.wdd summary::after{content:"";position:absolute;right:14px;top:18px;width:7px;height:7px;border:solid #64748b;border-width:0 2px 2px 0;rotate:45deg}
+.wdd summary:focus-visible{outline:3px solid var(--fp-accent,#a26f21);outline-offset:1px}
+.wdd summary b,.wdd-menu b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.wdd .av{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#e2e8f0;font-weight:700}
+.wdd-menu{position:absolute;top:calc(100% + 4px);left:0;min-width:100%;width:max-content;max-width:320px;max-height:60vh;overflow-y:auto;padding:4px;background:var(--fp-surface,#fff);border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 12px 28px #0f172a33}
+.wdd-menu button{width:100%;padding:5px 10px 5px 6px;border:0;border-radius:8px;background:none;text-align:left}
+.wdd-menu .av{width:44px;height:44px}
+.wdd-menu button:hover,.wdd-menu button:focus-visible{background:#f1f5f9}
+.wdd-menu button.on{background:#dbeafe}
+html body #pg-bill .bill-top>#wl::after{display:none}
+.bill-top:has(.wdd[open]),.slip:has(.wdd[open]),.waiter-box:has(.wdd[open]){overflow:visible!important;z-index:40}
+.bill-top:has(.wdd[open]){position:relative}
+
+/* সার্চ ফলাফল */
+html body #suggest .sg-count{padding:6px 14px;font-size:12px;color:#64748b;border-bottom:1px solid #e2e8f0}
+html body #suggest mark{background:#fde68a;color:inherit;border-radius:3px}
+html body #pg-bill #suggest .sg.on{background:color-mix(in srgb,var(--fp-accent,#a26f21) 12%,#fff)}
+html body #pg-bill #suggest .sg{min-height:64px;padding-block:8px}
+html body #pg-bill #suggest .sg-name b{font-size:26px;font-weight:700;line-height:1.3}
+html body #pg-bill #suggest .sg-price{font-size:28px;font-weight:700}
+html body #pg-bill #suggest .sg-code{font-size:18px;min-width:56px;height:40px}
+html body #pg-bill #suggest :is(.sg-var,.sg-sec,.sg-qty){font-size:15px}
+
+/* পাশের রঙিন দাগ নেই */
+html body .ir,html body .ir.sel,html body .ir.big,html body .st{border-left-width:1px!important;border-left-color:#e2e8f0!important}
+
+/* টাকার অঙ্ক: পরিষ্কার ১ ও ৳ */
+@font-face{font-family:FPTaka;src:url(/shared/fonts/noto-sans-bengali-bengali-700-normal.woff2) format("woff2");font-weight:400 800;unicode-range:U+09F3}
+html body :is(.ln-amt,.ln-name small,.slip-foot .tot>b,.slip-foot .tot-sub,.sg-price,.cash-given,.cash-given-wrap>span,.cash-change,.dc-type button,#dc-val,#dc-val-m,.bl-amt,.st b,#slip-trigger-total,.mp-item button,.fl-other b){font-family:FPTaka,"Segoe UI",Roboto,Arial,"Hind Siliguri",sans-serif!important;font-variant-numeric:tabular-nums}
+
+/* ডিসকাউন্ট ও দিয়েছে একসাথে, ছোট */
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot{container-type:inline-size;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>:is(.dc-row,.cash-settle){grid-area:1/1/2/7;min-width:0;min-height:0;margin:0;padding:2px 6px 2px 10px}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.dc-row{border-radius:10px 10px 0 0!important}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.cash-settle{grid-area:2/1/3/7;margin-top:-8px;border-radius:0 0 10px 10px!important;border-top:0!important;gap:0 8px;align-content:center}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot :is(.dc-row,.cash-settle) label{font-size:14px}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot :is(.dc-row input,.cash-given-wrap,.cash-given,.dc-type button){min-height:0!important;height:32px!important;font-size:16px}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .dc-type{padding:0}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.tot{grid-area:1/7/3/13;min-width:0;min-height:0;padding:4px 10px}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.tot>b{font-size:38px;line-height:1.05}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#kot-btn{grid-area:3/1/4/5}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#pre-btn{grid-area:3/5/4/9}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#print-btn{grid-area:3/9/4/13}
+@container (min-width:620px){
+  html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.dc-row{grid-area:1/1/2/4;border-radius:10px!important}
+  html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.cash-settle{grid-area:1/4/2/7;margin-top:0;border-top:1px solid var(--line)!important;border-radius:10px!important}
+  html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.tot{grid-area:1/7/2/13}
+  html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#kot-btn{grid-area:2/1/3/5}
+  html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#pre-btn{grid-area:2/5/3/9}
+  html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#print-btn{grid-area:2/9/3/13}
 }
