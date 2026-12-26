@@ -40,6 +40,9 @@ const tableName = n => !n ? 'পার্সেল' : isParcelNo(n) ? 'পার
 const tableShort = n => isParcelNo(n) ? 'P' + (PARCEL_NOS.indexOf(String(n)) + 1) : n;
 // প্রিন্টার এলে এখানে true করলেই "সেভ ও প্রিন্ট" ফিরে আসবে
 const AUTO_PRINT = false;
+// রসিদের সেটিং। আসল ৮০মিমি রোলে পরীক্ষা করে এখানে বদলান
+const MIN_RECEIPT_HEIGHT_MM = 110;
+const RECEIPT_CREDIT = 'Powered by Sohidul Islam Soikot'; // খালি '' রাখলে ছাপা হবে না
 let disc = { type: 'tk', value: '' };
 const noDisc = () => ({ type: 'tk', value: '' });
 let CAT = '';
@@ -1254,26 +1257,15 @@ function repriceCart() {
   }
 }
 
+// "দিয়েছে" ঘরের টাকা; খালি বা ভুল হলে ০
+const paidAmount = () => { const v = FPCalc.value(cashGiven, true); return v > 0 ? v : 0; };
+
 function calc() {
   const section = curSection();
   const lines = cart.map(x => ({ price: x.p, qty: x.q, special: x.sp, parcel: !!x.pr }));
   const r = FPCalc.bonus(lines, section, sel.size);
   const d = FPCalc.discount(disc, r.grandTotal);
   return { t: r.grandTotal - d.amount, sub: r.grandTotal, dc: d, prc: r.parcelTotal, sq: r.starQty, ot: r.eligibleAmount, bl: r.slabBlocks, b: r.totalBonus, actual: r.actualSell, starBonus: r.starBonus, slabBonus: r.slabBonus };
-}
-
-function buildInvoiceHtml({ no, createdAt, waiters, tableNo, lines, total, discount, duplicate = false }) {
-  const off = discount && discount.amount > 0 ? discount : null;
-  const when = new Date(createdAt || Date.now());
-  const n = lines.reduce((s, l) => s + l.qty, 0);
-  const rows = lines.map(l => `<div class="li"><div>${e(l.name)}${l.parcel ? ' [পার্সেল]' : ''}</div><div class="rw"><span>${l.qty} × ${l.price}</span><span>${l.price * l.qty}</span></div></div>`).join('');
-  return `<div class="hd"><div class="n1">FOOD PLACE - RESTAURANT & PARTY CENTER</div><div class="ad">প্রধান সড়ক, কোনাপাড়া পাড়াডগাইর, ডেমরা, ঢাকা<br>01931-905088, 01991-660265</div></div>
-<div class="meta"><div class="rw"><b>বিল #${no || '—'}${duplicate ? ' [ডুপ্লিকেট]' : ''}</b><span>${when.toLocaleDateString('en-GB')} ${when.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span></div><div>ওয়েটার: ${e((waiters || []).join(', ') || '-')}</div>${isParcelNo(tableNo) ? `<div>${tableName(tableNo)}</div>` : tableNo ? `<div>টেবিল নম্বর: ${e(tableNo)}</div>` : ''}</div>
-<div class="rw th"><span>আইটেম (পিস × দাম)</span><span>টাকা</span></div>${rows}
-<div class="rw"><span>মোট পিস</span><span>${n}</span></div>
-${off ? `<div class="rw"><span>সাবটোটাল</span><span>${T(total + off.amount)}</span></div><div class="rw"><span>ডিসকাউন্ট${off.type === 'pct' ? ` (${off.value}%)` : ''}</span><span>−${T(off.amount)}</span></div>` : ''}
-<div class="rw tot"><span>সর্বমোট</span><span>${T(total)}</span></div>
-<div class="ft">ধন্যবাদ, আবার আসবেন!</div>`;
 }
 
 function ri(d = true) {
@@ -1332,6 +1324,9 @@ function ri(d = true) {
     lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, parcel: !!x.pr })),
     total: k.t,
     discount: k.dc,
+    paid: paidAmount(),
+    cashier: (bill && bill.cashierName) || (CURRENT_USER && CURRENT_USER.name),
+    status: bill && bill.status,
     duplicate: false
   });
 
@@ -1379,6 +1374,8 @@ async function pr() {
   const free = cart.filter(x => !(x.p > 0));
   if (free.length && !confirm('দাম ছাড়া আইটেম আছে: ' + free.map(x => x.n).join(', ') + '। তবুও সেভ করবেন?')) return;
 
+  if (cashGiven.trim() && Number.isNaN(FPCalc.value(cashGiven, true))) return toast('“দিয়েছে” ঘরের টাকার অঙ্কটি ঠিক নয়', 1);
+
   const editing = isEditBill(bill);
   if (editing) {
     if (!editAuthorization || editAuthorization.billId !== bill._id) {
@@ -1400,6 +1397,7 @@ async function pr() {
       waiters: [...sel],
       tableNo,
       discount: { type: disc.type, value: calc().dc.value },
+      paid: paidAmount(),
       lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, special: x.sp, parcel: !!x.pr }))
     };
     const savedBill = await api(bill ? '/bills/' + bill._id : '/bills', bill ? 'PUT' : 'POST', body);
@@ -1414,7 +1412,7 @@ async function pr() {
       return;
     }
     toast('বিল #' + savedBill.no + ' সেভ হয়েছে');
-    $('inv').innerHTML = buildInvoiceHtml({
+    const receipt = buildInvoiceHtml({
       no: savedBill.no,
       createdAt: savedBill.createdAt,
       waiters: savedBill.waiters,
@@ -1422,9 +1420,13 @@ async function pr() {
       lines: savedBill.lines,
       total: savedBill.total,
       discount: savedBill.discount,
+      paid: savedBill.paid,
+      cashier: savedBill.cashierName,
+      status: savedBill.status,
       duplicate: false
     });
-    if (AUTO_PRINT) window.print();
+    if (AUTO_PRINT) await printReceipt(receipt);
+    else $('inv').innerHTML = receipt;
     window.clearKotMini?.();
     dropDraft(CUR, savedBill._id);
     window.refreshKot?.();
@@ -1630,6 +1632,7 @@ async function startEdit(i) {
       bill: b,
       parcel: false,
       tableNo: b.tableNo || '',
+      cashGiven: b.paid ? String(b.paid) : '',
       dc: b.discount && b.discount.amount ? { type: b.discount.type, value: String(b.discount.value) } : noDisc(),
       cart: b.lines.map(l => ({ n: l.name, b: l.name, p: l.price, q: l.qty, sp: FPCalc.stars(l.special), pr: !!l.parcel }))
     });
@@ -1679,10 +1682,10 @@ function rh() {
   if (!$('hb').innerHTML) $('hb').innerHTML = `<div class="blank">${HELD_VIEW ? 'সরানো কিছু নেই' : 'এই সময়ে কোনো বিল পাওয়া যায়নি'}</div>`;
 }
 
-function reprintBill(i) {
+async function reprintBill(i) {
   const b = H[i];
   if (!b) return;
-  $('inv').innerHTML = buildInvoiceHtml({
+  await printReceipt(buildInvoiceHtml({
     no: b.no,
     createdAt: b.createdAt,
     waiters: b.waiters,
@@ -1690,9 +1693,11 @@ function reprintBill(i) {
     lines: b.lines,
     total: b.total,
     discount: b.discount,
+    paid: b.paid,
+    cashier: b.cashierName,
+    status: b.status,
     duplicate: true
-  });
-  window.print();
+  }));
 }
 
 /* ---------- Waiters: অর্ডার, বিক্রি, বোনাস ও বিস্তারিত ---------- */

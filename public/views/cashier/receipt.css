@@ -1,0 +1,79 @@
+/* ---------- 80mm থার্মাল রসিদ (কাগজ ৮০মিমি, ছাপার অংশ ৭২মিমি) ----------
+   স্টাইলগুলো @media print-এর বাইরে, যাতে receipt.js প্রিন্টের আগে আসল উচ্চতা মাপতে পারে।
+   স্ক্রিনে #inv লুকানোই থাকে। */
+@font-face { font-family: 'FP Receipt'; font-weight: 400; font-display: swap; src: url('/shared/fonts/noto-sans-bengali-bengali-400-normal.woff2') format('woff2'); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1; }
+@font-face { font-family: 'FP Receipt'; font-weight: 700; font-display: swap; src: url('/shared/fonts/noto-sans-bengali-bengali-700-normal.woff2') format('woff2'); unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1; }
+@font-face { font-family: 'FP Receipt'; font-weight: 400; font-display: swap; src: url('/shared/fonts/noto-sans-bengali-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'FP Receipt'; font-weight: 700; font-display: swap; src: url('/shared/fonts/noto-sans-bengali-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+#inv .rcpt {
+    box-sizing: border-box;
+    width: 70mm; /* প্রিন্টারের ৭২মিমি অংশের দুই পাশে ১মিমি করে ফাঁক, যাতে অক্ষর না কাটে */
+    height: auto;
+    margin: 0 auto;
+    padding: 0 0 4mm;
+    background: #fff;
+    color: #000;
+    font-family: 'FP Receipt', 'Noto Sans Bengali', 'Hind Siliguri', 'Nirmala UI', system-ui, sans-serif;
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: normal;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+#inv .rcpt * { box-sizing: border-box; color: #000; }
+/* ন্যূনতম উচ্চতার কম হলে receipt.js এটি বসায় (MIN_RECEIPT_HEIGHT_MM) */
+#inv .receipt-spacer { width: 100%; }
+
+/* লোগো ক্রিম ও সোনালি রঙের, তাই সাদা কাগজে দেখাতে পুরোটা কালো করা হয় */
+#inv .r-logo { display: block; width: 24mm; height: 24mm; object-fit: contain; margin: 0 auto 1mm; filter: brightness(0); }
+#inv .r-head { text-align: center; break-inside: avoid; }
+#inv .r-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow-wrap: normal; }
+
+#inv .r-row { display: flex; justify-content: space-between; align-items: baseline; gap: 2mm; break-inside: avoid; }
+#inv .r-row > :last-child { flex: none; text-align: right; white-space: nowrap; overflow-wrap: normal; }
+
+#inv .r-meta { display: flex; justify-content: space-between; gap: 2mm; border-top: 3px double #000; padding: 1.2mm 0; margin-top: 1.5mm; break-inside: avoid; }
+#inv .r-meta-left { min-width: 0; }
+#inv .r-meta-right { flex: none; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
+#inv .r-dup { display: inline-block; border: 1px solid #000; border-radius: 2px; padding: 0 1mm; font-weight: 700; white-space: nowrap; }
+
+#inv .r-th { font-weight: 700; border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 1.2mm 0; break-after: avoid; }
+#inv .r-items { padding: 1mm 0; border-bottom: 1px dashed #000; }
+#inv .r-item { padding: .3mm 0; break-inside: avoid; }
+#inv .r-item-name { font-weight: 700; }
+#inv .r-qty { padding-left: 4mm; }
+
+#inv .r-sum { break-inside: avoid; padding-top: 1mm; }
+#inv .r-total { border-top: 3px double #000; border-bottom: 3px double #000; margin: 1mm 0; padding: 1mm 0; font-size: 15px; font-weight: 700; }
+
+/* কম কালি: কালো ভরাট নেই, শুধু বাইরে সলিড ও ভেতরে ড্যাশ রেখা */
+#inv .r-paid { border: 1.5px solid #000; padding: .8mm; margin-top: 2.5mm; text-align: center; break-inside: avoid; }
+#inv .r-paid > div { border: 1px dashed #000; padding: 1mm; }
+#inv .r-paid b { display: block; font-size: 17px; }
+#inv .r-paid span { display: block; font-size: 11px; }
+
+#inv .r-foot { border-top: 1px dashed #000; margin-top: 2.5mm; padding-top: 2mm; text-align: center; break-inside: avoid; }
+#inv .r-foot small { display: block; font-size: 10.5px; margin-top: .5mm; }
+
+@media print {
+    html:has(#inv > .rcpt),
+    html:has(#inv > .rcpt) body {
+        width: auto !important;
+        height: auto !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: visible !important;
+    }
+
+    html body #inv:has(> .rcpt) {
+        position: static;
+        width: auto;
+        margin: 0;
+        padding: 0;
+    }
+}

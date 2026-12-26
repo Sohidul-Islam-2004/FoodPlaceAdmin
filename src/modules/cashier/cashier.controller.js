@@ -41,6 +41,7 @@ const billSchema = new Schema({
   subtotal: Number, // ডিসকাউন্টের আগের মোট
   discount: { type: { type: String, default: 'tk' }, value: { type: Number, default: 0 }, amount: { type: Number, default: 0 } },
   kots: [{ id: String, requestId: String, kitchen: String, sentAt: Date, doneAt: Date, items: [{ name: String, qty: Number, parcel: Boolean, _id: false }], _id: false }], // কিচেনে পাঠানো টিকেট
+  paid: { type: Number, default: 0 }, // কাস্টমার যত টাকা দিয়েছে (রসিদের জন্য); ০ = লেখা হয়নি
   total: Number, // grandTotal - ডিসকাউন্ট: গ্রাহকের রসিদের মোট (বোনাস বাদ যায় না)
   actualSell: Number, // রেস্টুরেন্টের আসল নিট বিক্রি = total - totalBonus (ডিসকাউন্ট বাদে) (হিসাব/রিপোর্টের আয়)
   totalBonus: { type: Number, default: 0 }, // ওয়েটার বোনাস (সব ওয়েটারের মোট)
@@ -59,6 +60,7 @@ const billSchema = new Schema({
     oldTableNo: String,
     newTableNo: String,
     oldDiscount: Number,
+    oldPaid: Number,
     oldLines: [{ name: String, price: Number, qty: Number, special: Number, parcel: Boolean, _id: false }],
     _id: false
   }],
@@ -110,6 +112,9 @@ function calc(lines, waiters, section, discountInput) {
   };
 }
 
+// শুধু রসিদে দেখানোর টাকা: বিক্রির মোট, বোনাস বা রিপোর্টে ধরা হয় না
+const cleanPaid = v => { const n = Math.round(Number(v) * 100) / 100; return n > 0 && n <= 1e8 ? n : 0; };
+
 function clean(b, section) {
   const lines = (Array.isArray(b.lines) ? b.lines : []).filter(Boolean).map(l => ({
     name: String(l.name),
@@ -121,7 +126,7 @@ function clean(b, section) {
   const waiters = [...new Set((b.waiters || []).map(String).filter(Boolean))];
   const tableNo = String(b.tableNo || '').trim();
   const status = b.status === 'open' ? 'open' : 'paid';
-  return { waiters, lines, tableNo, status, ...calc(lines, waiters, section, b.discount) };
+  return { waiters, lines, tableNo, status, paid: cleanPaid(b.paid), ...calc(lines, waiters, section, b.discount) };
 }
 // মেনুর দাম মিলিয়ে তৈরি বিল; ব্রাউজারের special/মোট ব্যবহার হয় না
 async function buildOrder(body, section, stored) {
@@ -136,7 +141,8 @@ async function buildOrder(body, section, stored) {
 const cleanRequestId = v => (typeof v === 'string' && /^[\w.-]{8,80}$/.test(v) ? v : '');
 const billIdFor = (user, requestId) => crypto.createHash('sha256').update(user.accountId + ':' + requestId).digest('hex').slice(0, 24);
 const orderHash = d => crypto.createHash('sha256').update(JSON.stringify([
-  d.lines.map(l => [l.name, l.price, l.qty, l.parcel]), d.waiters, d.tableNo, d.discount.type, d.discount.value])).digest('hex');
+  d.lines.map(l => [l.name, l.price, l.qty, l.parcel]), d.waiters, d.tableNo, d.discount.type, d.discount.value,
+  ...(d.paid ? [d.paid] : [])])).digest('hex'); // paid না থাকলে আগের বিলের hash-এর সাথে মেলে
 const alreadySaved = (res, bill) => res.status(409).json({
   code: 'ALREADY_SAVED',
   error: `এই অর্ডার আগেই বিল #${bill.no} হিসেবে সেভ হয়েছে (মোট ৳${bill.total})। “সব বিক্রি” দেখুন; নতুন আইটেম থাকলে নতুন ট্যাবে বিল করুন।`
@@ -513,7 +519,8 @@ async function editPaidBill(req, res, existing) {
   const sameWaiters = [...(old.waiters || [])].sort().join('|') === [...d.waiters].sort().join('|');
   const sameTable = String(old.tableNo || '') === d.tableNo;
   const sameDiscount = (old.discount?.amount || 0) === d.discount.amount && old.total === d.total;
-  if (sameLines && sameWaiters && sameTable && sameDiscount && old.actualSell != null) return res.status(400).json({ error: 'কোনো পরিবর্তন করা হয়নি।' });
+  const samePaid = (old.paid || 0) === d.paid;
+  if (sameLines && sameWaiters && sameTable && sameDiscount && samePaid && old.actualSell != null) return res.status(400).json({ error: 'কোনো পরিবর্তন করা হয়নি।' });
 
   const rev = old.rev || 0;
   const stale = { error: 'বিলটি এর মধ্যে বদলে গেছে। "সব বিক্রি" পাতা নতুন করে খুলে আবার চেষ্টা করুন।' };
@@ -529,11 +536,12 @@ async function editPaidBill(req, res, existing) {
     oldTableNo: old.tableNo || '',
     newTableNo: d.tableNo,
     oldDiscount: old.discount?.amount || 0,
+    oldPaid: old.paid || 0,
     oldLines: (old.lines || []).map(l => ({ name: l.name, price: l.price, qty: l.qty, special: calcStars(l.special), parcel: !!l.parcel }))
   };
   const saved = await Bill.findOneAndUpdate(
     { _id: req.params.id, status: { $ne: 'open' }, rev: rev || { $in: [0, null] } },
-    { $set: { lines: d.lines, waiters: d.waiters, tableNo: d.tableNo, subtotal: d.subtotal, discount: d.discount, total: d.total, actualSell: d.actualSell, totalBonus: d.totalBonus, bonus: d.bonus, rev: rev + 1, held: false }, $push: { edits: entry } },
+    { $set: { lines: d.lines, waiters: d.waiters, tableNo: d.tableNo, subtotal: d.subtotal, discount: d.discount, paid: d.paid, total: d.total, actualSell: d.actualSell, totalBonus: d.totalBonus, bonus: d.bonus, rev: rev + 1, held: false }, $push: { edits: entry } },
     { new: true }
   );
   saved ? res.json(saved) : res.status(409).json(stale);

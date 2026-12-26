@@ -2621,7 +2621,7 @@ select {
     }
 }
 
-/* ---------- 80mm Thermal Receipt Print ---------- */
+/* ---------- থার্মাল প্রিন্টের ভিত্তি ও কিচেন টিকেট (রসিদ: receipt.css) ---------- */
 @media print {
     @page {
         margin: 0;
@@ -2647,65 +2647,10 @@ select {
         line-height: 1.45;
     }
 
-    #inv .hd {
-        text-align: center;
-    }
-
-    #inv .n1 {
-        font-family: 'Noto Sans Bengali', 'Nirmala UI', system-ui, sans-serif;
-        font-size: 13px;
-        line-height: 1.2;
-        font-weight: 700;
-    }
-
-    #inv .ad {
-        font-size: 11px;
-        margin-top: 3px;
-    }
-
     #inv .rw {
         display: flex;
         justify-content: space-between;
         gap: 8px;
-    }
-
-    #inv .meta {
-        border-block: 1px dashed #000;
-        padding: 4px 0;
-        margin-top: 7px;
-    }
-
-    #inv .th {
-        font-weight: 700;
-        border-bottom: 1px solid #000;
-        padding: 4px 0 2px;
-    }
-
-    #inv .li {
-        padding: 4px 0;
-        border-bottom: 1px dotted #000;
-        break-inside: avoid;
-    }
-
-    #inv .li>div:first-child {
-        font-weight: 600;
-    }
-
-    #inv .rw.tot {
-        background: none;
-        color: #000;
-        border-block: 2px solid #000;
-        border-radius: 0;
-        margin-top: 4px;
-        padding: 4px 0;
-        font-size: 18px;
-        font-weight: 700;
-    }
-
-    #inv .ft {
-        text-align: center;
-        margin-top: 10px;
-        font-weight: 600;
     }
 }
 
