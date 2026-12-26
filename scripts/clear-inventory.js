@@ -6,6 +6,7 @@
 require('dotenv').config();
 require('./lib/use-public-dns');
 const fs = require('fs');
+const path = require('path');
 const mongoose = require('mongoose');
 
 (async () => {
@@ -17,7 +18,9 @@ const mongoose = require('mongoose');
   console.log('ডাটাবেস:', db.databaseName);
   for (const n of names) console.log(`${n}: ${backup[n].length}টি`);
   if (!process.argv.includes('--yes')) return console.log('কিছু মোছা হয়নি। মুছতে --yes দিন।');
-  const file = `inventory-backup-${Date.now()}.json`;
+  const backupDirectory = 'backups';
+  fs.mkdirSync(backupDirectory, { recursive: true });
+  const file = path.join(backupDirectory, `inventory-backup-${Date.now()}.json`);
   fs.writeFileSync(file, mongoose.mongo.BSON.EJSON.stringify(backup, null, 2, { relaxed: false }), { flag: 'wx' });
   console.log('backup:', file);
   // প্রতিটি স্ট্যান্ডের প্রতিটি আইটেমের সবশেষ দর

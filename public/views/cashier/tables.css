@@ -981,3 +981,49 @@ html body #pg-bill .bill-top button[onclick="showFloor()"]{display:none !importa
 html body #pg-bill:not([hidden]){grid-template-columns:minmax(360px,min(52%,calc((100vh - 12px) * .771))) minmax(0,1fr) !important;column-gap:12px !important;padding:6px !important;margin:0 !important;max-width:none !important;width:100% !important}
 html body :has(> #pg-bill:not([hidden])){padding-left:6px !important;padding-right:6px !important;max-width:none !important}
 }
+
+/* ---------- বিলিং স্ক্রিন: হালকা ও পরিষ্কার চেহারা (শুধু ডেস্কটপ) ---------- */
+@media screen and (min-width:1025px){
+  html body #pg-bill .bill-top{gap:12px}
+  /* সার্চ: বাইরের একটাই বাক্স, ভেতরের ইনপুটে আলাদা বর্ডার নেই */
+  html body #pg-bill .bill-top .search-box{background:var(--fp-surface,#fff)!important;border:1px solid var(--line)!important;border-radius:12px!important}
+  html body #pg-bill .bill-top .search-box:focus-within{border-color:var(--a)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 20%,transparent)}
+  html body #pg-bill .bill-top .search-box input#q{min-height:0;height:100%;border:0;border-radius:12px;background:transparent;box-shadow:none;font-size:17px}
+  html body #pg-bill .bill-top .bt-btn{background:var(--fp-surface,#fff)!important;border:1px solid var(--line)!important;color:var(--ink)!important;border-radius:12px;gap:10px;padding:0 16px}
+  /* মোটা খয়েরি ফ্রেমের বদলে সাদা কার্ড */
+  html body #pg-bill .slip.desktop-slip{background:var(--fp-surface,#fff)!important;border:1px solid var(--line)!important;border-radius:16px!important;padding:0!important;gap:0!important;overflow:hidden;box-shadow:0 8px 24px #2b1a1014}
+  html body #pg-bill .slip>.waiter-box{background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:12px 16px!important;margin:0}
+  html body #pg-bill .slip>.lns{background:transparent!important;border:0!important;border-radius:0!important;margin:0;padding:0 16px!important}
+  html body #pg-bill .slip .ln{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:10px 0}
+  html body #pg-bill .slip>.custom-wrap{background:transparent!important;border:0!important;border-radius:0!important;margin:0;padding:6px 16px!important}
+  /* নিচের হিসাব: হালকা পটভূমি, মোট সবচেয়ে বড় */
+  html body #pg-bill .slip>.slip-foot{background:color-mix(in srgb,var(--a) 8%,var(--fp-surface,#fff))!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;margin:0;padding:14px 16px!important;gap:10px}
+  html body #pg-bill .slip-foot>.dc-row,html body #pg-bill .slip-foot>.cash-settle{background:var(--fp-surface,#fff)!important;border:1px solid var(--line)!important;border-radius:12px}
+  html body #pg-bill .slip-foot>.tot{background:#2b1a10!important;border:0!important;border-radius:12px}
+  html body #pg-bill .slip-foot>#kot-btn{background:var(--fp-surface,#fff)!important;color:var(--ink)!important;border:1.5px solid var(--a)!important;border-radius:12px}
+  html body #pg-bill .slip-foot>#print-btn{border-radius:12px}
+}
+@media screen and (min-width:1025px){
+  html body #pg-bill .slip>#cb.lns{background:var(--fp-surface,#fff)!important}
+  html body #pg-bill .slip>.waiter-box #wl,html body #pg-bill .slip>.waiter-box select{width:100%}
+}
+
+/* ---------- হালকা রং: মেনু, বিক্রির তালিকা ও ওয়েটার ---------- */
+.favbar,.gfstar{display:none!important}
+html body #mpanel{background:var(--fp-surface,#fff)!important;border:1px solid var(--line)!important;box-shadow:0 8px 24px #2b1a1014!important}
+html body #mpanel header h2{color:var(--ink)!important}
+html body #mpanel header button,html body #mpanel .mp-cat{background:var(--fp-surface,#fff)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+html body #mpanel .secs{background:color-mix(in srgb,var(--ink) 6%,var(--fp-surface,#fff))!important;border:0!important}
+html body #mpanel .secs button{background:transparent!important;border-color:transparent!important;color:var(--ink)!important;box-shadow:none}
+html body #mpanel .secs button.on{background:var(--fp-surface,#fff)!important;box-shadow:0 1px 4px #0002}
+html body #mpanel .mp-list{background:transparent!important;padding:0 4px 0 0!important}
+html body #mpanel .mp-list h3{background:var(--fp-surface,#fff)!important;color:var(--ink)!important;border-bottom:1px solid var(--line)!important}
+html body #mpanel .mp-item{background:var(--fp-surface,#fff)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+html body #mpanel .mp-item button{background:var(--fp-surface,#fff)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+html body #mpanel .mp-item button:hover{border-color:var(--a)!important}
+html body #mpanel .mp-item button.in,html body #mpanel .mp-item button.in *{background:#fdefd2!important;border-color:#d99a35!important;color:#6b430a!important}
+/* বিক্রির তালিকার বোতাম: হালকা, সরান লালচে */
+html body .bl-acts .btn{background:var(--fp-surface,#fff)!important;border:1px solid var(--line)!important;color:var(--ink)!important;box-shadow:none;font-weight:600}
+html body .bl-acts .btn:hover{border-color:#d99a35!important;background:#fdf6e8!important;color:#2b1a10!important}
+html body .bl-acts .btn[onclick^="holdBill"],html body .bl-acts .btn[onclick^="voidBill"]{color:#b3261e!important}
+html body #mpanel .secs button small{color:inherit!important}

@@ -94,8 +94,6 @@
     const found = findMenu(Q);
     const pool = found ? found.list : M.map((m, i) => [m, i]).filter(([m]) => availableInSection(m, SEC));
     const groups = CATS.map(c => [c, pool.filter(([m]) => m.category === c).sort(byCode)]).filter(g => g[1].length);
-    const fav = found ? [] : favList().filter(([m]) => availableInSection(m, SEC));
-    if (fav.length) groups.unshift(['⭐ প্রিয়', fav]);
     // অন্য বিভাগে গেলে বা সার্চে বাছা ক্যাটাগরি না থাকলে সব দেখায়
     const picked = groups.filter(([c]) => c === menuCat), shown = picked.length ? picked : groups;
     const item = ([m, i]) => {

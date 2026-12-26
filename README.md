@@ -6,7 +6,6 @@ Food Place is a Node.js/Express application with manager, staff, and cashier por
 
 ```text
 Food Place/
-├── .env
 ├── .gitignore
 ├── package.json
 ├── package-lock.json
@@ -15,24 +14,24 @@ Food Place/
 │   ├── app.js
 │   ├── server.js
 │   ├── config/
-│   │   ├── db.js
-│   │   └── schema.js
+│   ├── middlewares/
 │   ├── modules/
-│   │   ├── super-admin/
-│   │   │   ├── super-admin.controller.js
-│   │   │   └── super-admin.routes.js
-│   │   ├── manager/
-│   │   │   ├── manager.controller.js
-│   │   │   ├── dailyHisab.service.js
-│   │   │   └── manager.routes.js
+│   │   ├── activity/
 │   │   ├── cashier/
-│   │   │   ├── cashier.controller.js
-│   │   │   └── cashier.routes.js
-│   │   └── staff/
-│   │       ├── staff.controller.js
-│   │       └── staff.routes.js
-│   └── middlewares/
-│       └── auth.middleware.js
+│   │   ├── inventory/
+│   │   ├── manager/
+│   │   ├── notice/
+│   │   ├── shop/
+│   │   ├── staff/
+│   │   ├── super-admin/
+│   │   └── verify/
+│   └── utils/
+├── scripts/
+│   └── lib/
+├── notes/
+│   └── cashier-bill-sync/  # Draft files; not loaded by the app
+├── backups/                # Local backups and archives; ignored by Git
+├── test/
 └── public/
     ├── index.html
     ├── manifest.json
@@ -40,27 +39,20 @@ Food Place/
     ├── shared/
     │   ├── css/
     │   ├── js/
+    │   ├── fonts/
     │   └── images/
-    │       ├── logo.jpg
-    │       └── icons/
     └── views/
-        ├── super-admin/
-        │   ├── index.html
-        │   ├── super-admin.css
-        │   └── super-admin.js
-        ├── manager/
-        │   ├── index.html
-        │   ├── manager.css
-        │   └── manager.js
         ├── cashier/
-        │   ├── index.html
-        │   ├── cashier.css
-        │   └── cashier.js
-        └── staff/
-            ├── index.html
-            ├── staff.css
-            └── staff.js
+        ├── manager/
+        ├── staff/
+        └── super-admin/
 ```
+
+`src/` contains the server and feature modules, `public/` contains the browser
+portals and shared assets, `scripts/` contains operational maintenance tools,
+`notes/` keeps unintegrated feature drafts separate from runtime code, and
+`test/` contains the automated tests. Local backups and archives go in the
+Git-ignored `backups/` directory.
 
 The role portals are available at `/manager/`, `/super-admin/`, `/cashier/`, and `/staff/`. The landing page is `/`, and `/health` is a lightweight health check.
 
