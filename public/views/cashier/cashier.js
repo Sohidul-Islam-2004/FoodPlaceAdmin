@@ -39,7 +39,7 @@ const bnNo = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'
 const tableName = n => !n ? 'পার্সেল' : isParcelNo(n) ? 'পার্সেল ' + bnNo(PARCEL_NOS.indexOf(String(n)) + 1) : 'টেবিল ' + n;
 const tableShort = n => isParcelNo(n) ? 'P' + (PARCEL_NOS.indexOf(String(n)) + 1) : n;
 // প্রিন্টার এলে এখানে true করলেই "সেভ ও প্রিন্ট" ফিরে আসবে
-const AUTO_PRINT = false;
+const AUTO_PRINT = true;
 // রসিদের সেটিং। আসল ৮০মিমি রোলে পরীক্ষা করে এখানে বদলান
 const MIN_RECEIPT_HEIGHT_MM = 110;
 const RECEIPT_CREDIT = 'Powered by Sohidul Islam Soikot'; // খালি '' রাখলে ছাপা হবে না
@@ -944,7 +944,7 @@ function closeTab(k) {
 }
 const isEditBill = b => !!b && b.status !== 'open';
 const draftName = d => isEditBill(d.bill) ? `বিল #${d.bill.no} সংশোধন` : (d.ws.join(', ') || 'নতুন বিল');
-const printLabel = () => isEditBill(bill) ? 'সংশোধন সেভ করুন' : AUTO_PRINT ? 'সেভ ও প্রিন্ট' : 'সেভ';
+const printLabel = () => isEditBill(bill) ? (AUTO_PRINT ? 'সংশোধন সেভ ও প্রিন্ট' : 'সংশোধন সেভ করুন') : AUTO_PRINT ? 'সেভ ও প্রিন্ট' : 'সেভ';
 
 function renderDesk() {
   const now = curDraft(); if (!now) return;
@@ -1089,14 +1089,19 @@ function toGone(x, q) {
   writeQueue([...readQueue(), { id: uid(), draft: String(CUR), name: x.n, price: x.p, qty: q, parcel: !!x.pr, waiter: [...sel].join(', '), tableNo, section: curSection() }]);
   sendRemoved();
 }
-// কিচেনের জন্য প্রিন্ট হওয়া পিস সরানো/বাতিল করা যায় না (শুধু খোলা বিলে; সেভ হওয়া বিলের সংশোধন আগের মতো ম্যানেজার PIN-এ)
+// কিচেনে যাওয়া পিস (খোলা বিল) আর সেভ হওয়া পিস (বিল সংশোধন) সরানো/কমানো যায় না, শুধু বাড়ানো যায়
 function freeQty(x) {
-  if (!bill || isEditBill(bill)) return Infinity;
+  if (!bill) return Infinity;
+  if (isEditBill(bill)) {
+    const key = (name, price, pr) => name === x.n && price === x.p && !!pr === !!x.pr;
+    const old = bill.lines.reduce((s, l) => s + (key(l.name, l.price, l.parcel) ? l.qty : 0), 0);
+    return Math.max(0, cart.reduce((s, c) => s + (key(c.n, c.p, c.pr) ? c.q : 0), 0) - old);
+  }
   const same = (name, pr) => name === x.n && !!pr === !!x.pr;
   const sent = (bill.kots || []).reduce((s, t) => s + t.items.reduce((a, k) => a + (same(k.name, k.parcel) ? k.qty : 0), 0), 0);
   return Math.max(0, cart.reduce((s, c) => s + (same(c.n, c.pr) ? c.q : 0), 0) - sent);
 }
-const lockedMsg = () => toast('কিচেনে প্রিন্ট হওয়া আইটেম সরানো যাবে না', 1);
+const lockedMsg = () => toast(isEditBill(bill) ? 'সেভ হওয়া আইটেম কমানো বা সরানো যাবে না, শুধু যোগ করা যাবে' : 'কিচেনে প্রিন্ট হওয়া আইটেম সরানো যাবে না', 1);
 function removeLine(i) {
   if (printing) return;
   const x = cart[i], q = Math.min(x.q, freeQty(x));
@@ -1209,7 +1214,7 @@ function cartLineHtml(x, i) {
       <button type="button" onclick="qy(${i},1)" aria-label="বাড়ান">+</button>
     </span>
     <b class="ln-amt">${T(x.p * x.q)}</b>
-    ${freeQty(x) ? `<button type="button" class="x${isEditBill(bill) ? '' : ' rm'}" onclick="removeLine(${i})" aria-label="সরান">${isEditBill(bill) ? '×' : 'সরান'}</button>` : `<span class="ln-lock" role="img" aria-label="লক: কিচেনে গেছে" title="কিচেনে গেছে, সরানো যাবে না">🔒</span>`}
+    ${freeQty(x) ? `<button type="button" class="x${isEditBill(bill) ? '' : ' rm'}" onclick="removeLine(${i})" aria-label="সরান">${isEditBill(bill) ? '×' : 'সরান'}</button>` : `<span class="ln-lock" role="img" aria-label="লক" title="${isEditBill(bill) ? 'সেভ হওয়া আইটেম, সরানো যাবে না' : 'কিচেনে গেছে, সরানো যাবে না'}">🔒</span>`}
   </div>`;
 }
 
@@ -1366,6 +1371,16 @@ function setPrintBusy(busy) {
   });
 }
 
+function addedLines() {
+  const old = {};
+  bill.lines.forEach(l => { const k = l.name + '|' + !!l.parcel; old[k] = (old[k] || 0) + l.qty; });
+  return cart.map(x => {
+    const k = x.n + '|' + !!x.pr, used = Math.min(old[k] || 0, x.q);
+    old[k] = (old[k] || 0) - used;
+    return { ...x, q: x.q - used };
+  }).filter(x => x.q > 0);
+}
+
 async function pr() {
   if (printing) return;
   if (!cart.length) return toast('আগে আইটেম যোগ করুন', 1);
@@ -1384,6 +1399,9 @@ async function pr() {
     const before = bill.total, after = calc().t;
     if (!confirm(`বিল #${bill.no} সংশোধন করবেন?\nআগের মোট ${T(before)} → নতুন মোট ${T(after)}\nসংশোধনকারী হিসেবে আপনার নাম বিলে লেখা থাকবে।`)) return;
   }
+
+  // সংশোধনে নতুন যোগ হওয়া পিস: সেভের পর শুধু এগুলোর KOT ছাপা হয়
+  const added = editing ? addedLines() : [];
 
   printing = true;
   setPrintBusy(true);
@@ -1405,6 +1423,10 @@ async function pr() {
     if (editing) {
       editAuthorization = null;
       toast('বিল #' + savedBill.no + ' সংশোধন হয়েছে');
+      if (AUTO_PRINT) {
+        await printReceipt(buildInvoiceHtml({ ...savedBill, cashier: savedBill.cashierName, duplicate: false }));
+        window.printAddedKot?.(added, savedBill);
+      }
       window.clearKotMini?.();
       dropDraft(CUR, savedBill._id);
       closeSlipSheet();

@@ -2,9 +2,13 @@
 (() => {
   const KN = { bangla: 'বাংলা কিচেন', chinese: 'চাইনিজ কিচেন' };
   let tickets = [], skew = 0, sending = false;
-  const KOT_PRINT = false; // প্রিন্টার বসলে true করুন
+  const KOT_PRINT = true; // প্রিন্টার না থাকলে false করুন
 
-  const kitchenOf = x => { const m = x.mid && M.find(i => i._id === x.mid); return m ? secOf(m) : SEC; };
+  const kitchenOf = x => {
+    // সেভ হওয়া বিল থেকে আসা লাইনে mid থাকে না, তাই নাম দিয়েও খোঁজা হয়
+    const m = M.find(i => i._id === x.mid) || M.find(i => x.n === i.name || x.n.startsWith(i.name + ' ('));
+    return m ? secOf(m) : SEC;
+  };
   // এখনো কিচেনে যায়নি এমন পিস (সার্ভার একই নিয়মে আবার মিলিয়ে নেয়)
   function pendingCount() {
     const sent = {};
@@ -30,6 +34,14 @@
     window.print();
     ri(dirty); // প্রিন্টের পর রসিদের অংশ আগের অবস্থায়
   }
+
+  // সেভ হওয়া বিলে নতুন যোগ করা আইটেমের টিকেট (রান্নাঘর অনুযায়ী আলাদা)
+  window.printAddedKot = (lines, info) => {
+    if (!KOT_PRINT || !lines.length) return;
+    const by = {};
+    lines.forEach(x => (by[kitchenOf(x)] ||= []).push({ name: x.n, qty: x.q, parcel: !!x.pr }));
+    printTickets(Object.entries(by).map(([kitchen, items]) => ({ id: 'ADD', kitchen, sentAt: new Date(), items })), info);
+  };
 
   window.sendKot = async () => {
     if (sending || printing || isEditBill(bill) || !pendingCount()) return;

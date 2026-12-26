@@ -497,6 +497,16 @@ app.put('/api/kot/:billId/:ticket/done', ah(async (req, res) => {
 const lineKey = l => [String(l.name), +l.price || 0, +l.qty || 0, calcStars(l.special), !!l.parcel].join('|');
 const linesKey = lines => (lines || []).map(lineKey).sort().join('\n');
 
+// সংশোধনে আগের প্রতিটি আইটেমের পিস ও টাকা অন্তত আগের সমান থাকতে হবে
+function removedSaved(oldLines, newLines) {
+  const sum = lines => (lines || []).reduce((m, l) => {
+    const k = l.name + '|' + !!l.parcel, t = m.get(k) || { qty: 0, tk: 0 };
+    return m.set(k, { qty: t.qty + l.qty, tk: t.tk + l.qty * (+l.price || 0) });
+  }, new Map());
+  const now = sum(newLines);
+  return [...sum(oldLines)].some(([k, o]) => !now.has(k) || now.get(k).qty < o.qty || now.get(k).tk < o.tk - 0.001);
+}
+
 async function editPaidBill(req, res, existing) {
   let authorization;
   try {
@@ -515,6 +525,7 @@ async function editPaidBill(req, res, existing) {
   if (!await validateBillWaiters(req, res, d.waiters)) return;
 
   const old = existing.toObject();
+  if (removedSaved(old.lines, d.lines)) return res.status(409).json({ error: 'সেভ হওয়া আইটেম কমানো বা সরানো যাবে না, শুধু নতুন আইটেম যোগ করা যাবে।' });
   const sameLines = linesKey(old.lines) === linesKey(d.lines);
   const sameWaiters = [...(old.waiters || [])].sort().join('|') === [...d.waiters].sort().join('|');
   const sameTable = String(old.tableNo || '') === d.tableNo;
