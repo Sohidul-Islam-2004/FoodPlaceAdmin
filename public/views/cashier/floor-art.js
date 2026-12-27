@@ -60,16 +60,17 @@
       ctx.shadowOffsetY = 7;
 
       const tGrad = ctx.createLinearGradient(t.x - t.w / 2, t.y - t.h / 2, t.x + t.w / 2, t.y + t.h / 2);
-      tGrad.addColorStop(0, '#362116');
-      tGrad.addColorStop(0.5, '#4c3122');
-      tGrad.addColorStop(1, '#25160e');
+      const cloth = t.status !== 'free'; // চলতি বিলে লাল চাদর, প্লেট তার ওপরে
+      tGrad.addColorStop(0, cloth ? '#8f2a1c' : '#362116');
+      tGrad.addColorStop(0.5, cloth ? '#9c3020' : '#4c3122');
+      tGrad.addColorStop(1, cloth ? '#7a2116' : '#25160e');
       ctx.fillStyle = tGrad;
       rRect(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, 12);
       ctx.fill();
       ctx.restore();
 
       // Subtle bevel shine & selection highlight
-      ctx.strokeStyle = isSel ? '#fbbf24' : (isHov ? 'rgba(251, 191, 36, 0.65)' : 'rgba(255, 224, 185, 0.22)');
+      ctx.strokeStyle = isSel ? '#fbbf24' : (isHov ? 'rgba(251, 191, 36, 0.65)' : cloth ? '#f6c453' : 'rgba(255, 224, 185, 0.22)');
       ctx.lineWidth = isSel ? 3 : 1.4;
       rRect(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, 12);
       ctx.stroke();
@@ -357,16 +358,56 @@
     ctx.fillStyle = color; ctx.font = `800 ${size}px "Hind Siliguri", sans-serif`; ctx.textAlign = align; ctx.fillText(t, x, y);
   };
 
+  // ঘড়ি অনুযায়ী বাইরের আলো: ভোর, সকাল, দুপুর, বিকেল, রাত
+  function sky() {
+    const now = new Date(), h = now.getHours() + now.getMinutes() / 60;
+    if (h >= 5 && h < 7) return { key: 'dawn', beam: '255,184,140', power: .34, reach: 170, slant: 60, glass: '#f9b48a', dim: .1, lamp: .7 };
+    if (h >= 7 && h < 11) return { key: 'morning', beam: '255,232,180', power: .38, reach: 160, slant: 45, glass: '#a5dcff', dim: 0, lamp: .45 };
+    if (h >= 11 && h < 16) return { key: 'noon', beam: '255,250,225', power: .42, reach: 115, slant: 8, glass: '#7dd3fc', dim: 0, lamp: .4 };
+    if (h >= 16 && h < 18.5) return { key: 'sunset', beam: '255,146,60', power: .45, reach: 200, slant: -55, glass: '#fb9a4b', dim: .08, lamp: .75 };
+    return { key: 'night', beam: '140,175,255', power: .2, reach: 110, slant: -20, glass: '#1e3a6e', dim: .27, lamp: 1 };
+  }
+  const WINDOWS = [[415, 280], [830, 188]];
+
   function room() {
     const FLOOR = new Path2D('M85 168H578V235H692V322H773V442H692V760H773V1063H85Z');
     ctx.save(); ctx.clip(FLOOR);
     ctx.fillStyle = '#8a6646'; ctx.fillRect(46, 154, 742, 920);
-    ctx.strokeStyle = 'rgba(50,28,12,.16)'; ctx.lineWidth = 1;
+    // প্রতিটি তক্তার আলাদা রং ও কাঠের আঁশ
+    const tones = ['#8f6a49', '#856140', '#93704f', '#805d3e', '#8a6545'];
+    for (let y = 168, row = 0; y < 1063; y += 24, row++) {
+      for (let x = 85 + (row % 2) * 45 - 90, i = 0; x < 773; x += 90, i++) {
+        ctx.fillStyle = tones[(row * 7 + i * 3) % tones.length]; ctx.fillRect(x, y, 90, 24);
+        ctx.fillStyle = 'rgba(60,34,14,.13)';
+        ctx.fillRect(x + 8 + (row * 13 + i * 29) % 30, y + 6, 34, 1);
+        ctx.fillRect(x + 20 + (row * 31 + i * 11) % 40, y + 16, 26, 1);
+      }
+    }
+    ctx.strokeStyle = 'rgba(50,28,12,.3)'; ctx.lineWidth = 1;
     for (let y = 168, row = 0; y < 1063; y += 24, row++) {
       ctx.beginPath(); ctx.moveTo(85, y); ctx.lineTo(773, y);
       for (let x = 85 + (row % 2) * 45; x < 773; x += 90) { ctx.moveTo(x, y); ctx.lineTo(x, y + 24); }
       ctx.stroke();
     }
+    // রাতে ঘর একটু আবছা, তাতে বাতিগুলো ফুটে ওঠে
+    const out = sky();
+    if (out.dim) { ctx.fillStyle = `rgba(12,14,44,${out.dim})`; ctx.fillRect(46, 154, 742, 920); }
+    // জানালা দিয়ে আসা আলো, বেলা অনুযায়ী রং ও হেলে পড়া
+    WINDOWS.forEach(([y, h]) => {
+      const sun = ctx.createLinearGradient(85, 0, 85 + out.reach, 0);
+      sun.addColorStop(0, `rgba(${out.beam},${out.power})`); sun.addColorStop(1, `rgba(${out.beam},0)`);
+      ctx.fillStyle = sun;
+      for (let i = 0; i < 3; i++) { // জানালার তিন পাল্লা দিয়ে তিন ফালি
+        const top = y + i * h / 3 + 5, size = h / 3 - 10;
+        ctx.beginPath();
+        ctx.moveTo(85, top); ctx.lineTo(85 + out.reach, top + out.slant);
+        ctx.lineTo(85 + out.reach, top + size + out.slant + 14); ctx.lineTo(85, top + size);
+        ctx.fill();
+      }
+    });
+    // দেয়ালের গোড়ায় হালকা ছায়া
+    ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 22;
+    ctx.strokeStyle = '#1e242c'; ctx.lineWidth = 14; ctx.stroke(FLOOR);
     ctx.restore();
     // কিচেন
     for (let y = 172, r = 0; y < 321; y += 22, r++) for (let x = 89, c = 0; x < 388; x += 23, c++) {
@@ -374,6 +415,8 @@
     }
     box(103, 180, 190, 38, 5, '#94a3b8'); box(114, 184, 160, 30, 4, '#181b20');
     box(342, 186, 34, 60, 4, '#cbd5e1', '#64748b');
+    ctx.fillStyle = '#64748b'; ctx.fillRect(345, 214, 28, 2); ctx.fillRect(367, 195, 3, 12); ctx.fillRect(367, 222, 3, 16); // ফ্রিজ
+    box(303, 180, 32, 30, 3, '#94a3b8', '#64748b', 1); dot(319, 195, 9, '#64748b'); box(317, 180, 4, 11, 1, '#e2e8f0'); // সিঙ্ক
     box(352, 252, 26, 60, 4, '#64748b');
     // ওয়াশরুম
     ctx.fillStyle = '#cbd5e1'; ctx.fillRect(388, 172, 186, 149);
@@ -383,7 +426,17 @@
     // দেয়াল, জানালা, দরজা
     const line = (d, color, w) => { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(new Path2D(d)); };
     line('M85 415V168H578V235H692V322H773V442H692V650M692 730V760H773V782M773 865V1063H85V1018M85 830V695M85 321H325M368 321H408M450 321H578V168M388 168V321', '#1e242c', 13);
-    line('M85 415V695M85 830V1018', '#7dd3fc', 6);
+    line('M85 168H578V235H692V322H773V442M773 865V1063H85', 'rgba(255,255,255,.09)', 3);
+    line('M85 415V695M85 830V1018', out.glass, 7);
+    line('M85 415V695M85 830V1018', 'rgba(255,255,255,.55)', 1.5);
+    WINDOWS.forEach(([y, h]) => {
+      for (let i = 1; i < 3; i++) box(80, y + i * h / 3 - 2, 11, 4, 1, '#d8c3a5');
+      if (out.key === 'night') for (let i = 0; i < 6; i++) dot(83 + (i * 7) % 5, y + 14 + i * h / 6, 1, '#fff'); // তারা
+      [y - 4, y + h + 4].forEach(cy => { // দুই পাশে গুটানো পর্দা
+        [[92, 9], [98, 7], [103, 5]].forEach(([x, r]) => dot(x, cy, r, '#8f2a1c'));
+        box(94, cy - 2, 8, 4, 2, '#f6c453');
+      });
+    });
   }
 
   const DOORS = [[692, 690, Math.PI / 2, 80, true], [773, 823, Math.PI / 2, 83], [346.5, 321, Math.PI, 43], [429, 321, Math.PI, 42]]
@@ -411,8 +464,54 @@
     [134, 174, 214, 254].forEach((x, i) => {
       dot(x, 199, 12 + Math.sin(state.time * 15 + i * 1.9) * 1.6, i % 2 ? 'rgba(56,189,248,.35)' : 'rgba(251,146,60,.4)');
       dot(x, 199, 9, '#b45309');
+      dot(x, 199, 10, i % 2 ? '#475569' : '#94a3b8'); dot(x, 199, 7, ['#b45309', '#e8d9a8', '#7c2d12', '#4d7c0f'][i]);
+      box(x - 2, 207, 4, 9, 2, '#1f2937'); // হাঁড়ির হাতল
       const k = (state.time * 0.6 + i * 0.27) % 1;
       dot(x + Math.sin(k * 6) * 3, 192 - k * 20, 4 + k * 5, `rgba(255,255,255,${0.45 * (1 - k)})`);
+    });
+  }
+
+  // দেয়াল ঘেঁষে ঝোলানো ছোট ছোট বাতি
+  const STRINGS = [
+    [[96, 331], [318, 331]], [[458, 331], [586, 331]], [[586, 244], [682, 244]], [[682, 331], [762, 331]],
+    [[762, 334], [762, 432]], [[682, 450], [682, 640]], [[762, 872], [762, 1052]],
+    [[96, 705], [96, 815]], [[96, 1052], [606, 1052]]
+  ];
+  const BULBS = STRINGS.flatMap(([[x1, y1], [x2, y2]]) => {
+    const len = Math.hypot(x2 - x1, y2 - y1), spans = Math.max(1, Math.round(len / 70)), list = [];
+    const flat = y1 === y2;
+    for (let s = 0; s < spans; s++) for (let i = 0; i < 4; i++) { // প্রতি ঝুলে ৪টি বাতি
+      const t = (s + i / 4) / spans, sag = Math.sin(i / 4 * Math.PI) * 6;
+      list.push([x1 + (x2 - x1) * t + (flat ? 0 : (x1 < 400 ? sag : -sag)), y1 + (y2 - y1) * t + (flat ? (y1 > 700 ? -sag : sag) : 0)]);
+    }
+    list.push([x2, y2]);
+    return [list];
+  });
+  const LAMPS = [[96, 370], [96, 762], [682, 545], [762, 385], [762, 940], [330, 1052]];
+  const COLORS = ['255,205,90', '255,110,90', '255,205,90', '110,230,140', '255,205,90', '110,190,255'];
+  const calmLights = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function lights() {
+    const out = sky(), t = calmLights ? 0 : state.time;
+    // বাতিদান: গোল উষ্ণ আলো
+    LAMPS.forEach(([x, y], i) => {
+      const r = 26 + 30 * out.lamp + Math.sin(t * 1.3 + i) * 1.5;
+      const g = ctx.createRadialGradient(x, y, 3, x, y, r);
+      g.addColorStop(0, `rgba(255,196,100,${.5 * out.lamp})`); g.addColorStop(1, 'rgba(255,196,100,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      dot(x, y, 6.5, '#3b2415'); dot(x, y, 4, '#ffdc8a');
+    });
+    let n = 0;
+    BULBS.forEach(list => {
+      ctx.beginPath(); list.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.strokeStyle = 'rgba(20,12,6,.75)'; ctx.lineWidth = 1; ctx.stroke();
+      list.forEach(([x, y]) => {
+        const c = COLORS[n % COLORS.length], on = .65 + .35 * Math.sin(t * 2.6 + n * 1.7);
+        dot(x, y, 4.5 + 5 * out.lamp, `rgba(${c},${.2 * on * out.lamp})`);
+        dot(x, y, 2.6, `rgba(${c},${.55 + .45 * on})`);
+        dot(x - .7, y - .7, .9, 'rgba(255,255,255,.85)');
+        n++;
+      });
     });
   }
 
@@ -422,7 +521,7 @@
       const id = el.dataset.t, p = at(el);
       if (!since[id] || state.time - since[id] > 25 || !p.length) return;
       const fade = 1 - (state.time - since[id]) / 25;
-      [-19, 19].forEach((ox, i) => {
+      [-31, 31].forEach((ox, i) => {
         const k = (state.time * 0.7 + i * 0.45) % 1;
         dot(p[0] + (p[0] > 600 ? ox * 0.6 : ox) + Math.sin(k * 7) * 3, p[1] - 12 - k * 18, 2.5 + k * 3.5, `rgba(255,255,255,${0.38 * (1 - k) * fade})`);
       });
@@ -453,17 +552,37 @@
     const served = busy && (window.fpServed?.has(id) ?? true);
     since[id] = served ? since[id] || state.time : 0;
     const eaten = Math.min(0.9, (state.time - since[id]) / 300);
-    const foodPlates = served ? [[-34, -14, '#d97706'], [34, -14, '#b91c1c'], [-34, 12, '#ca8a04'], [34, 12, '#65a30d']].slice(small ? 2 : 0)
-      .map(([ox, oy, color]) => ({ ox: small ? ox * 0.6 : ox, oy, color, eaten })) : [];
+    const foodPlates = served ? (small ? [[-29, -16, '#d97706'], [29, -16, '#65a30d']] : [[-47, -15, '#d97706'], [47, -15, '#b91c1c'], [-47, 13, '#ca8a04'], [47, 13, '#65a30d']])
+      .map(([ox, oy, color]) => ({ ox, oy, color, eaten })) : [];
     state.tables = [{ id: 'T' + id, x: 0, y: 0, w, h, chairs, foodPlates, status: busy ? 'eating' : 'free' }];
     state.selectedTarget = el.classList.contains('now') ? { type: 'table', id: 'T' + id } : null;
     state.hoverTarget = el.matches(':hover') ? { type: 'table', id: 'T' + id } : null;
+    // টেবিলের ওপর ঝোলানো বাতির উষ্ণ আলো
+    const glow = ctx.createRadialGradient(x, y, 8, x, y, small ? 48 : 68);
+    glow.addColorStop(0, 'rgba(255,214,140,.22)'); glow.addColorStop(1, 'rgba(255,214,140,0)');
+    ctx.fillStyle = glow; ctx.fillRect(x - 70, y - 70, 140, 140);
     ctx.save(); ctx.translate(x, y); ctx.scale(S, S); ctx.textAlign = 'left'; drawTablesAndChairs(); ctx.restore();
+    // কাঠের আঁশ
+    ctx.fillStyle = 'rgba(255,220,180,.09)';
+    const half = w * S / 2 - 8;
+    [-12, 9, 15].forEach(oy => ctx.fillRect(x - half, y + oy, half * 2, 1));
+    if (!busy) { // ফাঁকা টেবিলে টিস্যু বক্স, লবণ ও পানির জগ
+      const side = small ? 18 : 30;
+      box(x - side - 5, y - 6, 11, 12, 2, '#e9dfcd', '#b9a88c', 1);
+      dot(x - side, y, 2.5, '#fff');
+      dot(x + side, y - 4, 5.5, 'rgba(190,230,250,.75)'); dot(x + side, y - 4, 2.5, '#e0f2fe');
+      dot(x + side - 2, y + 8, 2.8, '#f8fafc'); dot(x + side + 5, y + 8, 2.8, '#b91c1c');
+    }
     if (!busy) { text(id, x, y + 7, '#fbeed6', 21); return; }
     const amt = el.querySelector('.amt')?.textContent, wait = el.querySelector('.fl-wait text')?.textContent;
-    text(id, x, y - 2, '#fbeed6', 19);
-    if (amt) { box(x - 31, y + 4, 62, 19, 9, '#b32f22', '#f6c453', 1.2); text(amt, x, y + 18, '#fff', 14); }
-    if (wait) { box(x - 26, y + 30, 52, 18, 9, '#ffd45c'); text(wait, x, y + 43, '#14181c', 13); }
+    // চলতি বিলের টেবিল: লাল চাদর ও সোনালি বর্ডার, ভেতরে নম্বর আর টাকা
+    const th = h * S;
+    text(id, x, y - 4, '#ffdfa8', 13);
+    if (amt) text(amt, x, y + 14, '#fff', 16);
+    if (wait) { // সময়: টেবিলের নিচের কিনারায় ছোট গাঢ় ট্যাগ
+      box(x - 21, y + th / 2 - 3, 42, 15, 7.5, '#1d140d', '#f6c453', 1);
+      text(wait, x, y + th / 2 + 8.5, '#ffe6b0', 11);
+    }
   }
 
   // ছোট নাম: "মো:" বাদ, প্রথম অংশ; দুজনের এক হলে পরের অংশের আদ্যক্ষর
@@ -502,7 +621,7 @@
       const p = at(g), t = g.querySelector('text')?.textContent;
       if (!p.length || !t) return;
       ctx.font = '700 12px "Hind Siliguri", sans-serif';
-      const w = ctx.measureText(t).width + 30, x = Math.max(48, Math.min(786 - w, p[0] - w / 2)), y = p[1] - 30;
+      const w = ctx.measureText(t).width + 30, x = Math.max(48, Math.min(786 - w, p[0] - w / 2)), y = p[1] < 240 ? 327 : p[1] - 30; // কিচেনের কথা চুলা না ঢেকে দরজার বাইরে
       box(x, y, w, 23, 11, 'rgba(20,14,10,.94)', '#f6c453', 1.4);
       dot(x + 11, y + 11.5, 3, '#fbbf24'); text(t, x + 20, y + 16, '#fff', 12, 'left');
     });
@@ -524,7 +643,7 @@
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const k = Math.min(W / 706, H / 916), view = [k, 0, 0, k, (W - 706 * k) / 2 - 76 * k, (H - 916 * k) / 2 - 158 * k];
     const tables = [...floor.querySelectorAll('.fl-table[data-t]')];
-    const sign = [W, H, document.fonts?.status, ...tables.map(t => t.textContent + t.classList.contains('busy') + t.classList.contains('now') + t.matches(':hover') + window.fpServed?.has(t.dataset.t))].join('|');
+    const sign = [W, H, sky().key, document.fonts?.status, ...tables.map(t => t.textContent + t.classList.contains('busy') + t.classList.contains('now') + t.matches(':hover') + window.fpServed?.has(t.dataset.t))].join('|');
     if (sign !== cached) { // টেবিল বদলালে বা সেকেন্ডে একবার
       cached = sign;
       still.width = W; still.height = H;
@@ -538,6 +657,7 @@
     c.handPhase = state.time * 12; c.headAngle = Math.sin(state.time * 0.8) * 0.25; c.mouseTimer = state.time % 5 > 4 ? 1 : 0;
     c.monitorFlicker = Math.abs(Math.sin(state.time * 3)); c.typing = paid ? 1 : 0.5; c.armPhase = state.time * 9;
     c.monitorFlash = c.receiptAnim = c.drawerAnim = paid ? 1 : 0;
+    lights();
     flames();
     steam(tables);
     // কাউন্টার উল্টো করে বসানো, যাতে কাস্টমারের দিক ঘরের দিকে থাকে

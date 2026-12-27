@@ -22,7 +22,7 @@
     const now = !page.classList.contains('on-floor') && String(tableNo) === String(n);
     const from = list.length ? Math.min(...list.map(d => d.startedAt || Date.now())) : 0;
     const timer = from ? `<g class="fl-wait" transform="translate(0 ${h / 2 + 9})"><rect x="-27" y="-10" width="54" height="20" rx="10"/><text y="5" data-start="${from}">${elapsed(from)}</text></g>` : '';
-    return `<g class="fl-table${now ? ' now' : ''}${list.length ? ' busy' : ''}" data-t="${n}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="${tableName(n)}, ${list.length ? 'বিল চলছে ' + T(amount) : 'ফাঁকা'}">${chairs}<rect class="top" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="8"/><text class="no" y="${list.length ? -2 : 7}">${label}</text>${list.length ? `<text class="amt" y="${h > 60 ? 34 : 16}">${T(amount)}</text>` : ''}${timer}</g>`;
+    return `<g class="fl-table${now ? ' now' : ''}${list.length ? ' busy' : ''}" data-t="${n}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="${tableName(n)}, ${list.length ? 'বিল চলছে ' + T(amount) : 'ফাঁকা'}">${isParcelNo(n) ? '' : `<rect fill="transparent" x="${x > 600 ? -38 : -56}" y="-37" width="${x > 600 ? 76 : 112}" height="74"/>`}${chairs}<rect class="top" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="8"/><text class="no" y="${list.length ? -2 : 7}">${label}</text>${list.length ? `<text class="amt" y="${h > 60 ? 34 : 16}">${T(amount)}</text>` : ''}${timer}</g>`;
   }
   function table([n, x, y, kind]) {
     const wide = kind[0] === 'w', w = wide ? 74 : 48, h = wide ? 46 : 48;

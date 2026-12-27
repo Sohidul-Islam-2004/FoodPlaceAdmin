@@ -119,16 +119,19 @@
   // হাঁটার সময় একজন আরেকজনের গায়ের ভেতর দিয়ে যায় না, পাশ কাটায়
   function avoid(dt) {
     const walkers = [...staff, ...[...groups.values()].flatMap(g => g.people)]
-      .filter(a => a.next < a.path.length && !(a.wait > 0 && a.leaving !== undefined));
+      .filter(a => a.role === 'waiter' || (a.next < a.path.length && !(a.wait > 0 && a.leaving !== undefined)));
     if (walkers.length < 2) return;
     const ok = walkable();
     for (let i = 0; i < walkers.length; i++) for (let j = i + 1; j < walkers.length; j++) {
       const a = walkers[i], b = walkers[j];
       const dx = b.at[0] - a.at[0], dy = b.at[1] - a.at[1], d = Math.hypot(dx, dy);
-      if (d >= 24 || d < 0.1) continue;
-      const push = (24 - d) * Math.min(1, dt * 4);
+      // দুই ওয়েটারের মাঝে বেশি ফাঁক, যাতে নাম একটার ওপর আরেকটা না পড়ে
+      const gap = a.role === 'waiter' && b.role === 'waiter' ? 44 : 24;
+      if (d >= gap) continue;
+      const push = (gap - d) * Math.min(1, dt * 4);
       // সামান্য পাশেও সরে, যাতে মুখোমুখি আটকে না থাকে
-      const ux = (dx - dy * 0.6) / d * push, uy = (dy + dx * 0.6) / d * push;
+      const vx = d < 0.1 ? 1 : dx / d, vy = d < 0.1 ? 0 : dy / d; // ঠিক একই জায়গায় থাকলেও সরবে
+      const ux = (vx - vy * 0.6) * push, uy = (vy + vx * 0.6) * push;
       for (const [m, sign] of [[a, -1], [b, 1]]) {
         const to = [m.at[0] + ux * sign, m.at[1] + uy * sign];
         if (ok(...to)) m.at = to;
@@ -148,7 +151,13 @@
   }
 
   // সিমুলেটরের নিয়ম: অর্ডার নেওয়া → কিচেন থেকে ট্রে → একবার পরিবেশন → নিজের জায়গায় ফেরা
-  const HOMES = [[415, 360], [415, 720], [580, 365]];
+  const HOMES = [[415, 360], [415, 720], [580, 365], [248, 480], [248, 780], [580, 720]];
+  // অন্য ওয়েটার যেখানে দাঁড়িয়ে বা যাচ্ছে, সেই জায়গা বাদ দিয়ে টহল
+  const freeHome = me => {
+    const taken = staff.filter(a => a !== me && a.role === 'waiter').map(a => a.path[a.path.length - 1] || a.at);
+    const open = HOMES.filter(h => taken.every(t => Math.hypot(t[0] - h[0], t[1] - h[1]) > 70));
+    return pick(open.length ? open : HOMES);
+  };
   const tableSide = id => {
     const t = floor.querySelector(`.fl-table[data-t="${id}"]`);
     const m = t && /translate\(([\d.]+)[ ,]+([\d.]+)\)/.exec(t.getAttribute('transform'));
@@ -156,21 +165,27 @@
   };
   const walkTo = (a, to) => go(a, [a.at, ...findPath(a.at, to)]);
 
+  function dispatch() {
+    while (jobs.length) {
+      const idle = staff.filter(a => a.role === 'waiter' && !a.job);
+      if (!idle.length) return;
+      const job = jobs.shift(), to = tableSide(job.id);
+      if (!to || (job.kind === 'serve' && !to.busy)) continue; // টেবিল আর নেই বা বিল শেষ
+      const far = a => Math.hypot(a.at[0] - to.at[0], a.at[1] - to.at[1]);
+      const a = idle.reduce((best, x) => far(x) < far(best) ? x : best);
+      a.job = { id: job.id, kind: job.kind === 'serve' ? 'order' : job.kind, stage: 'table' };
+      walkTo(a, to.at);
+      a.wait = 2;
+    }
+  }
+
   function work(a, dt) {
     const moving = step(a, dt, a.role === 'chef' ? 55 : a.job?.kind === 'serve' ? 88 : 108);
     if (!moving && (a.wait -= dt) <= 0) {
       if (a.role === 'chef') { go(a, [a.at, pick(SPOTS)]); a.wait = 1 + Math.random() * 2; }
-      else if (!a.job) {
-        const job = jobs.shift();
-        const to = job && tableSide(job.id);
-        if (to) {
-          a.job = { id: job.id, kind: job.kind === 'serve' ? 'order' : job.kind, stage: 'table' };
-          walkTo(a, to.at);
-          a.wait = 2;
-        } else { // কাজ না থাকলে খালি হাতে ধীরে টহল
-          walkTo(a, pick(HOMES));
-          a.wait = 4 + Math.random() * 6;
-        }
+      else if (!a.job) { // কাজ না থাকলে খালি হাতে ধীরে টহল
+        walkTo(a, freeHome(a));
+        a.wait = 4 + Math.random() * 6;
       } else if (a.job.stage === 'kitchen') { // ট্রে নিয়ে টেবিলে
         const to = tableSide(a.job.id);
         if (to?.busy) { go(a, [a.at, KDOOR[0], KDOOR[1], ...findPath(KDOOR[1], to.at)]); a.job.stage = 'table'; a.wait = 1.8; }
@@ -186,7 +201,7 @@
         if (a.job.kind === 'order') {
           go(a, [a.at, ...findPath(a.at, KDOOR[1]), KDOOR[1], KDOOR[0], [310, 260]]);
           a.job.kind = 'serve'; a.job.stage = 'kitchen'; a.wait = 2.5;
-        } else { a.job = null; walkTo(a, pick(HOMES)); a.wait = 3; }
+        } else { a.job = null; walkTo(a, freeHome(a)); a.wait = 3; }
       }
     }
     a.el.dataset.pad = a.job?.kind === 'order' ? 1 : '';
@@ -202,7 +217,9 @@
   const point = (c, r) => [X0 + c * CELL, Y0 + r * CELL];
 
   // হাঁটা যায় এমন জায়গা: ঘরের ভেতর, কিন্তু টেবিল, রিসিপশন ও পিলার নয়
+  let paths = null; // টেবিল আঁকা বদলালে sync() মুছে দেয়
   function walkable() {
+    if (paths) return paths;
     const boxes = [[620, 963, 773, 1063], [85, 735, 145, 795]];
     floor.querySelectorAll('.fl-table[data-t]').forEach(t => {
       const m = /translate\(([\d.]+)[ ,]+([\d.]+)\)/.exec(t.getAttribute('transform') || '');
@@ -210,12 +227,13 @@
       const x = +m[1], y = +m[2], w = x > 600 ? 40 : 62, h = x > 600 ? 40 : 44;
       boxes.push([x - w, y - h, x + w, y + h]);
     });
-    return (x, y) => (y > 333 || (y > 245 && x > 592 && x < 680)) && y < 1052 && x > 97 && x < (y < 442 ? (x > 680 ? 760 : 773) : y < 772 ? 680 : 760)
+    return paths = (x, y) => (y > 333 || (y > 245 && x > 592 && x < 680)) && y < 1052 && x > 97 && x < (y < 442 ? (x > 680 ? 760 : 773) : y < 772 ? 680 : 760)
       && !boxes.some(([l, t, r, b]) => x > l && x < r && y > t && y < b);
   }
 
   function findPath(from, to) {
-    const ok = walkable(), free = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS && ok(...point(c, r));
+    const ok = walkable(), grid = ok.grid ||= new Int8Array(COLS * ROWS); // 0 = অজানা, 1 = ফাঁকা, -1 = বাধা
+    const free = (c, r) => c >= 0 && r >= 0 && c < COLS && r < ROWS && (grid[r * COLS + c] ||= ok(...point(c, r)) ? 1 : -1) > 0;
     const near = p => {
       const [c, r] = cell(p);
       for (let d = 0; d < 14; d++) for (let i = -d; i <= d; i++) for (let j = -d; j <= d; j++) if (free(c + i, r + j)) return [c + i, r + j];
@@ -285,6 +303,7 @@
   function sync() {
     const svg = floor.querySelector('svg.fl-room');
     if (!svg) return;
+    paths = null;
     if (!staff.length) hire();
     // ফ্লোর বদলালে আগের ফ্লোরের অতিথি ও কাজ সরে যায় (উঠে গিয়ে বিল দেওয়ার দৃশ্য ছাড়া)
     if (shownSec !== SEC) {
@@ -303,8 +322,12 @@
       else if (Date.now() - born <= 2500) served.add(id);
       if (busy && g) g.amount = amt;
       if (Date.now() - born > 2500) {
-        if (busy && (!g || g.leaving)) jobs.push({ id, kind: 'serve' });
-        else if (!busy && g && !g.leaving) jobs.push({ id, kind: 'clean' });
+        const kind = busy && (!g || g.leaving) ? 'serve' : !busy && g && !g.leaving ? 'clean' : '';
+        if (kind) {
+          const old = jobs.findIndex(j => j.id === id);
+          if (old >= 0) jobs.splice(old, 1);
+          jobs.push({ id, kind });
+        }
       }
       if (busy && !g) groups.set(id, { people: arrive(+m[1], +m[2]), amount: amt, leaving: false });
       else if (busy && g.leaving) { g.people.forEach(p => { p.el.remove(); p.plate?.remove(); }); g.people = arrive(+m[1], +m[2]); g.leaving = false; }
@@ -333,7 +356,7 @@
     now.forEach(a => { a.el.remove(); staff.splice(staff.indexOf(a), 1); });
     names.forEach((name, i) => {
       const [x, y] = HOMES[i % HOMES.length];
-      const a = actor('waiter', [x, y + Math.floor(i / HOMES.length) * 70]);
+      const a = actor('waiter', [x, y + Math.floor(i / HOMES.length) * 50]);
       a.el.dataset.name = name;
       staff.push(a);
     });
@@ -365,6 +388,8 @@
   floor.addEventListener('mousemove', ev => { floor.style.cursor = personAt(ev) ? 'pointer' : ''; });
 
   function frame(now) {
+    // অন্য পাতায় থাকলে বা ফ্লোর লুকানো থাকলে হিসাব চলে না
+    if (!floor.offsetParent) { last = now; return requestAnimationFrame(frame); }
     roster();
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -431,6 +456,7 @@
       });
       if (g.leaving && !g.people.length) groups.delete(id);
     });
+    dispatch();
     staff.forEach(a => work(a, dt));
     avoid(dt);
     requestAnimationFrame(frame);
