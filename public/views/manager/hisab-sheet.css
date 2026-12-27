@@ -2680,3 +2680,28 @@ body.hs-print .ac-addrow {
 #acBody .boss-send button { flex: 1 1 45%; }
 #acBody .boss-left td:first-child:not([colspan]) { display: none; }
 #acBody .boss-left td:nth-child(2) { width: 66%; }
+
+/* মোট বিক্রি − খরচ = লাভ/লোকসান উপরের বারে; নিচে বোর্ডের জন্য বেশি জায়গা */
+html body #acct .ac-bar{flex-wrap:wrap}
+html body #acct .ac-bar #acFlow{display:flex;flex:1 1 420px;align-items:center;gap:6px;width:auto;margin:0;padding:0}
+html body #acct .ac-bar #acFlow[hidden]{display:none}
+html body #acct .ac-bar #acFlow button{display:flex;flex:1 1 0;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-width:0;min-height:0;height:52px;margin:0;padding:3px 12px;border-radius:10px}
+html body #acct .ac-bar #acFlow button span{margin:0;font-size:.76rem;line-height:1.2}
+html body #acct .ac-bar #acFlow button b{margin:0;font-size:1.3rem;line-height:1.25;white-space:nowrap}
+html body #acct .ac-bar #acFlow em{margin:0;font-size:1.1rem}
+/* লম্বা খসড়া বার্তা বাদ, শুধু বিন্দু; সংরক্ষণ ও ত্রুটির বার্তা আগের মতো */
+html body #acct .ac-status.draft{font-size:0}
+/* সারির উচ্চতা --rh অনুযায়ী (manager.js হিসাব করে), যাতে স্ক্রল না লাগে */
+@media (min-width:1151px){
+  html body #acct #acBody .cb.cb.fit tr td{height:var(--rh,40px);padding-top:0;padding-bottom:0;line-height:1.15;font-size:min(1.15rem,calc(var(--rh,40px) * .46))}
+  html body #acct #acBody .cb.cb.fit tr td input{height:calc(var(--rh,40px) - 4px);padding-top:0;padding-bottom:0;font-size:min(1.25rem,calc(var(--rh,40px) * .5))}
+  html body #acct #acBody .cb.cb.fit .cb-card header{padding-top:6px;padding-bottom:6px}
+  html body #acct #acBody .cb.cb.fit .cb-add{min-height:0;height:28px;margin-top:4px;margin-bottom:4px;padding:0}
+  html body #acct #acBody .cb.cb-cost.fit .cb-empty{display:none}
+}
+
+/* "সারি যোগ করুন" টিক */
+html body #acct .ac-addtoggle{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;padding:8px 14px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;font-weight:700;white-space:nowrap;cursor:pointer}
+html body #acct .ac-addtoggle[hidden]{display:none}
+html body #acct .ac-addtoggle input{width:18px;height:18px;min-height:0;margin:0;accent-color:#272c36}
+html body #acct:not(.adding) #acBody .cb-add{display:none}

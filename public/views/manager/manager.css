@@ -10711,3 +10711,31 @@ html body #mnItemDlg.one-price :is(.mn-vc,.mn-cn-hint,.mn-vlabels .cn){display:n
 html body #mnItemDlg.one-price .mn-vlabels .bn{font-size:0}
 html body #mnItemDlg.one-price .mn-vlabels .bn::after{content:"দাম";font-size:.82rem}
 @media (max-width:520px){html body #mnItemDlg .mn-vrow{grid-template-columns:minmax(0,1fr) 72px 72px 36px}html body #mnItemDlg.one-price .mn-vrow{grid-template-columns:minmax(0,1fr) 100px 36px}}
+
+/* উপরের বার: বিভাগ, খোঁজা, প্রিন্ট, নতুন আইটেম */
+html body #menu .mn-print{display:flex;align-items:center;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:12px}
+html body #menu .mn-print span{padding:0 8px;font-size:.85rem;font-weight:700;white-space:nowrap}
+html body #menu .mn-print .btn{min-height:36px;margin:0;padding:4px 12px;border:0;box-shadow:none;font-size:.9rem;white-space:nowrap}
+html body #menu .mn-print .btn:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+@media (min-width:1000px){
+  html body #menu .mn-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px}
+  html body #menu .mn-bar .mn-grow{display:none}
+  html body #menu .mn-bar .mn-search-wrap{flex:1 1 220px;max-width:none;margin:0}
+  html body #menu .mn-bar .mn-search{width:100%}
+  /* পাশের তালিকা: আটকে থাকে, সারি ঘন, বাছাই করা ক্যাটাগরি গাঢ় */
+  html body #menu .mn-side{display:flex;flex-direction:column;gap:8px;position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);padding:12px;overflow:hidden}
+  html body #menu .mn-side h3{margin:0 4px}
+  html body #menu .mn-cat-list{flex:1;min-height:0;max-height:none;overflow-y:auto;gap:1px}
+  html body #menu .mn-cat-list button{flex:none;min-height:36px;padding:5px 10px;border-radius:9px}
+  html body #menu .mn-cat-list button.on{background:#272c36;color:#fff}
+  html body #menu .mn-cat-list button.on :is(span,small){color:#fff;background:transparent}
+  html body #menu .mn-cat-list .mn-sec-hd{margin:8px 0 2px;padding:5px 10px;border-radius:7px;background:color-mix(in srgb,currentColor 7%,transparent);font-size:.88rem;font-weight:700}
+  html body #menu .mn-cat-add{flex:none;margin:0;padding-top:8px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+}
+@media (min-width:1000px){
+  html body #menu .mn-bar .mn-seg{order:1}
+  html body #menu .mn-bar .mn-search-wrap{order:2}
+  html body #menu .mn-bar .count-pill{order:3}
+  html body #menu .mn-bar .mn-print{order:4}
+  html body #menu .mn-bar #mnAddBtn{order:5}
+}

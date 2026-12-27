@@ -16,8 +16,8 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="manager.css?v=20261228c">
-<link rel="stylesheet" href="hisab-sheet.css?v=20261227x">
+<link rel="stylesheet" href="manager.css?v=20261228d">
+<link rel="stylesheet" href="hisab-sheet.css?v=20261228c">
 <link rel="stylesheet" href="/shared/css/theme.css?v=4">
 <link rel="stylesheet" href="/shared/css/inventory.css">
 <link rel="stylesheet" href="/shared/css/mainstock.css">
@@ -138,19 +138,20 @@
       <div class="ac-bar" role="toolbar" aria-label="দৈনিক হিসাবের কাজ">
         <div class="ac-date" id="acDateBox"><button type="button" class="mn" id="acPrev" aria-label="আগের দিন">‹</button><input type="date" id="acDate" aria-label="তারিখ বাছুন"><button type="button" class="mn" id="acNext" aria-label="পরের দিন">›</button></div>
         <label class="ac-view-picker" for="acView"><span>ক্যাটাগরি</span><select id="acView" aria-label="হিসাবের ক্যাটাগরি"><option value="income">সব বিক্রি</option><option value="fr">সব খরচ</option><option value="final">ফাইনাল হিসাব</option><option value="month">মাসের তালিকা</option></select></label>
+        <nav id="acFlow" aria-label="দিনের হিসাব">
+          <button type="button" data-go="income" class="f-sell"><span>মোট বিক্রি</span><b>৳ <i data-t="totalSell">০</i></b></button>
+          <em aria-hidden="true">−</em>
+          <button type="button" data-go="fr" class="f-cost"><span>মোট খরচ</span><b>৳ <i data-t="totalCost">০</i></b></button>
+          <em aria-hidden="true">=</em>
+          <button type="button" data-go="final" class="f-net"><span id="acBalLabel">লাভ</span><b>৳ <i data-t="balance">০</i></b></button>
+        </nav>
         <span class="ac-status" id="acStatus" role="status"></span>
+        <label class="ac-addtoggle" id="acAddBox"><input type="checkbox" id="acAddOn"><span>সারি যোগ করুন</span></label>
         <button type="button" class="btn ghost sm" id="acMonthBtn">মাসের তালিকা</button>
         <button type="button" class="btn ghost sm" id="acPrintAll" title="সব পাতা ২ পাতার ভেতরে প্রিন্ট হবে">সব প্রিন্ট (২ পাতা)</button>
         <button type="button" class="btn sm" id="acBoss">বস রিপোর্ট</button>
         <button type="button" class="btn sm" id="acPrint">প্রিন্ট করুন</button>
       </div>
-      <nav id="acFlow" aria-label="দিনের হিসাব">
-        <button type="button" data-go="income" class="f-sell"><span>মোট বিক্রি</span><b>৳ <i data-t="totalSell">০</i></b></button>
-        <em aria-hidden="true">−</em>
-        <button type="button" data-go="fr" class="f-cost"><span>মোট খরচ</span><b>৳ <i data-t="totalCost">০</i></b></button>
-        <em aria-hidden="true">=</em>
-        <button type="button" data-go="final" class="f-net"><span id="acBalLabel">লাভ</span><b>৳ <i data-t="balance">০</i></b></button>
-      </nav>
       <div id="acKpi" hidden></div>
       <div id="acBody"></div>
     </section>
@@ -164,21 +165,23 @@
         <span class="mn-grow"></span>
         <span id="mnCount" class="count-pill" role="status" aria-live="polite"></span>
         <label class="mn-search-wrap"><svg class="mn-search-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><input id="mnQ" type="search" class="mn-search" placeholder="কোড, নাম বা ক্যাটাগরি খুঁজুন" aria-label="মেনু খুঁজুন"></label>
-        <button type="button" class="btn ghost" data-mn-print="bangla">🖨 বাংলা মেনু প্রিন্ট</button>
-        <button type="button" class="btn ghost" data-mn-print="chinese">🖨 চাইনিজ মেনু প্রিন্ট</button>
-        <button type="button" class="btn ghost" data-mn-print="diff" title="বাংলা মেনু, চাইনিজ হলের দামে">🖨 চাইনিজ দামে বাংলা মেনু</button>
+        <div class="mn-print" role="group" aria-label="মেনু প্রিন্ট"><span aria-hidden="true">🖨 প্রিন্ট</span>
+        <button type="button" class="btn ghost" data-mn-print="bangla">বাংলা</button>
+        <button type="button" class="btn ghost" data-mn-print="chinese">চাইনিজ</button>
+        <button type="button" class="btn ghost" data-mn-print="diff" title="বাংলা মেনু, চাইনিজ হলের দামে">চাইনিজ দামে বাংলা</button>
+        </div>
         <button type="button" class="btn" id="mnAddBtn">+ নতুন আইটেম</button>
       </div>
       <div id="mnMissing" class="mn-alert" hidden></div>
       <div class="mn-layout">
         <aside class="mn-side">
           <h3>ক্যাটাগরি</h3>
+          <div id="mnCats" class="mn-cat-list"></div>
           <div class="mn-cat-add">
             <input id="mnCatName" placeholder="নতুন ক্যাটাগরি" maxlength="80">
             <select id="mnCatSec" aria-label="সেকশন"><option value="bangla">বাংলা</option><option value="chinese">চাইনিজ</option></select>
             <button type="button" class="btn sm" id="mnCatAddBtn">যোগ</button>
           </div>
-          <div id="mnCats" class="mn-cat-list"></div>
         </aside>
         <div class="mn-main">
           <div class="mn-head">
@@ -286,7 +289,7 @@
 <script src="/shared/js/calc.js"></script>
 <script src="/shared/js/calc-input.js"></script>
 <script src="/shared/js/bangla-menu-codes.js"></script>
-<script src="manager.js?v=20261228b"></script>
+<script src="manager.js?v=20261228e"></script>
 <script src="boss-report.js?v=3"></script>
 <script src="menu-print.js"></script>
 <script src="/shared/js/qr.js"></script>

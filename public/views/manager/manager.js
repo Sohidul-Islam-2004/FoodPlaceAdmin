@@ -1341,21 +1341,31 @@ function acCard({ k, name, slots, split, lw }, print) {
 // ----- দৈনিক হিসাব: বিক্রি − খরচ = অবশিষ্ট (সব স্ক্রিন সাইজে) -----
 const acTotalKey = k => ({ party: 'partyCost', other: 'otherOnly' })[k] || k;
 const acMoney = key => `<b>৳ <i data-t="${key}"></i></b>`;
-function acBoardCard({ k, name, slots }) {
+function acBoardCard({ k, name, slots }, min = 0) {
   const rows = ac.data[k] || [];
-  const order = Array.from({ length: Math.max(rows.length, slots ? slots.length : 0) }, (_, i) => i)
+  const order = Array.from({ length: Math.max(rows.length, slots ? slots.length : 0, min) }, (_, i) => i)
     .filter(i => !(k === 'other' && isChineseSellRow(rows[i]))); // চাইনিজ সেল আলাদা কার্ডে গোনা হয়
-  const body = order.map(i => `<tr>${acCells(k, i, false, { fixed: slots ? slots[i] ?? null : null, bn: true, del: !slots }).replace(' data-calc ', ' data-calc placeholder="০" ')}</tr>`).join('');
+  const body = order.map(i => `<tr>${acCells(k, i, false, { fixed: slots ? slots[i] ?? null : null, bn: true, del: !slots && !!rows[i] }).replace(' data-calc ', rows[i] || slots ? ' data-calc placeholder="০" ' : ' data-calc ')}</tr>`).join('');
   return `<section class="cb-card" data-card="${k}">
-    <header><h4>${name}${order.length ? ` <small>${order.length.toLocaleString('bn-BD')}</small>` : ''}</h4>${acMoney(acTotalKey(k))}</header>
+    <header><h4>${name}${rows.length ? ` <small>${order.filter(i => rows[i]).length.toLocaleString('bn-BD')}</small>` : ''}</h4>${acMoney(acTotalKey(k))}</header>
     ${order.length ? `<div class="cb-scroll"><table><tbody>${body}</tbody></table></div>` : '<p class="cb-empty">এখনো কিছু লেখা হয়নি</p>'}
     ${slots ? '' : `<button type="button" class="ac-add cb-add" data-add="${k}">+ নতুন সারি</button>`}
   </section>`;
 }
 // বিক্রি: বাংলা (সকাল-দুপুর, রাত) আর চাইনিজ-অন্যান্য আলাদা ভাগে। খরচ: তিন কলাম, ছোট অংশগুলো একসাথে
+// খরচের বোর্ডে কিছু খালি ঘর থাকে, যেখানে সরাসরি লেখা যায়; তিন কলামের নিচ প্রায় সমান থাকে
+function acCostMins() {
+  const n = k => (ac.data[k] || []).length;
+  const total = Math.max(n('running'), n('party')) + 2;
+  const purchase = Math.max(n('purchase') + 1, 2), staffCost = Math.max(n('staffCost') + 1, 2);
+  // বাম কলামে বাড়তি দুটি শিরোনাম আছে, তাই সেখানে দুই সারি কম
+  return { running: total, party: total, purchase, staffCost, foundation: total - 2 - purchase - staffCost };
+}
+
 function acBoard() {
   const sell = ac.view === 'income', cards = AC_SEGMENTS[ac.view].cards;
-  const col = (...keys) => `<div class="cb-col">${keys.map(k => acBoardCard(cards.find(c => c.k === k))).join('')}</div>`;
+  const mins = ac.view === 'fr' ? acCostMins() : {};
+  const col = (...keys) => `<div class="cb-col">${keys.map(k => acBoardCard(cards.find(c => c.k === k), mins[k])).join('')}</div>`;
   const group = (cls, title, key, cols) => `<section class="cb-group ${cls}"><div class="cb-head"><h3>${title}</h3>${acMoney(key)}</div><div class="cb-cols">${cols}</div></section>`;
   return sell
     ? `<div class="cb cb-sell"><div class="cb-split">${group('g-bangla', 'বাংলা রেস্টুরেন্ট', 'bangla', col('breakfast', 'lunch') + col('dinner'))}${group('g-rest', 'চাইনিজ ও অন্যান্য', 'other', col('chinese', 'other'))}</div></div>`
@@ -1462,7 +1472,7 @@ function acSyncBar() {
   $('#acFlow').hidden = !day;
   $('#acMonthBtn').textContent = day ? 'মাসের তালিকা' : '← দিনের হিসাব';
   $('#acFlow').querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === ac.view));
-  ['#acDateBox', '#acStatus', '#acPrintAll', '#acBoss'].forEach(s => { $(s).hidden = !day; });
+  ['#acDateBox', '#acStatus', '#acAddBox', '#acPrintAll', '#acBoss'].forEach(s => { $(s).hidden = !day; });
 }
 function acPrintWindow(title, body) {
   const w = window.open('', '_blank');
@@ -1835,6 +1845,11 @@ $('#acDate').onchange = () => acGoDate($('#acDate').value);
 $('#acPrint').onclick = () => ac.view === 'month' ? printMonthlyAccounts() : ac.view === 'final' ? window.acBossPrint() : printAccounts('view');
 $('#acPrintAll').onclick = () => printAccounts('all');
 $('#acView').onchange = () => acGoView($('#acView').value);
+// টিক দিলে তবেই "+ নতুন সারি" বোতাম আসে; বাকি সময় সেই জায়গা সারিগুলো পায়
+$('#acAddOn').onchange = e => {
+  $('#acct').classList.toggle('adding', e.target.checked);
+  window.dispatchEvent(new Event('resize')); // সারির উচ্চতা নতুন করে হিসাব
+};
 $('#acFlow').onclick = e => { const b = e.target.closest('[data-go]'); if (b) acGoView(b.dataset.go); };
 $('#acMonthBtn').onclick = () => acGoView(ac.view === 'month' ? 'income' : 'month');
 $('#acBody').addEventListener('input', e => {
@@ -2726,7 +2741,16 @@ if ('serviceWorker' in navigator) {
     board.classList.add('fit');
     const top = board.getBoundingClientRect().top + body.scrollTop + scrollY;
     const head = board.querySelector('.cb-head');
-    board.style.setProperty('--avail', Math.max(360, Math.floor(innerHeight - top - 70 - (head ? head.offsetHeight : 0))) + 'px');
+    board.style.setProperty('--avail', Math.max(360, Math.floor(innerHeight - top - 40 - (head ? head.offsetHeight : 0))) + 'px');
+    fitRows(board);
+  }
+  // সব সারি যেন স্ক্রল ছাড়াই ধরে: ধরা পর্যন্ত সারির উচ্চতা (ও লেখা) একটু করে ছোট হয়
+  function fitRows(board) {
+    const boxes = board.querySelectorAll('.cb-col, .cb-scroll');
+    for (let rh = 44; rh >= 24; rh--) {
+      board.style.setProperty('--rh', rh + 'px');
+      if (innerWidth <= 1150 || [...boxes].every(el => el.scrollHeight <= el.clientHeight + 1)) break;
+    }
   }
   const plan = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
   const keyOf = el => el.closest('.cb-card').dataset.card;
