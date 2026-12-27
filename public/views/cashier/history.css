@@ -191,3 +191,31 @@ html body #pg-wtr .wr-row:hover{background:color-mix(in srgb,currentColor 3%,tra
   #pg-wtr .wr-count{font-size:18px}
   #pg-wtr .wr-bonus b{font-size:27px}
 }
+
+/* সময়ভিত্তিক বিক্রির বোর্ড: বড় পর্দায় বিলের ডানে, ছোট পর্দায় উপরে */
+#pg-hist .h-body{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+#pg-hist #h-slots{order:-1;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:12px;overflow:hidden;background:var(--fp-surface,#fff)}
+#pg-hist #h-slots[hidden]{display:none}
+#pg-hist #h-slots table{width:100%;min-width:0!important;margin:0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#pg-hist #h-slots .sb-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;background:#272c36;color:#fff;font-size:18px;font-weight:700;text-align:left}
+#pg-hist #h-slots .sb-head small{margin-left:8px;padding:1px 8px;border:1px solid #fff9;border-radius:99px;font-size:13px}
+#pg-hist #h-slots th,#pg-hist #h-slots td{padding:9px 14px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);font-size:16px}
+#pg-hist #h-slots th{text-align:left;font-weight:600}
+#pg-hist #h-slots td{width:34%;text-align:right;border-left:1px solid color-mix(in srgb,currentColor 14%,transparent);background:color-mix(in srgb,currentColor 5%,transparent)}
+#pg-hist #h-slots .got td,#pg-hist #h-slots .close th{font-weight:700;font-size:18px}
+#pg-hist #h-slots .now th{box-shadow:inset 4px 0 #d97706}
+@media (min-width:1350px){
+  #pg-hist .h-body:has(#h-slots:not([hidden])){grid-template-columns:minmax(0,1fr) 360px}
+  #pg-hist #h-slots{order:0;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+}
+#pg-hist #h-slots .sb-head>span{display:flex;align-items:center}
+#pg-hist #h-slots .sb-head svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pg-hist #h-slots .sb-head b{font-size:26px;font-variant-numeric:tabular-nums}
+/* বিল বেশি হলে: সারি ছোট, উপরের বার ও ডানের বোর্ড আটকে থাকে */
+@media (min-width:1350px){
+  #pg-hist .h-top{position:sticky;top:0;z-index:5;padding:8px 0;margin-bottom:6px;background:var(--fp-bg,#f5f5f5)}
+  #pg-hist #h-slots{top:72px;max-height:calc(100vh - 84px)}
+  #pg-hist .bills{gap:6px}
+  #pg-hist .hb-row{padding-top:5px;padding-bottom:5px}
+  #pg-hist .hb-who .av{width:38px;height:38px}
+}

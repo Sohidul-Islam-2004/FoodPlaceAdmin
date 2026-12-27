@@ -1608,6 +1608,39 @@ function toggleBill(row, id) {
   row.querySelector('.hb-no').setAttribute('aria-expanded', open);
 }
 
+// সময়ভিত্তিক বিক্রির বোর্ড — লেবেল ও ঘণ্টা ম্যানেজারের হিসাব শিটের (dailyHisab.service.js) সাথে হুবহু এক রাখতে হবে
+// প্রতি সারি: [লেবেল, শুরুর ঘণ্টা, শেষ ঘণ্টা]; কোনোটিতে না পড়লে ক্লোজিং সেল
+const SLOT_BOARD = {
+  chinese: { slots: [
+    ['সকাল ৬টা – দুপুর ১২টা', 6, 12], ['দুপুর ১২টা – বিকাল ৫টা', 12, 17], ['বিকাল ৫টা – সন্ধ্যা ৬টা', 17, 18],
+    ['সন্ধ্যা ৬টা – রাত ৮টা', 18, 20], ['রাত ৮টা – রাত ১০টা', 20, 22], ['রাত ১০টা – রাত ১১টা', 22, 23]] },
+  bangla: { slots: [
+    'সকাল ৬টা – ৭টা', 'সকাল ৭টা – ৮টা', 'সকাল ৮টা – ৯টা', 'সকাল ৯টা – ১০টা', 'সকাল ১০টা – ১১টা', 'সকাল ১১টা – ১২টা',
+    'দুপুর ১২টা – ১টা', 'দুপুর ১টা – ২টা', 'দুপুর ২টা – ৩টা', 'বিকাল ৩টা – ৪টা', 'বিকাল ৪টা – ৫টা',
+    'সন্ধ্যা ৫টা – ৬টা', 'সন্ধ্যা ৬টা – ৭টা', 'সন্ধ্যা ৭টা – ৮টা', 'রাত ৮টা – ৯টা', 'রাত ৯টা – ১০টা', 'রাত ১০টা – ১১টা', 'রাত ১১টা – ১২টা'
+  ].map((label, i) => [label, i + 6, i + 7]) }
+};
+const bdHour = d => new Date(new Date(d).getTime() + 6 * 3600000).getUTCHours();
+function paintSlotBoard(bills) {
+  const box = $('h-slots');
+  box.hidden = HELD_VIEW;
+  if (HELD_VIEW) return;
+  const { slots } = SLOT_BOARD[SEC] || SLOT_BOARD.bangla;
+  const sums = Array(slots.length + 1).fill(0); // শেষ ঘর = ক্লোজিং সেল
+  bills.forEach(x => {
+    const h = bdHour(x.createdAt), i = slots.findIndex(([, from, to]) => h >= from && h < to);
+    sums[i < 0 ? slots.length : i] += netSell(x);
+  });
+  const bn = n => (Math.round(n * 100) / 100).toLocaleString('bn-BD');
+  const now = new Date(), nowHour = bdHour(now);
+  const isToday = bills.some(x => new Date(x.createdAt).toDateString() === now.toDateString());
+  const rows = [...slots, ['ক্লোজিং সেল']].map(([label, from, to], i) => {
+    const cls = [sums[i] ? 'got' : '', isToday && nowHour >= from && nowHour < to ? 'now' : '', from == null ? 'close' : ''].join(' ');
+    return `<tr class="${cls}"><th scope="row">${label}</th><td>${bn(sums[i])}</td></tr>`;
+  }).join('');
+  box.innerHTML = `<div class="sb-head"><span><svg viewBox="0 0 24 24" role="img" aria-label="মোট বিক্রি"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12v3M16 13.500h2"/></svg><small>${bills.length.toLocaleString('bn-BD')}টি বিল</small></span><b>৳ ${bn(sums.reduce((a, b) => a + b, 0))}</b></div><table><tbody>${rows}</tbody></table>`;
+}
+
 function rh() {
   const q = $('hq').value.trim().toLowerCase().replace(/^#/, '');
   const selectedCashier = $('hcashier').value;
@@ -1629,8 +1662,8 @@ function rh() {
   const kept = list.filter(([x]) => !x.held), aside = list.filter(([x]) => x.held);
   const sumOf = rows => T(rows.reduce((s, [x]) => s + netSell(x), 0));
   // মোটে শুধু হাতে থাকা বিল; সরানোগুলোর অঙ্ক আলাদা লাল লেখায়
-  $('h-sum').innerHTML = (aside.length ? `<button type="button" class="h-aside" onclick="showHeld(true)">সরানো ${sumOf(aside)}</button>` : '')
-    + `<span>${kept.length.toLocaleString('bn-BD')}টি বিল</span><b>${sumOf(kept)}</b>`;
+  $('h-sum').innerHTML = (aside.length ? `<button type="button" class="h-aside" onclick="showHeld(true)">সরানো ${sumOf(aside)}</button>` : '');
+  paintSlotBoard(kept.map(([x]) => x)); // সরানো বিল বাদ; ক্যাশিয়ার বাছলে শুধু তার বিক্রি
   $('hb').innerHTML = byDay(list, row => row[0].createdAt).map(([k, rows]) =>
     // সব বিলে এক দিনই দেখায় — তারিখ ও মোট উপরেই আছে; সরানো তালিকায় দিনভাগ লাগে
     (HELD_VIEW ? `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + netSell(x), 0))}</b></div>` : '') +
