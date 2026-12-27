@@ -2705,3 +2705,42 @@ html body #acct .ac-addtoggle{display:flex;flex-direction:row;align-items:center
 html body #acct .ac-addtoggle[hidden]{display:none}
 html body #acct .ac-addtoggle input{width:18px;height:18px;min-height:0;margin:0;accent-color:#272c36}
 html body #acct:not(.adding) #acBody .cb-add{display:none}
+
+/* ===== শুধু খরচের বোর্ড (.cb-cost): পর্দার সমান, তিন কলামের নিচ এক লাইনে ===== */
+@media screen {
+  html body #acct #acBody .cb.cb.cb-cost tr td.a{width:8rem}
+  html body #acct #acBody .cb.cb.cb-cost tr td.l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* min-height না সরালে টাকার ঘর সারিকে ছোট হতে দেয় না */
+  html body #acct #acBody .cb.cb.cb-cost tr td input{min-height:0}
+}
+@media screen and (min-width:1151px){
+  html body #acct #acBody .cb.cb.cb-cost.fit .cb-col{gap:.6rem}
+  html body #acct #acBody .cb.cb.cb-cost.fit .cb-card{flex:1 1 auto;min-height:min-content}
+  html body #acct #acBody .cb.cb.cb-cost.fit .cb-card[data-card="foundation"]{flex-grow:6}
+  html body #acct #acBody .cb.cb.cb-cost.fit .cb-scroll{display:flex;flex-direction:column;flex:1 1 auto}
+  html body #acct #acBody .cb.cb.cb-cost.fit .cb-scroll table{flex:1 0 auto;height:100%}
+}
+/* ট্যাব ও ছোট ল্যাপটপ: ফাউন্ডেশন পুরো চওড়ায়, নিচে রানিং ও পার্টি পাশাপাশি; পুরো পাতা স্ক্রল করে */
+@media screen and (max-width:1150px){
+  html body #acct #acBody .cb.cb.cb-cost .cb-scroll{max-height:none}
+  html body #acct #acBody .cb.cb.cb-cost tr td{height:34px;padding-top:0;padding-bottom:0}
+}
+@media screen and (min-width:641px) and (max-width:1150px){
+  html body #acct #acBody .cb.cb.cb-cost .cb-col:first-child{grid-column:1 / -1}
+}
+@media screen and (max-width:640px){
+  html body #acct #acBody .cb.cb.cb-cost tr td{height:40px}
+  html body #acct #acBody .cb.cb.cb-cost tr td.a{width:6.5rem}
+  html body #acct #acBody .cb.cb.cb-cost tr td input{font-size:16px}
+}
+/* নিচু পর্দা (ছোট ল্যাপটপ): চেপে না দিয়ে ২৮px সারি, পুরো পাতা স্ক্রল করে */
+@media screen and (min-width:1151px) and (max-height:760px){
+  html body #acct #acBody .cb.cb.cb-cost.fit .cb-col{height:auto;overflow:visible}
+  html body #acct #acBody .cb.cb.cb-cost.fit tr td{height:28px;font-size:.9rem}
+  html body #acct #acBody .cb.cb.cb-cost.fit tr td input{height:26px;font-size:.9rem}
+}
+/* বড় সারিতেও লেখা পরিমিত থাকে */
+@media screen and (min-width:1151px) and (min-height:761px){
+  html body #acct #acBody .cb.cb.cb-cost.fit tr td{font-size:1rem}
+  html body #acct #acBody .cb.cb.cb-cost.fit tr td input{font-size:1.02rem}
+}
