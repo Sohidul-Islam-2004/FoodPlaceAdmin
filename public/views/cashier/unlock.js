@@ -168,7 +168,7 @@
   window.preBill = async () => {
     if (printing || printingPre || dlg.open || !cart.length || isEditBill(bill)) return;
     // সব আইটেম সার্ভারে লক হওয়ার পরই ছাপা হয়, যেন বিল দেখিয়ে টাকা নিয়ে আইটেম মুছে ফেলা না যায়
-    if (!bill || cart.some(x => freeQty(x) > 0)) return toast('আগে “কিচেনে পাঠান” (F8) চাপুন, তারপর কাস্টমার বিল', 1);
+    if (!bill || cart.some(x => freeQty(x) > 0)) return toast('আগে KOT প্রিন্ট করুন (F8), তারপর কাস্টমার বিল', 1);
     printingPre = true;
     const k = calc();
     try {

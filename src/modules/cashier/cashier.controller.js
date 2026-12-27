@@ -9,7 +9,7 @@ const express = require('express'),
   bcrypt = require('bcryptjs'),
   crypto = require('crypto');
 const { checkShape, authoritativeLines } = require('./pricing');
-const { Staff, StaffLogin, StaffPhoto, CashierEditPin } = require('../../config/schema');
+const { Staff, StaffLogin, StaffPhoto, CashierEditPin, banglaEnabled } = require('../../config/schema');
 const { bonus: calcBonus, discount: calcDiscount, stars: calcStars } = require('../../../public/shared/js/calc'); // ব্রাউজারের সাথে একই বোনাস নিয়ম
 const { Schema } = mongoose;
 const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace', { useCache: true });
@@ -276,6 +276,11 @@ app.post('/api/admin-mode', (req, res, next) => billEditRateLimit(req, res, next
   res.json({ token: jwt.sign({ purpose: 'cashier-admin-mode', accountId: req.user.accountId }, ADMIN_MODE_SECRET, { expiresIn: '12h' }) });
 }));
 
+const banglaOff = async section => section === 'bangla' && !await banglaEnabled();
+const banglaClosed = res => res.status(403).json({ error: 'বাংলা বিভাগ এখন বন্ধ আছে। পাতাটি রিফ্রেশ করুন।' });
+
+app.get('/api/departments', ah(async (req, res) => res.json({ banglaOn: await banglaEnabled() })));
+
 app.get('/api/auth/session', (req, res) => {
   res.json({
     user: req.user ? {
@@ -298,13 +303,8 @@ app.post('/api/auth/logout', (req, res) => {
 });
 
 // ক্যাশিয়ারের নিজস্ব বিভাগ নির্ধারিত থাকলে সেটিই ধরবে; উভয় বিভাগ/অ্যাডমিন হলে নির্বাচিত সেকশন ধরবে
-function singleCashierSection(user) {
-  const secs = user && Array.isArray(user.section) ? user.section : [];
-  const hasBangla = secs.includes('বাংলা রেস্টুরেন্ট');
-  const hasChinese = secs.includes('চাইনিজ রেস্টুরেন্ট');
-  if (hasBangla && !hasChinese) return 'bangla';
-  if (hasChinese && !hasBangla) return 'chinese';
-  return null;
+function singleCashierSection() {
+  return null; // সব ক্যাশিয়ার বাংলা ও চাইনিজ দুটোতেই বিল করতে ও দেখতে পারেন
 }
 
 function resolveBillSection(user, requested, fallback) {
@@ -351,22 +351,22 @@ app.post('/api/categories', managerOnlyMenuError);
 app.delete('/api/categories', managerOnlyMenuError);
 
 // Waiters — ম্যানেজারের কর্মী তালিকা (Staff) থেকে লগইন করা ক্যাশিয়ারের সেকশন অনুযায়ী অটো লোড
-async function getVisibleWaiters(user) {
-  const userSecs = Array.isArray(user && user.section) ? user.section : [];
-  const filter = { status: 'active', show_in_pos: true };
-  if (userSecs.length > 0) filter.section = { $in: userSecs };
+// section দিলে শুধু সেই ফ্লোরের ওয়েটার
+const DEPT = { bangla: 'বাংলা রেস্টুরেন্ট', chinese: 'চাইনিজ রেস্টুরেন্ট' };
+async function getVisibleWaiters(user, section) {
+  const filter = { status: 'active', show_in_pos: true, ...(section && { section: DEPT[section] }) };
   const staffList = await Staff.find(filter).collation({ locale: 'en', numericOrdering: true }).sort('staffId').select('staffId name role section').lean();
   return staffList.filter(s => isWaiterRole(s.role));
 }
 
-async function validateBillWaiters(req, res, waiters) {
+async function validateBillWaiters(req, res, waiters, section) {
   if (!waiters.length) {
     res.status(400).json({ error: 'বিল সেভ করতে একজন সক্রিয় ওয়েটার বাছুন।' });
     return false;
   }
-  const visibleNames = new Set((await getVisibleWaiters(req.user)).map(s => s.name));
+  const visibleNames = new Set((await getVisibleWaiters(req.user, section)).map(s => s.name));
   if (waiters.some(name => !visibleNames.has(name))) {
-    res.status(400).json({ error: 'শুধু সক্রিয় ওয়েটারকে বিলে যুক্ত করা যাবে।' });
+    res.status(400).json({ error: 'এই বিভাগের সক্রিয় ওয়েটার বাছুন।' });
     return false;
   }
   return true;
@@ -415,7 +415,8 @@ app.post('/api/bills', ah(async (req, res) => {
   const requestHash = orderHash(d);
   const replay = bill => (bill.requestHash === requestHash && !bill.voidedAt ? res.json(bill) : alreadySaved(res, bill));
   if (prior) return replay(prior);
-  if (!await validateBillWaiters(req, res, d.waiters)) return;
+  if (await banglaOff(section)) return banglaClosed(res);
+  if (!await validateBillWaiters(req, res, d.waiters, section)) return;
   const c = await Counter.findOneAndUpdate({ _id: 'bill' }, { $inc: { n: 1 } }, { upsert: true, new: true });
   try {
     res.json(await Bill.create({
@@ -447,9 +448,10 @@ app.post('/api/kot', ah(async (req, res) => {
   if (req.body.billId && (!existing || existing.voidedAt || existing.status !== 'open')) return res.status(409).json({ error: 'এই বিলে আর কিচেন অর্ডার পাঠানো যাবে না।' });
   const section = resolveBillSection(req.user, req.body.section, existing && existing.section);
   if (existing && existing.status !== 'open') return alreadySaved(res, existing);
+  if (!existing && await banglaOff(section)) return banglaClosed(res);
   const d = await buildOrder({ ...req.body, status: 'open' }, section, existing);
   if (!validateTableNo(res, d.tableNo)) return;
-  if (!await validateBillWaiters(req, res, d.waiters)) return;
+  if (!await validateBillWaiters(req, res, d.waiters, section)) return;
   if (existing && removedSent(req.body.lines, existing.kots)) return res.status(409).json({ error: 'কিচেনে পাঠানো আইটেম সরানো যাবে না।' });
   const tickets = newTickets(req.body.lines, existing && existing.kots).map(t => (requestId ? { ...t, requestId } : t));
   if (!tickets.length) return res.status(400).json({ error: 'কিচেনে পাঠানোর মতো নতুন আইটেম নেই।' });
@@ -482,6 +484,7 @@ app.get('/api/kot', ah(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({
     now: new Date(),
+    banglaOn: await banglaEnabled(),
     tickets: bills.flatMap(b => b.kots.filter(t => t.items.length).map(t => ({ billId: String(b._id), no: b.no, tableNo: b.tableNo, waiters: b.waiters, id: t.id, kitchen: t.kitchen, sentAt: t.sentAt, doneAt: t.doneAt, items: t.items })))
   });
 }));
@@ -522,7 +525,7 @@ async function editPaidBill(req, res, existing) {
   // PIN ছাড়া সংশোধন মানে শুধু নতুন আইটেম: ডিসকাউন্ট ও ওয়েটার আগেরটাই থাকবে
   if (!admin && !sameDiscount) return res.status(403).json({ error: 'সেভ হওয়া বিলের ডিসকাউন্ট বদলানো যাবে না।' });
   if (!admin && !sameWaiters) return res.status(403).json({ error: 'সেভ হওয়া বিলের ওয়েটার বদলানো যাবে না।' });
-  if (!sameWaiters && !await validateBillWaiters(req, res, d.waiters)) return;
+  if (!sameWaiters && !await validateBillWaiters(req, res, d.waiters, existing.section || 'bangla')) return;
   const samePaid = (old.paid || 0) === d.paid;
   if (sameLines && sameWaiters && sameTable && sameDiscount && samePaid && old.actualSell != null) return res.status(400).json({ error: 'কোনো পরিবর্তন করা হয়নি।' });
 
@@ -558,7 +561,7 @@ async function finishOpenBill(req, res, existing) {
   const d = await buildOrder({ ...req.body, status: req.body.status || 'paid' }, section, existing);
   if (!validateTableNo(res, d.tableNo)) return;
   if (d.status === 'paid' && !d.lines.length) return res.status(400).json({ error: 'বিলে কোনো আইটেম নেই' });
-  if (!await validateBillWaiters(req, res, d.waiters)) return;
+  if (!await validateBillWaiters(req, res, d.waiters, section)) return;
   const rev = existing.rev || 0;
   const stale = {
     error: 'এই টেবিলে ওয়েটার নতুন আইটেম পাঠিয়েছে। ওপরের টেবিল বাটনে চাপ দিয়ে আবার লোড করুন।'
@@ -616,7 +619,6 @@ const savedBillFilter = req => ({ _id: req.params.id, status: { $ne: 'open' }, v
 
 app.put('/api/bills/:id/hold', ah(async (req, res) => {
   const reason = cleanReason(req.body.reason);
-  if (!reason) return res.status(400).json({ error: 'কেন সরাচ্ছেন, কারণ লিখুন।' });
   const bill = await Bill.findOneAndUpdate({ ...savedBillFilter(req), held: { $ne: true } },
     { $set: { held: true, heldAt: new Date(), heldBy: req.user.name || '', heldReason: reason } }, { new: true });
   bill ? res.json(bill) : res.status(404).json({ error: 'সেভ হওয়া বিল পাওয়া যায়নি।' });
@@ -625,8 +627,7 @@ app.put('/api/bills/:id/hold', ah(async (req, res) => {
 app.post('/api/bills/:id/void', billEditRateLimit, ah(async (req, res) => {
   if (!await checkManagerPin(req, res)) return;
   const admin = isAdminMode(req);
-  const bill = await Bill.findOneAndUpdate({ ...savedBillFilter(req), ...(!admin && { held: true }) },
-    { $set: { held: true, voidedAt: new Date(), voidedBy: (req.user.name || '') + (admin ? ' (অ্যাডমিন)' : '') } }, { new: true });
+  const bill = await Bill.findOneAndDelete({ ...savedBillFilter(req), ...(!admin && { held: true }) });
   bill ? res.json(bill) : res.status(404).json({ error: 'সরানো তালিকায় বিলটি পাওয়া যায়নি।' });
 }));
 
@@ -644,7 +645,7 @@ app.post('/api/removed', ah(async (req, res) => {
 }));
 
 // কিচেনে পাঠানো আইটেম চলমান বিল থেকে সরানো (কাস্টমার খাবে না / খাবার নষ্ট): ম্যানেজার PIN ও কারণ লাগে।
-// বিল ও কিচেন টিকেট থেকে কমে। অ্যাডমিন নিজে করছেন, তাই "সরানো"-তে অপেক্ষায় থাকে না; শুধু রেকর্ড থাকে।
+// বিল ও কিচেন টিকেট থেকে কমে। অ্যাডমিন নিজে করছেন, তাই "সরানো"-তে কিছু জমা থাকে না।
 app.post('/api/bills/:id/remove-line', billEditRateLimit, ah(async (req, res) => {
   const b = req.body, rid = String(b.rid || ''), name = String(b.name || ''), price = +b.price, qty = +b.qty;
   const parcel = !!b.parcel;
@@ -653,8 +654,7 @@ app.post('/api/bills/:id/remove-line', billEditRateLimit, ah(async (req, res) =>
 
   const existing = await Bill.findOne({ _id: req.params.id, ...sectionBillFilter(req.user) });
   if (!existing) return res.status(404).json({ error: 'বিল পাওয়া যায়নি' });
-  // উত্তর হারিয়ে একই অনুরোধ আবার এলে দ্বিতীয়বার কমে না
-  if (await RemovedItem.findById(rid)) return res.json(existing);
+  // একই অনুরোধ আবার এলে rev মেলে না, তাই দ্বিতীয়বার কমে না
   if (existing.status !== 'open' || existing.voidedAt) return res.status(409).json({ error: 'শুধু চলমান বিল থেকে আইটেম সরানো যায়।' });
   const stale = { error: 'বিলটি এর মধ্যে বদলে গেছে। টেবিলটি আবার লোড করুন।' };
   const rev = existing.rev || 0;
@@ -677,21 +677,16 @@ app.post('/api/bills/:id/remove-line', billEditRateLimit, ah(async (req, res) =>
     const kots = trimTickets(rest, (old.kots || []).map(t => ({ ...t, items: t.items.map(x => ({ ...x })) })), name, parcel);
     update = { lines: rest, kots, rev: rev + 1, ...calc(rest, old.waiters || [], existing.section, old.discount) };
   } else {
-    update = { rev: rev + 1, voidedAt: new Date(), voidedBy: req.user.name || '' }; // সব আইটেম সরলে টেবিল খালি, রেকর্ড থাকে
+    update = { rev: rev + 1, voidedAt: new Date(), voidedBy: req.user.name || '' }; // সব আইটেম সরলে টেবিল খালি হয়
   }
   const saved = await Bill.findOneAndUpdate({ _id: existing._id, status: 'open', voidedAt: null, rev: rev || { $in: [0, null] } }, { $set: update }, { new: true });
   if (!saved) return res.status(409).json(stale);
-  await RemovedItem.updateOne({ _id: rid }, { $setOnInsert: {
-    draft: String(b.draft || ''), name, price, qty, parcel,
-    waiter: (old.waiters || []).join(', '), tableNo: old.tableNo || '', section: existing.section,
-    cashierId: req.user.staffId || '', cashierName: req.user.name || '',
-    reason: `অ্যাডমিন সরিয়েছেন (বিল #${old.no})`, voidedAt: new Date(), voidedBy: 'অ্যাডমিন', createdAt: new Date()
-  } }, { upsert: true });
+  if (saved.voidedAt) await Bill.deleteOne({ _id: saved._id }); // সব আইটেম সরলে খালি বিলটি থাকে না
   res.json(saved);
 }));
 
 app.get('/api/removed', ah(async (req, res) =>
-  res.json(await RemovedItem.find(sectionBillFilter(req.user)).sort('-createdAt').limit(1000))));
+  res.json(await RemovedItem.find({ voidedAt: null, ...sectionBillFilter(req.user) }).sort('-createdAt').limit(1000))));
 
 app.put('/api/removed/reason', ah(async (req, res) => {
   const reason = cleanReason(req.body.reason);
@@ -702,8 +697,7 @@ app.put('/api/removed/reason', ah(async (req, res) => {
 
 app.post('/api/removed/void', billEditRateLimit, ah(async (req, res) => {
   if (!await checkManagerPin(req, res)) return;
-  await RemovedItem.updateMany({ _id: { $in: removedIds(req.body.ids) }, voidedAt: null, ...sectionBillFilter(req.user) },
-    { $set: { voidedAt: new Date(), voidedBy: req.user.name || '' } });
+  await RemovedItem.deleteMany({ _id: { $in: removedIds(req.body.ids) }, ...sectionBillFilter(req.user) });
   res.json({ ok: true });
 }));
 
@@ -715,7 +709,7 @@ app.delete('/api/bills/:id', (req, res) => {
 const LIST_FIELDS = '-kots -requestHash -saveRequestId';
 app.get('/api/bills', ah(async (req, res) => {
   const filter = { status: { $ne: 'open' }, ...sectionBillFilter(req.user) };
-  if (req.query.held === '1') return res.json(await Bill.find({ ...filter, held: true }).select(LIST_FIELDS).sort('-createdAt').lean());
+  if (req.query.held === '1') return res.json(await Bill.find({ ...filter, held: true, voidedAt: null }).select(LIST_FIELDS).sort('-createdAt').lean());
   filter.voidedAt = null;
   const from = new Date(req.query.from || ''), to = new Date(req.query.to || '');
   const ranged = !Number.isNaN(from.getTime()) && !Number.isNaN(to.getTime());
@@ -728,7 +722,7 @@ app.get('/api/bills/:id', ah(async (req, res) => res.json(await Bill.findById(re
 app.get('/api/reports/bonus', ah(async (req, res) => {
   const from = req.query.from ? new Date(req.query.from) : new Date(new Date().setHours(0, 0, 0, 0));
   const to = req.query.to ? new Date(req.query.to) : new Date();
-  const bills = await Bill.find({ status: { $ne: 'open' }, voidedAt: null, ...sectionBillFilter(req.user), createdAt: { $gte: from, $lte: to } }).select('waiters bonus total actualSell totalBonus').lean();
+  const bills = await Bill.find({ status: { $ne: 'open' }, voidedAt: null, held: { $ne: true }, ...sectionBillFilter(req.user), createdAt: { $gte: from, $lte: to } }).select('waiters bonus total actualSell totalBonus').lean();
   const out = {};
   bills.forEach(b => (b.waiters || []).forEach(w => { out[w] = (out[w] || 0) + (b.bonus?.each || 0); }));
   res.json({ from, to, bills: bills.length, sales: bills.reduce((s, b) => s + b.total, 0), actualSell: bills.reduce((s, b) => s + (b.actualSell ?? b.total), 0), totalBonus: bills.reduce((s, b) => s + (b.totalBonus || 0), 0), waiters: out });
@@ -737,7 +731,7 @@ app.get('/api/reports/bonus', ah(async (req, res) => {
 app.get('/api/reports/waiters', ah(async (req, res) => {
   const from = req.query.from ? new Date(req.query.from) : new Date(new Date().setHours(0, 0, 0, 0));
   const to = req.query.to ? new Date(req.query.to) : new Date();
-  const bills = await Bill.find({ status: { $ne: 'open' }, voidedAt: null, ...sectionBillFilter(req.user), createdAt: { $gte: from, $lte: to } }).select('no createdAt waiters bonus total lines').sort('-createdAt').lean();
+  const bills = await Bill.find({ status: { $ne: 'open' }, voidedAt: null, held: { $ne: true }, ...sectionBillFilter(req.user), ...(SECTIONS.includes(req.query.section) && { section: req.query.section === 'chinese' ? 'chinese' : { $ne: 'chinese' } }), createdAt: { $gte: from, $lte: to } }).select('no createdAt waiters bonus total lines').sort('-createdAt').lean();
   const out = {};
   bills.forEach(b => (b.waiters || []).forEach(w => {
     const o = out[w] || (out[w] = { name: w, bonus: 0, sales: 0, bills: [] });

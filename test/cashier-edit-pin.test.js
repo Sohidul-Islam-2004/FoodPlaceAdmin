@@ -105,6 +105,7 @@ Bill.create = async value => value;
 billDb.models.Item.find = () => query([]); // মেনুতে নেই → কাস্টম আইটেম
 Counter.findOneAndUpdate = async () => ({ n: 72 });
 let managerPinHash = null;
+require('../src/config/schema').DeptSetting.findById = () => ({ lean: async () => null });
 CashierEditPin.findById = () => ({
   select() { return this; },
   lean: async () => managerPinHash ? { hash: managerPinHash } : null

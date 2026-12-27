@@ -12,7 +12,7 @@
   const PARCELS = PARCEL_DESKS.map((n, i) => [n, 135 + i * 85, 274]);
   const page = $('pg-bill'), floor = $('floor');
   const secs = $('secs');
-  const of = n => DR.filter(d => !isEditBill(d.bill) && String(d.tableNo) === String(n));
+  const of = n => DR.filter(d => !isEditBill(d.bill) && floorOf(d) === SEC && String(d.tableNo) === String(n));
   const running = n => of(n).filter(d => d.cart.length);
 
   const chair = (x, y, turn) => `<g transform="translate(${x} ${y}) rotate(${turn})"><rect class="ch" x="-11" y="-9" width="22" height="18" rx="6"/><rect class="ch" x="-13" y="-12" width="26" height="6" rx="3"/></g>`;
@@ -71,7 +71,9 @@
   function draw() {
     stamp();
     // টেবিলে চাপ দিয়ে যে বিল খোলা যায় না (সংশোধন, একই টেবিলের দ্বিতীয় বিল ইত্যাদি) সেগুলো প্ল্যানের নিচে থাকে
-    const other = DR.filter(d => d.cart.length && (isEditBill(d.bill) || !d.tableNo || running(d.tableNo)[0] !== d));
+    // যে বিল এখন এডিট হচ্ছে সেটা ডান পাশেই খোলা, তাই নিচে আবার দেখানো হয় না
+    const editingNow = d => isEditBill(d.bill) && d.k === CUR && !page.classList.contains('on-floor');
+    const other = DR.filter(d => floorOf(d) === SEC && d.cart.length && !saved(d) && !editingNow(d) && (isEditBill(d.bill) || !d.tableNo || running(d.tableNo)[0] !== d));
     floor.innerHTML = `
       <svg class="fl-room" viewBox="76 158 706 916" aria-label="রেস্টুরেন্টের টেবিল প্ল্যান">${ROOM}${PLAN.map(table).join('')}${PARCELS.map(parcel).join('')}</svg>
       ${other.length ? `<div class="fl-side"><h2>অন্য চলমান বিল</h2>` + other.map(d => `<div class="fl-other"><button type="button" data-k="${d.k}"><span>${e(isEditBill(d.bill) ? draftName(d) : tableName(d.tableNo))}</span><b>${T(netOf(d))}</b></button><button type="button" data-x="${d.k}" aria-label="বাতিল করুন">×</button></div>`).join('') + '</div>' : ''}`;
@@ -89,7 +91,7 @@
     if (!page.classList.contains('menu-open')) return;
     const box = $('mpanel'), top = box.querySelector('.mp-list')?.scrollTop || 0;
     const found = findMenu(Q);
-    const pool = found ? found.list : M.map((m, i) => [m, i]).filter(([m]) => availableInSection(m, SEC));
+    const pool = found ? found.list : M.map((m, i) => [m, i]).filter(([m]) => availableInSection(m, SEC) && inMenuTab(m));
     const groups = CATS.map(c => [c, pool.filter(([m]) => m.category === c).sort(byCode)]).filter(g => g[1].length);
     // অন্য বিভাগে গেলে বা সার্চে বাছা ক্যাটাগরি না থাকলে সব দেখায়
     const picked = groups.filter(([c]) => c === menuCat), shown = picked.length ? picked : groups;
@@ -136,7 +138,7 @@
     const staleEmpty = n && !open ? of(n).filter(d => !d.cart.length && !(d.gone || []).length) : [];
     staleEmpty.forEach(d => { d.bill = null; d.ws = []; d.dc = noDisc(); d.cashGiven = ''; delete d.startedAt; });
     const blank = !open && (staleEmpty[0] || DR.find(d => !d.bill && !d.cart.length && !(d.gone || []).length));
-    if (blank) Object.assign(blank, { tableNo: n, bill: null, ws: [], dc: noDisc(), cashGiven: '', parcel: false });
+    if (blank) Object.assign(blank, { sec: SEC, tableNo: n, bill: null, ws: [], dc: noDisc(), cashGiven: '', parcel: false });
     const d = open || blank || newDraft([], { tableNo: n });
     if (isParcelNo(n)) d.parcel = true;
     openDraft(d);

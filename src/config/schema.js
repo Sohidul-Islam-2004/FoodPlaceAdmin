@@ -99,6 +99,14 @@ const SiteTheme = mongoose.model('SiteTheme', new Schema({
   radius: { type: Number, default: 16, min: 10, max: 24 }
 }, { timestamps: true }));
 
+// বাংলা বিভাগ ক্যাশিয়ার পোর্টালে দেখা যাবে কি না (Super Admin বদলান)
+const DeptSetting = mongoose.model('DeptSetting', new Schema({
+  _id: { type: String, default: 'global' },
+  banglaOn: { type: Boolean, default: true }
+}));
+const banglaEnabled = async () => mongoose.connection.readyState !== 1 // সংযোগ না থাকলে ডিফল্ট: চালু
+  || (await DeptSetting.findById('global').lean())?.banglaOn !== false;
+
 // কর্মীর ছবি আলাদা collection-এ, যাতে কর্মীর তালিকা ভারী না হয়
 const StaffPhoto = mongoose.model('StaffPhoto', new Schema({
   staff: { type: Schema.Types.ObjectId, ref: 'Staff', required: true, unique: true },
@@ -144,6 +152,6 @@ const BalanceSheet = mongoose.model('BalanceSheet', new mongoose.Schema({
   balanceFood: { type: Number, default: 0 }
 }, { timestamps: true, minimize: false }));
 
-module.exports = { SheetHistory, BalanceSheet, Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, SiteTheme, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
+module.exports = { DeptSetting, banglaEnabled, SheetHistory, BalanceSheet, Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, SiteTheme, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
 
 

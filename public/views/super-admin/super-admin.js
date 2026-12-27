@@ -33,6 +33,7 @@
     dashboard.hidden = false;
     $('#welcomeName').textContent = 'Super Admin';
     showStorage();
+    loadDept();
   }
 
   // ডাটাবেস ভরে আসছে কি না (৭০% থেকে লাল সতর্কতা)
@@ -95,6 +96,24 @@
       $('#themeStatus').textContent = error.message;
     }
   }
+
+  // বাংলা বিভাগ চালু/বন্ধ
+  const banglaBox = $('#banglaOn');
+  const paintDept = on => {
+    banglaBox.checked = on;
+    banglaBox.disabled = false;
+    $('#deptStatus').textContent = on ? 'এখন চালু: ক্যাশিয়ার বাংলা ও চাইনিজ দুটোই দেখছেন' : 'এখন বন্ধ: ক্যাশিয়ার শুধু চাইনিজ দেখছেন';
+  };
+  async function loadDept() {
+    try { paintDept((await request('/departments')).banglaOn); }
+    catch (error) { $('#deptStatus').textContent = error.message; }
+  }
+  banglaBox.addEventListener('change', async () => {
+    const on = banglaBox.checked;
+    banglaBox.disabled = true;
+    try { paintDept((await request('/departments', 'PUT', { banglaOn: on })).banglaOn); }
+    catch (error) { paintDept(!on); $('#deptStatus').textContent = error.message; }
+  });
 
   async function request(url, method = 'GET', body) {
     const response = await fetch('/super-admin/api' + url, {

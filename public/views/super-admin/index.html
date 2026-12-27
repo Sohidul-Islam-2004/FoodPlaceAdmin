@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/views/super-admin/super-admin.css?v=8">
   <script src="/shared/js/theme.js" defer></script>
-  <script src="/views/super-admin/super-admin.js?v=7" defer></script>
+  <script src="/views/super-admin/super-admin.js?v=8" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -23,6 +23,7 @@
       <button type="button" data-view="activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>অ্যাক্টিভিটি</button>
       <button type="button" data-view="create"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4"/><path d="M3 21c0-4 3-6 7-6s7 2 7 6M19 7v6M16 10h6"/></svg>নতুন Admin</button>
       <button type="button" data-view="theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8l7-1M12 13h9"/></svg>থিম</button>
+      <button type="button" data-view="dept"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-2 8 2v16M9 21v-6h6v6M8 9h8"/></svg>বিভাগ</button>
       <button type="button" data-view="sales"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg>বিল মোছা</button>
       <button type="button" id="logoutButton" class="out">লগ আউট</button>
     </nav>
@@ -58,6 +59,11 @@
         <div id="actPeople" class="act-people"></div>
         <h3>পূর্ণ লগ</h3>
         <div class="act-log"><table><thead><tr><th>সময়</th><th>কে</th><th>পোর্টাল</th><th>কী হয়েছে</th><th>ডিভাইস</th></tr></thead><tbody id="actRows"></tbody></table></div>
+      </section>
+
+      <section data-page="dept" hidden class="panel">
+        <div class="section-title"><div><h2>রেস্টুরেন্ট বিভাগ</h2><p class="muted">বন্ধ করলে ক্যাশিয়ার পোর্টালে শুধু চাইনিজ থাকবে (চাইনিজের বাংলা মেনু আগের মতোই)। কোনো তথ্য মোছে না।</p></div></div>
+        <label class="access-switch"><input id="banglaOn" type="checkbox" disabled><span><b>বাংলা বিভাগ চালু</b><small id="deptStatus" role="status">লোড হচ্ছে…</small></span></label>
       </section>
 
       <section data-page="sales" hidden class="panel sales-panel">

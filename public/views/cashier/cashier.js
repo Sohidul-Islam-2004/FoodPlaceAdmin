@@ -52,8 +52,9 @@ const DAY = { h: '', w: '' }; // '' = আজ (রাত ১২টার পর �
 let PH = { id: {}, name: {} }; // কর্মীদের ছবি
 
 try { const sv = localStorage.getItem('fpSec'); if (sv === 'bangla' || sv === 'chinese') SEC = sv; } catch (_) { }
+let PREF = SEC; // ক্যাশিয়ারের বাছা বিভাগ
 try { localStorage.removeItem('fpUse'); } catch (_) { }
-const SECN = { bangla: 'বাংলা খাবার', chinese: 'চাইনিজ' };
+const SECN = { bangla: 'বাংলা', chinese: 'চাইনিজ' };
 
 function initSlipResizer() {
   if (slipResizerInitialized) return;
@@ -246,27 +247,20 @@ function showLogin() { location.replace('/?role=cashier'); }
 async function enterApp(user) {
   CURRENT_USER = user;
   const uSecs = Array.isArray(user && user.section) ? user.section : [];
-  if (uSecs.length === 1) {
-    if (uSecs[0] === 'বাংলা রেস্টুরেন্ট') SEC = 'bangla';
-    else if (uSecs[0] === 'চাইনিজ রেস্টুরেন্ট') SEC = 'chinese';
-    try { localStorage.setItem('fpSec', SEC); } catch (_) { }
-  }
-  const secLabel = uSecs.length === 1 ? uSecs[0] : 'সব বিভাগ';
-  if ($('wsec-info')) $('wsec-info').textContent = 'বিভাগ: ' + secLabel;
-  if ($('who-sec')) $('who-sec').textContent = secLabel;
 
   $('login-screen').hidden = true;
   $('app-header').hidden = false;
   $('app-main').hidden = false;
   initSlipResizer();
   $('who').textContent = user.name;
-  $('who').title = [user.staffRole, ...uSecs].filter(Boolean).join(' · ');
+  $('who').title = user.staffRole || '';
   paintMe();
   loadPhotos();
   restoreDrafts();
   init();
   await load();
   go('bill', false);
+  applyDept((await api('/departments').catch(() => ({}))).banglaOn);
 }
 
 function togglePw(showPw = $('login-pin').type === 'password') {
@@ -448,7 +442,10 @@ let SUG = [], SUG_IDX = 0;
 
 // সার্চের নিয়ম /shared/js/menu-search.js-এ
 function findMenu(raw) {
-  return FPMenuSearch.search(M, raw, { aliases: ALIAS_MAP, inSection: m => availableInSection(m, SEC), compare: (a, b) => byCode([a], [b]) });
+  const r = FPMenuSearch.search(M, raw, { aliases: ALIAS_MAP, inSection: m => availableInSection(m, SEC), compare: (a, b) => byCode([a], [b]) });
+  // বাংলা বিভাগে চাইনিজ আইটেম আসে না
+  if (r && r.list) r.list = r.list.filter(([m]) => availableInSection(m, curSection()));
+  return r;
 }
 const isExact = q => { const r = findMenu(q); return !!(r && r.exact); };
 
@@ -501,15 +498,12 @@ function gridCard(m, i, ci, fav) {
 
 function rm() {
   const all = M.map((m, i) => [m, i]), res = findMenu(Q);
-  const pool = res ? res.list : all.filter(([m]) => availableInSection(m, SEC));
+  const pool = res ? res.list : all.filter(([m]) => availableInSection(m, SEC) && inMenuTab(m));
   const inCat = c => pool.filter(([m]) => m.category === c).sort(byCode);
   const cats = CATS.filter(c => inCat(c).length);
   if (CAT && !cats.includes(CAT)) CAT = '';
-  const secCount = k => (res ? pool : all).filter(([m]) => availableInSection(m, k)).length;
 
-  $('secs').innerHTML = Object.keys(SECN).map(k =>
-    `<button type="button" class="${!res && SEC === k ? 'on' : ''}" onclick="setSec('${k}')">${SECN[k]}<small>${secCount(k)}</small></button>`
-  ).join('');
+  $('secs').innerHTML = menuTabs();
 
   $('catpick').innerHTML = `<option value="">সব ক্যাটাগরি (${pool.length})</option>` +
     cats.map(c => `<option value="${e(c)}"${c === CAT ? ' selected' : ''}>${e(c)} (${inCat(c).length})</option>`).join('');
@@ -639,13 +633,36 @@ addEventListener('resize', () => fitGrid());
 setTimeout(fitGrid, 400);
 
 function setCat(c) { CAT = c; rm(); }
+// চাইনিজ ফ্লোরে দুই মেনু: '' = সব, 'bangla' বা 'chinese' = শুধু সেটি (ফ্লোর বদলায় না)
+let MF = '';
+const inMenuTab = m => SEC !== 'chinese' || !MF || secOf(m) === MF;
+function setMenuTab(k) { MF = k; CAT = ''; rm(); }
+function menuTabs() {
+  if (SEC !== 'chinese') return '';
+  const count = k => M.filter(m => !k || secOf(m) === k).length;
+  return [['', 'সব'], ['bangla', 'বাংলা মেনু'], ['chinese', 'চাইনিজ মেনু']].map(([k, label]) =>
+    `<button type="button" class="${MF === k ? 'on' : ''}" onclick="setMenuTab('${k}')">${label}<small>${count(k)}</small></button>`).join('');
+}
+// ফ্লোর বদল: চলমান বিল নিজের ফ্লোরেই থাকে, পর্দায় অন্য ফ্লোরের টেবিল, ওয়েটার, মেনু ও হিসাব আসে
 function setSec(k) {
-  SEC = k; CAT = '';
+  if (printing || k === curSection() || (k === 'bangla' && !BANGLA_ON)) return;
+  SEC = PREF = k; CAT = ''; MF = '';
   try { localStorage.setItem('fpSec', k); } catch (_) { }
   Q = ''; PQ = 0; $('q').value = '';
   syncSearchUi();
+  let d = curDraft();
+  const busy = !isBlank(d);
+  if (busy) {
+    d = DR.find(isBlank);
+    if (!d) DR.push(d = newDraft());
+  }
+  Object.assign(d, { sec: k, ws: [], tableNo: '', dc: noDisc(), cashGiven: '', parcel: false });
+  show(d);
   rm();
-  if (cart.length) rc(); // বিভাগ বদলালে কার্টের মেনু-আইটেমের দামও সেই বিভাগ অনুযায়ী বদলায়
+  window.clearKotMini?.();
+  window.showFloor?.();
+  if (!$('pg-hist').hidden) hl();
+  if (!$('pg-wtr').hidden) wp();
 }
 
 function markQty() {
@@ -728,10 +745,22 @@ function requestIdOf(d) {
   if (!d.rid) { d.rid = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12); storeDrafts(); }
   return d.rid;
 }
-const newDraft = (ws = [], extra = {}) => ({ k: Date.now() + Math.random(), ws, cart: [], bill: null, dirty: true, parcel: false, tableNo: '', ...extra });
+// বিলটি কোন ফ্লোরের
+const floorOf = d => d.sec || (d.bill && d.bill.section) || 'bangla';
+// Super Admin বাংলা বিভাগ বন্ধ রাখলে সুইচ লুকায় ও শুধু চাইনিজ চলে
+let BANGLA_ON = true;
+function applyDept(on) {
+  BANGLA_ON = on !== false;
+  document.body.classList.toggle('no-bangla', !BANGLA_ON);
+  if (!BANGLA_ON && curSection() === 'bangla') setSec('chinese');
+}
+const newDraft = (ws = [], extra = {}) => ({ k: Date.now() + Math.random(), sec: SEC, ws, cart: [], bill: null, dirty: true, parcel: false, tableNo: '', ...extra });
 const curDraft = () => DR.find(d => d.k === CUR);
 const saved = d => isEditBill(d.bill) && !d.dirty;
-const activeW = () => W.filter(w => w.active !== false);
+const DEPT = { bangla: 'বাংলা রেস্টুরেন্ট', chinese: 'চাইনিজ রেস্টুরেন্ট' };
+// ওয়েটার তালিকা সুইচের বিভাগ অনুযায়ী (ক্যাশিয়ারের অ্যাকাউন্ট নয়); বিভাগ না দেওয়া ওয়েটার কোনো ফ্লোরে আসে না
+const inDept = w => (w.section || []).includes(DEPT[curSection()]);
+const activeW = () => W.filter(w => w.active !== false && inDept(w));
 // ওয়েটারের আইডি নম্বর (EMP-064 → 064); ম্যানেজারের দেওয়া আইডি অনুযায়ী সাজানো হয়
 const idNum = w => parseInt(String((w && w.staffId) || '').slice(4), 10) || 1e9;
 const sum = list => list.reduce((s, x) => s + x.p * x.q, 0);
@@ -764,6 +793,8 @@ function show(d) {
   CUR = d.k; gone = d.gone || []; cart = d.cart; sel = new Set(d.ws); bill = d.bill; dirty = d.dirty;
   disc = d.dc || noDisc();
   cashGiven = d.cashGiven || '';
+  // চলতি বিল নিজের বিভাগেই খোলে, খালি টেবিল ক্যাশিয়ারের শেষ বাছাইয়ে
+  SEC = (d.cart.length || d.bill) ? d.sec || (d.bill && d.bill.section) || PREF : PREF;
   tableNo = d.tableNo || (d.bill && d.bill.tableNo) || '';
   rw(); rc(dirty);
 }
@@ -782,7 +813,7 @@ const isBlank = d => !d.cart.length && !(d.gone || []).length && !d.bill;
 function chooseWaiter(name) {
   if (printing) return;
   const now = curDraft();
-  const own = DR.filter(d => !d.bill && d.ws.length === 1 && d.ws[0] === name);
+  const own = DR.filter(d => !d.bill && floorOf(d) === SEC && d.ws.length === 1 && d.ws[0] === name);
   if (own.includes(now)) return openDraft(now);
   // খালি ট্যাবে ওয়েটার বাছলে সেই ট্যাবই তার নামে হবে
   if (isBlank(now) && !own.length) {
@@ -798,7 +829,10 @@ function dropDraft(k, alsoBillId = null) {
   if (!DR.length) DR = [newDraft()];
   // Chrome-এর মতো: চালু ট্যাব বন্ধ হলে পাশের ট্যাবটি খুলবে
   if (k === CUR || !DR.some(d => d.k === CUR)) {
-    const next = DR[Math.min(Math.max(at, 0), DR.length - 1)];
+    // পাশের বিলটি একই ফ্লোরের হতে হবে, নইলে সেভের পর ফ্লোর নিজে থেকে বদলে যেত
+    const same = DR.filter(d => floorOf(d) === SEC || isBlank(d));
+    if (!same.length) DR.push(same[0] = newDraft());
+    const next = same[Math.min(Math.max(at, 0), same.length - 1)];
     show(next);
     if (!next.cart.length || !next.bill || next.bill.status !== 'open') window.clearKotMini?.();
     window.showFloor?.();
@@ -816,8 +850,8 @@ function closeTab(k) {
   dropDraft(k);
 }
 const isEditBill = b => !!b && b.status !== 'open';
-const draftName = d => isEditBill(d.bill) ? `বিল #${d.bill.no} সংশোধন` : (d.ws.join(', ') || 'নতুন বিল');
-const printLabel = () => isEditBill(bill) ? (AUTO_PRINT ? 'সংশোধন সেভ ও প্রিন্ট' : 'সংশোধন সেভ করুন') : AUTO_PRINT ? 'সেভ ও প্রিন্ট' : 'সেভ';
+const draftName = d => isEditBill(d.bill) ? `বিল #${d.bill.no} এডিট` : (d.ws.join(', ') || 'নতুন বিল');
+const printLabel = () => isEditBill(bill) ? (AUTO_PRINT ? 'সেভ ও প্রিন্ট' : 'সেভ করুন') : 'ফাইনাল বিল';
 
 function renderDesk() {
   const now = curDraft(); if (!now) return;
@@ -858,7 +892,7 @@ function tabLabel(d) {
 function renderTabs() {
   numberDrafts();
   const box = $('tabs');
-  box.innerHTML = DR.map(d => {
+  box.innerHTML = DR.filter(d => d.k === CUR || floorOf(d) === SEC).map(d => {
     const on = d.k === CUR, name = tabLabel(d);
     return `<div class="tab${on ? ' on' : ''}">
       <button type="button" class="tab-main" onclick="pickDraft(${d.k})" aria-pressed="${on}" title="${e(name)}">
@@ -924,6 +958,7 @@ function toggleCustom(x = '') {
 function add(i, j, fromSuggest = false) {
   if (printing) return;
   const qty = PQ || 1, isParcel = !!curDraft().parcel || isParcelNo(tableNo);
+  if (!availableInSection(M[i], curSection())) return toast('বাংলা বিভাগে চাইনিজ আইটেম বিক্রি হয় না', 1);
   const m = M[i], v = m.variants[j], n = m.name + (m.variants.length > 1 ? ' (' + v.label + ')' : '');
   const price = unitPrice(v, m);
   const f = cart.find(x => x.n === n && x.p === price && !!x.pr === isParcel);
@@ -1086,12 +1121,7 @@ function rc(changed = true) {
 // t = grandTotal (গ্রাহকের রসিদে যা দেখায়); b = ওয়েটার বোনাস; actual = রেস্টুরেন্টের আসল নিট বিক্রি (শুধু পোর্টালে সেভ হয়)
 // অর্ডারের বিভাগ: সংরক্ষিত বিলের নিজের সেকশন, নইলে এখন যে সেকশনে আছি (সেভের সময় এটাই বিলে যায়)
 // শুধু এক বিভাগের ক্যাশিয়ার হলে অন্য বিভাগের মেনু দেখলেও বিল ও দাম তার নিজের বিভাগেরই থাকে (সার্ভারের নিয়মের মতো)
-const lockedSection = () => {
-  const s = (CURRENT_USER && CURRENT_USER.section) || [];
-  const b = s.includes('বাংলা রেস্টুরেন্ট'), c = s.includes('চাইনিজ রেস্টুরেন্ট');
-  return b === c ? null : b ? 'bangla' : 'chinese';
-};
-const curSection = () => isEditBill(bill) && bill.section ? bill.section : lockedSection() || SEC;
+const curSection = () => isEditBill(bill) && bill.section ? bill.section : SEC;
 // ডুয়াল প্রাইসিং: চাইনিজ বিভাগ + chinese_price > 0 হলে সেই দাম, নইলে সাধারণ দাম
 const unitPrice = (v, m) => FPCalc.unitPrice(v, curSection(), m ? secOf(m) : 'bangla');
 // মেনু থেকে যোড়া লাইনের (mid/vl আছে) দাম বর্তমান বিভাগ অনুযায়ী মিলিয়ে নেয়; কাস্টম ও সংরক্ষিত বিল থেকে আসা লাইন অপরিবর্তিত
@@ -1125,6 +1155,10 @@ function calc() {
 function ri(d = true) {
   dirty = d;
   repriceCart();
+  document.querySelectorAll('.dsw button').forEach(b => {
+    b.classList.toggle('on', b.dataset.s === curSection());
+    b.setAttribute('aria-pressed', b.dataset.s === curSection());
+  });
   const k = calc(), ws = [...sel], n = cart.reduce((s, x) => s + x.q, 0);
   const allAreParcel = cart.length > 0 && cart.every(x => x.pr);
   const bonusText = ws.length && k.b > 0 ? `বোনাস ${T(k.b)}` : '';
@@ -1148,8 +1182,11 @@ function ri(d = true) {
       const difference = Math.round((received - k.t) * 100) / 100;
       const due = difference < 0;
       change.classList.toggle('due', due);
-      change.innerHTML = `${due ? 'আরও দিতে হবে' : 'ফেরত দিতে হবে'} <b>${T(Math.abs(difference))}</b>`;
+      change.innerHTML = `<b>${due ? '− ' : ''}${T(Math.abs(difference))}</b>`;
+      change.title = due ? 'আরও দিতে হবে' : 'ফেরত';
     }
+    const off = k.dc.amount > 0;
+    $('dcamt' + x).textContent = off ? `− ${T(k.dc.amount)}` : '';
     $('bn' + x).textContent = bonusText;
     const pb = $('all-parcel-btn' + x);
     if (pb) {
@@ -1183,7 +1220,7 @@ function ri(d = true) {
   });
 
   const draft = curDraft();
-  if (draft) { Object.assign(draft, { ws, cart, gone, bill, dirty, dc: disc, cashGiven, tableNo }); storeDrafts(); renderDesk(); }
+  if (draft) { Object.assign(draft, { sec: SEC, ws, cart, gone, bill, dirty, dc: disc, cashGiven, tableNo }); storeDrafts(); renderDesk(); }
 }
 
 const discLocked = () => isEditBill(bill) && !window.adminToken && (toast('সেভ হওয়া বিলের ডিসকাউন্ট বদলানো যাবে না', 1), ri(dirty), true);
@@ -1234,6 +1271,7 @@ async function pr() {
   if (!cart.length) return toast('আগে আইটেম যোগ করুন', 1);
   if (!isEditBill(bill) && (sel.size !== 1 || !activeW().some(w => sel.has(w.name))))
     return toast('বিল সেভ করতে একজন সক্রিয় ওয়েটার বাছুন', 1);
+  if (window.kotPending?.()) return toast('আগে KOT প্রিন্ট করুন (F8), তারপর ফাইনাল বিল', 1);
   const free = cart.filter(x => !(x.p > 0));
   if (free.length && !confirm('দাম ছাড়া আইটেম আছে: ' + free.map(x => x.n).join(', ') + '। তবুও সেভ করবেন?')) return;
 
@@ -1242,7 +1280,9 @@ async function pr() {
   const editing = isEditBill(bill);
   if (editing) {
     const before = bill.total, after = calc().t;
-    if (!confirm(`বিল #${bill.no} সংশোধন করবেন?\nআগের মোট ${T(before)} → নতুন মোট ${T(after)}\nসংশোধনকারী হিসেবে আপনার নাম বিলে লেখা থাকবে।`)) return;
+    const { removed } = lineDiff(bill.lines, cart.map(x => ({ name: x.n, price: x.p, qty: x.q, parcel: !!x.pr })));
+    // শুধু যোগ করলে কিছু জিজ্ঞেস করা হয় না
+    if ((removed.length || after < before) && !confirm(`বিল #${bill.no} সংশোধন করবেন?\nআগের মোট ${T(before)} → নতুন মোট ${T(after)}\nসংশোধনকারী হিসেবে আপনার নাম বিলে লেখা থাকবে।`)) return;
   }
 
   // সংশোধনে নতুন যোগ হওয়া পিস: সেভের পর শুধু এগুলোর KOT ছাপা হয়
@@ -1265,7 +1305,7 @@ async function pr() {
     const savedBill = await api(bill ? '/bills/' + bill._id : '/bills', bill ? 'PUT' : 'POST', body);
     bill = savedBill;
     if (editing) {
-      toast('বিল #' + savedBill.no + ' সংশোধন হয়েছে');
+      toast('বিল #' + savedBill.no + ' আপডেট হয়েছে');
       if (AUTO_PRINT) {
         await printReceipt(buildInvoiceHtml({ ...savedBill, cashier: savedBill.cashierName, duplicate: false }));
         window.printAddedKot?.(added, savedBill);
@@ -1368,24 +1408,24 @@ const hl = G(async () => {
   const q = rangeQuery('h'); if (!q) return;
   await sendRemoved();
   const [day, held, removed] = await Promise.all([api('/bills?' + q), api('/bills?held=1'), api('/removed')]);
-  HELD = held.filter(b => !b.voidedAt);
-  VOIDED = held.filter(b => b.voidedAt);
+  const here = x => (x.section || 'bangla') === SEC; // শুধু বাছা ফ্লোরের হিসাব
+  HELD = held.filter(b => !b.voidedAt && here(b));
+  VOIDED = held.filter(b => b.voidedAt && here(b));
   // একই অর্ডারের একই আইটেম এক সারিতে; ডিলিট করা ও বাকি আলাদা
   const groups = new Map();
-  removed.forEach(r => {
+  removed.filter(here).forEach(r => {
     const k = JSON.stringify([r.draft, r.name, r.price, r.parcel, r.waiter, r.cashierId, !!r.voidedAt, r.reason]);
     const g = groups.get(k);
     if (g) { g.qty += r.qty; g.ids.push(r._id); } else groups.set(k, { ...r, ids: [r._id] });
   });
   GONE = [...groups.values()];
-  H = HELD_VIEW ? HELD : day;
+  H = HELD_VIEW ? HELD : day.filter(here);
   rh();
 });
 function showHeld(on) { HELD_VIEW = on; hl(); }
+// সরাতে কারণ বা নিশ্চিতকরণ লাগে না; সরানো বিল কোনো মোট হিসাবে ধরা হয় না
 const holdBill = G(async i => {
-  const reason = (prompt('বিল #' + H[i].no + ' কেন সরাচ্ছেন? (ম্যানেজার দেখবেন)') || '').trim();
-  if (!reason) return;
-  await api(`/bills/${H[i]._id}/hold`, 'PUT', { reason });
+  await api(`/bills/${H[i]._id}/hold`, 'PUT', {});
   toast('বিল #' + H[i].no + ' সরানো তালিকায় গেল');
   await hl();
 });
@@ -1401,16 +1441,10 @@ const voidBill = i => {
     return;
   }
   askPin({
-    title: 'বিল ডিলিট', text: `বিল #${b.no} · ${T(b.total)} · কারণ: ${b.heldReason || 'লেখা নেই'}`, ok: 'ডিলিট করুন',
+    title: 'বিল ডিলিট', text: `বিল #${b.no} · ${T(b.total)}`, ok: 'ডিলিট করুন',
     run
   });
 };
-const reasonRemoved = G(async i => {
-  const reason = (prompt('কেন সরানো হলো? (ম্যানেজার দেখবেন)') || '').trim();
-  if (!reason) return;
-  await api('/removed/reason', 'PUT', { ids: GONE[i].ids, reason });
-  await hl();
-});
 const voidRemoved = i => {
   const g = GONE[i];
   const run = async managerPin => {
@@ -1423,24 +1457,44 @@ const voidRemoved = i => {
     return;
   }
   askPin({
-    title: 'সরানো আইটেম ডিলিট', text: `${g.name} × ${g.qty} · কারণ: ${g.reason || 'লেখা নেই'}`, ok: 'ডিলিট করুন',
+    title: 'সরানো আইটেম ডিলিট', text: `${g.name} × ${g.qty}`, ok: 'ডিলিট করুন',
     run
   });
 };
 // "সরানো" পাতার আইটেম ও ডিলিট করা রেকর্ড
-function removedHtml() {
+function removedHtml(cashier) {
   const when = d => new Date(d).toLocaleDateString('en-GB') + ' ' + clockTime(d);
-  const row = (g, i) => `<div class="rmv">
-    <div><b>${e(g.name)} × ${g.qty}</b>${g.parcel ? ' · পার্সেল' : ''} <span>${T(g.price * g.qty)}</span>
-      <small>${when(g.createdAt)} · ওয়েটার: ${e(g.waiter || '-')}${g.tableNo ? ' · ' + e(tableName(g.tableNo)) : ''} · ক্যাশিয়ার: ${e(g.cashierName || '-')}</small>
-      <small>কারণ: ${e(g.reason || 'লেখা হয়নি')}${g.voidedAt ? ` · ডিলিট: ${when(g.voidedAt)} (${e(g.voidedBy || '-')})` : ''}</small></div>
-    ${g.voidedAt ? '' : `<span class="rmv-acts">${g.reason || window.adminToken ? '' : `<button type="button" class="btn btn-sm" onclick="reasonRemoved(${i})">কারণ লিখুন</button>`}<button type="button" class="btn btn-sm" onclick="voidRemoved(${i})">ডিলিট</button></span>`}
-  </div>`;
-  const pick = done => GONE.map((g, i) => !!g.voidedAt === done ? row(g, i) : '').join('');
-  const open = pick(false);
-  const done = VOIDED.map(b => `<div class="rmv"><div><b>বিল #${b.no}</b> <span>${T(b.total)}</span>
-      <small>কারণ: ${e(b.heldReason || 'লেখা নেই')} · ডিলিট: ${when(b.voidedAt)} (${e(b.voidedBy || '-')})</small></div></div>`).join('') + pick(true);
-  return (open ? `<div class="dayhead"><h3>সরানো আইটেম</h3></div>${open}` : '')
+  const sum = list => list.reduce((s, [g]) => s + g.price * g.qty, 0);
+  const mine = GONE.map((g, i) => [g, i]).filter(([g]) => !cashier || cashierMeta(g).key === cashier);
+  // একই দিন, টেবিল, ওয়েটার ও ক্যাশিয়ারের সরানো আইটেম একটি কার্ডে
+  const cards = list => {
+    const groups = new Map();
+    list.forEach(x => {
+      const g = x[0], k = JSON.stringify([dayLabel(g.createdAt), g.tableNo, g.waiter, g.cashierId]);
+      groups.has(k) ? groups.get(k).push(x) : groups.set(k, [x]);
+    });
+    return [...groups.values()].map(rows => {
+      const f = rows[0][0];
+      return `<article class="hx">
+        <header class="hx-head">
+          <span class="hx-tag">${f.tableNo ? e(tableName(f.tableNo)) : 'টেবিল ছাড়া'}</span>
+          <div class="hx-who"><b>ওয়েটার: ${e(f.waiter || '-')}</b><small>${dayLabel(f.createdAt)} · ক্যাশিয়ার: ${e(f.cashierName || '-')}</small></div>
+          <div class="hx-sum"><b>${T(sum(rows))}</b><small>${rows.length}টি আইটেম</small></div>
+        </header>
+        <ul class="hx-rows">${rows.map(([g, i]) => `<li>
+          <time>${clockTime(g.createdAt)}</time>
+          <div class="hx-name"><b>${e(g.name)}</b> × ${g.qty}${g.parcel ? ' · পার্সেল' : ''}
+            ${g.voidedAt ? `<small>ডিলিট: ${when(g.voidedAt)} (${e(g.voidedBy || '-')})</small>` : ''}</div>
+          <b class="hx-tk">${T(g.price * g.qty)}</b>
+          <span class="hx-acts">${g.voidedAt ? '' : `<button type="button" class="btn btn-sm hx-danger" onclick="voidRemoved(${i})">ডিলিট</button>`}</span>
+        </li>`).join('')}</ul>
+      </article>`;
+    }).join('');
+  };
+  const open = mine.filter(([g]) => !g.voidedAt), gone = mine.filter(([g]) => g.voidedAt);
+  const done = VOIDED.filter(b => !cashier || cashierMeta(b).key === cashier).map(b => `<div class="rmv"><div><b>বিল #${b.no}</b> <span>${T(b.total)}</span>
+      <small>ডিলিট: ${when(b.voidedAt)} (${e(b.voidedBy || '-')})</small></div></div>`).join('') + cards(gone);
+  return (open.length ? `<div class="dayhead"><h3>সরানো আইটেম<span class="pill">${open.length}</span></h3><b>${T(sum(open))}</b></div>${cards(open)}` : '')
     + (done ? `<details class="rmv-done"><summary>ডিলিট করা রেকর্ড</summary>${done}</details>` : '');
 }
 const itemChips = lines => lines.map(l =>
@@ -1479,23 +1533,44 @@ function cashierSummary(rows) {
   });
   return [...grouped.values()];
 }
-function editNote(x) {
+// দুই সংস্করণের আইটেম মিলিয়ে কী যোগ হলো আর কী বাদ গেল
+function lineDiff(before, after) {
+  const map = new Map();
+  const put = (list, sign) => (list || []).forEach(l => {
+    const k = JSON.stringify([l.name, l.price, !!l.parcel]);
+    const row = map.get(k) || { name: l.name, price: l.price, parcel: !!l.parcel, qty: 0 };
+    row.qty += sign * l.qty;
+    map.set(k, row);
+  });
+  put(before, -1); put(after, 1);
+  const rows = [...map.values()];
+  return { added: rows.filter(r => r.qty > 0), removed: rows.filter(r => r.qty < 0).map(r => ({ ...r, qty: -r.qty })) };
+}
+// শুধু আইটেম যোগ করা সাধারণ ব্যাপার; কিছু বাদ গেলে বা মোট কমলে তবেই "সংশোধিত"
+function editHistory(x) {
   const eds = Array.isArray(x.edits) ? x.edits : [];
-  if (!eds.length) return '';
-  const last = eds[eds.length - 1];
-  const net = eds.reduce((s, ed) => s + (+ed.diff || 0), 0);
-  return `<details class="sr-edit"><summary>✎ সংশোধিত${eds.length > 1 ? ' (' + eds.length + ' বার)' : ''} · ${editLabel(net)} · ${e(last.by || 'Admin')}</summary>` +
-    eds.map(ed => `<div class="sr-edit-row">
-      <b>${T(ed.oldTotal)} → ${T(ed.newTotal)}</b> <span class="${ed.diff < 0 ? 'dn' : 'up'}">(${editLabel(ed.diff)})</span>
-      <span class="mu">সংশোধন করেছেন <b>${e(ed.by || 'Admin')}</b> · ${editTime(ed.at)}</span>
-      <div class="bc-items"><span class="mu">আগে:${ed.oldDiscount ? ` (ডিসকাউন্ট ${T(ed.oldDiscount)})` : ''}</span>${itemChips(ed.oldLines || [])}</div>
-    </div>`).join('') + '</details>';
+  return eds.map((ed, i) => {
+    const d = lineDiff(ed.oldLines, i + 1 < eds.length ? eds[i + 1].oldLines : x.lines);
+    return { ...ed, ...d, fix: d.removed.length > 0 || +ed.diff < 0 };
+  });
+}
+const isCorrected = x => editHistory(x).some(h => h.fix);
+function editNote(x) {
+  const line = (l, cls, sign) => `<li class="${cls}"><span>${sign} ${e(l.name)}${l.parcel ? ' · পার্সেল' : ''} × ${l.qty}</span><b>${sign} ${T(l.price * l.qty)}</b></li>`;
+  return editHistory(x).map(h => h.fix
+    ? `<section class="ed ed-fix">
+        <header><strong>✎ সংশোধিত</strong><span class="ed-sum">${T(h.oldTotal)} → ${T(h.newTotal)}</span><b class="ed-diff">${editLabel(+h.diff || 0)}</b><small>${e(h.by || 'Admin')} · ${editTime(h.at)}</small></header>
+        <ul>${h.removed.map(l => line(l, 'out', '−')).join('')}${h.added.map(l => line(l, 'in', '+')).join('')}</ul>
+      </section>`
+    : h.added.length ? `<p class="ed ed-add">পরে যোগ: ${h.added.map(l => `${e(l.name)} × ${l.qty}`).join(', ')} · ${clockTime(h.at)}</p>` : ''
+  ).join('');
 }
 
 async function startEdit(i) {
   const b = H[i];
   if (!b || !(CURRENT_USER && CURRENT_USER.canEditBills)) return;
   let d = DR.find(x => x.bill && x.bill._id === b._id);
+  if (d && saved(d)) { DR = DR.filter(x => x !== d); d = null; } // বদল ছাড়া পুরোনো কপি নয়, বিলটা নতুন করে খোলা
   if (!d) {
     d = newDraft((b.waiters || []).slice(), {
       bill: b,
@@ -1510,15 +1585,36 @@ async function startEdit(i) {
   openDraft(d);
 }
 
+// ক্যাশিয়ার বাছাই: ছবিসহ তালিকা (সাধারণ select-এ ছবি দেখানো যায় না)
+let CASHIER_OPTS = [];
+function paintCashierPick(groups, active) {
+  CASHIER_OPTS = [{ key: '', name: 'সব ক্যাশিয়ার' }, ...groups.slice().sort((a, b) => a.name.localeCompare(b.name, 'bn'))];
+  const face = g => g.key ? avatar(g.name, g.id) : '<span class="av">👥</span>';
+  const now = CASHIER_OPTS.find(g => g.key === active) || CASHIER_OPTS[0];
+  $('hcash').innerHTML = `<summary aria-label="ক্যাশিয়ার: ${e(now.name)}">${face(now)}<b>${e(now.name)}</b></summary>
+    <div class="wdd-menu">${CASHIER_OPTS.map((g, i) =>
+    `<button type="button" class="${g === now ? 'on' : ''}" aria-pressed="${g === now}" onclick="pickCashier(${i})">${face(g)}<b>${e(g.name)}</b></button>`).join('')}</div>`;
+}
+function pickCashier(i) {
+  $('hcash').open = false;
+  $('hcashier').value = CASHIER_OPTS[i].key;
+  rh();
+}
+
+const HB_OPEN = new Set(); // কোন বিলের আইটেম খোলা আছে (তালিকা নতুন করে আঁকলেও থাকে)
+function toggleBill(row, id) {
+  const open = row.parentNode.classList.toggle('open');
+  open ? HB_OPEN.add(id) : HB_OPEN.delete(id);
+  row.querySelector('.hb-no').setAttribute('aria-expanded', open);
+}
+
 function rh() {
   const q = $('hq').value.trim().toLowerCase().replace(/^#/, '');
   const selectedCashier = $('hcashier').value;
-  const groups = cashierSummary(H);
-  $('hcashier').innerHTML = '<option value="">সব ক্যাশিয়ার</option>' +
-    groups.slice().sort((a, b) => a.name.localeCompare(b.name, 'bn'))
-      .map(g => `<option value="${e(g.key)}">${e(g.name)}</option>`).join('');
-  if (groups.some(g => g.key === selectedCashier)) $('hcashier').value = selectedCashier;
-  const activeCashier = $('hcashier').value;
+  const groups = cashierSummary(HELD_VIEW ? H : H.filter(x => !x.held));
+  const activeCashier = groups.some(g => g.key === selectedCashier) ? selectedCashier : '';
+  $('hcashier').value = activeCashier;
+  paintCashierPick(groups, activeCashier);
   const list = H.map((x, i) => [x, i]).filter(([x]) => {
     const cashier = cashierMeta(x);
     const search = [x.no, cashier.name, cashier.id, ...(x.waiters || [])].join(' ').toLowerCase();
@@ -1529,26 +1625,49 @@ function rh() {
   $('h-held').classList.toggle('on', HELD_VIEW);
   $('h-held-count').textContent = HELD.length + GONE.filter(g => !g.voidedAt).length;
   document.querySelector('#pg-hist .datenav').hidden = HELD_VIEW;
+  $('h-sum').hidden = HELD_VIEW;
+  const kept = list.filter(([x]) => !x.held), aside = list.filter(([x]) => x.held);
+  const sumOf = rows => T(rows.reduce((s, [x]) => s + netSell(x), 0));
+  // মোটে শুধু হাতে থাকা বিল; সরানোগুলোর অঙ্ক আলাদা লাল লেখায়
+  $('h-sum').innerHTML = (aside.length ? `<button type="button" class="h-aside" onclick="showHeld(true)">সরানো ${sumOf(aside)}</button>` : '')
+    + `<span>${kept.length.toLocaleString('bn-BD')}টি বিল</span><b>${sumOf(kept)}</b>`;
   $('hb').innerHTML = byDay(list, row => row[0].createdAt).map(([k, rows]) =>
-    `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + netSell(x), 0))}</b></div>
-    <div class="bills">` +
+    // সব বিলে এক দিনই দেখায় — তারিখ ও মোট উপরেই আছে; সরানো তালিকায় দিনভাগ লাগে
+    (HELD_VIEW ? `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + netSell(x), 0))}</b></div>` : '') +
+    `<div class="bills">` +
     rows.filter(([x]) => HELD_VIEW || !x.held).map(([x, i]) => {
       const c = cashierMeta(x);
-      const cut = x.actualSell != null && +x.totalBonus > 0;
-      return `<div class="bl">
-        <div class="bl-no"><span class="bno">#${x.no}</span><small>${clockTime(x.createdAt)}</small></div>
-        <div class="bl-who">${(x.waiters || []).length
-          ? x.waiters.map(n => `<span class="bl-person">${avatar(n)}<b>${e(n)}</b></span>`).join('')
-          : '<b>কাউন্টার / পার্সেল</b>'}<span class="bl-cashier">ক্যাশিয়ার: ${e(c.name)}</span></div>
-        <div class="bl-items"><span class="bc-items">${itemChips(x.lines)}</span>${editNote(x)}${HELD_VIEW ? `<small class="why">কারণ: ${e(x.heldReason || 'লেখা নেই')}${x.heldBy ? ' · ' + e(x.heldBy) : ''}</small>` : ''}</div>
-        <div class="bl-amt"><b>${T(netSell(x))}</b>${x.discount && x.discount.amount ? `<small>ডিসকাউন্ট ${T(x.discount.amount)}</small>` : ''}${cut ? `<small>বিল ${T(x.total)} · বোনাস ${T(x.totalBonus)}</small>` : ''}</div>
-        <div class="bl-acts">${canEditBills ? `<button type="button" class="btn btn-sm" onclick="startEdit(${i})">এডিট</button>` : ''}<button type="button" class="btn btn-sm" onclick="${HELD_VIEW || window.adminToken ? 'voidBill' : 'holdBill'}(${i})">${HELD_VIEW || window.adminToken ? 'ডিলিট' : 'সরান'}</button><button type="button" class="btn btn-sm" onclick="reprintBill(${i})">প্রিন্ট</button></div>
-      </div>`;
-    }).join('') + '</div>' + (!HELD_VIEW && rows.some(([x]) => x.held)
-      ? `<p class="mu">${rows.filter(([x]) => x.held).length}টি বিল সরানো তালিকায় আছে (উপরের মোটে ধরা আছে)।</p>` : '')
+      const remove = HELD_VIEW || window.adminToken;
+      const sub = x.subtotal ?? x.lines.reduce((s, l) => s + l.qty * l.price, 0);
+      const less = (x.discount && x.discount.amount) || 0;
+      const back = Math.round(((+x.paid || 0) - x.total) * 100) / 100;
+      const pay = (label, value, cls = '') => `<div class="${cls}"><dt>${label}</dt><dd>${value}</dd></div>`;
+      const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+      return `<article class="hx hb${HB_OPEN.has(x._id) ? ' open' : ''}">
+        <div class="hb-row" onclick="if(!event.target.closest('.hx-acts')) toggleBill(this, '${x._id}')">
+          <button type="button" class="hb-no" aria-expanded="${HB_OPEN.has(x._id)}"><span class="hx-tag">#${x.no}</span><small>${clockTime(x.createdAt)}</small></button>
+          <div class="hb-who">${(x.waiters || []).length ? avatar(x.waiters[0]) : ''}<div class="hx-who"><b>${e((x.waiters || []).join(', ') || 'কাউন্টার / পার্সেল')}</b><small>${x.tableNo ? e(tableName(x.tableNo)) + ' · ' : ''}${e(c.name)}${isCorrected(x) ? ' <i class="hb-edited">✎ সংশোধিত</i>' : ''}</small></div></div>
+          <div class="hx-sum"><b>${T(netSell(x))}</b></div>
+          <span class="hx-acts">${canEditBills ? `<button type="button" class="btn btn-sm hx-ghost" onclick="startEdit(${i})">${icon('M4 20h4L19 9l-4-4L4 16zM13 7l4 4')}<span>এডিট</span></button>` : ''}<button type="button" class="btn btn-sm hx-danger" onclick="${remove ? 'voidBill' : 'holdBill'}(${i})">${icon('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}<span>${remove ? 'ডিলিট' : 'সরান'}</span></button><button type="button" class="btn btn-sm hx-print" onclick="reprintBill(${i})">${icon('M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z')}<span>প্রিন্ট</span></button></span>
+          <span class="hb-toggle" aria-hidden="true">${icon('M6 9l6 6 6-6')}</span>
+        </div>
+        <div class="hb-more">
+          <table><thead><tr><th>আইটেম</th><th>দর</th><th>পরিমাণ</th><th>টাকা</th></tr></thead>
+          <tbody>${x.lines.map(l => `<tr><td>${e(l.name)}${l.parcel ? ' · পার্সেল' : ''}</td><td>${T(l.price)}</td><td>${l.qty}</td><td>${T(l.price * l.qty)}</td></tr>`).join('')}</tbody>
+          </table>
+          <dl class="hb-pay">
+            ${less ? pay('আইটেম মোট', T(sub)) + pay('ডিসকাউন্ট' + (x.discount.type === 'pct' ? ` (${x.discount.value}%)` : ''), '− ' + T(less), 'less') : ''}
+            ${pay('কাস্টমারের বিল', T(x.total), 'main')}
+            ${x.paid ? pay('ক্যাশ দিয়েছে', T(x.paid)) + (back < 0 ? pay('বাকি', T(-back), 'due') : pay('ফেরত', T(back), 'back')) : ''}
+            ${+x.totalBonus > 0 ? pay('ওয়েটার বোনাস', '− ' + T(x.totalBonus), 'line') + pay('নিট বিক্রি', T(netSell(x))) : ''}
+          </dl>
+          ${editNote(x)}
+        </div>
+      </article>`;
+    }).join('') + '</div>'
   ).join('');
-  if (HELD_VIEW) $('hb').innerHTML += removedHtml();
-  if (!$('hb').innerHTML) $('hb').innerHTML = `<div class="blank">${HELD_VIEW ? 'সরানো কিছু নেই' : 'এই সময়ে কোনো বিল পাওয়া যায়নি'}</div>`;
+  if (HELD_VIEW) $('hb').innerHTML += removedHtml(activeCashier);
+  if (!$('hb').textContent.trim()) $('hb').innerHTML = `<div class="blank">${HELD_VIEW ? 'সরানো কিছু নেই' : 'এই সময়ে কোনো বিল পাওয়া যায়নি'}</div>`;
 }
 
 async function reprintBill(i) {
@@ -1572,53 +1691,87 @@ async function reprintBill(i) {
 /* ---------- Waiters: অর্ডার, বিক্রি, বোনাস ও বিস্তারিত ---------- */
 const wp = G(async () => {
   const q = rangeQuery('w'); if (!q) return;
-  const [waiterList, r] = await Promise.all([api('/waiters'), api('/reports/waiters?' + q)]);
+  const [waiterList, r] = await Promise.all([api('/waiters'), api('/reports/waiters?' + q + '&section=' + SEC)]);
   W = waiterList;
+  const floorW = W.filter(inDept);
   const by = new Map(r.waiters.map(w => [w.name, w]));
   const row = (name, info) => ({ name, bonus: 0, sales: 0, bills: [], staffId: '', section: [], ...by.get(name), ...info });
-  const listed = new Set(W.map(w => w.name));
+  const listed = new Set(floorW.map(w => w.name));
   WD = [
-    ...W.map(w => row(w.name, { staffId: w.staffId || '', section: Array.isArray(w.section) ? w.section : [] })),
+    ...floorW.map(w => row(w.name, { staffId: w.staffId || '', section: Array.isArray(w.section) ? w.section : [] })),
     // তালিকা থেকে বাদ পড়া ওয়েটারের বিক্রিও যেন হারিয়ে না যায়
     ...r.waiters.filter(w => !listed.has(w.name)).map(w => row(w.name))
   ].sort((a, b) => idNum(a) - idNum(b) || a.name.localeCompare(b.name, 'bn'));
 
-  $('ws').innerHTML = stat('মোট বোনাস', T(WD.reduce((sum, w) => sum + w.bonus, 0)));
+  $('ws').innerHTML = `<span>মোট বোনাস</span><b>${T(WD.reduce((sum, w) => sum + w.bonus, 0))}</b>`;
   rwp();
 });
 
 // ক্যাশিয়ার এক বিভাগের হলে ওয়েটারও সেই বিভাগের, তাই নামের নিচে বিভাগ দেখানোর দরকার নেই
 const oneSection = () => Array.isArray(CURRENT_USER && CURRENT_USER.section) && CURRENT_USER.section.length === 1;
 
+const WT_OPEN = new Set(); // কোন ওয়েটারের বিল খোলা আছে (তালিকা নতুন করে আঁকলেও থাকে)
+function toggleWaiter(row, i) {
+  const open = row.parentNode.classList.toggle('open');
+  open ? WT_OPEN.add(WD[i].name) : WT_OPEN.delete(WD[i].name);
+  row.setAttribute('aria-expanded', open);
+}
+
+const WB_OPEN = new Set(); // কোন বিলের আইটেম খোলা আছে
+function waiterBills(w) {
+  if (!w.bills.length) return '<p class="w-none">এই দিনে কোনো বিক্রি নেই</p>';
+  const pay = (label, value, cls = '') => `<div class="${cls}"><dt>${label}</dt><dd>${value}</dd></div>`;
+  return w.bills.map(b => {
+    const key = w.name + '|' + b.no + '|' + b.at;
+    const lines = b.lines || [];
+    const sub = lines.reduce((s, l) => s + l.qty * l.price, 0);
+    const less = Math.round((sub - b.total) * 100) / 100;
+    // একটাই বিল হলে খোলাই থাকে
+    const open = WB_OPEN.has(key) || w.bills.length === 1;
+    return `<details class="wb"${open ? ' open' : ''} data-k="${e(key)}" ontoggle="this.open ? WB_OPEN.add(this.dataset.k) : WB_OPEN.delete(this.dataset.k)">
+      <summary>
+        <span class="wb-no"><b>#${b.no}</b><small>${clockTime(b.at)}</small></span>
+        <span class="wb-count">${lines.length.toLocaleString('bn-BD')}টি আইটেম</span>
+        <b class="wb-total">${T(b.total)}</b>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="wb-more">
+        <table><thead><tr><th>আইটেম</th><th>দর</th><th>পরিমাণ</th><th>টাকা</th></tr></thead>
+        <tbody>${lines.map(l => `<tr><td>${e(l.name)}${l.parcel ? ' · পার্সেল' : ''}</td><td>${T(l.price)}</td><td>${l.qty}</td><td>${T(l.price * l.qty)}</td></tr>`).join('')}</tbody>
+        </table>
+        <dl>
+          ${less > 0 ? pay('আইটেম মোট', T(sub)) + pay('ডিসকাউন্ট', '− ' + T(less), 'less') : ''}
+          ${pay('কাস্টমারের বিল', T(b.total), 'main')}
+          ${pay('ওয়েটার বোনাস' + (b.with > 1 ? ` (${b.with.toLocaleString('bn-BD')} জনে ভাগ)` : ''), T(b.share), 'got')}
+        </dl>
+      </div>
+    </details>`;
+  }).join('');
+}
+
 function rwp() {
   const q = $('wsearch').value.trim().toLowerCase();
   const list = WD.map((w, i) => [w, i]).filter(([w]) => w.name.toLowerCase().includes(q));
-  $('wt').innerHTML = list.map(([w, i]) => `<button type="button" class="pc wc${w.bills.length ? '' : ' idle'}" onclick="wd(${i})">
-    <span class="pc-top">
+  $('wt').innerHTML = list.map(([w, i]) => `<article class="wr${WT_OPEN.has(w.name) ? ' open' : ''}" data-i="${i}">
+    <button type="button" class="wr-row" aria-expanded="${WT_OPEN.has(w.name)}" onclick="toggleWaiter(this, ${i})">
       ${avatar(w.name, w.staffId)}
-      <span class="pc-name">
-        <b>${e(w.name)}</b>
-        ${oneSection() ? '' : `<span class="mu">${e(w.section.join(' · ') || 'ওয়েটার')}</span>`}
-      </span>
-    </span>
-    <span class="wc-nums one"><span class="bonus"><small>বোনাস</small><b>${T(w.bonus)}</b></span></span>
-  </button>`).join('') || `<div class="blank">${WD.length ? 'কোনো ওয়েটার পাওয়া যায়নি' : 'আপনার বিভাগে কোনো সক্রিয় ওয়েটার যুক্ত নেই। ম্যানেজার পোর্টাল থেকে ওয়েটার যোগ করুন।'}</div>`;
+      <span class="wr-name"><b>${e(w.name)}</b>${oneSection() ? '' : `<small>${e(w.section.join(' · ') || 'ওয়েটার')}</small>`}</span>
+      <span class="wr-count">${w.bills.length.toLocaleString('bn-BD')}টি বিল</span>
+      <span class="wr-bonus${w.bonus ? ' got' : ''}"><small>বোনাস</small><b>${T(w.bonus)}</b></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="wr-more">${waiterBills(w)}</div>
+  </article>`).join('') || `<div class="blank">${WD.length ? 'কোনো ওয়েটার পাওয়া যায়নি' : 'আপনার বিভাগে কোনো সক্রিয় ওয়েটার যুক্ত নেই। ম্যানেজার পোর্টাল থেকে ওয়েটার যোগ করুন।'}</div>`;
 }
 
+// ফ্লোরের ওয়েটারে চাপ দিলে তার সারি খুলে সামনে আনে
 function wd(i) {
   const w = WD[i];
   if (!w) return;
-  $('wdlg-name').innerHTML = avatar(w.name, w.staffId) + e(w.name);
-  $('wdlg-sub').textContent = oneSection() ? '' : w.section.join(' · ');
-  $('wdlg-body').innerHTML = `<div class="wc-nums one"><span class="bonus"><small>মোট বোনাস</small><b>${T(w.bonus)}</b></span></div>` + (byDay(w.bills, b => b.at).map(([k, bills]) =>
-    `<h4 class="wd-day">${k}</h4>` + bills.map(b => `<div class="wd-bill">
-      <div class="wd-top"><b>${clockTime(b.at)}</b><span class="mu">বিল #${b.no}</span><b class="wd-amt">${T(b.total)}</b></div>
-      <div class="bc-items">${itemChips(b.lines || [])}</div>
-      <div class="wd-bonus">বোনাস ${T(b.share)}${b.with > 1 ? ` (${b.with} জনে ভাগ)` : ''}</div>
-    </div>`).join('')
-  ).join('') || '<p class="mu pad">এই সময়ে কোনো বিক্রি নেই</p>');
-  $('wdlg').showModal();
-  $('wdlg-body').scrollTop = 0;
+  $('wsearch').value = '';
+  WT_OPEN.add(w.name);
+  rwp();
+  $('wt').querySelector(`[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 
 boot();

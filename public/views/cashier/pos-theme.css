@@ -237,14 +237,77 @@ html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot :is(.dc-row,.cash-settl
 html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .dc-row input{width:100%!important;min-width:0;box-sizing:border-box}
 html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .cash-given{width:100%;min-width:0}
 html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.tot{grid-area:2/1/3/13}
-html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#kot-btn{grid-area:3/1/4/5}
-html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#pre-btn{grid-area:3/5/4/9}
-html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#print-btn{grid-area:3/9/4/13}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#kot-btn{grid-area:3/1/4/7}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#pre-btn{grid-area:3/7/4/13}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#print-btn{grid-area:4/1/5/13}
 @container (min-width:520px){
   html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.dc-row{grid-area:1/1/2/5}
   html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.cash-settle{grid-area:1/5/2/9}
   html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.tot{grid-area:1/9/2/13}
+  html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#kot-btn{grid-area:2/1/3/4}
+  html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#pre-btn{grid-area:2/4/3/7}
+  html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#print-btn{grid-area:2/7/3/13}
+}
+/* বোতাম: Customer Bill ঐচ্ছিক তাই হালকা, Final Bill সবচেয়ে বড় */
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>:is(#kot-btn,#pre-btn,#print-btn){white-space:nowrap;min-width:0;min-height:52px!important}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#pre-btn#pre-btn{background:var(--fp-surface,#fff)!important;color:var(--ink)!important;border:1.5px solid var(--fp-accent,#a26f21)!important;font-size:15px;padding:4px}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#print-btn{font-size:21px}
+@container (max-width:640px){html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>:is(#kot-btn,#pre-btn) kbd{display:none}}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .dc-row input{background:color-mix(in srgb,var(--ink) 5%,var(--fp-surface,#fff))!important;border:0!important;border-radius:8px!important;text-align:right;padding:0 10px}
+html body #pg-bill .dc-amt{margin-left:6px;color:#c0261d;font-size:15px;white-space:nowrap}
+html body #pg-bill .tot-sub{font-size:13px;text-align:center}
+#kot-btn-m{width:100%;min-height:44px;margin-bottom:8px;border:0;border-radius:12px;background:var(--fp-accent,#a26f21);color:var(--fp-accent-ink,#fff);font:700 16px "Hind Siliguri",sans-serif}
+#kot-btn-m:disabled{opacity:.5}
+
+/* নিচের অংশ: তিন কলাম সমান, তিন বোতাম একই রং, লেখা বোল্ড */
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>:is(#kot-btn#kot-btn,#pre-btn#pre-btn,#print-btn#print-btn){background:var(--fp-accent,#a26f21)!important;color:var(--fp-accent-ink,#fff)!important;border:0!important;border-radius:12px!important;font:700 19px "Hind Siliguri",sans-serif!important;min-height:56px!important;opacity:1;box-shadow:0 3px 8px #181a1f26}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>:is(#kot-btn#kot-btn,#pre-btn#pre-btn,#print-btn#print-btn):disabled{opacity:1!important;cursor:default}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>:is(#kot-btn#kot-btn,#pre-btn#pre-btn,#print-btn#print-btn) kbd{font:700 12px sans-serif;background:#ffffff38!important;color:inherit!important;border:0}
+@container (min-width:520px){
   html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#kot-btn{grid-area:2/1/3/5}
   html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#pre-btn{grid-area:2/5/3/9}
   html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#print-btn{grid-area:2/9/3/13}
 }
+@container (max-width:560px){html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>:is(#kot-btn,#pre-btn,#print-btn) kbd{display:none}}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>:is(.dc-row,.cash-settle){border:1.5px solid color-mix(in srgb,var(--ink) 22%,var(--fp-surface,#fff))!important;border-radius:12px!important}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot :is(.dc-row,.cash-settle) label{font-size:15px;font-weight:700}
+html body #pg-bill .slip-foot .dc-amt{font-size:17px;font-weight:700}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.tot>b{font-size:40px;font-weight:700}
+html body #pg-bill .slip-foot .tot-sub{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 10px;font-size:13px;line-height:1.3}
+html body #pg-bill .tot-sub em{font-style:normal;font-weight:700;color:#ff8a80!important}
+html body #pg-bill .tot-sub i{font-style:normal;font-size:11px;opacity:.7}
+#kot-btn-m,#pre-btn-m#pre-btn-m{border:0;background:var(--fp-accent,#a26f21);color:var(--fp-accent-ink,#fff)}
+
+/* ইনপুট: দুই ঘরে একই রকম একটাই বাক্স */
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .dc-row input#dc-val,html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .cash-settle .cash-given-wrap{height:36px!important;box-sizing:border-box;border:1.5px solid color-mix(in srgb,var(--ink) 18%,var(--fp-surface,#fff))!important;border-radius:9px!important;background:var(--fp-surface,#fff)!important;box-shadow:none!important;outline:0!important}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .dc-row input#dc-val:focus,html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .cash-settle .cash-given-wrap:focus-within{border-color:var(--fp-accent,#a26f21)!important}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .cash-given-wrap{display:flex;align-items:center;gap:6px;padding:0 10px!important}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .cash-given-wrap input#cash-given{flex:1;height:100%!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;text-align:right;font-size:19px}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .dc-row input#dc-val{font-size:19px;padding:0 10px!important}
+/* ডিসকাউন্ট ও ফেরতের অঙ্ক: ডানে, বড় */
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .dc-row>label{display:flex;justify-content:space-between;align-items:center;min-height:26px}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>.cash-settle>label{min-height:26px;display:flex;align-items:center}
+html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .dc-row .dc-amt,html body #pg-bill#pg-bill .slip.desktop-slip>.slip-foot .cash-change b{font-size:21px!important;font-weight:700;line-height:26px}
+
+/* বাংলা / চাইনিজ সুইচ */
+html body #pg-bill .custom-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html body #pg-bill .custom-wrap>.dsw{order:2;margin-left:auto;display:flex;gap:3px;padding:3px;border-radius:10px;background:color-mix(in srgb,var(--ink) 9%,var(--fp-surface,#fff))}
+html body #pg-bill .custom-wrap>.addc{order:3;flex-basis:100%}
+html body #pg-bill .dsw button{border:0;border-radius:8px;min-height:32px;padding:2px 16px;background:transparent;color:var(--ink);font:700 15px "Hind Siliguri",sans-serif;cursor:pointer}
+html body #pg-bill .dsw button.on{background:var(--fp-accent,#a26f21);color:var(--fp-accent-ink,#fff)}
+
+/* বিভাগ সুইচ সাইডবারে (বড় স্ক্রিন); ছোট স্ক্রিনে অর্ডার স্লিপেই থাকে */
+html body .dsw-side{display:none}
+@media screen and (min-width:860px){
+  html body #app-header .dsw-side{display:flex;flex:none;gap:4px;width:100%;box-sizing:border-box;margin:0;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--fp-sidebar-ink,#fff) 12%,transparent)}
+  html body #app-header .dsw-side button{flex:1;min-width:0;min-height:42px;padding:2px;border:0;border-radius:9px;background:transparent;color:var(--fp-sidebar-ink,#fff);font:700 16px "Hind Siliguri",sans-serif;cursor:pointer}
+  html body #app-header .dsw-side button.on{background:var(--fp-sidebar-ink,#fff);color:var(--fp-sidebar,#181a1f)}
+  html body.side-off #app-header .dsw-side{flex-direction:column;padding:3px}
+  html body.side-off #app-header .dsw-side button{flex:none;font-size:13px}
+  html body #pg-bill .custom-wrap>.dsw{display:none}
+}
+
+/* বড় স্ক্রিনে বিভাগ বদল শুধু সাইডবারের সুইচে; মেনুর ভেতরের ট্যাব নেই */
+@media screen and (min-width:860px){html body #secs#secs:empty{display:none!important}}
+
+body.no-bangla .dsw{display:none!important}

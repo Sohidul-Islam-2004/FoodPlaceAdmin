@@ -98,7 +98,7 @@
   }
 
   function isMenuItemAvailableInSection(itemSection, businessSection) {
-    return itemSection === businessSection;
+    return businessSection === 'chinese' || itemSection === businessSection; // চাইনিজে দুই মেনুই
   }
 
   // ইনভেন্টরি FIFO: স্টক কয়েকটি স্তরে থাকে [{ q: পরিমাণ, r: দর }], পুরনো দরের মাল আগে খরচ হয়।

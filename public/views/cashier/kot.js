@@ -20,9 +20,10 @@
     }, 0);
   }
   function syncButton() {
-    const n = isEditBill(bill) ? 0 : pendingCount(), btn = $('kot-btn');
-    btn.disabled = sending || !n;
-    btn.innerHTML = `কিচেনে পাঠান${n ? ` (নতুন ${n} পিস)` : ''} <kbd>F8</kbd>`;
+    const n = isEditBill(bill) ? 0 : pendingCount(), btn = $('kot-btn'), mob = $('kot-btn-m');
+    btn.disabled = mob.disabled = sending || !n;
+    btn.innerHTML = `KOT${n ? ` (${n})` : ''} <kbd>F8</kbd>`;
+    mob.textContent = `KOT${n ? ` (${n})` : ''}`;
   }
 
   function printTickets(list, info) {
@@ -43,6 +44,9 @@
     printTickets(Object.entries(by).map(([kitchen, items]) => ({ id: 'ADD', kitchen, sentAt: new Date(), items })), info);
   };
 
+  // কিচেনে না যাওয়া পিস থাকলে ফাইনাল বিল হবে না
+  window.kotPending = () => isEditBill(bill) ? 0 : pendingCount();
+
   window.sendKot = async () => {
     if (sending || printing || isEditBill(bill) || !pendingCount()) return;
     if (sel.size !== 1) return toast('আগে ওয়েটার বাছুন', 1);
@@ -51,7 +55,7 @@
     let done;
     try {
       done = await api('/kot', 'POST', {
-        billId: bill && bill._id, requestId: draft.kotRid || (draft.kotRid = bill ? Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) : requestIdOf(draft)), section: SEC, tableNo, waiters: [...sel],
+        billId: bill && bill._id, requestId: draft.kotRid || (draft.kotRid = bill ? Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12) : requestIdOf(draft)), section: curSection(), tableNo, waiters: [...sel],
         discount: { type: disc.type, value: calc().dc.value },
         lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, special: x.sp, parcel: !!x.pr, kitchen: kitchenOf(x) }))
       });
@@ -97,6 +101,7 @@
       const r = await api('/kot');
       skew = new Date(r.now) - Date.now();
       tickets = r.tickets;
+      applyDept(r.banglaOn);
       drawMini();
       drawFloor();
     } catch (_) { /* পরের বার আবার চেষ্টা */ }

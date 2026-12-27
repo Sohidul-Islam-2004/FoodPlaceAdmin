@@ -8,7 +8,8 @@
   layer.setAttribute('class', 'fl-people');
   layer.setAttribute('aria-hidden', 'true');
   const served = window.fpServed = new Set(); // যে টেবিলে খাবার পৌঁছেছে
-  const groups = new Map(), SPEED = 150, born = Date.now();
+  const groups = new Map(), SPEED = 150;
+  let born = Date.now(), shownSec = null;
   const STAIR = [732, 465], DOOR = [[732, 690], [660, 690]], PAY = [596, 996]; // STAIR = মূল দরজার বাইরে
   const COLORS = ['#e4572e', '#2e86ab', '#8e5ea2', '#f2a104', '#3b7a57', '#d6336c'];
   const bags = {};
@@ -22,7 +23,7 @@
   }
   // এই টেবিলে যা অর্ডার হয়েছে তার একটা নাম
   function dish(id) {
-    const items = DR.find(d => String(d.tableNo) === String(id) && d.cart.length)?.cart;
+    const items = DR.find(d => floorOf(d) === SEC && String(d.tableNo) === String(id) && d.cart.length)?.cart;
     return items ? e(pick(items).n.replace(/\s*\(.*\)$/, '')) : '';
   }
   const FOOD = {
@@ -285,6 +286,13 @@
     const svg = floor.querySelector('svg.fl-room');
     if (!svg) return;
     if (!staff.length) hire();
+    // ফ্লোর বদলালে আগের ফ্লোরের অতিথি ও কাজ সরে যায় (উঠে গিয়ে বিল দেওয়ার দৃশ্য ছাড়া)
+    if (shownSec !== SEC) {
+      shownSec = SEC; born = Date.now(); jobs.length = 0; served.clear();
+      groups.forEach(g => g.people.forEach(p => { p.el.remove(); p.plate?.remove(); }));
+      groups.clear();
+      staff.forEach(a => { a.job = null; a.chain = null; });
+    }
     if (layer.parentNode !== svg) svg.append(desk, layer, bubbles);
     svg.querySelectorAll('.fl-table[data-t]').forEach(t => {
       const amt = t.querySelector('.amt')?.textContent;
@@ -319,7 +327,7 @@
 
   // ওয়েটার সিস্টেমের তালিকা থেকে: যতজন, ততজন, নামসহ
   function roster() {
-    const names = (typeof W === 'undefined' ? [] : W).filter(w => w.active !== false).map(w => w.name || String(w));
+    const names = activeW().map(w => w.name); // শুধু চলতি ফ্লোরের ওয়েটার
     const now = staff.filter(a => a.role === 'waiter');
     if (now.map(a => a.el.dataset.name).join('|') === names.join('|')) return;
     now.forEach(a => { a.el.remove(); staff.splice(staff.indexOf(a), 1); });

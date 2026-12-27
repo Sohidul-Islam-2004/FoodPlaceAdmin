@@ -8,7 +8,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 
-const { Admin, SiteTheme } = require('../../config/schema');
+const { Admin, SiteTheme, DeptSetting, banglaEnabled } = require('../../config/schema');
 
 const router = express.Router();
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
@@ -113,6 +113,23 @@ router.post('/api/sales/clear', clearLimit, superAdminAuth, wrap(async (req, res
   // কোনো বিল না থাকলে বিল নম্বর আবার ১ থেকে
   if (!await db.collection('bills').countDocuments()) await db.collection('counters').deleteOne({ _id: 'bill' });
   res.json({ bills: deleted.bills, removed: deleted.removeditems });
+}));
+
+// ---- বাংলা বিভাগ চালু/বন্ধ ----
+router.get('/api/departments', superAdminAuth, wrap(async (req, res) => {
+  salesDb(); // সংযোগ না থাকলে এখানেই থামে
+  res.json({ banglaOn: await banglaEnabled() });
+}));
+
+router.put('/api/departments', superAdminAuth, wrap(async (req, res) => {
+  const db = salesDb(), banglaOn = req.body?.banglaOn === true;
+  if (!banglaOn) {
+    // চলমান বাংলা বিল থাকলে বন্ধ করলে সেগুলো পর্দা থেকে হারিয়ে যেত
+    const open = await db.collection('bills').countDocuments({ status: 'open', voidedAt: null, section: { $ne: 'chinese' } });
+    if (open) return fail(res, 409, `বাংলায় ${open.toLocaleString('bn-BD')}টি চলমান বিল আছে। ক্যাশিয়ার আগে সেগুলো সেভ করুন, তারপর বন্ধ করুন।`);
+  }
+  await DeptSetting.updateOne({ _id: 'global' }, { $set: { banglaOn } }, { upsert: true });
+  res.json({ banglaOn });
 }));
 
 router.use('/api/admins', superAdminAuth, (req, res, next) => {
