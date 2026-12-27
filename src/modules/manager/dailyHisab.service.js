@@ -223,6 +223,29 @@ function staffDeduction(sheet) {
   return round2(Math.min(sumRows(sheet.staffCost), Math.max(+row.amount || 0, 0)));
 }
 
+// দোকান ভাড়া + মহিলা বেতন (Excel-এর ১৬,০০০ + ৮০০): ম্যানেজমেন্ট হিসাবে ফাউন্ডেশন থেকে বাদ যায়
+const SHOP_LABELS = ['দৈনিক দোকান ভাড়া', 'মহিলা দৈনিক বেতন - ২ জন', 'Daily Shop Rent', 'Mohila Daily Salary - 2 Person'].map(s => s.normalize('NFC'));
+const isShopRow = row => SHOP_LABELS.includes(String((row && row.label) || '').trim().normalize('NFC'));
+
+// Excel শিটের ডান পাশের সমাপনী হিসাব
+function closingTotals(sheet, t) {
+  const shopRent = round2(sumRows((sheet.foundation || []).filter(isShopRow)));
+  const management = round2(t.foundation - shopRent);
+  const gross = round2(t.totalSell - t.running - t.partyCost);
+  const due = round2(sumRows(sheet.due));
+  const dueCollect = round2(sumRows(sheet.dueCollect));
+  const less = round2(sumRows(sheet.less));
+  const todayDeposit = round2(management + t.balance);
+  const bankDeposit = round2(todayDeposit - due + dueCollect);
+  const partyDeposit = round2(t.partyCost + bankDeposit);
+  const pct = n => t.totalSell ? round2(n / t.totalSell * 100) : 0;
+  return {
+    shopRent, management, gross, totalBuy: round2(t.running + t.partyCost), foundationNoShop: round2(t.foundationRaw - shopRent),
+    due, dueCollect, less, stock: round2(sumRows(sheet.stock)), todayDeposit, bankDeposit, partyDeposit, remain: round2(partyDeposit - less),
+    grossPct: pct(gross), netPct: pct(t.balance)
+  };
+}
+
 function sheetTotals(sheet) {
   const breakfast = sumRows(sheet.breakfast);
   const lunch = sumRows(sheet.lunch);
@@ -245,7 +268,7 @@ function sheetTotals(sheet) {
   const totalSell = bangla + other;
   const totalCost = partyCost + purchase + foundation + running + staffCost;
 
-  return {
+  const totals = {
     breakfast,
     lunch,
     dinner,
@@ -264,6 +287,7 @@ function sheetTotals(sheet) {
     totalCost,
     balance: totalSell - totalCost
   };
+  return { ...totals, ...closingTotals(sheet, totals) };
 }
 
 module.exports = {

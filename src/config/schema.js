@@ -110,7 +110,7 @@ const StaffPhoto = mongoose.model('StaffPhoto', new Schema({
 // দৈনিক হিসাব শিট (ম্যানেজারের হাতে লেখা দৈনিক হিসাবের ডিজিটাল রূপ): প্রতি তারিখে একটি শিট
 // প্রতিটি অংশ একটি সারির তালিকা; ম্যানেজার নিজে সারি যোগ/মুছতে ও নাম বদলাতে পারেন
 const sheetRow = new Schema({ label: { type: String, default: '', trim: true, maxlength: 120 }, amount: { type: Number, default: 0, min: 0 }, source: { type: String, enum: ['', 'cashier', 'manual'], default: '' } }, { _id: false });
-const SHEET_KEYS = ['breakfast', 'lunch', 'dinner', 'chinese', 'other', 'foundation', 'running', 'party', 'purchase', 'staffCost'];
+const SHEET_KEYS = ['breakfast', 'lunch', 'dinner', 'chinese', 'other', 'foundation', 'running', 'party', 'purchase', 'staffCost', 'due', 'dueCollect', 'less', 'stock'];
 const dailySheetSchema = new Schema({
   date: { type: String, required: true, unique: true }, // 'YYYY-MM-DD'
   breakfast: { type: [sheetRow], default: [] },  // বাংলা আয়: সকালের নাস্তা (ঘণ্টা ধরে)
@@ -123,6 +123,10 @@ const dailySheetSchema = new Schema({
   party: { type: [sheetRow], default: [] },      // পেছনের পাতা: পার্টি খরচ/বিল
   purchase: { type: [sheetRow], default: [] },   // পেছনের পাতা: নতুন ক্রয়
   staffCost: { type: [sheetRow], default: [] },  // পেছনের পাতা: স্টাফ খরচ + বেতন + অগ্রিম
+  due: { type: [sheetRow], default: [] },        // ম্যানেজমেন্ট বাকি (ফুড ডিউ)
+  dueCollect: { type: [sheetRow], default: [] }, // বাকি আদায়
+  less: { type: [sheetRow], default: [] },       // পার্টি বিল + ব্যাংক জমা থেকে বাদ
+  stock: { type: [sheetRow], default: [] },      // স্টক (শুধু লিখে রাখা)
   rev: { type: Number, default: 0 } // দুজন একসাথে সেভ করলে পুরনোটা আটকায়
 }, { timestamps: true });
 const DailySheet = mongoose.model('DailySheet', dailySheetSchema);

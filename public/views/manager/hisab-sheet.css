@@ -2658,3 +2658,25 @@ body.hs-print .ac-addrow {
 @media (max-width: 1150px) {
     #acct #acBody .cb.cb .cb-scroll { max-height: 60vh; }
 }
+
+/* দৈনিক হিসাব → বস রিপোর্ট (Excel-এর ছকের মতো) */
+#acBody .boss { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; max-width: 1240px; margin: 0 auto; }
+@media (max-width: 1000px) { #acBody .boss { grid-template-columns: minmax(0, 1fr); } #acBody .boss-left { order: 2; } }
+#acBody .boss-left { display: grid; gap: 14px; }
+#acBody .boss-sheet tr.h td { font-weight: 700; font-style: normal; text-align: center; background: #e9e9e9; }
+#acBody .boss-sheet { background: #fff; color: #000; padding: 12px; border: 1px solid #ccc; font-family: Arial, 'Noto Sans Bengali', sans-serif; font-style: italic; }
+#acBody .boss-sheet header { display: grid; text-align: center; font-style: normal; margin-bottom: 8px; }
+#acBody .boss-sheet header em { justify-self: end; font-style: normal; margin-top: 8px; }
+#acBody .boss-sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+#acBody .boss-sheet td { border: 1px solid #c9c9c9; padding: 0 8px; height: 34px; color: #000; }
+#acBody .boss-sheet td:first-child { width: 40px; text-align: center; }
+#acBody .boss-sheet td:last-child { width: 34%; text-align: right; }
+#acBody .boss-sheet tr.b td { font-weight: 700; }
+#acBody .boss-sheet input { width: 100%; min-width: 0; min-height: 0; padding: 4px; border: 0; border-radius: 0; background: #fff8d6; color: #000; font: inherit; }
+#acBody .boss-sheet td:last-child input { text-align: right; }
+#acBody .boss-sheet td:nth-child(2) input { width: calc(100% - 34px); }
+#acBody .boss-sheet button { border: 0; background: none; color: #555; font: inherit; cursor: pointer; }
+#acBody .boss-send { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+#acBody .boss-send button { flex: 1 1 45%; }
+#acBody .boss-left td:first-child:not([colspan]) { display: none; }
+#acBody .boss-left td:nth-child(2) { width: 66%; }

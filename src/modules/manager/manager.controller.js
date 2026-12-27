@@ -590,11 +590,28 @@ const DEFAULT_SHEET = () => ({
   chinese: CHINESE_SLOTS.map(l => row(l)),
   other: ['পার্টি সেল', 'চাইনিজ সেল', 'হল ভাড়া প্রাপ্ত', 'অর্ডারি সেল'].map(l => row(l)),
   foundation: ['স্টাফ বেতন', 'বিদ্যুৎ বিল', 'ওয়াসা বিল', 'ভ্যাট বিল', 'স্টাফ হাউজ ভাড়া', 'ময়লার বিল', 'ফিল্টার পানির বিল', 'হল ভাড়া', 'জেনারেটর রুম বিল', 'দৈনিক দোকান ভাড়া', 'মহিলা দৈনিক বেতন - ২ জন'].map(l => row(l)),
-  running: ['পলিথিন, ঠোঙ্গা, টিস্যু', 'কক ও মোজক (২৫০ মি.)', 'চাইনিজ বাজার', 'কাঁচা বাজার', 'রিটেইল বাজার', 'ফলের বাজার', 'মিডিয়াম চিংড়ি (৬৫০×২ কেজি)', 'মাছ বাজার', 'স্টাফ মাছ বাজার', 'রুটি স্ট্যান্ড চেরি ফ্রুট', 'মার্কিন কাপড় ও ঝাড়ু', 'রুটি স্ট্যান্ড বিস্কুট ক্রাম', 'ফটোকপি', 'খান ডেকোরেটর', 'অফিস স্টেশনারি'].map(l => row(l)),
+  running: ['পলিথিন, ঠোঙ্গা, টিস্যু', 'কক ও মোজক (২৫০ মি.)', 'চাইনিজ বাজার', 'কাঁচা বাজার', 'রিটেইল বাজার', 'ফলের বাজার', 'মিডিয়াম চিংড়ি (৬৫০×২ কেজি)', 'মাছ বাজার', 'স্টাফ মাছ বাজার', 'রুটি স্ট্যান্ড চেরি ফ্রুট', 'মার্কিন কাপড় ও ঝাড়ু', 'রুটি স্ট্যান্ড বিস্কুট ক্রাম', 'ফটোকপি', 'খান ডেকোরেটর', 'অফিস স্টেশনারি', 'মোবাইল রিচার্জ (নাসের স্টোর)'].map(l => row(l)),
   party: ['ডিম (আসাদুল)', 'মুরগি (সালাম)', 'খাসি (লতিফ)', 'গরু (হারুন মোল্লা)', 'নেহারি (সিদ্দিক)', 'পার্সেল বক্স - এস.আর. প্রিন্টিং', 'দই (নান্নু)', 'সিলিন্ডার গ্যাস', 'কয়লা ১ বস্তা', 'মিনারেল ওয়াটার', 'বেকিং ও কাস্টার্ড পাউডার', 'পেপসি ও ডিউ (কেএস)', 'কাবাব মসলা', 'ময়দা বস্তা', 'পাম্প তেল', 'মুদি মাল / গ্রোসারি'].map(l => row(l)),
   purchase: [row(''), row('')],
-  staffCost: [row(''), row('')]
+  staffCost: [row(''), row('')],
+  due: ['চেয়ারম্যান স্যার', 'কামরুল স্যার', 'সঞ্জিদা ম্যাম'].map(l => row(l)),
+  dueCollect: [row('বাকি আদায়')],
+  less: [row('')],
+  stock: [row('স্টক')]
 });
+const CLOSING_KEYS = ['due', 'dueCollect', 'less', 'stock'];
+// পুরনো সেভ করা শিটে সমাপনী অংশ না থাকলে ডিফল্ট সারি দেখায়
+const withClosingRows = sheet => {
+  const base = DEFAULT_SHEET();
+  for (const k of CLOSING_KEYS) if (!sheet[k].length) sheet[k] = base[k];
+  return sheet;
+};
+// অ্যাটেনডেন্স থেকে ওই দিনের উপস্থিত স্টাফ
+async function staffPresentOn(date) {
+  const ids = await Staff.find({ status: 'active', joinDate: { $lte: new Date(date + 'T23:59:59+06:00') } }).distinct('_id');
+  const off = await Attendance.countDocuments({ date, status: { $ne: 'present' }, staff: { $in: ids } });
+  return Math.max(ids.length - off, 0);
+}
 const plainRows = rows => (rows || []).map(r => ({
   label: r.label || '',
   amount: r.amount || 0,
@@ -615,7 +632,7 @@ const draftFor = prev => {
 const cleanSheet = body => {
   const out = {};
   for (const k of SHEET_KEYS) {
-    const rows = k === 'chinese' && body[k] === undefined ? [] : body[k];
+    const rows = (k === 'chinese' || CLOSING_KEYS.includes(k)) && body[k] === undefined ? [] : body[k];
     if (!Array.isArray(rows)) throw new Error('শিটের তথ্য সঠিক নয়');
     if (rows.length > 200) throw new Error('একটি তালিকায় অনেক বেশি সারি');
     out[k] = rows.map(r => {
@@ -686,25 +703,27 @@ app.get('/api/daily/month', wrap(async (q, s) => {
 
 app.get('/api/daily/day/:date', wrap(async (q, s) => {
   if (!validDate(q.params.date)) throw new Error('তারিখ সঠিক নয়');
-  const [doc, cashier] = await Promise.all([
+  const [doc, cashier, staffPresent] = await Promise.all([
     DailySheet.findOne({ date: q.params.date }),
-    getCashierDaySales(q.params.date)
+    getCashierDaySales(q.params.date),
+    staffPresentOn(q.params.date)
   ]);
   const force = q.query.force === '1';
   if (doc) {
     const plain = Object.fromEntries(SHEET_KEYS.map(k => [k, plainRows(doc[k])]));
-    const sheet = mergeCashierIntoSheet(plain, cashier, { saved: true, force });
-    return s.json({ saved: true, rev: doc.rev || 0, sheet, cashier });
+    const sheet = withClosingRows(mergeCashierIntoSheet(plain, cashier, { saved: true, force }));
+    return s.json({ saved: true, rev: doc.rev || 0, sheet, cashier, staffPresent });
   }
   const prev = await DailySheet.findOne({ date: { $lt: q.params.date } }).sort('-date');
   const sheet = mergeCashierIntoSheet(draftFor(prev), cashier, { saved: false, force });
-  s.json({ saved: false, rev: 0, sheet, cashier });
+  s.json({ saved: false, rev: 0, sheet, cashier, staffPresent });
 }));
 
 app.put('/api/daily/day/:date', wrap(async (q, s) => {
   const date = q.params.date;
   if (!validDate(date)) throw new Error('তারিখ সঠিক নয়');
   const data = cleanSheet(q.body || {});
+  for (const k of CLOSING_KEYS) if (q.body?.[k] === undefined) delete data[k]; // পুরনো অ্যাপ থেকে সেভ হলে সমাপনী অংশ মুছবে না
   const stale = () => s.status(409).json({ code: 'STALE', error: 'অন্য কেউ এই দিনের শিট বদলেছেন। নতুন তথ্য আনা হলো; আপনার শেষ বদলটি আবার লিখুন।' });
   const base = Number.isInteger(q.body.rev) ? q.body.rev : null; // পুরনো অ্যাপ rev পাঠায় না
   await withLock('daily:' + date, async () => {

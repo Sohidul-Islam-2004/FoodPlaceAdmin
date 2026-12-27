@@ -1059,7 +1059,7 @@ $('#poForm').onsubmit = safe(async e => {
 });
 
 // ---------- ম্যানেজার: দৈনিক হিসাব শিট (সামনের পাতা, পেছনের পাতা, মাসের তালিকা) ----------
-const AC_KEYS = ['breakfast', 'lunch', 'dinner', 'chinese', 'other', 'foundation', 'running', 'party', 'purchase', 'staffCost'];
+const AC_KEYS = ['breakfast', 'lunch', 'dinner', 'chinese', 'other', 'foundation', 'running', 'party', 'purchase', 'staffCost', 'due', 'dueCollect', 'less', 'stock'];
 const AC_AUTO_KEYS = new Set(['breakfast', 'lunch', 'dinner', 'chinese']);
 const AC_CHINESE_SLOTS = [
   'সকাল ৬টা – দুপুর ১২টা', 'দুপুর ১২টা – বিকাল ৫টা', 'বিকাল ৫টা – সন্ধ্যা ৬টা', 'সন্ধ্যা ৬টা – রাত ৮টা',
@@ -1107,6 +1107,16 @@ const isStaffSalaryRow = r => {
   const s = String((r && r.label) || '').trim().normalize('NFC');
   return s === 'স্টাফ বেতন'.normalize('NFC') || s === 'Staff Salary';
 };
+const AC_SHOP_LABELS = ['দৈনিক দোকান ভাড়া', 'মহিলা দৈনিক বেতন - ২ জন', 'Daily Shop Rent', 'Mohila Daily Salary - 2 Person'].map(s => s.normalize('NFC'));
+function acClosing(d, t) { // Excel শিটের ডান পাশের সমাপনী হিসাব
+  const r2 = n => Math.round(n * 100) / 100;
+  const shopRent = r2(acSum((d.foundation || []).filter(r => AC_SHOP_LABELS.includes(String(r.label || '').trim().normalize('NFC')))));
+  const management = r2(t.foundation - shopRent), gross = r2(t.totalSell - t.running - t.partyCost);
+  const due = r2(acSum(d.due)), dueCollect = r2(acSum(d.dueCollect)), less = r2(acSum(d.less));
+  const todayDeposit = r2(management + t.balance), bankDeposit = r2(todayDeposit - due + dueCollect), partyDeposit = r2(t.partyCost + bankDeposit);
+  const pct = n => t.totalSell ? r2(n / t.totalSell * 100) : 0;
+  return { shopRent, management, gross, totalBuy: r2(t.running + t.partyCost), foundationNoShop: r2(t.foundationRaw - shopRent), due, dueCollect, less, stock: r2(acSum(d.stock)), todayDeposit, bankDeposit, partyDeposit, remain: r2(partyDeposit - less), grossPct: pct(gross), netPct: pct(t.balance) };
+}
 function acTotals(d) { // সার্ভারের হিসাবের সঙ্গে হুবহু এক
   const breakfast = acSum(d.breakfast), lunch = acSum(d.lunch), dinner = acSum(d.dinner);
   const chineseRows = d.chinese || [], otherRows = d.other || [];
@@ -1119,7 +1129,8 @@ function acTotals(d) { // সার্ভারের হিসাবের স�
   const foundation = Math.round((foundationRaw - staffDeduct) * 100) / 100;
   const otherOnly = acSum(otherRows.filter(r => !isChineseSellRow(r))); // চাইনিজ সেল ওপরে চাইনিজ আয়ে গোনা, তাই এখানে আলাদা
   const bangla = breakfast + lunch + dinner, totalSell = bangla + other, backCost = partyCost + purchase + staffCost, totalCost = backCost + foundation + running;
-  return { breakfast, lunch, dinner, bangla, chinese, other, otherOnly, totalSell, foundation, foundationRaw, staffDeduct, running, fr: foundation + running, partyCost, purchase, staffCost, purchaseStaff: purchase + staffCost, frBuy: foundation + running + purchase + staffCost, backCost, totalCost, balance: totalSell - totalCost };
+  const totals = { breakfast, lunch, dinner, bangla, chinese, other, otherOnly, totalSell, foundation, foundationRaw, staffDeduct, running, fr: foundation + running, partyCost, purchase, staffCost, purchaseStaff: purchase + staffCost, frBuy: foundation + running + purchase + staffCost, backCost, totalCost, balance: totalSell - totalCost };
+  return { ...totals, ...acClosing(d, totals) };
 }
 
 const acDayName = date => new Date(date + 'T00:00').toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -1341,18 +1352,8 @@ function acBoardCard({ k, name, slots }) {
     ${slots ? '' : `<button type="button" class="ac-add cb-add" data-add="${k}">+ নতুন সারি</button>`}
   </section>`;
 }
-function acFinalBoard() {
-  const side = (cls, title, list, key, label) => `<section class="cb-card ${cls}"><header><h4>${title}</h4></header>
-    <dl>${list.map(([name, k]) => `<div><dt>${name}</dt><dd>৳ <i data-t="${k}"></i></dd></div>`).join('')}</dl>
-    <footer><span>${label}</span>${acMoney(key)}</footer></section>`;
-  return `<div class="cb cb-final">
-    ${side('is-sell', 'বিক্রি', [['বাংলা বিক্রি', 'bangla'], ['চাইনিজ বিক্রি', 'chinese'], ['অন্যান্য বিক্রি', 'otherOnly']], 'totalSell', 'মোট বিক্রি')}
-    ${side('is-cost', 'খরচ', AC_SEGMENTS.fr.cards.map(c => [c.name, acTotalKey(c.k)]), 'totalCost', 'মোট খরচ')}
-  </div>`;
-}
 // বিক্রি: বাংলা (সকাল-দুপুর, রাত) আর চাইনিজ-অন্যান্য আলাদা ভাগে। খরচ: তিন কলাম, ছোট অংশগুলো একসাথে
 function acBoard() {
-  if (ac.view === 'final') return acFinalBoard();
   const sell = ac.view === 'income', cards = AC_SEGMENTS[ac.view].cards;
   const col = (...keys) => `<div class="cb-col">${keys.map(k => acBoardCard(cards.find(c => c.k === k))).join('')}</div>`;
   const group = (cls, title, key, cols) => `<section class="cb-group ${cls}"><div class="cb-head"><h3>${title}</h3>${acMoney(key)}</div><div class="cb-cols">${cols}</div></section>`;
@@ -1384,7 +1385,7 @@ function acSegment(print) {
     <thead><tr><th>নং</th><th>${cfg.col}</th><th class="g-pay">টাকা</th></tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div></div>`;
 }
 
-const acSheetHtml = print => AC_SEGMENTS[ac.view] ? acSegment(print)
+const acSheetHtml = print => ac.view === 'final' && !print ? window.acBossSection() : AC_SEGMENTS[ac.view] ? acSegment(print)
   : `<div class="hs-sheet">${(ac.view === 'back' ? acBackSheet : acFrontSheet)(print)}</div>`;
 
 function acTotalsInto(root) {
@@ -1408,7 +1409,7 @@ function acSyncSalary() { // স্টাফ খরচ/অগ্রিম বদ
   });
 }
 function acUpdate() {
-  acSyncChinese(); acTotalsInto($('#acBody')); acTotalsInto($('#acFlow')); acSyncSalary();
+  acSyncChinese(); acTotalsInto($('#acBody')); acTotalsInto($('#acFlow')); acSyncSalary(); window.acBossRefresh?.();
   $('#acBalLabel').textContent = acTotals(ac.data).balance < 0 ? 'লোকসান' : 'লাভ';
 }
 
@@ -1437,7 +1438,7 @@ function acFit() {
 window.addEventListener('resize', acFit);
 
 // খালি পড়ে থাকা সারি (নাম ও টাকা কিছুই নেই) দেখানো হয় না; এইমাত্র যোগ করা অংশটি বাদে
-const AC_FREE_KEYS = ['other', 'foundation', 'running', 'party', 'purchase', 'staffCost'];
+const AC_FREE_KEYS = ['other', 'foundation', 'running', 'party', 'purchase', 'staffCost', 'due', 'dueCollect', 'less', 'stock'];
 function acPrune(keep) {
   AC_FREE_KEYS.forEach(k => {
     if (k === keep || !Array.isArray(ac.data[k])) return;
@@ -1461,7 +1462,7 @@ function acSyncBar() {
   $('#acFlow').hidden = !day;
   $('#acMonthBtn').textContent = day ? 'মাসের তালিকা' : '← দিনের হিসাব';
   $('#acFlow').querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === ac.view));
-  ['#acDateBox', '#acStatus', '#acPrintAll'].forEach(s => { $(s).hidden = !day; });
+  ['#acDateBox', '#acStatus', '#acPrintAll', '#acBoss'].forEach(s => { $(s).hidden = !day; });
 }
 function acPrintWindow(title, body) {
   const w = window.open('', '_blank');
@@ -1806,6 +1807,7 @@ const loadAcct = safe(async () => {
   if (id !== acLoadId) return;
   ac.data = Object.fromEntries(AC_KEYS.map(k => [k, ((r.sheet || {})[k] || []).map(x => ({ label: x.label || '', amount: +x.amount || 0, source: x.source || '' }))]));
   ac.cashier = r.cashier || emptyAcCashier();
+  ac.staffPresent = r.staffPresent || 0;
   ['breakfast', 'lunch', 'dinner'].forEach(acEnsureSlots);
   if (ac.data.chinese.length) {
     acEnsureSlots('chinese');
@@ -1825,12 +1827,12 @@ const acGoDate = safe(async d => {
 const acGoView = v => {
   if (v === 'purchase') v = 'fr'; // নতুন ক্রয় এখন ফাউন্ডেশন পাতায়
   ac.view = v; acSyncBar();
-  if (v !== 'month' && ac.loadedDate === ac.date) { acRender(); acStatus(ac.dirty ? 'saving' : ac.saved ? 'saved' : 'draft'); } else loadAcct();
+  if (v !== 'month' && v !== 'final' && ac.loadedDate === ac.date) { acRender(); acStatus(ac.dirty ? 'saving' : ac.saved ? 'saved' : 'draft'); } else loadAcct();
 };
 $('#acPrev').onclick = () => acGoDate(acShift(ac.date, -1));
 $('#acNext').onclick = () => acGoDate(acShift(ac.date, 1));
 $('#acDate').onchange = () => acGoDate($('#acDate').value);
-$('#acPrint').onclick = () => ac.view === 'month' ? printMonthlyAccounts() : printAccounts('view');
+$('#acPrint').onclick = () => ac.view === 'month' ? printMonthlyAccounts() : ac.view === 'final' ? window.acBossPrint() : printAccounts('view');
 $('#acPrintAll').onclick = () => printAccounts('all');
 $('#acView').onchange = () => acGoView($('#acView').value);
 $('#acFlow').onclick = e => { const b = e.target.closest('[data-go]'); if (b) acGoView(b.dataset.go); };
@@ -1884,7 +1886,7 @@ $('#acBody').addEventListener('focusout', e => { // ঘর ছাড়লে �
   if (!inp || inp.classList.contains('bad')) return;
   let n = acNum(inp.value);
   if (!Number.isFinite(n) && window.FPCalc) { n = FPCalc.value(inp.value, true); if (Number.isFinite(n)) { const r = (ac.data[inp.dataset.k] || [])[+inp.dataset.i]; if (r) { r.amount = acBaseFrom(inp.dataset.k, r, n); acUpdate(); acQueue(); } } } // শেষে চিহ্ন রেখে ছাড়লে বাদ দিয়ে হিসাব
-  inp.value = n ? acFmt(n) : '';
+  inp.value = n ? (inp.closest('.boss-sheet') ? n.toLocaleString('en-US') : acFmt(n)) : '';
   inp.classList.remove('bad');
 });
 $('#acBody').addEventListener('dblclick', e => { // হাতে বদলানো ঘরে ডাবল-ক্লিক করলে ক্যাশিয়ারের টাকা ফিরে আসে
