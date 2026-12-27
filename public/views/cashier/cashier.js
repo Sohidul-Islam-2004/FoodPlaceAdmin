@@ -228,6 +228,20 @@ const load = G(async () => {
   rm(); rw(); ri(dirty);
 });
 
+// ম্যানেজার মেনু বা দাম বদলালে পাতা রিফ্রেশ ছাড়াই ক্যাশিয়ারে আসে: ৩০ সেকেন্ড পরপর ও পাতায় ফিরলে মিলিয়ে দেখা
+let menuSig = null;
+async function syncMenu() {
+  if (document.hidden || $('pg-bill').hidden) return;
+  try {
+    const sig = JSON.stringify(await Promise.all([api('/menu'), api('/categories')]));
+    const changed = menuSig !== null && sig !== menuSig;
+    menuSig = sig;
+    if (changed) await load();
+  } catch (_) { } // নেট না থাকলে আগের মেনুই থাকবে, পরেরবার আবার চেষ্টা
+}
+setInterval(syncMenu, 30000);
+document.addEventListener('visibilitychange', syncMenu);
+
 function updateClock() {
   const c = $('clock');
   if (c) c.textContent = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
@@ -259,6 +273,7 @@ async function enterApp(user) {
   restoreDrafts();
   init();
   await load();
+  syncMenu();
   go('bill', false);
   applyDept((await api('/departments').catch(() => ({}))).banglaOn);
 }

@@ -1971,6 +1971,19 @@ const loadMenu = safe(async () => {
   mnRender();
 });
 
+// ক্যাশিয়ার ও সার্ভার যে নিয়মে দাম ধরে (FPCalc.unitPrice), তালিকাতেও ঠিক সেটাই দেখায়।
+// চাইনিজ বিভাগের আইটেম বাংলায় বিক্রি হয় না, তাই তার বাংলা ঘর ফাঁকা।
+function mnPriceTable(m) {
+  const vars = m.variants || [];
+  if (!vars.length) return '';
+  const sec = mn.catSec[m.category] || m.section || 'bangla', many = vars.length > 1;
+  const cell = v => v > 0 ? '৳ ' + money(v) : '<em>দাম নেই</em>';
+  if (sec === 'chinese') return `<table class="mn-pt one"><tbody>${vars.map(v =>
+    `<tr><th scope="row">${many ? esc(v.label) : ''}</th><td>${cell(v.price)}</td></tr>`).join('')}</tbody></table>`;
+  return `<table class="mn-pt"><thead><tr><th></th><th>বাংলা</th><th>চাইনিজ</th></tr></thead><tbody>${vars.map(v =>
+    `<tr><th scope="row">${many ? esc(v.label) : ''}</th><td>${cell(v.price)}</td><td>${cell(FPCalc.unitPrice(v, 'chinese', sec))}</td></tr>`).join('')}</tbody></table>`;
+}
+
 function mnRender() {
   if (mn.cat !== null && !mn.cats.includes(mn.cat)) mn.cat = null;
   const q = ($('#mnQ').value || '').trim().toLowerCase();
@@ -2013,7 +2026,7 @@ function mnRender() {
           </div>
           <button type="button" class="mn-star${FPCalc.stars(m.special) ? ' on' : ''}" title="চাপলে স্টার বাড়বে (৪-এর পর বন্ধ)" aria-label="${bnNum(FPCalc.stars(m.special))}টি স্টার" data-mn-star="${m._id}">${'★'.repeat(FPCalc.stars(m.special)) || '☆'}</button>
         </div>
-        <div class="mn-prices">${(m.variants || []).map(v => `<div class="mn-price-row${v.price > 0 ? '' : ' is-missing'}"><span>${m.variants.length > 1 ? esc(v.label) : 'দাম'}</span><b>${v.price > 0 ? '৳ ' + money(v.price) : 'দাম নেই'}${v.chinese_price > 0 ? ` <small title="চাইনিজ সেকশনে">· চাইনিজ ৳ ${money(v.chinese_price)}</small>` : ''}</b></div>`).join('')}</div>
+        <div class="mn-prices">${mnPriceTable(m)}</div>
         <div class="mn-card-acts">
           <button type="button" class="btn ghost sm" data-mn-edit="${m._id}">এডিট</button>
           <button type="button" class="btn ghost sm mn-danger" data-mn-del="${m._id}">মুছুন</button>
@@ -2024,7 +2037,7 @@ function mnRender() {
 }
 
 function mnAddVarRow(label = '', price = '', chinesePrice = '') {
-  $('#mnVars').insertAdjacentHTML('beforeend', `<div class="mn-vrow"><input class="mn-vl" placeholder="সাইজ (যেমন হাফ/ফুল)" value="${esc(label)}"><input class="mn-vp" type="text" data-calc="num" autocomplete="off" inputmode="decimal" placeholder="দাম (৳)" value="${esc(price)}"><input class="mn-vc" type="text" data-calc="num" autocomplete="off" inputmode="decimal" placeholder="চাইনিজ দাম (ঐচ্ছিক)" title="চাইনিজ সেকশনে অর্ডার হলে এই দাম বসবে; খালি রাখলে সাধারণ দাম" value="${esc(chinesePrice)}"><button type="button" class="mn-vx" aria-label="সাইজ সরান">×</button></div>`);
+  $('#mnVars').insertAdjacentHTML('beforeend', `<div class="mn-vrow"><input class="mn-vl" placeholder="সাইজ (যেমন হাফ/ফুল)" value="${esc(label)}"><input class="mn-vp" type="text" data-calc="num" autocomplete="off" inputmode="decimal" placeholder="দাম (৳)" value="${esc(price)}"><input class="mn-vc" type="text" data-calc="num" autocomplete="off" inputmode="decimal" placeholder="ঐচ্ছিক" title="চাইনিজ সেকশনে অর্ডার হলে এই দাম বসবে; খালি রাখলে সাধারণ দাম" value="${esc(chinesePrice)}"><button type="button" class="mn-vx" aria-label="সাইজ সরান">×</button></div>`);
 }
 
 function mnOpenForm(id = null) {
@@ -2050,6 +2063,7 @@ function mnOpenForm(id = null) {
   }
   $('#mnDlgTitle').textContent = m ? 'আইটেম পরিবর্তন করুন' : 'নতুন আইটেম যোগ করুন';
   $('#mnSaveBtn').textContent = m ? 'পরিবর্তন সংরক্ষণ' : 'আইটেম যোগ করুন';
+  mnPriceFields();
   $('#mnItemDlg').showModal();
   $('#mnName').focus();
 }
@@ -2072,7 +2086,13 @@ $('#mnVars').onclick = e => {
   btn.closest('.mn-vrow').remove();
   if (!$('#mnVars').children.length) mnAddVarRow();
 };
+// চাইনিজ ক্যাটাগরিতে দাম একটাই, তাই দ্বিতীয় ঘর থাকে না
+function mnPriceFields() {
+  $('#mnItemDlg').classList.toggle('one-price', (mn.catSec[$('#mnCatPick').value] || 'bangla') === 'chinese');
+}
+
 $('#mnCatPick').onchange = () => {
+  mnPriceFields();
   if (!mn.editId) $('#mnCode').value = mnNextCode($('#mnCatPick').value);
 };
 

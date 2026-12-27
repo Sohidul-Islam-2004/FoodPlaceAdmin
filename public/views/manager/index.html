@@ -16,7 +16,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="manager.css?v=20261226a">
+<link rel="stylesheet" href="manager.css?v=20261228c">
 <link rel="stylesheet" href="hisab-sheet.css?v=20261227x">
 <link rel="stylesheet" href="/shared/css/theme.css?v=4">
 <link rel="stylesheet" href="/shared/css/inventory.css">
@@ -254,7 +254,8 @@
         <label>বিবরণ (ঐচ্ছিক)<input id="mnNote" placeholder="সেট বা কম্বোর বিবরণ"></label>
         <label class="wide">ক্যাটাগরি<select id="mnCatPick" required></select></label>
         <div class="wide mn-vwrap">
-          <div class="mn-vhead"><span>সাইজ ও দাম (৳) <small style="font-weight:400;opacity:.7">· চাইনিজ দাম ঐচ্ছিক</small></span><button type="button" class="btn ghost sm" id="mnAddVarBtn">+ আরেকটি সাইজ</button></div>
+          <div class="mn-vhead"><span>সাইজ ও দাম (৳) <small class="mn-cn-hint" style="font-weight:400;opacity:.7">· চাইনিজ ঘর খালি রাখলে বাংলার দামই বসবে</small></span><button type="button" class="btn ghost sm" id="mnAddVarBtn">+ আরেকটি সাইজ</button></div>
+          <div class="mn-vrow mn-vlabels" aria-hidden="true"><span>সাইজ</span><span class="bn">বাংলা দাম</span><span class="cn">চাইনিজ দাম</span><span></span></div>
           <div id="mnVars" class="mn-vars"></div>
         </div>
         <fieldset class="wide mn-stars"><legend>ওয়েটার বোনাস স্টার (প্রতি পিসে)</legend><label><input type="radio" name="mnStars" value="0" checked><span>স্টার নেই<small>৳০</small></span></label><label><input type="radio" name="mnStars" value="1"><span>★<small>৳৫</small></span></label><label><input type="radio" name="mnStars" value="2"><span>★★<small>৳১০</small></span></label><label><input type="radio" name="mnStars" value="3"><span>★★★<small>৳১৫</small></span></label><label><input type="radio" name="mnStars" value="4"><span>★★★★<small>৳২০</small></span></label></fieldset>
@@ -285,7 +286,7 @@
 <script src="/shared/js/calc.js"></script>
 <script src="/shared/js/calc-input.js"></script>
 <script src="/shared/js/bangla-menu-codes.js"></script>
-<script src="manager.js?v=20261227x"></script>
+<script src="manager.js?v=20261228b"></script>
 <script src="boss-report.js?v=3"></script>
 <script src="menu-print.js"></script>
 <script src="/shared/js/qr.js"></script>
