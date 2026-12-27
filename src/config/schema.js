@@ -67,7 +67,8 @@ const adjSchema = new Schema({
   month: String,
   bonus: { type: Number, default: 0 }, // ভাতা
   loan: { type: Number, default: 0 },  // লোন কর্তন
-  advance: { type: Number, default: 0 }
+  advance: { type: Number, default: 0 },
+  advanceLog: { type: [new Schema({ date: String, amount: Number }, { _id: false })], default: [] } // কোন দিনে কত অগ্রিম (দৈনিক হিসাবের জন্য)
 });
 adjSchema.index({ staff: 1, month: 1 }, { unique: true });
 adjSchema.index({ month: 1 });
@@ -117,7 +118,7 @@ const StaffPhoto = mongoose.model('StaffPhoto', new Schema({
 
 // দৈনিক হিসাব শিট (ম্যানেজারের হাতে লেখা দৈনিক হিসাবের ডিজিটাল রূপ): প্রতি তারিখে একটি শিট
 // প্রতিটি অংশ একটি সারির তালিকা; ম্যানেজার নিজে সারি যোগ/মুছতে ও নাম বদলাতে পারেন
-const sheetRow = new Schema({ label: { type: String, default: '', trim: true, maxlength: 120 }, amount: { type: Number, default: 0, min: 0 }, source: { type: String, enum: ['', 'cashier', 'manual'], default: '' } }, { _id: false });
+const sheetRow = new Schema({ label: { type: String, default: '', trim: true, maxlength: 120 }, amount: { type: Number, default: 0, min: 0 }, source: { type: String, enum: ['', 'cashier', 'manual', 'advance'], default: '' } }, { _id: false });
 const SHEET_KEYS = ['breakfast', 'lunch', 'dinner', 'chinese', 'other', 'foundation', 'running', 'party', 'purchase', 'staffCost', 'due', 'dueCollect', 'less', 'stock'];
 const dailySheetSchema = new Schema({
   date: { type: String, required: true, unique: true }, // 'YYYY-MM-DD'

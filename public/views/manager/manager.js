@@ -1219,13 +1219,14 @@ function acCells(k, i, print, { fixed = null, bn = false, del = false } = {}) {
   const chineseAuto = k === 'other' && r && isChineseSellRow(r);
   const label = fixed ?? (bn ? acBn(r && r.label) : acShow(r && r.label));
   const shownAmt = r ? acShownAmt(k, r) : 0, amount = shownAmt ? acFmt(shownAmt) : '';
-  const readAmt = chineseAuto && (ac.data.chinese || []).length > 0;
+  const advance = !!r && r.source === 'advance'; // বেতন শিট থেকে আসা অগ্রিম: এখানে বদলানো যায় না
+  const readAmt = advance || (chineseAuto && (ac.data.chinese || []).length > 0);
   const state = acCellState(k, r);
   if (print) return `<td class="l">${esc(label)}</td><td class="a">${amount}</td>`;
-  const lab = fixed != null || chineseAuto
+  const lab = fixed != null || chineseAuto || advance
     ? `<td class="l">${esc(label)}</td>`
     : `<td class="l"><input data-k="${k}" data-i="${i}" data-f="label" value="${esc(label)}" maxlength="120" aria-label="বিবরণ">${del ? `<button type="button" class="ac-del" data-del="${k}" data-i="${i}" aria-label="সারিটি মুছুন" title="সারিটি মুছুন">×</button>` : ''}</td>`;
-  return `${lab}<td class="a ${state.cls}" title="${esc(state.title)}"><input data-k="${k}" data-i="${i}" data-f="amount" data-calc value="${amount}" inputmode="decimal" autocomplete="off" aria-label="${esc(label || 'টাকা')}"${readAmt ? ' readonly tabindex="-1" title="চাইনিজ শিট থেকে অটো"' : ''}></td>`;
+  return `${lab}<td class="a ${state.cls}" title="${esc(state.title)}"><input data-k="${k}" data-i="${i}" data-f="amount" data-calc value="${amount}" inputmode="decimal" autocomplete="off" aria-label="${esc(label || 'টাকা')}"${readAmt ? ` readonly tabindex="-1" title="${advance ? 'বেতন শিটের অগ্রিম' : 'চাইনিজ শিট থেকে অটো'}"` : ''}></td>`;
 }
 
 const AC_EMPTY3 = '<td class="none"></td><td class="none"></td><td class="none"></td>';

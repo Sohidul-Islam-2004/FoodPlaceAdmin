@@ -152,7 +152,7 @@ function mergeCashierIntoSheet(sheet, cashier, { saved = false, force = false } 
     out[k] = (rows || []).map(r => ({
       label: r.label || '',
       amount: round2(r.amount),
-      source: r.source === 'cashier' || r.source === 'manual' ? r.source : ''
+      source: ['cashier', 'manual', 'advance'].includes(r.source) ? r.source : ''
     }));
   }
 
@@ -246,6 +246,30 @@ function closingTotals(sheet, t) {
   };
 }
 
+// বেতন শিটে অগ্রিম কমলে/বাড়লে কোন তারিখে কত — বাড়লে আজকের তারিখে, কমলে সবচেয়ে নতুন এন্ট্রি থেকে কাটে
+function applyAdvanceDelta(log, delta, date) {
+  const out = (log || []).map(e => ({ date: e.date, amount: round2(e.amount) })).sort((a, b) => a.date.localeCompare(b.date));
+  if (delta > 0) {
+    const today = out.find(e => e.date === date);
+    if (today) today.amount = round2(today.amount + delta);
+    else out.push({ date, amount: round2(delta) });
+  }
+  let cut = round2(-delta);
+  for (let i = out.length - 1; i >= 0 && cut > 0; i--) {
+    const take = Math.min(cut, out[i].amount);
+    out[i].amount = round2(out[i].amount - take);
+    cut = round2(cut - take);
+  }
+  return out.filter(e => e.amount > 0);
+}
+
+// ওই দিনের অগ্রিমগুলো 'স্টাফ খরচ + বেতন + অগ্রিম' অংশের শুরুতে বসে; পুরনো অটো সারি বাদ (বেতন শিটই আসল হিসাব)
+function withAdvances(sheet, advances) {
+  const own = (sheet.staffCost || []).filter(r => r.source !== 'advance');
+  const auto = (advances || []).map(a => ({ label: a.label.slice(0, 120), amount: round2(a.amount), source: 'advance' }));
+  return { ...sheet, staffCost: [...auto, ...own] };
+}
+
 function sheetTotals(sheet) {
   const breakfast = sumRows(sheet.breakfast);
   const lunch = sumRows(sheet.lunch);
@@ -297,6 +321,8 @@ module.exports = {
   CHINESE_SLOTS,
   AUTO_KEYS,
   isChineseSellRow,
+  applyAdvanceDelta,
+  withAdvances,
   isStaffSalaryRow,
   staffDeduction,
   normLabel,

@@ -13,7 +13,7 @@ const crypto = require('crypto');
 const path = require('path');
 
 const { Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS, BalanceSheet, SheetHistory } = require('../../config/schema');
-const { BANGLA_BREAKFAST_SLOTS, BANGLA_LUNCH_SLOTS, BANGLA_DINNER_SLOTS, CHINESE_SLOTS, isChineseSellRow, emptyCashierDay, getCashierDaySales, getCashierMonthSales, mergeCashierIntoSheet, sheetTotals } = require('./dailyHisab.service');
+const { BANGLA_BREAKFAST_SLOTS, BANGLA_LUNCH_SLOTS, BANGLA_DINNER_SLOTS, CHINESE_SLOTS, isChineseSellRow, applyAdvanceDelta, withAdvances, emptyCashierDay, getCashierDaySales, getCashierMonthSales, mergeCashierIntoSheet, sheetTotals } = require('./dailyHisab.service');
 const { withLock } = require('../../utils/tx');
 const { createManagerAuth } = require('../../middlewares/auth.middleware');
 const { isWaiterRole, isTruthyFlag } = require('../../utils/roles');
@@ -566,7 +566,17 @@ app.put('/api/adjust', wrap(async (q, s) => {
   const { staff, month, bonus, loan, advance } = q.body;
   if (!validYm(month)) throw new Error('মাস সঠিক নয়');
   if ([bonus, loan, advance].some(v => +v < 0)) throw new Error('টাকার পরিমাণ ঋণাত্মক হতে পারবে না');
-  s.json(await Adjust.findOneAndUpdate({ staff, month }, Object.fromEntries(Object.entries({ bonus, loan, advance }).filter(([, v]) => v !== undefined).map(([k, v]) => [k, +v || 0])), { upsert: true, new: true }));
+  const set = Object.fromEntries(Object.entries({ bonus, loan, advance }).filter(([, v]) => v !== undefined).map(([k, v]) => [k, +v || 0]));
+  await withLock(`adjust:${staff}:${month}`, async () => {
+    if (advance !== undefined) {
+      const current = await Adjust.findOne({ staff, month }).lean();
+      const today = bdNow().toISOString().slice(0, 10);
+      let delta = set.advance - (current?.advance || 0);
+      if (delta > 0 && month < today.slice(0, 7)) delta = 0; // পুরনো মাস সংশোধন করলে আজকের খরচে যোগ হয় না
+      if (delta) set.advanceLog = applyAdvanceDelta(current?.advanceLog, delta, today);
+    }
+    s.json(await Adjust.findOneAndUpdate({ staff, month }, set, { upsert: true, new: true }));
+  });
 }));
 
 app.post('/api/adjust/copy', wrap(async (q, s) => {   // আগের মাসের ভাতা ও লোন কর্তন নতুন মাসে আনে (অগ্রিম প্রতি মাসে নতুন, তাই আনা হয় না)
@@ -612,10 +622,29 @@ async function staffPresentOn(date) {
   const off = await Attendance.countDocuments({ date, status: { $ne: 'present' }, staff: { $in: ids } });
   return Math.max(ids.length - off, 0);
 }
+const ADVANCE_ROLES = { chef: 'রাঁধুনি', cook: 'রাঁধুনি', cleaner: 'পরিচ্ছন্নতাকর্মী', waiter: 'পরিবেশনকর্মী', cashier: 'ক্যাশিয়ার', manager: 'ব্যবস্থাপক', helper: 'সহকারী', dishwasher: 'বাসন পরিষ্কারক' };
+// বেতন শিটে যেসব দিনে অগ্রিম দেওয়া হয়েছে: তারিখ → [{ label: 'নাম (পদবী)', amount }]
+async function advancesByDate(match) {
+  const docs = await Adjust.find({ 'advanceLog.date': match }).lean();
+  const staff = docs.length ? await Staff.find({ _id: { $in: docs.map(d => d.staff) } }, 'name role').lean() : [];
+  const byId = new Map(staff.map(x => [String(x._id), x]));
+  const out = new Map();
+  for (const d of docs) {
+    const who = byId.get(String(d.staff));
+    const role = String(who?.role || '').trim();
+    const label = who ? who.name + (role ? ` (${ADVANCE_ROLES[role.toLowerCase()] || role})` : '') : 'মুছে ফেলা কর্মী';
+    for (const e of d.advanceLog) {
+      if (!(typeof match === 'string' ? e.date === match : match.test(e.date))) continue;
+      if (!out.has(e.date)) out.set(e.date, []);
+      out.get(e.date).push({ label, amount: e.amount });
+    }
+  }
+  return out;
+}
 const plainRows = rows => (rows || []).map(r => ({
   label: r.label || '',
   amount: r.amount || 0,
-  source: r.source === 'cashier' || r.source === 'manual' ? r.source : ''
+  source: ['cashier', 'manual', 'advance'].includes(r.source) ? r.source : ''
 }));
 // নতুন তারিখে আগের শিটের সারি-নাম আসে (ম্যানেজারের যোগ করা সারিসহ); দৈনিক ফাউন্ডেশনের টাকাও আসে, বাকি টাকা ফাঁকা
 const draftFor = prev => {
@@ -639,7 +668,7 @@ const cleanSheet = body => {
       const label = String((r && r.label) ?? '').trim().slice(0, 120), n = r && r.amount !== '' && r.amount != null ? Number(r.amount) : 0;
       if (!Number.isFinite(n) || n < 0 || n > 1e9) throw new Error('টাকার পরিমাণ সঠিক নয়');
       const rawSource = r && typeof r.source === 'string' ? r.source : '';
-      const source = rawSource === 'cashier' || rawSource === 'manual' ? rawSource : '';
+      const source = ['cashier', 'manual', 'advance'].includes(rawSource) ? rawSource : '';
       return { label, amount: Math.round(n * 100) / 100, source };
     }).filter(r => r.label || r.amount); // নাম ও টাকা দুটোই ফাঁকা সারি বাদ
   }
@@ -677,10 +706,11 @@ app.put('/api/balance-sheet/:date', wrap(async (q, s) => {
 app.get('/api/daily/month', wrap(async (q, s) => {
   if (!validYm(q.query.month)) throw new Error('মাস সঠিক নয়');
   const m = q.query.month.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const [docs, cashierByDate, beforeMonth] = await Promise.all([
+  const [docs, cashierByDate, beforeMonth, advances] = await Promise.all([
     DailySheet.find({ date: new RegExp('^' + m + '-') }).sort('date'),
     getCashierMonthSales(q.query.month),
-    DailySheet.findOne({ date: { $lt: q.query.month + '-01' } }).sort('-date') // আগের মাসের শেষ সেভ করা শিট
+    DailySheet.findOne({ date: { $lt: q.query.month + '-01' } }).sort('-date'), // আগের মাসের শেষ সেভ করা শিট
+    advancesByDate(new RegExp('^' + m + '-'))
   ]);
   // সেভ না হওয়া দিনের জন্য ঠিক সেই দিনের আগের সেভ করা শিট (ফাউন্ডেশন সারি ও টাকা সহ)
   const chain = [...(beforeMonth ? [beforeMonth] : []), ...docs];
@@ -689,13 +719,14 @@ app.get('/api/daily/month', wrap(async (q, s) => {
   for (const d of docs) {
     const plain = Object.fromEntries(SHEET_KEYS.map(k => [k, plainRows(d[k])]));
     const cashier = cashierByDate.get(d.date) || emptyCashierDay();
-    const merged = mergeCashierIntoSheet(plain, cashier, { saved: true });
+    const merged = withAdvances(mergeCashierIntoSheet(plain, cashier, { saved: true }), advances.get(d.date));
     byDate.set(d.date, { date: d.date, saved: true, ...sheetTotals(merged), waiterBonus: cashier.bonus.total });
   }
   // যেদিন শিট এখনো সেভ হয়নি কিন্তু ক্যাশিয়ারে বিক্রি আছে, সেগুলোও তালিকায় দেখাবে
-  for (const [date, cashier] of cashierByDate.entries()) {
-    if (byDate.has(date) || !(cashier.totals.total > 0)) continue;
-    const merged = mergeCashierIntoSheet(draftFor(prevSaved(date)), cashier, { saved: false });
+  for (const date of new Set([...cashierByDate.keys(), ...advances.keys()])) {
+    const cashier = cashierByDate.get(date) || emptyCashierDay();
+    if (byDate.has(date) || !(cashier.totals.total > 0 || advances.has(date))) continue;
+    const merged = withAdvances(mergeCashierIntoSheet(draftFor(prevSaved(date)), cashier, { saved: false }), advances.get(date));
     byDate.set(date, { date, saved: false, ...sheetTotals(merged), waiterBonus: cashier.bonus.total });
   }
   s.json([...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)));
@@ -703,19 +734,20 @@ app.get('/api/daily/month', wrap(async (q, s) => {
 
 app.get('/api/daily/day/:date', wrap(async (q, s) => {
   if (!validDate(q.params.date)) throw new Error('তারিখ সঠিক নয়');
-  const [doc, cashier, staffPresent] = await Promise.all([
+  const [doc, cashier, staffPresent, advances] = await Promise.all([
     DailySheet.findOne({ date: q.params.date }),
     getCashierDaySales(q.params.date),
-    staffPresentOn(q.params.date)
+    staffPresentOn(q.params.date),
+    advancesByDate(q.params.date)
   ]);
   const force = q.query.force === '1';
   if (doc) {
     const plain = Object.fromEntries(SHEET_KEYS.map(k => [k, plainRows(doc[k])]));
-    const sheet = withClosingRows(mergeCashierIntoSheet(plain, cashier, { saved: true, force }));
+    const sheet = withAdvances(withClosingRows(mergeCashierIntoSheet(plain, cashier, { saved: true, force })), advances.get(q.params.date));
     return s.json({ saved: true, rev: doc.rev || 0, sheet, cashier, staffPresent });
   }
   const prev = await DailySheet.findOne({ date: { $lt: q.params.date } }).sort('-date');
-  const sheet = mergeCashierIntoSheet(draftFor(prev), cashier, { saved: false, force });
+  const sheet = withAdvances(mergeCashierIntoSheet(draftFor(prev), cashier, { saved: false, force }), advances.get(q.params.date));
   s.json({ saved: false, rev: 0, sheet, cashier, staffPresent });
 }));
 
