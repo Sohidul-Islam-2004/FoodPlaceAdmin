@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const BD_OFFSET_MS = 6 * 3600 * 1000;
+const { bizDay, dayStart, dayEnd } = require('../../utils/bizDay');
 const AUTO_KEYS = ['breakfast', 'lunch', 'dinner', 'chinese'];
 
 const BANGLA_BREAKFAST_SLOTS = [
@@ -35,10 +36,11 @@ const CHINESE_SLOTS = [
   'সন্ধ্যা ৬টা – রাত ৮টা',
   'রাত ৮টা – রাত ১০টা',
   'রাত ১০টা – রাত ১১টা',
+  'রাত ১১টা – রাত ১২টা',
   'ক্লোজিং সেল'
 ];
-// [শুরু, শেষ) ঘণ্টা (বাংলাদেশ সময়) — CHINESE_SLOTS-এর একই ক্রমে; এর বাইরে (রাত ১১টার পর) ক্লোজিং সেল
-const CHINESE_HOURS = [[6, 12], [12, 17], [17, 18], [18, 20], [20, 22], [22, 23]];
+// [শুরু, শেষ) ঘণ্টা (বাংলাদেশ সময়) — CHINESE_SLOTS-এর একই ক্রমে; এর বাইরে (রাত ১২টা – ৩টা) ক্লোজিং সেল
+const CHINESE_HOURS = [[6, 12], [12, 17], [17, 18], [18, 20], [20, 22], [22, 23], [23, 24]];
 
 const round2 = n => Math.round((+n || 0) * 100) / 100;
 const normLabel = s => String(s || '').trim().replace(/\s*[-–—]\s*/g, '–').replace(/\s+/g, ' ');
@@ -110,8 +112,8 @@ async function getCashierDaySales(date) {
   const summary = emptyCashierDay();
   const col = getBillsCollection();
   if (!col) return summary;
-  const start = new Date(date + 'T00:00:00+06:00');
-  const end = new Date(date + 'T23:59:59.999+06:00');
+  const start = dayStart(date);
+  const end = dayEnd(date);
   const bills = await col.find(
     { status: { $ne: 'open' }, voidedAt: null, held: { $ne: true }, createdAt: { $gte: start, $lte: end } }, // সরানো ও ডিলিট করা বিল বাদ
     { projection: BILL_PROJECTION }
@@ -126,8 +128,8 @@ async function getCashierMonthSales(ym) {
   if (!col) return byDate;
   const [Y, M] = ym.split('-').map(Number);
   const lastDay = String(new Date(Y, M, 0).getDate()).padStart(2, '0');
-  const start = new Date(`${ym}-01T00:00:00+06:00`);
-  const end = new Date(`${ym}-${lastDay}T23:59:59.999+06:00`);
+  const start = dayStart(`${ym}-01`);
+  const end = dayEnd(`${ym}-${lastDay}`);
   const bills = await col.find(
     { status: { $ne: 'open' }, voidedAt: null, held: { $ne: true }, createdAt: { $gte: start, $lte: end } }, // সরানো ও ডিলিট করা বিল বাদ
     { projection: BILL_PROJECTION }
@@ -135,7 +137,7 @@ async function getCashierMonthSales(ym) {
   for (const b of bills) {
     const d = new Date(b.createdAt);
     if (Number.isNaN(d.getTime())) continue;
-    const dateKey = new Date(d.getTime() + BD_OFFSET_MS).toISOString().slice(0, 10);
+    const dateKey = bizDay(d);
     let day = byDate.get(dateKey);
     if (!day) {
       day = emptyCashierDay();

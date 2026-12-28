@@ -7,15 +7,16 @@ const mongoose = require('mongoose');
 const INDEXES = [
   [{ status: 1 }, { name: 'open_bills', partialFilterExpression: { status: 'open' } }], // কিচেন টিকেট: প্রতি ২০ সেকেন্ডে
   [{ held: 1, createdAt: -1 }, { name: 'held_bills', partialFilterExpression: { held: true } }], // "সরানো" তালিকা
-  [{ no: 1 }, { name: 'bill_no_unique', unique: true, partialFilterExpression: { no: { $type: 'number' } } }]
+  [{ day: 1, no: 1 }, { name: 'bill_day_no_unique', unique: true, partialFilterExpression: { day: { $type: 'string' } } }] // বিল নম্বর প্রতিদিন ১ থেকে
 ];
 
 async function createIndexes(conn, apply) {
   const bills = conn.useDb(process.env.MENU_DB_NAME || 'FoodPlace').db.collection('bills');
-  const dup = await bills.aggregate([{ $match: { no: { $type: 'number' } } }, { $group: { _id: '$no', n: { $sum: 1 } } }, { $match: { n: { $gt: 1 } } }, { $limit: 20 }]).toArray();
+  const dup = await bills.aggregate([{ $match: { day: { $type: 'string' } } }, { $group: { _id: { day: '$day', no: '$no' }, n: { $sum: 1 } } }, { $match: { n: { $gt: 1 } } }, { $limit: 20 }]).toArray();
   const done = [];
+  if (apply) await bills.dropIndex('bill_no_unique').catch(() => {}); // পুরনো index থাকলে প্রতিদিনের #১ আটকাত
   for (const [key, options] of INDEXES) {
-    if (options.unique && dup.length) { console.warn('একই বিল নম্বর একাধিকবার আছে, unique index বাদ:', dup.map(d => d._id).join(', ')); continue; }
+    if (options.unique && dup.length) { console.warn('একই বিল নম্বর একাধিকবার আছে, unique index বাদ:', dup.map(d => d._id.day + ' #' + d._id.no).join(', ')); continue; }
     if (apply) await bills.createIndex(key, options);
     done.push(options.name);
   }

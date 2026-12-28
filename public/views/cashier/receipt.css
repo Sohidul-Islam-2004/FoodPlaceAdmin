@@ -56,6 +56,12 @@
 #inv .r-stamp b { display: block; font-size: 17px; }
 #inv .r-stamp span { display: block; font-size: 11px; }
 
+/* বিক্রির হিসাবের স্লিপ */
+#inv .r-part { margin-top: 2mm; break-inside: avoid; }
+#inv .r-part-h { border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: .8mm 0; margin-bottom: .8mm; font-weight: 700; text-align: center; }
+#inv .r-part .r-row { padding: .4mm 0; }
+#inv .r-subtotal { border-top: 1px solid #000; font-weight: 700; font-size: 14px; }
+
 #inv .r-foot { border-top: 1px dashed #000; margin-top: 2.5mm; padding-top: 2mm; text-align: center; break-inside: avoid; }
 #inv .r-foot small { display: block; font-size: 10.5px; margin-top: .5mm; }
 
@@ -79,3 +85,22 @@
         padding: 0;
     }
 }
+
+/* ওয়েটার কমিশন */
+#inv .r-com { font-size: 14px; }
+#inv .r-date { text-align: center; padding: .8mm 0; }
+#inv .r-grid { display: grid; grid-template-columns: minmax(0, 1fr) 10mm 19mm; column-gap: 1.5mm; padding: 1.4mm 0; border-bottom: 1px dotted #000; break-inside: avoid; }
+#inv .r-grid > :not(:first-child) { text-align: right; white-space: nowrap; font-weight: 700; }
+#inv .r-gh { font-weight: 700; border-top: 1px solid #000; border-bottom: 1px solid #000; }
+#inv .r-sales { padding-top: 1.5mm; font-weight: 700; }
+#inv .r-slip { margin-top: 4mm; border: 1.5px solid #000; padding: 2mm; break-inside: avoid; }
+#inv .r-slip-name { text-align: center; font-size: 17px; font-weight: 700; border-bottom: 1px solid #000; padding-bottom: 1mm; margin-bottom: 1mm; }
+#inv .r-slip .r-total { border-bottom: 0; margin-bottom: 0; }
+
+/* টাকার অঙ্ক গাঢ় */
+#inv .rcpt:not(:has(.r-cols)) .r-row > :last-child { font-weight: 700; } /* শুধু হিসাব ও কমিশন স্লিপে; ক্যাশ মেমো আগের মতো */
+
+/* শুধু বাংলা অক্ষর Windows-এর Nirmala UI থেকে (যুক্তাক্ষর ঠিক রাখতে); ইংরেজি, সংখ্যা ও ওজন আগের মতো */
+@font-face { font-family: 'FP Bn'; font-weight: 400; src: local('Nirmala UI'), local('NirmalaUI'); unicode-range: U+0964-0965, U+0980-09FE, U+200C-200D, U+25CC; }
+@font-face { font-family: 'FP Bn'; font-weight: 700; src: local('Nirmala UI Bold'), local('NirmalaUI-Bold'); unicode-range: U+0964-0965, U+0980-09FE, U+200C-200D, U+25CC; }
+html body #inv, html body #inv * { font-family: 'FP Bn', 'FP Receipt', 'Noto Sans Bengali', 'Nirmala UI', sans-serif !important; }

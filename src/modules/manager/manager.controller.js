@@ -690,6 +690,27 @@ async function keepSheet(kind, doc, action, by) {
   await SheetHistory.create({ kind, date: before.date, action, by, before });
 }
 
+// ক্যাশিয়ারের "সব বিক্রি" থেকে পার্টি সেল, অর্ডারি সেল ও হল ভাড়া সরাসরি দৈনিক হিসাব শিটে বসে।
+// শিট না থাকলে ম্যানেজার যে খসড়া দেখতেন সেটাই তৈরি হয়; rev বাড়ে, তাই ম্যানেজারের পুরনো পাতা এটি মুছতে পারে না।
+const EXTRA_LABELS = { party: 'পার্টি সেল', ordery: 'অর্ডারি সেল', hall: 'হল ভাড়া প্রাপ্ত' };
+async function saveDayExtras(date, values, by) {
+  await withLock('daily:' + date, async () => {
+    const current = await DailySheet.findOne({ date });
+    const prev = current ? null : await DailySheet.findOne({ date: { $lt: date } }).sort('-date');
+    const sheet = current ? null : draftFor(prev);
+    const other = plainRows(current ? current.other : sheet.other);
+    const same = (a, b) => String(a).trim().normalize('NFC') === b.normalize('NFC');
+    for (const [key, label] of Object.entries(EXTRA_LABELS)) {
+      const hits = other.filter(r => same(r.label, label));
+      if (Math.abs(hits.reduce((s, r) => s + r.amount, 0) - values[key]) < 0.001) continue; // বদলায়নি
+      if (!hits.length) other.push(row(label, values[key], 'manual'));
+      else hits.forEach((r, i) => { r.amount = i ? 0 : values[key]; r.source = 'manual'; });
+    }
+    await keepSheet('daily', current, 'update', by);
+    await DailySheet.findOneAndUpdate({ date }, { $set: current ? { other } : { ...sheet, other }, $inc: { rev: 1 } }, { upsert: true, runValidators: true });
+  });
+}
+
 // ---------- ব্যালেন্স শিট ----------
 const bsDate = d => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) throw new Error('তারিখ সঠিক নয়'); return d; };
 app.get('/api/balance-sheet/:date', wrap(async (q, s) => s.json((await BalanceSheet.findOne({ date: bsDate(q.params.date) }).lean()) || {})));
@@ -905,4 +926,5 @@ app.delete('/api/menu/categories', wrap(async (q, s) => {
   s.json({ ok: true });
 }));
 
+app.saveDayExtras = saveDayExtras;
 module.exports = app;

@@ -311,3 +311,13 @@ html body .dsw-side{display:none}
 @media screen and (min-width:860px){html body #secs#secs:empty{display:none!important}}
 
 body.no-bangla .dsw{display:none!important}
+
+/* Super Admin থেকে KOT বন্ধ থাকলে */
+body.no-kot :is(#kot-btn,#kot-btn-m,#kot-mini){display:none!important}
+html body.no-kot #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#pre-btn{grid-area:3/1/4/13}
+@container (min-width:520px){
+html body.no-kot #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#pre-btn{grid-area:2/1/3/4}
+html body.no-kot #pg-bill#pg-bill .slip.desktop-slip>.slip-foot>#print-btn{grid-area:2/4/3/13}
+}
+/* Paid বোতামের লেখা বড় */
+html body #pg-bill#pg-bill :is(#print-btn#print-btn,#print-btn-m#print-btn-m)>span{font-size:28px!important;font-weight:800;line-height:1.1;letter-spacing:1px;text-transform:uppercase}

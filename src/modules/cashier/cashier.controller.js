@@ -9,7 +9,7 @@ const express = require('express'),
   bcrypt = require('bcryptjs'),
   crypto = require('crypto');
 const { checkShape, authoritativeLines } = require('./pricing');
-const { Staff, StaffLogin, StaffPhoto, CashierEditPin, banglaEnabled } = require('../../config/schema');
+const { Staff, StaffLogin, StaffPhoto, CashierEditPin, banglaEnabled, posSwitches, DailySheet } = require('../../config/schema');
 const { bonus: calcBonus, discount: calcDiscount, stars: calcStars } = require('../../../public/shared/js/calc'); // ব্রাউজারের সাথে একই বোনাস নিয়ম
 const { Schema } = mongoose;
 const menuDb = mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace', { useCache: true });
@@ -17,6 +17,7 @@ const model = (name, schema) => menuDb.models[name] || menuDb.model(name, schema
 
 const SECTIONS = ['bangla', 'chinese']; // মেনুর দুটি সেকশন: বাংলা খাবার ও চাইনিজ
 const { newTickets, removedSent, trimTickets } = require('./kot');
+const { bizDay, dayStart, dayEnd } = require('../../utils/bizDay');
 const Item = model('Item', new Schema({
   code: String, // কোড লিখলেই আইটেম আসে (যেমন 52, B1, L20)
   name: String,
@@ -31,6 +32,7 @@ const Category = model('Category', new Schema({ name: { type: String, unique: tr
 const Counter = model('Counter', new Schema({ _id: String, n: Number }));
 const billSchema = new Schema({
   no: Number,
+  day: String, // কোন দিনের বিল নম্বর (রাত ৩টায় বদলায়)
   tableNo: { type: String, default: '' },
   status: { type: String, default: 'paid' }, // 'open' = running table, 'paid' = completed bill
   rev: { type: Number, default: 0 }, // goes up every time a waiter adds to an open table
@@ -133,7 +135,7 @@ async function buildOrder(body, section, stored) {
   checkShape(body.lines);
   const d = clean(body, section);
   const trusted = stored ? [...(stored.lines || [])] : [];
-  d.lines = authoritativeLines(d.lines, d.lines.length ? await Item.find().select('name section special variants').lean() : [], section, trusted);
+  d.lines = authoritativeLines(d.lines, d.lines.length ? await Item.find().select('name section special variants').lean() : [], PARCEL_TABLES.includes(d.tableNo) ? 'bangla' : section, trusted); // পার্সেল টেবিল: বাংলা দাম
   return { ...d, ...calc(d.lines, d.waiters, section, body.discount) };
 }
 
@@ -147,6 +149,35 @@ const alreadySaved = (res, bill) => res.status(409).json({
   code: 'ALREADY_SAVED',
   error: `এই অর্ডার আগেই বিল #${bill.no} হিসেবে সেভ হয়েছে (মোট ৳${bill.total})। “সব বিক্রি” দেখুন; নতুন আইটেম থাকলে নতুন ট্যাবে বিল করুন।`
 });
+// বিল নম্বর প্রতিদিন ১ থেকে। আগের "শুধু no unique" index থাকলে নতুন দিনের #১ আটকাবে, তাই একবার সরানো হয়
+let oldIndexGone;
+function dropOldNoIndex() {
+  if (!Bill.db.db) return; // সত্যিকার সংযোগ না থাকলে (টেস্ট) কিছু করার নেই
+  oldIndexGone = oldIndexGone || Bill.db.db.collection(Bill.collection.name).dropIndex('bill_no_unique').catch(error => {
+    if (error.code === 27 || error.code === 26) return; // index বা collection নেই
+    oldIndexGone = undefined;
+    throw error;
+  });
+  return oldIndexGone;
+}
+// আপডেটের দিনে আগের নিয়মের বিল (day নেই) থাকলে তার শেষ নম্বরের পর থেকে চলে; পরের দিনগুলোতে কিছু পায় না, তাই ১ থেকেই
+let seededDay;
+async function continueOldNumbers(day) {
+  if (seededDay === day || !Bill.db.db) return;
+  const [last] = await Bill.db.db.collection(Bill.collection.name)
+    .find({ day: { $exists: false }, no: { $type: 'number' }, createdAt: { $gte: dayStart(day), $lte: dayEnd(day) } })
+    .sort({ no: -1 }).limit(1).toArray();
+  if (last) await Counter.updateOne({ _id: 'bill:' + day }, { $max: { n: last.no } }, { upsert: true });
+  seededDay = day;
+}
+async function nextBillNo() {
+  await dropOldNoIndex();
+  const day = bizDay();
+  await continueOldNumbers(day);
+  const c = await Counter.findOneAndUpdate({ _id: 'bill:' + day }, { $inc: { n: 1 } }, { upsert: true, new: true });
+  return { no: c.n, day };
+}
+const PARCEL_TABLES = ['24', '25', '26', '27', '28']; // ক্যাশিয়ার স্ক্রিনের PARCEL_NOS-এর মতোই
 const validTableNo = value => value === '' || /^(?:[1-9]|[12]\d|30)$/.test(value);
 function validateTableNo(res, value) {
   if (validTableNo(value)) return true;
@@ -279,7 +310,7 @@ app.post('/api/admin-mode', (req, res, next) => billEditRateLimit(req, res, next
 const banglaOff = async section => section === 'bangla' && !await banglaEnabled();
 const banglaClosed = res => res.status(403).json({ error: 'বাংলা বিভাগ এখন বন্ধ আছে। পাতাটি রিফ্রেশ করুন।' });
 
-app.get('/api/departments', ah(async (req, res) => res.json({ banglaOn: await banglaEnabled() })));
+app.get('/api/departments', ah(async (req, res) => res.json(await posSwitches())));
 
 app.get('/api/auth/session', (req, res) => {
   res.json({
@@ -417,12 +448,12 @@ app.post('/api/bills', ah(async (req, res) => {
   if (prior) return replay(prior);
   if (await banglaOff(section)) return banglaClosed(res);
   if (!await validateBillWaiters(req, res, d.waiters, section)) return;
-  const c = await Counter.findOneAndUpdate({ _id: 'bill' }, { $inc: { n: 1 } }, { upsert: true, new: true });
+  const number = await nextBillNo();
   try {
     res.json(await Bill.create({
       ...d,
       ...(_id && { _id, requestHash }),
-      no: c.n,
+      ...number,
       status: 'paid',
       section,
       cashierId: (req.user && req.user.staffId) || '',
@@ -457,9 +488,9 @@ app.post('/api/kot', ah(async (req, res) => {
   if (!tickets.length) return res.status(400).json({ error: 'কিচেনে পাঠানোর মতো নতুন আইটেম নেই।' });
   const who = { cashierId: (req.user && req.user.staffId) || '', cashierName: (req.user && req.user.name) || '' };
   if (!existing) {
-    const c = await Counter.findOneAndUpdate({ _id: 'bill' }, { $inc: { n: 1 } }, { upsert: true, new: true });
+    const number = await nextBillNo();
     try {
-      return res.json({ bill: await Bill.create({ ...d, ...who, ...(newId && { _id: newId }), no: c.n, section, kots: tickets }), tickets });
+      return res.json({ bill: await Bill.create({ ...d, ...who, ...(newId && { _id: newId }), ...number, section, kots: tickets }), tickets });
     } catch (error) {
       const twin = error.code === 11000 && newId && await Bill.findById(newId);
       if (!twin) throw error;
@@ -484,7 +515,7 @@ app.get('/api/kot', ah(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({
     now: new Date(),
-    banglaOn: await banglaEnabled(),
+    ...await posSwitches(),
     tickets: bills.flatMap(b => b.kots.filter(t => t.items.length).map(t => ({ billId: String(b._id), no: b.no, tableNo: b.tableNo, waiters: b.waiters, id: t.id, kitchen: t.kitchen, sentAt: t.sentAt, doneAt: t.doneAt, items: t.items })))
   });
 }));
@@ -567,12 +598,10 @@ async function finishOpenBill(req, res, existing) {
     error: 'এই টেবিলে ওয়েটার নতুন আইটেম পাঠিয়েছে। ওপরের টেবিল বাটনে চাপ দিয়ে আবার লোড করুন।'
   };
   if (req.body.rev !== undefined && +req.body.rev !== rev) return res.status(409).json(stale);
-  let no = existing.no;
-  if (d.status === 'paid' && !no) {
-    const c = await Counter.findOneAndUpdate({ _id: 'bill' }, { $inc: { n: 1 } }, { upsert: true, new: true });
-    no = c.n;
-  }
-  const update = { ...d, no, rev: rev + 1, section };
+  // রাত ৩টার আগে খোলা টেবিলের বিল ৩টার পরে সেভ হলে নতুন দিনের নম্বর পায়
+  const renumber = d.status === 'paid' && (!existing.no || (existing.day && existing.day !== bizDay()));
+  const number = renumber ? await nextBillNo() : { no: existing.no };
+  const update = { ...d, ...number, rev: rev + 1, section };
   const requestId = cleanRequestId(req.body.requestId);
   if (requestId && d.status === 'paid') Object.assign(update, { saveRequestId: requestId, requestHash: orderHash(d) });
   if (!existing.cashierName && req.user && req.user.name) {
@@ -717,6 +746,32 @@ app.get('/api/bills', ah(async (req, res) => {
   res.json(await Bill.find(filter).select(LIST_FIELDS).sort('-createdAt').limit(ranged ? 3000 : 100).lean());
 }));
 app.get('/api/bills/:id', ah(async (req, res) => res.json(await Bill.findById(req.params.id))));
+
+// ক্যাশ শিটের পার্টি সেল, অর্ডারি সেল ও হল ভাড়া: ম্যানেজারের দৈনিক হিসাব শিটে যা লেখা (শুধু পড়া যায়)
+app.get('/api/reports/day-extras', ah(async (req, res) => {
+  const date = String(req.query.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: 'তারিখ ঠিক নেই।' });
+  const sheet = await DailySheet.findOne({ date }).select('other').lean();
+  const amount = label => ((sheet && sheet.other) || []).filter(r => String(r.label).trim() === label).reduce((s, r) => s + (+r.amount || 0), 0);
+  res.json({ party: amount('পার্টি সেল'), ordery: amount('অর্ডারি সেল'), hall: amount('হল ভাড়া প্রাপ্ত') });
+}));
+
+// ক্যাশিয়ার আজকের ও গতকালের অঙ্ক লিখতে পারেন; আরও পুরনো তারিখে অ্যাডমিন কন্ট্রোল লাগে
+app.put('/api/reports/day-extras', ah(async (req, res) => {
+  const date = String(req.body.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > bizDay()) return res.status(400).json({ error: 'তারিখ ঠিক নেই।' });
+  const sections = [].concat(req.user.section || []);
+  if (sections.length && !sections.includes('chinese')) return res.status(403).json({ error: 'এই হিসাব লেখার অনুমতি নেই।' });
+  if (date < bizDay(Date.now() - 864e5) && !isAdminMode(req)) return res.status(403).json({ error: 'পুরনো তারিখের হিসাব বদলাতে অ্যাডমিন কন্ট্রোল লাগবে।' });
+  const values = {};
+  for (const key of ['party', 'ordery', 'hall']) {
+    const n = Number(req.body[key]);
+    if (!Number.isFinite(n) || n < 0 || n > 1e9) return res.status(400).json({ error: 'টাকার পরিমাণ সঠিক নয়।' });
+    values[key] = Math.round(n * 100) / 100;
+  }
+  await require('../manager/manager.controller').saveDayExtras(date, values, req.user.name || 'Cashier');
+  res.json(values);
+}));
 
 // Reports (Only count 'paid' bills)
 app.get('/api/reports/bonus', ah(async (req, res) => {

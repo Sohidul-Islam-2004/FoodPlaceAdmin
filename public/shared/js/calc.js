@@ -147,7 +147,36 @@
     return { type, value: v, amount };
   }
 
-  const api = { value, hasOp, pending, discount, stars, bonus, unitPrice, isMenuItemAvailableInSection, fifo, dayLayers };
+  // ---------- ক্যাশ শিটের "বিক্রির বিবরণ": চাইনিজ / বাংলা / কোল্ড ড্রিংকস / পানি ----------
+  // বোতলের পানি ও সফট ড্রিংকস আলাদা ঘরে; বাকি সব আইটেম মেনুর বিভাগ অনুযায়ী (চাইনিজ বা বাংলা)।
+  const WATER = /(^|\s)(মিনারেল\s*)?(পানি|ওয়াটার|ওয়াটার)(?=\s*($|\(|\d|[০-৯]))|\b(mineral\s+)?water\b/i;
+  const SOFT = /কোল্ড\s*ড্রিংক|সফট\s*ড্রিংক|কোমল\s*পানীয়|কোমল\s*পানীয়|মোজো|মোজক|কোকাকোলা|কোকা[\s-]*কোলা|কোক(?!ো)|পেপসি|স্প্রাইট|ফান্টা|মিরিন্ডা|সেভেন\s*আপ|মাউন্টেন\s*ডিউ|(^|\s)ডিউ(?=\s|\(|$)|ক্লেমন|cold\s*drink|soft\s*drink|\b(mojo|coca[\s-]*cola|coke|pepsi|sprite|fanta|mirinda|7\s*up|seven\s*up|mountain\s*dew|clemon)\b/i;
+
+  // চার ঘরে আইটেমের আসল দাম; ডিসকাউন্ট ভাগ হয় না, মোট থেকে একবারে বাদ যায়
+  function sellGroups(bills, menu) {
+    const byName = new Map();
+    (menu || []).forEach(item => {
+      byName.set(String(item.name), item);
+      (item.variants || []).forEach(v => byName.set(item.name + ' (' + v.label + ')', item));
+    });
+    const out = { chinese: 0, bangla: 0, drinks: 0, water: 0 };
+    (bills || []).forEach(bill => {
+      const lines = bill.lines || [];
+      lines.forEach(l => {
+        const name = String(l.name || '');
+        const item = byName.get(name) || byName.get(name.replace(/\s*\([^()]*\)$/, ''));
+        const text = name + ' ';
+        const category = String((item && item.category) || '');
+        const key = SOFT.test(text) ? 'drinks' : WATER.test(name) ? 'water' : SOFT.test(category) ? 'drinks'
+          : ((item ? item.section : bill.section) === 'chinese' ? 'chinese' : 'bangla');
+        out[key] += (+l.price || 0) * (+l.qty || 0);
+      });
+    });
+    Object.keys(out).forEach(k => { out[k] = r2(out[k]); });
+    return out;
+  }
+
+  const api = { sellGroups, value, hasOp, pending, discount, stars, bonus, unitPrice, isMenuItemAvailableInSection, fifo, dayLayers };
   if (typeof window !== 'undefined') window.FPCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

@@ -98,21 +98,31 @@
   }
 
   // বাংলা বিভাগ চালু/বন্ধ
-  const banglaBox = $('#banglaOn');
-  const paintDept = on => {
-    banglaBox.checked = on;
-    banglaBox.disabled = false;
-    $('#deptStatus').textContent = on ? 'এখন চালু: ক্যাশিয়ার বাংলা ও চাইনিজ দুটোই দেখছেন' : 'এখন বন্ধ: ক্যাশিয়ার শুধু চাইনিজ দেখছেন';
+  const SWITCHES = [
+    ['banglaOn', '#deptStatus', 'এখন চালু: ক্যাশিয়ার বাংলা ও চাইনিজ দুটোই দেখছেন', 'এখন বন্ধ: ক্যাশিয়ার শুধু চাইনিজ দেখছেন'],
+    ['kotOn', '#kotStatus', 'এখন চালু: ক্যাশিয়ার KOT বাটন পাচ্ছেন, টিকেট প্রিন্ট হবে', 'এখন বন্ধ: KOT ছাড়াই সরাসরি ফাইনাল বিল'],
+    ['printOn', '#printStatus', 'এখন চালু: ফাইনাল বিল সেভ হলে প্রিন্ট হবে', 'এখন বন্ধ: ফাইনাল বিল শুধু সেভ হবে; দরকারে কাস্টমার বিল প্রিন্ট করুন']
+  ];
+  const paintSwitch = ([key, status, onText, offText], on) => {
+    const box = $('#' + key);
+    box.checked = on;
+    box.disabled = false;
+    $(status).textContent = on ? onText : offText;
   };
   async function loadDept() {
-    try { paintDept((await request('/departments')).banglaOn); }
-    catch (error) { $('#deptStatus').textContent = error.message; }
+    try {
+      const data = await request('/departments');
+      SWITCHES.forEach(s => paintSwitch(s, data[s[0]]));
+    } catch (error) { SWITCHES.forEach(s => { $(s[1]).textContent = error.message; }); }
   }
-  banglaBox.addEventListener('change', async () => {
-    const on = banglaBox.checked;
-    banglaBox.disabled = true;
-    try { paintDept((await request('/departments', 'PUT', { banglaOn: on })).banglaOn); }
-    catch (error) { paintDept(!on); $('#deptStatus').textContent = error.message; }
+  SWITCHES.forEach(s => {
+    const [key, status] = s, box = $('#' + key);
+    box.addEventListener('change', async () => {
+      const on = box.checked;
+      box.disabled = true;
+      try { paintSwitch(s, (await request('/departments', 'PUT', { [key]: on }))[key]); }
+      catch (error) { paintSwitch(s, !on); $(status).textContent = error.message; }
+    });
   });
 
   async function request(url, method = 'GET', body) {
@@ -417,7 +427,7 @@
   $('#salesDate').addEventListener('change', refreshSales);
   $('#nav').addEventListener('click', e => {
     if (!e.target.closest('[data-view="sales"]')) return;
-    if (!$('#salesDate').value) $('#salesDate').value = new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10);
+    if (!$('#salesDate').value) $('#salesDate').value = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
     $('#salesPass').value = '';
     refreshSales();
   });

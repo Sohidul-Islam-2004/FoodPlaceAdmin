@@ -168,13 +168,13 @@
   window.preBill = async () => {
     if (printing || printingPre || dlg.open || !cart.length || isEditBill(bill)) return;
     // সব আইটেম সার্ভারে লক হওয়ার পরই ছাপা হয়, যেন বিল দেখিয়ে টাকা নিয়ে আইটেম মুছে ফেলা না যায়
-    if (!bill || cart.some(x => freeQty(x) > 0)) return toast('আগে KOT প্রিন্ট করুন (F8), তারপর কাস্টমার বিল', 1);
+    if (KOT_ON && (!bill || cart.some(x => freeQty(x) > 0))) return toast('আগে KOT প্রিন্ট করুন (F8), তারপর কাস্টমার বিল', 1);
     printingPre = true;
     const k = calc();
     try {
       await printReceipt(buildInvoiceHtml({
-        no: bill.no, createdAt: Date.now(), waiters: [...sel], tableNo,
-        cashier: bill.cashierName || (CURRENT_USER && CURRENT_USER.name),
+        no: bill && bill.no, createdAt: Date.now(), waiters: [...sel], tableNo,
+        cashier: (bill && bill.cashierName) || (CURRENT_USER && CURRENT_USER.name),
         lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, parcel: !!x.pr })),
         total: k.t, discount: k.dc, status: 'open', preBill: true
       }));

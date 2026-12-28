@@ -15,14 +15,14 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/shared/images/icons/icon-192.png">
   <link rel="stylesheet" href="cashier.css?v=20261226r">
-  <link rel="stylesheet" href="receipt.css?v=20261227r2">
+  <link rel="stylesheet" href="receipt.css?v=20261229abcdfhij">
   <link rel="stylesheet" href="/shared/css/theme.css?v=5">
 <link rel="stylesheet" href="/shared/css/frontdesk.css">
 <link rel="stylesheet" href="/shared/css/sidebar.css?v=20261225v">
 <link rel="stylesheet" href="tables.css?v=20261227e">
-<link rel="stylesheet" href="pos-theme.css?v=22">
+<link rel="stylesheet" href="pos-theme.css?v=25">
 <link rel="stylesheet" href="unlock.css?v=7">
-<link rel="stylesheet" href="history.css?v=13">
+<link rel="stylesheet" href="history.css?v=24bcef">
 <script src="/shared/js/theme.js" defer></script>
 </head>
 <body>
@@ -184,7 +184,7 @@
             <button type="button" id="kot-btn" class="btn" onclick="sendKot()">KOT <kbd>F8</kbd></button>
             <button type="button" id="pre-btn" class="btn" onclick="preBill()">কাস্টমার বিল <kbd>F7</kbd></button>
             <button type="button" id="print-btn" class="btn btn-primary go" onclick="pr()">
-              <span>ফাইনাল বিল</span>
+              <span>Paid</span>
               <kbd>F9</kbd>
             </button>
           </div>
@@ -236,7 +236,7 @@
               <button type="button" id="kot-btn-m" onclick="sendKot()">KOT</button>
               <button type="button" id="pre-btn-m" onclick="preBill()">কাস্টমার বিল</button>
               <button type="button" id="print-btn-m" class="btn btn-primary go" onclick="pr()">
-              <span>ফাইনাল বিল</span>
+              <span>Paid</span>
               </button>
             </div>
           </div>
@@ -255,8 +255,9 @@
 
     <!-- 2. ALL SALES -->
     <div id="pg-hist" class="page page-wide" hidden>
+      <div class="h-body">
+      <div class="h-main">
       <div class="h-top">
-        <h1>সব বিক্রি</h1>
         <div class="h-views">
           <button type="button" id="h-all" class="on" onclick="showHeld(false)">সব বিল</button>
           <button type="button" id="h-held" onclick="showHeld(true)">সরানো <span id="h-held-count">0</span></button>
@@ -271,10 +272,11 @@
         <details class="wdd h-cash" id="hcash"></details>
         <input id="hq" class="search" hidden>
         <div class="h-sum" id="h-sum"></div>
+        <button type="button" class="top-print" id="h-print" onclick="printSalesSheet()">হিসাব প্রিন্ট</button>
       </div>
 
-      <div class="h-body">
         <div id="hb"></div>
+      </div>
         <aside id="h-slots" aria-label="সময় অনুযায়ী বিক্রি"></aside>
       </div>
     </div>
@@ -282,7 +284,6 @@
     <!-- 3. WAITERS -->
     <div id="pg-wtr" class="page page-wide" hidden>
       <div class="w-top">
-        <h1>ওয়েটার</h1>
         <div class="datenav">
           <button type="button" class="dn-btn" onclick="stepDay('w', -1)" aria-label="আগের দিন">‹</button>
           <button type="button" class="dn-date" onclick="openCal('w')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 10h14M8 3v4M16 3v4"/></svg><span id="wlabel"></span></button>
@@ -291,8 +292,8 @@
         </div>
         <input id="wsearch" class="search" placeholder="ওয়েটারের নাম খুঁজুন" oninput="rwp()">
         <div id="ws" class="w-sum"></div>
+        <button type="button" class="top-print" onclick="printWaiterSheet()">কমিশন প্রিন্ট</button>
       </div>
-      <p class="w-note">নামের উপর চাপ দিলে বিলগুলো দেখা যাবে। পার্সেল আইটেমে বোনাস নেই।</p>
 
       <div id="wt"></div>
     </div>
@@ -336,15 +337,15 @@
   <script src="/shared/js/smooth.js"></script>
   <script src="/shared/js/api.js"></script>
   <script src="/shared/js/utils.js"></script>
-  <script src="/shared/js/calc.js?v=2"></script>
+  <script src="/shared/js/calc.js?v=4"></script>
 <script src="/shared/js/calc-input.js"></script>
   <script src="/shared/js/bangla-menu-codes.js"></script>
   <script src="/shared/js/bn-search.js"></script>
   <script src="receipt.js?v=20261227r2"></script>
   <script src="/shared/js/menu-search.js?v=1"></script>
-  <script src="cashier.js?v=20261228m"></script>
-  <script src="kot.js?v=20261227m"></script>
-  <script src="unlock.js?v=20261228h"></script>
+  <script src="cashier.js?v=20261229nwbcdefg"></script>
+  <script src="kot.js?v=20261229a"></script>
+  <script src="unlock.js?v=20261229b"></script>
   <script src="tables.js?v=20261228k"></script>
   <script src="dialogues.js?v=1" defer></script>
   <script src="guests.js?v=20261228r" defer></script>

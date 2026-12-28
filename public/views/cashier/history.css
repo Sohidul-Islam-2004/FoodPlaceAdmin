@@ -194,28 +194,114 @@ html body #pg-wtr .wr-row:hover{background:color-mix(in srgb,currentColor 3%,tra
 
 /* সময়ভিত্তিক বিক্রির বোর্ড: বড় পর্দায় বিলের ডানে, ছোট পর্দায় উপরে */
 #pg-hist .h-body{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+#pg-hist .h-main{display:contents}
+#pg-hist .h-top{order:-2;margin-bottom:0}
 #pg-hist #h-slots{order:-1;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:12px;overflow:hidden;background:var(--fp-surface,#fff)}
 #pg-hist #h-slots[hidden]{display:none}
+#pg-hist #h-slots .sb-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;background:#272c36;color:#fff}
+#pg-hist #h-slots .sb-head span{display:block;font-size:17px;font-weight:700}
+#pg-hist #h-slots .sb-head small{font-size:13px;opacity:.75}
+#pg-hist #h-slots .sb-head b{font-size:26px;font-variant-numeric:tabular-nums}
+#pg-hist #h-slots section{margin:10px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:8px;overflow:hidden}
+#pg-hist #h-slots h4{margin:0;padding:7px 12px;font-size:14px;font-weight:700;background:color-mix(in srgb,currentColor 8%,transparent)}
 #pg-hist #h-slots table{width:100%;min-width:0!important;margin:0;border-collapse:collapse;font-variant-numeric:tabular-nums}
-#pg-hist #h-slots .sb-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;background:#272c36;color:#fff;font-size:18px;font-weight:700;text-align:left}
-#pg-hist #h-slots .sb-head small{margin-left:8px;padding:1px 8px;border:1px solid #fff9;border-radius:99px;font-size:13px}
-#pg-hist #h-slots th,#pg-hist #h-slots td{padding:9px 14px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);font-size:16px}
-#pg-hist #h-slots th{text-align:left;font-weight:600}
-#pg-hist #h-slots td{width:34%;text-align:right;border-left:1px solid color-mix(in srgb,currentColor 14%,transparent);background:color-mix(in srgb,currentColor 5%,transparent)}
-#pg-hist #h-slots .got td,#pg-hist #h-slots .close th{font-weight:700;font-size:18px}
-#pg-hist #h-slots .now th{box-shadow:inset 4px 0 #d97706}
+#pg-hist #h-slots th,#pg-hist #h-slots td{padding:7px 12px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);font-size:15px}
+#pg-hist #h-slots th{text-align:left;font-weight:500}
+#pg-hist #h-slots td{width:36%;text-align:right;border-left:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+#pg-hist #h-slots .got td{font-weight:700;font-size:16px}
+#pg-hist #h-slots .now th,#pg-hist #h-slots .now td{background:color-mix(in srgb,#d97706 16%,transparent)}
+#pg-hist #h-slots .total th,#pg-hist #h-slots .total td{font-weight:700;font-size:17px;border-top:2px solid color-mix(in srgb,currentColor 45%,transparent)}
+#pg-hist #h-slots td:has(input){padding:0}
+#pg-hist #h-slots td input{box-sizing:border-box;width:100%;min-width:0;margin:0;padding:7px 12px;border:0;border-radius:0;background:#fffbea;color:inherit;font:inherit;font-weight:700;text-align:right}
+#pg-hist #h-slots td input:focus{outline:2px solid #232021;outline-offset:-2px}
+#pg-hist #h-slots .sb-print{display:block;width:calc(100% - 20px);margin:0 10px 10px;min-height:38px;border-radius:8px;border:1px solid #272c36;font:inherit;font-weight:700;cursor:pointer}
+#pg-hist #h-slots .sb-print{background:#272c36;color:#fff}
+#pg-hist #h-slots .bonus th,#pg-hist #h-slots .bonus td{border-top:0;color:#15803d;font-weight:700}
 @media (min-width:1350px){
   #pg-hist .h-body:has(#h-slots:not([hidden])){grid-template-columns:minmax(0,1fr) 360px}
-  #pg-hist #h-slots{order:0;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}
+  #pg-hist .h-main{display:block;min-width:0}
+  #pg-hist #h-slots{order:0;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:none}
+  #pg-hist #h-slots::-webkit-scrollbar{display:none}
 }
-#pg-hist #h-slots .sb-head>span{display:flex;align-items:center}
-#pg-hist #h-slots .sb-head svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#pg-hist #h-slots .sb-head b{font-size:26px;font-variant-numeric:tabular-nums}
 /* বিল বেশি হলে: সারি ছোট, উপরের বার ও ডানের বোর্ড আটকে থাকে */
 @media (min-width:1350px){
   #pg-hist .h-top{position:sticky;top:0;z-index:5;padding:8px 0;margin-bottom:6px;background:var(--fp-bg,#f5f5f5)}
-  #pg-hist #h-slots{top:72px;max-height:calc(100vh - 84px)}
   #pg-hist .bills{gap:6px}
   #pg-hist .hb-row{padding-top:5px;padding-bottom:5px}
   #pg-hist .hb-who .av{width:38px;height:38px}
 }
+
+#pg-hist .hb-row .hx-sum b{white-space:nowrap}
+#pg-hist .hb-pay .bonus dd{color:#15803d}
+
+/* উপরের বারের প্রিন্ট বোতাম */
+html body .top-print{min-height:42px;margin:0;padding:0 22px;border:0;border-radius:999px;background:#272c36;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+html body .top-print[hidden]{display:none}
+#pg-hist .h-sum[hidden]+.top-print,#pg-hist .h-top .top-print{margin-left:auto}
+#pg-hist .h-sum:not(:empty){margin-left:auto}
+#pg-hist .h-sum:not(:empty)+.top-print{margin-left:0}
+
+/* ওয়েটার: মোট বিক্রি ও আইটেম */
+#pg-wtr .wr-count small,#pg-wtr .wr-sales small{display:block;font-size:13px;font-weight:600}
+#pg-wtr .wr-sales{text-align:right}
+#pg-wtr .wr-sales b{font-size:22px;font-variant-numeric:tabular-nums}
+html body #pg-wtr .wr-row{grid-template-columns:auto minmax(0,1fr) 110px 130px 110px 24px}
+@media (max-width:640px){
+  html body #pg-wtr .wr-row{grid-template-columns:auto minmax(0,1fr) auto auto 16px;gap:8px}
+  #pg-wtr .wr-sales b,#pg-wtr .wr-bonus b{font-size:17px}
+}
+
+/* ডানের বোর্ড: ছোট স্ক্রিনে উপরে, পাশাপাশি কলামে */
+@media (max-width:1199px){
+  #pg-hist #h-slots:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:start}
+  #pg-hist #h-slots .sb-head,#pg-hist #h-slots section:nth-of-type(1){grid-column:1/-1}
+}
+/* বড় স্ক্রিনে: পুরো উচ্চতা জুড়ে, স্ক্রিনের মাপে সারি ছোট-বড় হয় */
+@media (min-width:1200px){
+  #pg-hist .h-body:has(#h-slots:not([hidden])){grid-template-columns:minmax(0,1fr) clamp(300px,24vw,400px)}
+  #pg-hist .h-main{display:block;min-width:0}
+  #pg-hist .h-top{position:sticky;top:0;z-index:5;padding:8px 0;margin-bottom:6px;background:var(--fp-bg,#f5f5f5)}
+  #pg-hist #h-slots:not([hidden]){order:0;position:sticky;top:8px;display:flex;flex-direction:column;height:calc(100vh - 20px);height:calc(100dvh - 20px);max-height:none;overflow-y:auto}
+  #pg-hist #h-slots .sb-head{padding:.8vh 14px}
+  #pg-hist #h-slots section{flex:1 0 auto;display:flex;flex-direction:column;margin:.6vh 8px 0}
+  #pg-hist #h-slots section:first-of-type{flex-grow:0}
+  #pg-hist #h-slots section:last-of-type{margin-bottom:.6vh}
+  #pg-hist #h-slots table{flex:1}
+  #pg-hist #h-slots h4{padding:.45vh 10px;font-size:clamp(12px,1.55vh,15px)}
+  #pg-hist #h-slots th,#pg-hist #h-slots td,#pg-hist #h-slots .got td,#pg-hist #h-slots .total th,#pg-hist #h-slots .total td{padding-top:.35vh;padding-bottom:.35vh;font-size:clamp(12px,1.6vh,17px);line-height:1.25}
+  #pg-hist #h-slots td input{padding-top:.35vh;padding-bottom:.35vh}
+}
+/* মাঝারি চওড়ায় বিলের বোতাম নিচের সারিতে */
+@media (min-width:1200px) and (max-width:1449px){
+  #pg-hist .hb-row{grid-template-columns:70px minmax(0,1fr) auto 24px}
+  #pg-hist .hb-row .hx-acts{grid-column:1/-1;grid-row:2}
+}
+
+/* পরিষ্কার উপরের বার */
+#pg-hist .h-top,#pg-wtr .w-top{gap:10px;padding:8px 10px;margin-bottom:10px;border:1px solid color-mix(in srgb,currentColor 12%,transparent);border-radius:16px;background:var(--fp-surface,#fff)}
+html body .top-print.alt{background:transparent;color:inherit;border:1.5px solid currentColor}
+#pg-hist .h-top .top-print.alt{margin-left:0}
+@media (max-width:640px){html body .top-print{flex:1;margin-left:0}}
+
+/* ডানের বোর্ড: সব সারি এক মাপের */
+#pg-hist #h-slots{--rh:36px}
+@media (min-width:1200px){
+  #pg-hist #h-slots:not([hidden]){--rh:clamp(26px,calc((100vh - 140px) / 21),44px)}
+  #pg-hist #h-slots section,#pg-hist #h-slots section:first-of-type,#pg-hist #h-slots table{flex:0 0 auto}
+}
+#pg-hist #h-slots h4{box-sizing:border-box;height:var(--rh);display:flex;align-items:center;padding-top:0;padding-bottom:0}
+#pg-hist #h-slots table{table-layout:fixed}
+#pg-hist #h-slots tr th,#pg-hist #h-slots tr td{box-sizing:border-box;height:var(--rh);padding-top:0;padding-bottom:0;font-size:15px;line-height:1.2;vertical-align:middle}
+#pg-hist #h-slots tr th{width:64%}
+#pg-hist #h-slots tr td{width:36%;font-size:16px}
+#pg-hist #h-slots tr td:has(input){padding:0}
+#pg-hist #h-slots tr td input{display:block;height:calc(var(--rh) - 1px);padding-top:0;padding-bottom:0}
+/* চলতি সময়: থিমের গাঢ় রং */
+#pg-hist #h-slots tr.now th,#pg-hist #h-slots tr.now td{background:#272c36;color:#fff}
+/* শুধু অঙ্কে রং, লেখায় নয় */
+#pg-hist #h-slots tr.bonus th,#pg-hist #h-slots tr.less th{color:inherit}
+#pg-hist #h-slots tr.bonus td{color:#15803d}
+#pg-hist #h-slots tr.less td{color:#c81e1e}
+
+#pg-hist #h-slots tr td,#pg-hist #h-slots tr td input{font-weight:700}
+#pg-hist #h-slots tr.total td,#pg-hist #h-slots tr.bonus td,#pg-hist #h-slots tr.less td{font-weight:800;font-size:17px}

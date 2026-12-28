@@ -1063,10 +1063,12 @@ const AC_KEYS = ['breakfast', 'lunch', 'dinner', 'chinese', 'other', 'foundation
 const AC_AUTO_KEYS = new Set(['breakfast', 'lunch', 'dinner', 'chinese']);
 const AC_CHINESE_SLOTS = [
   'সকাল ৬টা – দুপুর ১২টা', 'দুপুর ১২টা – বিকাল ৫টা', 'বিকাল ৫টা – সন্ধ্যা ৬টা', 'সন্ধ্যা ৬টা – রাত ৮টা',
-  'রাত ৮টা – রাত ১০টা', 'রাত ১০টা – রাত ১১টা', 'ক্লোজিং সেল'
+  'রাত ৮টা – রাত ১০টা', 'রাত ১০টা – রাত ১১টা', 'রাত ১১টা – রাত ১২টা', 'ক্লোজিং সেল'
 ];
 const emptyAcCashier = () => ({ slots: { breakfast: {}, lunch: {}, dinner: {}, chinese: {} }, totals: { bangla: 0, chinese: 0, total: 0 }, counts: { bangla: 0, chinese: 0, total: 0 } });
-const ac = { date: today, view: 'income', data: {}, cashier: emptyAcCashier(), loadedDate: null, saved: false, dirty: false, timer: null, month: today.slice(0, 7), monthRows: [] };
+// হিসাবের দিন রাত ৩টায় বদলায়
+const acToday = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+const ac = { date: acToday, view: 'income', data: {}, cashier: emptyAcCashier(), loadedDate: null, saved: false, dirty: false, timer: null, month: acToday.slice(0, 7), monthRows: [] };
 let acSaving = null, acLoadId = 0;
 const acNum = v => window.FPCalc ? FPCalc.value(v) : Number(String(v ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,\s৳]/g, '') || 0); // 1400-400 লিখলে ১০০০ (ইনলাইন হিসাব)
 const acSum = rows => (rows || []).reduce((a, r) => a + (+r.amount || 0), 0);

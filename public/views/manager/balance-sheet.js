@@ -27,7 +27,7 @@
   nav.appendChild(btn);
   const sec = document.createElement('section'); sec.id = 'bsheet'; sec.hidden = true; main.appendChild(sec);
 
-  let date = new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10), data = null, timer = null, dirty = false;
+  let date = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), data = null, timer = null, dirty = false;
   const num = v => Math.round((Number(v) || 0) * 100) / 100;
   const bn = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
   const tk = v => (v < 0 ? '−' : '') + '৳ ' + bn(Math.abs(num(v)).toLocaleString('en-IN'));

@@ -103,8 +103,14 @@ const SiteTheme = mongoose.model('SiteTheme', new Schema({
 // বাংলা বিভাগ ক্যাশিয়ার পোর্টালে দেখা যাবে কি না (Super Admin বদলান)
 const DeptSetting = mongoose.model('DeptSetting', new Schema({
   _id: { type: String, default: 'global' },
-  banglaOn: { type: Boolean, default: true }
+  banglaOn: { type: Boolean, default: true },
+  kotOn: { type: Boolean, default: false },   // KOT (প্রিন্টার এলে Super Admin চালু করবেন)
+  printOn: { type: Boolean, default: false }  // ফাইনাল/কাস্টমার বিল প্রিন্ট
 }));
+const posSwitches = async () => {
+  const d = mongoose.connection.readyState === 1 ? await DeptSetting.findById('global').lean() : null;
+  return { banglaOn: d?.banglaOn !== false, kotOn: d?.kotOn === true, printOn: d?.printOn === true };
+};
 const banglaEnabled = async () => mongoose.connection.readyState !== 1 // সংযোগ না থাকলে ডিফল্ট: চালু
   || (await DeptSetting.findById('global').lean())?.banglaOn !== false;
 
@@ -153,6 +159,6 @@ const BalanceSheet = mongoose.model('BalanceSheet', new mongoose.Schema({
   balanceFood: { type: Number, default: 0 }
 }, { timestamps: true, minimize: false }));
 
-module.exports = { DeptSetting, banglaEnabled, SheetHistory, BalanceSheet, Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, SiteTheme, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
+module.exports = { DeptSetting, banglaEnabled, posSwitches, SheetHistory, BalanceSheet, Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, SiteTheme, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS };
 
 

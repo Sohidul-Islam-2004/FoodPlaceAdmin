@@ -8,7 +8,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 
-const { Admin, SiteTheme, DeptSetting, banglaEnabled } = require('../../config/schema');
+const { Admin, SiteTheme, DeptSetting, posSwitches } = require('../../config/schema');
 
 const router = express.Router();
 const SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
@@ -77,14 +77,15 @@ router.get('/api/storage', superAdminAuth, wrap(async (req, res) => {
 
 // ---- টেস্টিং-এর বিল মোছা (শুধু Super Admin, আবার পাসওয়ার্ড দিয়ে) ----
 // মোছার আগে সব রেকর্ড deleted_bills / deleted_removeditems-এ কপি থাকে
+const { dayStart } = require('../../utils/bizDay');
 const SALES = ['bills', 'removeditems'];
 const salesDb = () => {
   if (mongoose.connection.readyState !== 1) throw new Error('ডাটাবেসের সঙ্গে সংযোগ হয়নি।');
   return mongoose.connection.useDb(process.env.MENU_DB_NAME || 'FoodPlace', { useCache: true }).db;
 };
-const salesFilter = date => { // খালি = সব; নইলে ওই দিন (বাংলাদেশ সময়)
+const salesFilter = date => { // খালি = সব; নইলে ওই দিন (বাংলাদেশ সময় রাত ৩টা থেকে পরের রাত ৩টা)
   if (!date) return {};
-  const from = new Date(`${date}T00:00:00+06:00`);
+  const from = dayStart(date);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date)) || Number.isNaN(+from)) throw new Error('তারিখ সঠিক নয়');
   return { createdAt: { $gte: from, $lt: new Date(+from + 864e5) } };
 };
@@ -111,25 +112,28 @@ router.post('/api/sales/clear', clearLimit, superAdminAuth, wrap(async (req, res
     deleted[name] = docs.length;
   }
   // কোনো বিল না থাকলে বিল নম্বর আবার ১ থেকে
-  if (!await db.collection('bills').countDocuments()) await db.collection('counters').deleteOne({ _id: 'bill' });
+  if (!await db.collection('bills').countDocuments()) await db.collection('counters').deleteMany({ _id: /^bill(:|$)/ });
   res.json({ bills: deleted.bills, removed: deleted.removeditems });
 }));
 
 // ---- বাংলা বিভাগ চালু/বন্ধ ----
 router.get('/api/departments', superAdminAuth, wrap(async (req, res) => {
   salesDb(); // সংযোগ না থাকলে এখানেই থামে
-  res.json({ banglaOn: await banglaEnabled() });
+  res.json(await posSwitches());
 }));
 
+// যে সুইচটি পাঠানো হয় শুধু সেটিই বদলায়
 router.put('/api/departments', superAdminAuth, wrap(async (req, res) => {
-  const db = salesDb(), banglaOn = req.body?.banglaOn === true;
-  if (!banglaOn) {
+  const db = salesDb(), set = {};
+  for (const key of ['banglaOn', 'kotOn', 'printOn']) if (typeof req.body?.[key] === 'boolean') set[key] = req.body[key];
+  if (!Object.keys(set).length) return fail(res, 400, 'কোন সুইচ বদলাবেন তা পাওয়া যায়নি');
+  if (set.banglaOn === false) {
     // চলমান বাংলা বিল থাকলে বন্ধ করলে সেগুলো পর্দা থেকে হারিয়ে যেত
     const open = await db.collection('bills').countDocuments({ status: 'open', voidedAt: null, section: { $ne: 'chinese' } });
     if (open) return fail(res, 409, `বাংলায় ${open.toLocaleString('bn-BD')}টি চলমান বিল আছে। ক্যাশিয়ার আগে সেগুলো সেভ করুন, তারপর বন্ধ করুন।`);
   }
-  await DeptSetting.updateOne({ _id: 'global' }, { $set: { banglaOn } }, { upsert: true });
-  res.json({ banglaOn });
+  await DeptSetting.updateOne({ _id: 'global' }, { $set: set }, { upsert: true });
+  res.json(await posSwitches());
 }));
 
 router.use('/api/admins', superAdminAuth, (req, res, next) => {

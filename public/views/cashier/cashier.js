@@ -40,8 +40,19 @@ const isParcelNo = n => PARCEL_NOS.includes(String(n));
 const bnNo = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 const tableName = n => !n ? 'পার্সেল' : isParcelNo(n) ? 'পার্সেল ' + bnNo(PARCEL_NOS.indexOf(String(n)) + 1) : 'টেবিল ' + n;
 const tableShort = n => isParcelNo(n) ? 'P' + (PARCEL_NOS.indexOf(String(n)) + 1) : n;
-// প্রিন্টার এলে এখানে true করলেই "সেভ ও প্রিন্ট" ফিরে আসবে
-const AUTO_PRINT = true;
+// KOT ও সেভের সাথে অটো প্রিন্ট Super Admin থেকে চালু/বন্ধ হয়; সার্ভার থেকে না জানা পর্যন্ত বন্ধ
+let KOT_ON = false, PRINT_ON = false;
+document.body.classList.add('no-kot');
+function applyPrinter(s) {
+  if (typeof s.kotOn !== 'boolean') return;
+  KOT_ON = s.kotOn;
+  PRINT_ON = s.printOn === true;
+  document.body.classList.toggle('no-kot', !KOT_ON);
+  if (!printing) ['print-btn', 'print-btn-m'].forEach(id => {
+    const span = $(id) && $(id).querySelector('span');
+    if (span) span.textContent = printLabel();
+  });
+}
 // রসিদের সেটিং। আসল ৮০মিমি রোলে পরীক্ষা করে এখানে বদলান
 const MIN_RECEIPT_HEIGHT_MM = 110;
 const RECEIPT_CREDIT = 'Powered by Sohidul Islam Soikot'; // খালি '' রাখলে ছাপা হবে না
@@ -275,7 +286,9 @@ async function enterApp(user) {
   await load();
   syncMenu();
   go('bill', false);
-  applyDept((await api('/departments').catch(() => ({}))).banglaOn);
+  const switches = await api('/departments').catch(() => ({}));
+  applyDept(switches.banglaOn);
+  applyPrinter(switches);
 }
 
 function togglePw(showPw = $('login-pin').type === 'password') {
@@ -866,7 +879,7 @@ function closeTab(k) {
 }
 const isEditBill = b => !!b && b.status !== 'open';
 const draftName = d => isEditBill(d.bill) ? `বিল #${d.bill.no} এডিট` : (d.ws.join(', ') || 'নতুন বিল');
-const printLabel = () => isEditBill(bill) ? (AUTO_PRINT ? 'সেভ ও প্রিন্ট' : 'সেভ করুন') : 'ফাইনাল বিল';
+const printLabel = () => isEditBill(bill) ? (PRINT_ON ? 'সেভ ও প্রিন্ট' : 'সেভ করুন') : 'Paid';
 
 function renderDesk() {
   const now = curDraft(); if (!now) return;
@@ -933,6 +946,7 @@ function onPick(v) {
 function setTableNo(value) {
   if (printing) return;
   tableNo = value;
+  rm(); // পার্সেল টেবিল হলে মেনুর দাম বদলায়
   ri(dirty);
 }
 
@@ -1138,7 +1152,9 @@ function rc(changed = true) {
 // শুধু এক বিভাগের ক্যাশিয়ার হলে অন্য বিভাগের মেনু দেখলেও বিল ও দাম তার নিজের বিভাগেরই থাকে (সার্ভারের নিয়মের মতো)
 const curSection = () => isEditBill(bill) && bill.section ? bill.section : SEC;
 // ডুয়াল প্রাইসিং: চাইনিজ বিভাগ + chinese_price > 0 হলে সেই দাম, নইলে সাধারণ দাম
-const unitPrice = (v, m) => FPCalc.unitPrice(v, curSection(), m ? secOf(m) : 'bangla');
+// পার্সেল টেবিলের অর্ডার সব সময় বাংলা দামে (বিল কিন্তু নিজের বিভাগেরই থাকে)
+const priceSection = () => (isParcelNo(tableNo) ? 'bangla' : curSection());
+const unitPrice = (v, m) => FPCalc.unitPrice(v, priceSection(), m ? secOf(m) : 'bangla');
 // মেনু থেকে যোড়া লাইনের (mid/vl আছে) দাম বর্তমান বিভাগ অনুযায়ী মিলিয়ে নেয়; কাস্টম ও সংরক্ষিত বিল থেকে আসা লাইন অপরিবর্তিত
 function repriceCart() {
   let changed = false;
@@ -1321,10 +1337,8 @@ async function pr() {
     bill = savedBill;
     if (editing) {
       toast('বিল #' + savedBill.no + ' আপডেট হয়েছে');
-      if (AUTO_PRINT) {
-        await printReceipt(buildInvoiceHtml({ ...savedBill, cashier: savedBill.cashierName, duplicate: false }));
-        window.printAddedKot?.(added, savedBill);
-      }
+      if (PRINT_ON) await printReceipt(buildInvoiceHtml({ ...savedBill, cashier: savedBill.cashierName, duplicate: false }));
+      window.printAddedKot?.(added, savedBill);
       window.clearKotMini?.();
       dropDraft(CUR, savedBill._id);
       closeSlipSheet();
@@ -1345,7 +1359,7 @@ async function pr() {
       status: savedBill.status,
       duplicate: false
     });
-    if (AUTO_PRINT) await printReceipt(receipt);
+    if (PRINT_ON) await printReceipt(receipt);
     else $('inv').innerHTML = receipt;
     window.clearKotMini?.();
     dropDraft(CUR, savedBill._id);
@@ -1362,10 +1376,13 @@ async function pr() {
 
 /* ---------- Date Ranges ---------- */
 const day = d => d.toLocaleDateString('en-CA');
-const startISO = v => new Date(v + 'T00:00:00').toISOString();
-const endISO = v => new Date(v + 'T23:59:59.999').toISOString();
+// ব্যবসার দিন বাংলাদেশ সময় রাত ৩টায় বদলায়
+const bizToday = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+const dayStartMs = v => Date.parse(v + 'T03:00:00+06:00');
+const startISO = v => new Date(dayStartMs(v)).toISOString();
+const endISO = v => new Date(dayStartMs(v) + 864e5 - 1).toISOString();
 function setDay(x, v) {
-  const today = day(new Date());
+  const today = bizToday();
   if (!v || v > today) v = today;
   DAY[x] = v === today ? '' : v;
   const input = $(x + 'date');
@@ -1418,11 +1435,13 @@ async function loadPhotos() {
 const clockTime = d => new Date(d).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
 /* ---------- All Sales (Hard-locked: View & Duplicate Reprint) ---------- */
-let HELD_VIEW = false, HELD = [], VOIDED = [], GONE = [];
+let HELD_VIEW = false, HELD = [], VOIDED = [], GONE = [], EXTRA = null;
 const hl = G(async () => {
   const q = rangeQuery('h'); if (!q) return;
   await sendRemoved();
-  const [day, held, removed] = await Promise.all([api('/bills?' + q), api('/bills?held=1'), api('/removed')]);
+  const [day, held, removed, extra] = await Promise.all([api('/bills?' + q), api('/bills?held=1'), api('/removed'),
+    api('/reports/day-extras?date=' + $('hdate').value).catch(() => null)]);
+  EXTRA = extra;
   const here = x => (x.section || 'bangla') === SEC; // শুধু বাছা ফ্লোরের হিসাব
   HELD = held.filter(b => !b.voidedAt && here(b));
   VOIDED = held.filter(b => b.voidedAt && here(b));
@@ -1535,15 +1554,15 @@ function cashierMeta(x) {
     name: name || (id ? 'ক্যাশিয়ার' : 'পুরোনো বিল')
   };
 }
-// পোর্টালে বিক্রি = actualSell (বোনাস বাদে)। actualSell নেই এমন পুরনো বিলে আগের মতো total
-const netSell = x => x && x.actualSell != null ? (+x.actualSell || 0) : (+x.total || 0);
+// "সব বিক্রি"-তে শুধু কাস্টমারের বিল (total) দেখায়; ওয়েটার বোনাস আলাদা করে দেখায় ওয়েটার পেজে
+const billSell = x => (x && +x.total) || 0;
 function cashierSummary(rows) {
   const grouped = new Map();
   rows.forEach(x => {
     const meta = cashierMeta(x);
     const g = grouped.get(meta.key) || { ...meta, bills: 0, sales: 0 };
     g.bills += 1;
-    g.sales += netSell(x);
+    g.sales += billSell(x);
     grouped.set(meta.key, g);
   });
   return [...grouped.values()];
@@ -1628,7 +1647,7 @@ function toggleBill(row, id) {
 const SLOT_BOARD = {
   chinese: { slots: [
     ['সকাল ৬টা – দুপুর ১২টা', 6, 12], ['দুপুর ১২টা – বিকাল ৫টা', 12, 17], ['বিকাল ৫টা – সন্ধ্যা ৬টা', 17, 18],
-    ['সন্ধ্যা ৬টা – রাত ৮টা', 18, 20], ['রাত ৮টা – রাত ১০টা', 20, 22], ['রাত ১০টা – রাত ১১টা', 22, 23]] },
+    ['সন্ধ্যা ৬টা – রাত ৮টা', 18, 20], ['রাত ৮টা – রাত ১০টা', 20, 22], ['রাত ১০টা – রাত ১১টা', 22, 23], ['রাত ১১টা – রাত ১২টা', 23, 24]] },
   bangla: { slots: [
     'সকাল ৬টা – ৭টা', 'সকাল ৭টা – ৮টা', 'সকাল ৮টা – ৯টা', 'সকাল ৯টা – ১০টা', 'সকাল ১০টা – ১১টা', 'সকাল ১১টা – ১২টা',
     'দুপুর ১২টা – ১টা', 'দুপুর ১টা – ২টা', 'দুপুর ২টা – ৩টা', 'বিকাল ৩টা – ৪টা', 'বিকাল ৪টা – ৫টা',
@@ -1636,7 +1655,7 @@ const SLOT_BOARD = {
   ].map((label, i) => [label, i + 6, i + 7]) }
 };
 const bdHour = d => new Date(new Date(d).getTime() + 6 * 3600000).getUTCHours();
-function paintSlotBoard(bills) {
+function paintSlotBoard(bills, extra) {
   const box = $('h-slots');
   box.hidden = HELD_VIEW;
   if (HELD_VIEW) return;
@@ -1644,16 +1663,93 @@ function paintSlotBoard(bills) {
   const sums = Array(slots.length + 1).fill(0); // শেষ ঘর = ক্লোজিং সেল
   bills.forEach(x => {
     const h = bdHour(x.createdAt), i = slots.findIndex(([, from, to]) => h >= from && h < to);
-    sums[i < 0 ? slots.length : i] += netSell(x);
+    sums[i < 0 ? slots.length : i] += billSell(x);
   });
   const bn = n => (Math.round(n * 100) / 100).toLocaleString('bn-BD');
   const now = new Date(), nowHour = bdHour(now);
-  const isToday = bills.some(x => new Date(x.createdAt).toDateString() === now.toDateString());
+  const bonusSum = bills.reduce((s, x) => s + (+x.totalBonus || 0), 0);
+  const isToday = $('hdate').value === bizToday();
+  const tr = (label, value, cls = '') => `<tr class="${cls}"><th scope="row">${label}</th><td>${bn(value)}</td></tr>`;
+  const got = v => (v ? 'got' : '');
   const rows = [...slots, ['ক্লোজিং সেল']].map(([label, from, to], i) => {
-    const cls = [sums[i] ? 'got' : '', isToday && nowHour >= from && nowHour < to ? 'now' : '', from == null ? 'close' : ''].join(' ');
-    return `<tr class="${cls}"><th scope="row">${label}</th><td>${bn(sums[i])}</td></tr>`;
+    const closing = from == null;
+    const live = isToday && (closing ? nowHour < 3 : nowHour >= from && nowHour < to);
+    return tr(closing ? 'রাত ১২টা – রাত ৩টা' : label, sums[i], [got(sums[i]), live ? 'now' : ''].join(' '));
   }).join('');
-  box.innerHTML = `<div class="sb-head"><span><svg viewBox="0 0 24 24" role="img" aria-label="মোট বিক্রি"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12v3M16 13.500h2"/></svg><small>${bills.length.toLocaleString('bn-BD')}টি বিল</small></span><b>৳ ${bn(sums.reduce((a, b) => a + b, 0))}</b></div><table><tbody>${rows}</tbody></table>`;
+  const sell = sums.reduce((a, b) => a + b, 0);
+  const g = FPCalc.sellGroups(bills, M);
+  const less = Math.round((g.chinese + g.bangla + g.drinks + g.water - sell) * 100) / 100;
+  const extras = extra ? [['পার্টি সেল', extra.party], ['অর্ডারি সেল', extra.ordery], ['হল ভাড়া', extra.hall]] : [];
+  const grand = extras.reduce((s, [, v]) => s + v, sell);
+  const inputRow = ([label, v], i) => `<tr><th scope="row">${label}</th><td><input id="ex-${['party', 'ordery', 'hall'][i]}" inputmode="decimal" autocomplete="off" aria-label="${label}" value="${v || ''}" data-was="${v || ''}" placeholder="০" oninput="exTyped()" onchange="flushExtras()" onkeydown="if(event.key==='Enter')this.blur()"></td></tr>`;
+  const part = (title, body) => `<section><h4>${title}</h4><table><tbody>${body}</tbody></table></section>`;
+  // প্রতিটি অঙ্ক একবারই: সময় অনুযায়ী → ধরন অনুযায়ী → (থাকলে) অন্যান্য আয়; ওয়েটার বোনাস গ্র্যান্ড টোটালের ঠিক নিচে
+  const form = part('সময় অনুযায়ী বিক্রি', rows + tr('মোট সেল', sell, 'total'))
+    + part('খাবার অনুযায়ী বিক্রি', [['চাইনিজ ফুড', g.chinese], ['বাংলা ফুড', g.bangla], ['কোল্ড ড্রিংকস', g.drinks], ['পানি', g.water]].map(([label, v]) => tr(label, v, got(v))).join('')
+      + (less ? tr('ডিসকাউন্ট', less, 'got less') : ''))
+    + (extra ? part('অন্যান্য আয়', extras.map(inputRow).join('')) : '');
+  const bonusRow = `<section><table><tbody>${tr('ওয়েটার বোনাস', bonusSum, 'bonus')}</tbody></table></section>`;
+  box.innerHTML = `<div class="sb-head"><div><span>${extra ? 'গ্র্যান্ড টোটাল' : 'মোট বিক্রি'}</span><small>${bills.length.toLocaleString('bn-BD')}টি বিল</small></div><b>৳ ${bn(grand)}</b></div>${bonusRow}${form}`;
+  SHEET_PRINT = {
+    count: bills.length, sell, grand, bonus: bonusSum,
+    time: [...slots.map(([label], i) => [label, sums[i]]), ['রাত ১২টা – রাত ৩টা', sums[slots.length]], ['মোট সেল', sell]],
+    food: [['চাইনিজ ফুড', g.chinese], ['বাংলা ফুড', g.bangla], ['কোল্ড ড্রিংকস', g.drinks], ['পানি', g.water], ...(less ? [['ডিসকাউন্ট', less]] : [])],
+    extras
+  };
+}
+
+let SHEET_PRINT = null;
+const exInputs = () => ['party', 'ordery', 'hall'].map(k => $('ex-' + k));
+// লিখলেই নিজে সেভ হয়; পাতা নতুন করে আঁকা হয় না, তাই কার্সর ঘরেই থাকে
+let exPending = null, exTimer = 0, exSaving = Promise.resolve();
+function exTyped() {
+  const body = { date: $('hdate').value };
+  for (const input of exInputs()) {
+    const n = input.value.trim() ? Number(FPCalc.value(input.value)) : 0;
+    if (!Number.isFinite(n) || n < 0) { exPending = null; return clearTimeout(exTimer); } // লেখা শেষ হয়নি
+    body[input.id.slice(3)] = n;
+  }
+  exPending = body;
+  clearTimeout(exTimer);
+  exTimer = setTimeout(flushExtras, 900);
+}
+function flushExtras() {
+  clearTimeout(exTimer);
+  const body = exPending;
+  exPending = null;
+  if (body) exSaving = exSaving.then(async () => {
+    const saved = await api('/reports/day-extras', 'PUT', body);
+    if (body.date !== $('hdate').value) return;
+    EXTRA = saved;
+    const extras = [['পার্টি সেল', saved.party], ['অর্ডারি সেল', saved.ordery], ['হল ভাড়া', saved.hall]];
+    const grand = extras.reduce((sum, [, v]) => sum + v, SHEET_PRINT.sell);
+    Object.assign(SHEET_PRINT, { extras, grand });
+    document.querySelector('#h-slots .sb-head b').textContent = '৳ ' + (Math.round(grand * 100) / 100).toLocaleString('bn-BD');
+  }).catch(error => toast(error.message, 1));
+  return exSaving;
+}
+
+// "সব বিক্রি"-র হিসাব ৮০মিমি থার্মাল কাগজে
+async function printSalesSheet() {
+  const s = SHEET_PRINT;
+  if (!s) return;
+  if (s.extras.length) {
+    await flushExtras();
+    const typed = exInputs().map(x => (x.value.trim() ? Number(FPCalc.value(x.value)) : 0));
+    if (s.extras.some(([, v], i) => Math.abs(v - typed[i]) > 0.001)) return toast('অন্যান্য আয় সেভ হয়নি, অঙ্ক ঠিক করে আবার চেষ্টা করুন', 1);
+  }
+  const bn = n => (Math.round(n * 100) / 100).toLocaleString('bn-BD');
+  const rows = list => list.map(([label, v]) => rcRow(label, bn(v), label === 'মোট সেল' ? 'r-subtotal' : '')).join('');
+  const part = (title, list) => `<div class="r-part"><div class="r-part-h">${title}</div>${rows(list)}</div>`;
+  const cashier = (CASHIER_OPTS.find(g => g.key === $('hcashier').value) || CASHIER_OPTS[0]).name;
+  await printReceipt(`<div class="rcpt">
+<header class="r-head"><img class="r-logo" src="${RECEIPT_LOGO}" alt=""><div class="r-name">FOOD PLACE - RESTAURANT &amp; PARTY CENTER</div><div>Demra, Dhaka</div></header>
+<div class="r-title">বিক্রির হিসাব</div>
+<div class="r-meta">${rcRow('তারিখ:', $('hlabel').textContent)}${rcRow('ক্যাশিয়ার:', e(cashier))}${rcRow('বিল:', bn(s.count) + 'টি')}</div>
+<div class="r-sum">${rcRow(s.extras.length ? 'গ্র্যান্ড টোটাল' : 'মোট বিক্রি', '৳ ' + bn(s.grand), 'r-total')}${rcRow('ওয়েটার বোনাস', bn(s.bonus))}</div>
+${part('সময় অনুযায়ী বিক্রি', s.time)}${part('খাবার অনুযায়ী বিক্রি', s.food)}${s.extras.length ? part('অন্যান্য আয়', s.extras) : ''}
+<footer class="r-foot"><div>প্রিন্ট: ${new Date().toLocaleString('bn-BD')}</div></footer>
+</div>`);
 }
 
 function rh() {
@@ -1674,14 +1770,16 @@ function rh() {
   $('h-held-count').textContent = HELD.length + GONE.filter(g => !g.voidedAt).length;
   document.querySelector('#pg-hist .datenav').hidden = HELD_VIEW;
   $('h-sum').hidden = HELD_VIEW;
+  $('h-print').hidden = HELD_VIEW;
   const kept = list.filter(([x]) => !x.held), aside = list.filter(([x]) => x.held);
-  const sumOf = rows => T(rows.reduce((s, [x]) => s + netSell(x), 0));
+  const sumOf = rows => T(rows.reduce((s, [x]) => s + billSell(x), 0));
   // মোটে শুধু হাতে থাকা বিল; সরানোগুলোর অঙ্ক আলাদা লাল লেখায়
   $('h-sum').innerHTML = (aside.length ? `<button type="button" class="h-aside" onclick="showHeld(true)">সরানো ${sumOf(aside)}</button>` : '');
-  paintSlotBoard(kept.map(([x]) => x)); // সরানো বিল বাদ; ক্যাশিয়ার বাছলে শুধু তার বিক্রি
+  // পার্টি/অর্ডারি/হল ভাড়া শুধু চাইনিজ শিটে ও সব ক্যাশিয়ারের হিসাবে (এগুলো কোনো একজনের বিল নয়)
+  paintSlotBoard(kept.map(([x]) => x), SEC === 'chinese' && !activeCashier && !q ? EXTRA : null); // সরানো বিল বাদ; ক্যাশিয়ার বাছলে শুধু তার বিক্রি
   $('hb').innerHTML = byDay(list, row => row[0].createdAt).map(([k, rows]) =>
     // সব বিলে এক দিনই দেখায় — তারিখ ও মোট উপরেই আছে; সরানো তালিকায় দিনভাগ লাগে
-    (HELD_VIEW ? `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + netSell(x), 0))}</b></div>` : '') +
+    (HELD_VIEW ? `<div class="dayhead"><h3>${k}<span class="pill">${rows.length}</span></h3><b>${T(rows.reduce((s, [x]) => s + billSell(x), 0))}</b></div>` : '') +
     `<div class="bills">` +
     rows.filter(([x]) => HELD_VIEW || !x.held).map(([x, i]) => {
       const c = cashierMeta(x);
@@ -1695,7 +1793,7 @@ function rh() {
         <div class="hb-row" onclick="if(!event.target.closest('.hx-acts')) toggleBill(this, '${x._id}')">
           <button type="button" class="hb-no" aria-expanded="${HB_OPEN.has(x._id)}"><span class="hx-tag">#${x.no}</span><small>${clockTime(x.createdAt)}</small></button>
           <div class="hb-who">${(x.waiters || []).length ? avatar(x.waiters[0]) : ''}<div class="hx-who"><b>${e((x.waiters || []).join(', ') || 'কাউন্টার / পার্সেল')}</b><small>${x.tableNo ? e(tableName(x.tableNo)) + ' · ' : ''}${e(c.name)}${isCorrected(x) ? ' <i class="hb-edited">✎ সংশোধিত</i>' : ''}</small></div></div>
-          <div class="hx-sum"><b>${T(netSell(x))}</b></div>
+          <div class="hx-sum"><b>${T(billSell(x))}</b></div>
           <span class="hx-acts">${canEditBills ? `<button type="button" class="btn btn-sm hx-ghost" onclick="startEdit(${i})">${icon('M4 20h4L19 9l-4-4L4 16zM13 7l4 4')}<span>এডিট</span></button>` : ''}<button type="button" class="btn btn-sm hx-danger" onclick="${remove ? 'voidBill' : 'holdBill'}(${i})">${icon('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}<span>${remove ? 'ডিলিট' : 'সরান'}</span></button><button type="button" class="btn btn-sm hx-print" onclick="reprintBill(${i})">${icon('M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z')}<span>প্রিন্ট</span></button></span>
           <span class="hb-toggle" aria-hidden="true">${icon('M6 9l6 6 6-6')}</span>
         </div>
@@ -1704,10 +1802,12 @@ function rh() {
           <tbody>${x.lines.map(l => `<tr><td>${e(l.name)}${l.parcel ? ' · পার্সেল' : ''}</td><td>${T(l.price)}</td><td>${l.qty}</td><td>${T(l.price * l.qty)}</td></tr>`).join('')}</tbody>
           </table>
           <dl class="hb-pay">
-            ${less ? pay('আইটেম মোট', T(sub)) + pay('ডিসকাউন্ট' + (x.discount.type === 'pct' ? ` (${x.discount.value}%)` : ''), '− ' + T(less), 'less') : ''}
+            ${pay('আইটেম মোট', T(sub))}
+            ${pay('ডিসকাউন্ট' + (less && x.discount.type === 'pct' ? ` (${x.discount.value}%)` : ''), T(less), less ? 'less' : '')}
             ${pay('কাস্টমারের বিল', T(x.total), 'main')}
-            ${x.paid ? pay('ক্যাশ দিয়েছে', T(x.paid)) + (back < 0 ? pay('বাকি', T(-back), 'due') : pay('ফেরত', T(back), 'back')) : ''}
-            ${+x.totalBonus > 0 ? pay('ওয়েটার বোনাস', '− ' + T(x.totalBonus), 'line') + pay('নিট বিক্রি', T(netSell(x))) : ''}
+            ${pay('ক্যাশ দিয়েছে', x.paid ? T(x.paid) : '—')}
+            ${x.paid && back < 0 ? pay('বাকি', T(-back), 'due') : pay('ফেরত', x.paid ? T(back) : '—', x.paid ? 'back' : '')}
+            ${pay('ওয়েটার বোনাস', T(+x.totalBonus || 0), 'line bonus')}
           </dl>
           ${editNote(x)}
         </div>
@@ -1788,13 +1888,35 @@ function waiterBills(w) {
         <tbody>${lines.map(l => `<tr><td>${e(l.name)}${l.parcel ? ' · পার্সেল' : ''}</td><td>${T(l.price)}</td><td>${l.qty}</td><td>${T(l.price * l.qty)}</td></tr>`).join('')}</tbody>
         </table>
         <dl>
-          ${less > 0 ? pay('আইটেম মোট', T(sub)) + pay('ডিসকাউন্ট', '− ' + T(less), 'less') : ''}
+          ${less > 0 ? pay('আইটেম মোট', T(sub)) + pay('ডিসকাউন্ট', T(less), 'less') : ''}
           ${pay('কাস্টমারের বিল', T(b.total), 'main')}
           ${pay('ওয়েটার বোনাস' + (b.with > 1 ? ` (${b.with.toLocaleString('bn-BD')} জনে ভাগ)` : ''), T(b.share), 'got')}
         </dl>
       </div>
     </details>`;
   }).join('');
+}
+
+const slipNum = n => (Math.round(n * 100) / 100).toLocaleString('bn-BD');
+const slipTk = n => '৳ ' + slipNum(n);
+const slipHead = (title, date) => `<header class="r-head"><img class="r-logo" src="${RECEIPT_LOGO}" alt=""><div class="r-name">FOOD PLACE - RESTAURANT &amp; PARTY CENTER</div><div>Demra, Dhaka</div></header>
+<div class="r-title">${title}</div><div class="r-date">${date}</div>`;
+const slipFoot = () => `<footer class="r-foot"><div>প্রিন্ট: ${new Date().toLocaleString('bn-BD')}</div></footer>`;
+
+// ওয়েটার কমিশন: উপরে সবার সারাংশ, নিচে প্রত্যেকের আলাদা হিসাব; সার্চে নাম লিখলে শুধু তারটা
+async function printWaiterSheet() {
+  const q = $('wsearch').value.trim().toLowerCase();
+  const list = WD.filter(w => w.bills.length && w.name.toLowerCase().includes(q));
+  if (!list.length) return toast('প্রিন্ট করার মতো কোনো বিক্রি নেই', 1);
+  await printReceipt(`<div class="rcpt r-com">
+${slipHead('ওয়েটার কমিশন', $('wlabel').textContent)}
+${list.map(w => `<section class="r-slip">
+<div class="r-slip-name">${e(w.name)}</div>
+${rcRow('মোট বিল', slipNum(w.bills.length) + 'টি')}${rcRow('মোট বিক্রি', slipTk(w.sales))}
+${rcRow('কমিশন', slipTk(w.bonus), 'r-total')}
+</section>`).join('')}
+${slipFoot()}
+</div>`);
 }
 
 function rwp() {
@@ -1805,6 +1927,7 @@ function rwp() {
       ${avatar(w.name, w.staffId)}
       <span class="wr-name"><b>${e(w.name)}</b>${oneSection() ? '' : `<small>${e(w.section.join(' · ') || 'ওয়েটার')}</small>`}</span>
       <span class="wr-count">${w.bills.length.toLocaleString('bn-BD')}টি বিল</span>
+      <span class="wr-sales"><small>মোট বিক্রি</small><b>${T(w.sales)}</b></span>
       <span class="wr-bonus${w.bonus ? ' got' : ''}"><small>বোনাস</small><b>${T(w.bonus)}</b></span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
     </button>
