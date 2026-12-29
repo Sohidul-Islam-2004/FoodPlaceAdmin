@@ -86,6 +86,16 @@
     }
 }
 
+/* হিসাব স্লিপ: প্রতিটি ভাগ স্পষ্ট, গ্র্যান্ড টোটাল সবার শেষে বাক্সে */
+#inv .r-sheet .r-meta { border-bottom: 0; }
+#inv .r-sheet .r-part { margin-top: 3mm; }
+#inv .r-sheet .r-part-h { border: 1.5px solid #000; border-radius: 1mm; font-size: 13px; margin-bottom: 1mm; }
+#inv .r-sheet .r-part .r-row { padding: .7mm 1mm; border-bottom: 1px dotted #000; }
+#inv .r-sheet .r-part .r-subtotal { border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; }
+#inv .r-grand { border: 3px double #000; margin-top: 3mm; padding: 1.5mm; text-align: center; break-inside: avoid; }
+#inv .r-grand span { display: block; font-size: 14px; font-weight: 700; }
+#inv .r-grand b { display: block; font-size: 24px; line-height: 1.25; }
+
 /* ওয়েটার কমিশন */
 #inv .r-com { font-size: 14px; }
 #inv .r-date { text-align: center; padding: .8mm 0; }

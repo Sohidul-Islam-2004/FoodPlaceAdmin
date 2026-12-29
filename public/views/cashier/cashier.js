@@ -1570,6 +1570,8 @@ function cashierMeta(x) {
 }
 // "সব বিক্রি"-তে শুধু কাস্টমারের বিল (total) দেখায়; ওয়েটার বোনাস আলাদা করে দেখায় ওয়েটার পেজে
 const billSell = x => (x && +x.total) || 0;
+// ডান পাশের হিসাব বক্স ও তার প্রিন্ট: ওয়েটার বোনাস বাদে আসল বিক্রি (ম্যানেজারের হিসাব শিটের মতো)
+const netSell = x => x && x.actualSell != null ? +x.actualSell || 0 : billSell(x);
 function cashierSummary(rows) {
   const grouped = new Map();
   rows.forEach(x => {
@@ -1669,6 +1671,9 @@ const SLOT_BOARD = {
   ].map((label, i) => [label, i + 6, i + 7]) }
 };
 const bdHour = d => new Date(new Date(d).getTime() + 6 * 3600000).getUTCHours();
+// ক্যাশ কালেকশনের ৩ ধাপ। ৮টার আগের বিল প্রথম ধাপে, রাত ১টার পরের বিল শেষ ধাপে, যাতে কোনো টাকা বাদ না পড়ে
+const SHIFTS = ['সকাল ৮টা – দুপুর ১২টা', 'দুপুর ১২টা – বিকাল ৫টা', 'বিকাল ৫টা – রাত ১টা'];
+const shiftOf = h => h >= 3 && h < 12 ? 0 : h >= 12 && h < 17 ? 1 : 2;
 function paintSlotBoard(bills, extra) {
   const box = $('h-slots');
   box.hidden = HELD_VIEW;
@@ -1677,7 +1682,7 @@ function paintSlotBoard(bills, extra) {
   const sums = Array(slots.length + 1).fill(0); // শেষ ঘর = ক্লোজিং সেল
   bills.forEach(x => {
     const h = bdHour(x.createdAt), i = slots.findIndex(([, from, to]) => h >= from && h < to);
-    sums[i < 0 ? slots.length : i] += billSell(x);
+    sums[i < 0 ? slots.length : i] += netSell(x);
   });
   const bn = n => (Math.round(n * 100) / 100).toLocaleString('bn-BD');
   const now = new Date(), nowHour = bdHour(now);
@@ -1691,6 +1696,8 @@ function paintSlotBoard(bills, extra) {
     return tr(closing ? 'রাত ১২টা – রাত ৩টা' : label, sums[i], [got(sums[i]), live ? 'now' : ''].join(' '));
   }).join('');
   const sell = sums.reduce((a, b) => a + b, 0);
+  const cash = SHIFTS.map(label => ({ label, amount: 0, count: 0 }));
+  bills.forEach(x => { const c = cash[shiftOf(bdHour(x.createdAt))]; c.amount += netSell(x); c.count += 1; });
   const g = FPCalc.sellGroups(bills, M);
   const extras = extra ? [['পার্টি সেল', extra.party], ['অর্ডারি সেল', extra.ordery], ['হল ভাড়া', extra.hall]] : [];
   const grand = extras.reduce((s, [, v]) => s + v, sell);
@@ -1703,7 +1710,8 @@ function paintSlotBoard(bills, extra) {
   const bonusRow = `<section><table><tbody>${tr('ওয়েটার বোনাস', bonusSum, 'bonus')}</tbody></table></section>`;
   box.innerHTML = `<div class="sb-head"><div><span>${extra ? 'গ্র্যান্ড টোটাল' : 'মোট বিক্রি'}</span><small>${bills.length.toLocaleString('bn-BD')}টি বিল</small></div><b>৳ ${bn(grand)}</b></div>${bonusRow}${form}`;
   SHEET_PRINT = {
-    count: bills.length, sell, grand, bonus: bonusSum,
+    count: bills.length, sell, grand, bonus: bonusSum, cash,
+    discount: bills.reduce((s, x) => s + (+(x.discount && x.discount.amount) || 0), 0),
     time: [...slots.map(([label], i) => [label, sums[i]]), ['রাত ১২টা – রাত ৩টা', sums[slots.length]], ['মোট সেল', sell]],
     food: [['চাইনিজ ফুড', g.chinese], ['বাংলা ফুড', g.bangla], ['কোল্ড ড্রিংকস', g.drinks], ['পানি', g.water]],
     extras
@@ -1751,15 +1759,28 @@ async function printSalesSheet() {
     if (s.extras.some(([, v], i) => Math.abs(v - typed[i]) > 0.001)) return toast('অন্যান্য আয় সেভ হয়নি, অঙ্ক ঠিক করে আবার চেষ্টা করুন', 1);
   }
   const bn = n => (Math.round(n * 100) / 100).toLocaleString('bn-BD');
-  const rows = list => list.map(([label, v]) => rcRow(label, bn(v), label === 'মোট সেল' ? 'r-subtotal' : '')).join('');
-  const part = (title, list) => `<div class="r-part"><div class="r-part-h">${title}</div>${rows(list)}</div>`;
+  const rows = list => list.map(([label, v]) => rcRow(label, bn(v))).join('');
+  const part = (title, body) => `<div class="r-part"><div class="r-part-h">${title}</div>${body}</div>`;
   const cashier = (CASHIER_OPTS.find(g => g.key === $('hcashier').value) || CASHIER_OPTS[0]).name;
-  await printReceipt(`<div class="rcpt">
+  const sum = list => list.reduce((a, [, v]) => a + v, 0);
+  const time = s.time.slice(0, -1); // শেষ সারি "মোট সেল" আলাদা করে দেখানো হয়
+  // খাবারের দাম − ডিসকাউন্ট − বোনাস = মোট সেল; না মিললে (পুরোনো বিল) বিলের মোট থেকে শুরু
+  const items = sum(s.food);
+  const full = Math.abs(items - s.discount - s.bonus - s.sell) < 0.01;
+  const minus = (label, v) => v ? rcRow(label, '− ' + bn(v)) : '';
+  const calc = (full ? rcRow('খাবারের মোট দাম', bn(items)) + minus('ডিসকাউন্ট', s.discount) : rcRow('বিলের মোট', bn(s.sell + s.bonus)))
+    + minus('ওয়েটার বোনাস', s.bonus)
+    + rcRow('মোট সেল', bn(s.sell), 'r-subtotal')
+    + s.extras.map(([label, v]) => rcRow(label, '+ ' + bn(v))).join('');
+  await printReceipt(`<div class="rcpt r-sheet">
 <header class="r-head"><img class="r-logo" src="${RECEIPT_LOGO}" alt=""><div class="r-name">FOOD PLACE - RESTAURANT &amp; PARTY CENTER</div><div>Demra, Dhaka</div></header>
 <div class="r-title">বিক্রির হিসাব</div>
 <div class="r-meta">${rcRow('তারিখ:', $('hlabel').textContent)}${rcRow('ক্যাশিয়ার:', e(cashier))}${rcRow('বিল:', bn(s.count) + 'টি')}</div>
-<div class="r-sum">${rcRow(s.extras.length ? 'গ্র্যান্ড টোটাল' : 'মোট বিক্রি', '৳ ' + bn(s.grand), 'r-total')}${rcRow('ওয়েটার বোনাস', bn(s.bonus))}</div>
-${part('সময় অনুযায়ী বিক্রি', s.time)}${part('খাবার অনুযায়ী বিক্রি', s.food)}${s.extras.length ? part('অন্যান্য আয়', s.extras) : ''}
+${part('ক্যাশ কালেকশন', rows(s.cash.map(c => [c.label, c.amount])))}
+${part('সময় অনুযায়ী বিক্রি', rows(time) + rcRow('মোট সেল', bn(s.sell), 'r-subtotal'))}
+${part('খাবার অনুযায়ী বিক্রি', rows(s.food) + rcRow('খাবারের মোট দাম', bn(items), 'r-subtotal'))}
+${part('চূড়ান্ত হিসাব', calc)}
+<div class="r-grand"><span>${s.extras.length ? 'গ্র্যান্ড টোটাল' : 'মোট বিক্রি'}</span><b>৳ ${bn(s.grand)}</b></div>
 <footer class="r-foot"><div>প্রিন্ট: ${new Date().toLocaleString('bn-BD')}</div></footer>
 </div>`);
 }
