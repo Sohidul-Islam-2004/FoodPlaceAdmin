@@ -177,6 +177,12 @@ async function nextBillNo() {
   const c = await Counter.findOneAndUpdate({ _id: 'bill:' + day }, { $inc: { n: 1 } }, { upsert: true, new: true });
   return { no: c.n, day };
 }
+// কাস্টমার বিল সেভ হয় না, তবু তাতে বিল নম্বর লাগে: নম্বরটি অর্ডারের জন্য ধরে রাখা হয়, সেভের সময় সেটাই বসে
+const BillNo = model('BillNo', new Schema({ _id: String, no: Number, day: String }));
+async function heldNumber(_id) {
+  const held = _id ? await BillNo.findById(_id).lean() : null;
+  return held && held.day === bizDay() ? { no: held.no, day: held.day } : null;
+}
 const PARCEL_TABLES = ['24', '25', '26', '27', '28']; // ক্যাশিয়ার স্ক্রিনের PARCEL_NOS-এর মতোই
 const validTableNo = value => value === '' || /^(?:[1-9]|[12]\d|30)$/.test(value);
 function validateTableNo(res, value) {
@@ -433,6 +439,20 @@ app.post('/api/waiters', managerOnlyWaiterError);
 app.put('/api/waiters/:id/status', managerOnlyWaiterError);
 app.delete('/api/waiters/:id', managerOnlyWaiterError);
 
+app.post('/api/bill-no', ah(async (req, res) => {
+  const requestId = cleanRequestId(req.body.requestId);
+  if (!requestId) return res.status(400).json({ error: 'বিল নম্বর তৈরি করা যায়নি। আবার চেষ্টা করুন।' });
+  const _id = billIdFor(req.user, requestId);
+  const bill = await Bill.findById(_id);
+  if (bill) return res.json({ no: bill.no });
+  let number = await heldNumber(_id);
+  if (!number) {
+    number = await nextBillNo();
+    await BillNo.updateOne({ _id }, { $set: number }, { upsert: true });
+  }
+  res.json({ no: number.no });
+}));
+
 // Bills (Cashier Finalize / Save / Print — Print & Save হলে স্থায়ীভাবে লক, এডিট বা ডিলিট বন্ধ)
 app.post('/api/bills', ah(async (req, res) => {
   const section = resolveBillSection(req.user, req.body.section);
@@ -448,7 +468,7 @@ app.post('/api/bills', ah(async (req, res) => {
   if (prior) return replay(prior);
   if (await banglaOff(section)) return banglaClosed(res);
   if (!await validateBillWaiters(req, res, d.waiters, section)) return;
-  const number = await nextBillNo();
+  const number = await heldNumber(_id) || await nextBillNo();
   try {
     res.json(await Bill.create({
       ...d,
@@ -488,7 +508,7 @@ app.post('/api/kot', ah(async (req, res) => {
   if (!tickets.length) return res.status(400).json({ error: 'কিচেনে পাঠানোর মতো নতুন আইটেম নেই।' });
   const who = { cashierId: (req.user && req.user.staffId) || '', cashierName: (req.user && req.user.name) || '' };
   if (!existing) {
-    const number = await nextBillNo();
+    const number = await heldNumber(newId) || await nextBillNo();
     try {
       return res.json({ bill: await Bill.create({ ...d, ...who, ...(newId && { _id: newId }), ...number, section, kots: tickets }), tickets });
     } catch (error) {

@@ -1678,22 +1678,20 @@ function paintSlotBoard(bills, extra) {
   }).join('');
   const sell = sums.reduce((a, b) => a + b, 0);
   const g = FPCalc.sellGroups(bills, M);
-  const less = Math.round((g.chinese + g.bangla + g.drinks + g.water - sell) * 100) / 100;
   const extras = extra ? [['পার্টি সেল', extra.party], ['অর্ডারি সেল', extra.ordery], ['হল ভাড়া', extra.hall]] : [];
   const grand = extras.reduce((s, [, v]) => s + v, sell);
   const inputRow = ([label, v], i) => `<tr><th scope="row">${label}</th><td><input id="ex-${['party', 'ordery', 'hall'][i]}" inputmode="decimal" autocomplete="off" aria-label="${label}" value="${v || ''}" data-was="${v || ''}" placeholder="০" oninput="exTyped()" onchange="flushExtras()" onkeydown="if(event.key==='Enter')this.blur()"></td></tr>`;
   const part = (title, body) => `<section><h4>${title}</h4><table><tbody>${body}</tbody></table></section>`;
   // প্রতিটি অঙ্ক একবারই: সময় অনুযায়ী → ধরন অনুযায়ী → (থাকলে) অন্যান্য আয়; ওয়েটার বোনাস গ্র্যান্ড টোটালের ঠিক নিচে
   const form = part('সময় অনুযায়ী বিক্রি', rows + tr('মোট সেল', sell, 'total'))
-    + part('খাবার অনুযায়ী বিক্রি', [['চাইনিজ ফুড', g.chinese], ['বাংলা ফুড', g.bangla], ['কোল্ড ড্রিংকস', g.drinks], ['পানি', g.water]].map(([label, v]) => tr(label, v, got(v))).join('')
-      + (less ? tr('ডিসকাউন্ট', less, 'got less') : ''))
+    + part('খাবার অনুযায়ী বিক্রি', [['চাইনিজ ফুড', g.chinese], ['বাংলা ফুড', g.bangla], ['কোল্ড ড্রিংকস', g.drinks], ['পানি', g.water]].map(([label, v]) => tr(label, v, got(v))).join(''))
     + (extra ? part('অন্যান্য আয়', extras.map(inputRow).join('')) : '');
   const bonusRow = `<section><table><tbody>${tr('ওয়েটার বোনাস', bonusSum, 'bonus')}</tbody></table></section>`;
   box.innerHTML = `<div class="sb-head"><div><span>${extra ? 'গ্র্যান্ড টোটাল' : 'মোট বিক্রি'}</span><small>${bills.length.toLocaleString('bn-BD')}টি বিল</small></div><b>৳ ${bn(grand)}</b></div>${bonusRow}${form}`;
   SHEET_PRINT = {
     count: bills.length, sell, grand, bonus: bonusSum,
     time: [...slots.map(([label], i) => [label, sums[i]]), ['রাত ১২টা – রাত ৩টা', sums[slots.length]], ['মোট সেল', sell]],
-    food: [['চাইনিজ ফুড', g.chinese], ['বাংলা ফুড', g.bangla], ['কোল্ড ড্রিংকস', g.drinks], ['পানি', g.water], ...(less ? [['ডিসকাউন্ট', less]] : [])],
+    food: [['চাইনিজ ফুড', g.chinese], ['বাংলা ফুড', g.bangla], ['কোল্ড ড্রিংকস', g.drinks], ['পানি', g.water]],
     extras
   };
 }
