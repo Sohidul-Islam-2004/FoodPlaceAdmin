@@ -43,8 +43,6 @@
     printTickets(Object.entries(by).map(([kitchen, items]) => ({ id: 'ADD', kitchen, sentAt: new Date(), items })), info);
   };
 
-  // কিচেনে না যাওয়া পিস থাকলে ফাইনাল বিল হবে না
-  window.kotPending = () => !KOT_ON || isEditBill(bill) ? 0 : pendingCount();
 
   window.sendKot = async () => {
     if (!KOT_ON || sending || printing || isEditBill(bill) || !pendingCount()) return;

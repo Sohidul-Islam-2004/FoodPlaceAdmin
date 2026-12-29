@@ -42,6 +42,7 @@ const billSchema = new Schema({
   saveRequestId: String, // খোলা বিল paid করার অনুরোধ
   subtotal: Number, // ডিসকাউন্টের আগের মোট
   discount: { type: { type: String, default: 'tk' }, value: { type: Number, default: 0 }, amount: { type: Number, default: 0 } },
+  printed: [{ name: String, qty: Number, parcel: Boolean, _id: false }], // কাস্টমার বিলে ছাপা হওয়া আইটেম: লক
   kots: [{ id: String, requestId: String, kitchen: String, sentAt: Date, doneAt: Date, items: [{ name: String, qty: Number, parcel: Boolean, _id: false }], _id: false }], // কিচেনে পাঠানো টিকেট
   paid: { type: Number, default: 0 }, // কাস্টমার যত টাকা দিয়েছে (রসিদের জন্য); ০ = লেখা হয়নি
   total: Number, // grandTotal - ডিসকাউন্ট: গ্রাহকের রসিদের মোট (বোনাস বাদ যায় না)
@@ -487,6 +488,33 @@ app.post('/api/bills', ah(async (req, res) => {
 }));
 
 // কিচেনে অর্ডার: প্রথমবার বিল নম্বরসহ 'open' বিল তৈরি হয় (বিক্রির হিসাবে ধরা হয় না), সেভ করলে সেটাই 'paid' হয়
+// কাস্টমার বিল প্রিন্ট: ছাপা আইটেম সার্ভারে লক হয় (KOT লাগে না)
+const PRINT_LOCKED = 'কাস্টমার বিলে ছাপা হওয়া আইটেম সরানো যাবে না।';
+const cutPrinted = (lines, bill) => removedSent(lines, [{ items: bill.printed || [] }]);
+app.post('/api/prebill', ah(async (req, res) => {
+  const requestId = cleanRequestId(req.body.requestId);
+  const newId = requestId && !req.body.billId ? billIdFor(req.user, requestId) : undefined;
+  if (!req.body.billId && !newId) return res.status(400).json({ error: 'বিল তৈরি করা যায়নি। আবার চেষ্টা করুন।' });
+  const existing = await Bill.findById(req.body.billId || newId);
+  if (req.body.billId && !existing) return res.status(404).json({ error: 'বিল পাওয়া যায়নি' });
+  if (existing && (existing.status !== 'open' || existing.voidedAt)) return res.status(409).json({ error: 'এই বিল আর চলমান নেই।' });
+  const section = resolveBillSection(req.user, req.body.section, existing && existing.section);
+  if (!existing && await banglaOff(section)) return banglaClosed(res);
+  const d = await buildOrder({ ...req.body, status: 'open' }, section, existing);
+  if (!validateTableNo(res, d.tableNo)) return;
+  if (!d.lines.length) return res.status(400).json({ error: 'বিলে কোনো আইটেম নেই' });
+  if (!await validateBillWaiters(req, res, d.waiters, section)) return;
+  if (existing && cutPrinted(d.lines, existing)) return res.status(409).json({ error: PRINT_LOCKED });
+  const printed = d.lines.map(l => ({ name: l.name, qty: l.qty, parcel: !!l.parcel }));
+  if (!existing) {
+    const number = await heldNumber(newId) || await nextBillNo();
+    return res.json(await Bill.create({ ...d, _id: newId, ...number, section, printed, cashierId: req.user.staffId || '', cashierName: req.user.name || '' }));
+  }
+  const rev = existing.rev || 0;
+  const saved = await Bill.findOneAndUpdate({ _id: existing._id, status: 'open', voidedAt: null, rev: rev || { $in: [0, null] } }, { $set: { ...d, section, printed, rev: rev + 1 } }, { new: true });
+  saved ? res.json(saved) : res.status(409).json({ error: 'বিলটি এর মধ্যে বদলে গেছে। আবার চেষ্টা করুন।' });
+}));
+
 app.post('/api/kot', ah(async (req, res) => {
   const requestId = cleanRequestId(req.body.requestId);
   const newId = requestId && !req.body.billId ? billIdFor(req.user, requestId) : undefined;
@@ -503,7 +531,7 @@ app.post('/api/kot', ah(async (req, res) => {
   const d = await buildOrder({ ...req.body, status: 'open' }, section, existing);
   if (!validateTableNo(res, d.tableNo)) return;
   if (!await validateBillWaiters(req, res, d.waiters, section)) return;
-  if (existing && removedSent(req.body.lines, existing.kots)) return res.status(409).json({ error: 'কিচেনে পাঠানো আইটেম সরানো যাবে না।' });
+  if (existing && cutPrinted(req.body.lines, existing)) return res.status(409).json({ error: PRINT_LOCKED });
   const tickets = newTickets(req.body.lines, existing && existing.kots).map(t => (requestId ? { ...t, requestId } : t));
   if (!tickets.length) return res.status(400).json({ error: 'কিচেনে পাঠানোর মতো নতুন আইটেম নেই।' });
   const who = { cashierId: (req.user && req.user.staffId) || '', cashierName: (req.user && req.user.name) || '' };
@@ -538,6 +566,40 @@ app.get('/api/kot', ah(async (req, res) => {
     ...await posSwitches(),
     tickets: bills.flatMap(b => b.kots.filter(t => t.items.length).map(t => ({ billId: String(b._id), no: b.no, tableNo: b.tableNo, waiters: b.waiters, id: t.id, kitchen: t.kitchen, sentAt: t.sentAt, doneAt: t.doneAt, items: t.items })))
   });
+}));
+
+// চলমান (সেভ না হওয়া) বিল: সব কম্পিউটারে একই তালিকা
+const Draft = mongoose.models.Draft || mongoose.model('Draft', new mongoose.Schema({
+  _id: String, section: String, data: Object, rev: Number,
+  deletedAt: { type: Date, expires: 2 * 24 * 60 * 60 } // বন্ধ হওয়া বিল দুই দিন পরে মুছে যায়
+}, { minimize: false }));
+const draftOut = d => ({ id: d._id, rev: d.rev, data: d.data, deleted: !!d.deletedAt });
+
+app.get('/api/drafts', ah(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ drafts: (await Draft.find(sectionBillFilter(req.user)).lean()).map(draftOut) });
+}));
+
+app.put('/api/drafts/:id', ah(async (req, res) => {
+  const { data, rev } = req.body;
+  if (!data || !Array.isArray(data.cart) || data.cart.length > 300) return res.status(400).json({ error: 'বিলের তথ্য ঠিক নয়।' });
+  const id = String(req.params.id), section = resolveBillSection(req.user, req.body.section);
+  if (!rev) {
+    try { return res.json({ rev: (await Draft.create({ _id: id, section, data, rev: 1 })).rev }); }
+    catch (error) { if (error.code !== 11000) throw error; }
+  } else {
+    // rev মিললে তবেই লেখা হয়, তাই একজনের বদল আরেকজন চাপা দেয় না
+    const saved = await Draft.findOneAndUpdate({ _id: id, rev, deletedAt: null, ...sectionBillFilter(req.user) }, { $set: { data }, $inc: { rev: 1 } }, { new: true });
+    if (saved) return res.json({ rev: saved.rev });
+  }
+  const now = await Draft.findOne({ _id: id, ...sectionBillFilter(req.user) }).lean();
+  if (!now) return res.status(409).json({ error: 'বিলটি পাওয়া যায়নি।' });
+  res.json({ conflict: true, draft: draftOut(now) });
+}));
+
+app.delete('/api/drafts/:id', ah(async (req, res) => {
+  await Draft.updateOne({ _id: req.params.id, ...sectionBillFilter(req.user) }, { $set: { deletedAt: new Date() }, $inc: { rev: 1 } });
+  res.json({ ok: true });
 }));
 
 // খাবার পৌঁছে গেলে টাইমার বন্ধ
@@ -602,12 +664,14 @@ async function editPaidBill(req, res, existing) {
     { $set: { lines: d.lines, waiters: d.waiters, tableNo: d.tableNo, subtotal: d.subtotal, discount: d.discount, paid: d.paid, total: d.total, actualSell: d.actualSell, totalBonus: d.totalBonus, bonus: d.bonus, rev: rev + 1, held: false }, $push: { edits: entry } },
     { new: true }
   );
+  const cut = saved ? cutItems(old.lines, d.lines) : [];
+  if (cut.length) await logDelete(req, 'সেভ হওয়া বিল থেকে আইটেম বাদ', { ...billInfo(old), total: cut.reduce((t, l) => t + l.price * l.qty, 0), items: cut });
   saved ? res.json(saved) : res.status(409).json(stale);
 }
 
 // খোলা বিল আপডেট বা সেভ
 async function finishOpenBill(req, res, existing) {
-  if (removedSent(req.body.lines, existing.kots)) return res.status(409).json({ error: 'কিচেনে পাঠানো আইটেম সরানো যাবে না।' });
+  if (cutPrinted(req.body.lines, existing)) return res.status(409).json({ error: PRINT_LOCKED });
   const section = resolveBillSection(req.user, req.body.section, existing.section);
   const d = await buildOrder({ ...req.body, status: req.body.status || 'paid' }, section, existing);
   if (!validateTableNo(res, d.tableNo)) return;
@@ -677,8 +741,35 @@ app.post('/api/bills/:id/void', billEditRateLimit, ah(async (req, res) => {
   if (!await checkManagerPin(req, res)) return;
   const admin = isAdminMode(req);
   const bill = await Bill.findOneAndDelete({ ...savedBillFilter(req), ...(!admin && { held: true }) });
+  if (bill) await logDelete(req, 'পুরো বিল ডিলিট', { ...billInfo(bill), total: bill.total, items: bill.lines.map(l => ({ name: l.name, qty: l.qty, price: l.price, parcel: !!l.parcel })) });
   bill ? res.json(bill) : res.status(404).json({ error: 'সরানো তালিকায় বিলটি পাওয়া যায়নি।' });
 }));
+
+// ডিলিট history: শুধু যোগ হয়, মোছার কোনো রাস্তা অ্যাপে নেই
+const DeleteLog = model('DeleteLog', new Schema({
+  at: { type: Date, default: Date.now }, by: String, type: String, section: String,
+  no: Number, tableNo: String, waiter: String, cashier: String, total: Number,
+  items: [{ _id: false, name: String, qty: Number, price: Number, parcel: Boolean }]
+}));
+async function logDelete(req, type, info) {
+  try {
+    const by = ((req.user && req.user.name) || '') + (isAdminMode(req) ? ' (অ্যাডমিন কন্ট্রোল)' : ' (ম্যানেজার PIN)');
+    await DeleteLog.create({ ...info, type, by });
+  } catch (error) { console.error('delete log:', error.message); }
+}
+const billInfo = b => ({ section: b.section || 'bangla', no: b.no, tableNo: b.tableNo || '', waiter: (b.waiters || []).join(', '), cashier: b.cashierName || '' });
+// পুরোনো তালিকা থেকে নতুন তালিকায় যা কমেছে
+function cutItems(before, after) {
+  const key = l => JSON.stringify([l.name, l.price, !!l.parcel]), left = new Map();
+  for (const l of after) left.set(key(l), (left.get(key(l)) || 0) + l.qty);
+  const cut = new Map();
+  for (const l of before) {
+    const k = key(l), keep = Math.min(l.qty, left.get(k) || 0);
+    left.set(k, (left.get(k) || 0) - keep);
+    if (l.qty > keep) cut.set(k, { name: l.name, price: l.price, parcel: !!l.parcel, qty: (cut.get(k)?.qty || 0) + l.qty - keep });
+  }
+  return [...cut.values()];
+}
 
 const removedIds = v => (Array.isArray(v) ? v : []).map(String).slice(0, 500);
 
@@ -724,15 +815,20 @@ app.post('/api/bills/:id/remove-line', billEditRateLimit, ah(async (req, res) =>
   let update;
   if (rest.length) {
     const kots = trimTickets(rest, (old.kots || []).map(t => ({ ...t, items: t.items.map(x => ({ ...x })) })), name, parcel);
-    update = { lines: rest, kots, rev: rev + 1, ...calc(rest, old.waiters || [], existing.section, old.discount) };
+    const [{ items: printed }] = trimTickets(rest, [{ items: (old.printed || []).map(x => ({ ...x })) }], name, parcel);
+    update = { lines: rest, kots, printed, rev: rev + 1, ...calc(rest, old.waiters || [], existing.section, old.discount) };
   } else {
     update = { rev: rev + 1, voidedAt: new Date(), voidedBy: req.user.name || '' }; // সব আইটেম সরলে টেবিল খালি হয়
   }
   const saved = await Bill.findOneAndUpdate({ _id: existing._id, status: 'open', voidedAt: null, rev: rev || { $in: [0, null] } }, { $set: update }, { new: true });
   if (!saved) return res.status(409).json(stale);
   if (saved.voidedAt) await Bill.deleteOne({ _id: saved._id }); // সব আইটেম সরলে খালি বিলটি থাকে না
+  await logDelete(req, 'কিচেনে যাওয়া আইটেম বাদ', { ...billInfo(existing), total: price * qty, items: [{ name, qty, price, parcel }] });
   res.json(saved);
 }));
+
+app.get('/api/delete-log', ah(async (req, res) =>
+  res.json(await DeleteLog.find(sectionBillFilter(req.user)).sort('-at').limit(500).lean())));
 
 app.get('/api/removed', ah(async (req, res) =>
   res.json(await RemovedItem.find({ voidedAt: null, ...sectionBillFilter(req.user) }).sort('-createdAt').limit(1000))));
@@ -746,7 +842,10 @@ app.put('/api/removed/reason', ah(async (req, res) => {
 
 app.post('/api/removed/void', billEditRateLimit, ah(async (req, res) => {
   if (!await checkManagerPin(req, res)) return;
-  await RemovedItem.deleteMany({ _id: { $in: removedIds(req.body.ids) }, ...sectionBillFilter(req.user) });
+  const filter = { _id: { $in: removedIds(req.body.ids) }, ...sectionBillFilter(req.user) };
+  const rows = await RemovedItem.find(filter).lean();
+  await RemovedItem.deleteMany(filter);
+  for (const r of rows) await logDelete(req, 'সরানো আইটেম ডিলিট', { section: r.section || 'bangla', tableNo: r.tableNo, waiter: r.waiter, cashier: r.cashierName, total: r.price * r.qty, items: [r] });
   res.json({ ok: true });
 }));
 

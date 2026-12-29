@@ -287,7 +287,7 @@ async function enterApp(user) {
   syncMenu();
   go('bill', false);
   const switches = await api('/departments').catch(() => ({}));
-  applyDept(switches.banglaOn);
+  if ('banglaOn' in switches) applyDept(switches.banglaOn); // নেট সমস্যায় আগের সুইচই থাকে
   applyPrinter(switches);
 }
 
@@ -777,8 +777,12 @@ function requestIdOf(d) {
 const floorOf = d => d.sec || (d.bill && d.bill.section) || 'bangla';
 // Super Admin বাংলা বিভাগ বন্ধ রাখলে সুইচ লুকায় ও শুধু চাইনিজ চলে
 let BANGLA_ON = true;
+// গতবারের সুইচ আগেই বসানো হয়, তাই লোডের সময় বাংলা এক ঝলক দেখা দেয় না
+try { BANGLA_ON = localStorage.getItem('fpBanglaOn') !== '0'; } catch (_) { }
+if (!BANGLA_ON) { SEC = PREF = 'chinese'; document.body.classList.add('no-bangla'); }
 function applyDept(on) {
   BANGLA_ON = on !== false;
+  try { localStorage.setItem('fpBanglaOn', BANGLA_ON ? '1' : '0'); } catch (_) { }
   document.body.classList.toggle('no-bangla', !BANGLA_ON);
   if (!BANGLA_ON && curSection() === 'bangla') setSec('chinese');
 }
@@ -873,7 +877,7 @@ function closeTab(k) {
   if (printing) return;
   const d = DR.find(x => x.k === k);
   if (!d) return;
-  if (d.bill && !isEditBill(d.bill) && (d.bill.kots || []).length) return toast('কিচেনে অর্ডার গেছে, এই বিল বাতিল করা যাবে না', 1);
+  if (d.bill && !isEditBill(d.bill) && (d.bill.printed || []).length) return toast('কাস্টমার বিল ছাপা হয়েছে, এই বিল বাতিল করা যাবে না', 1);
   if (d.cart.length && !saved(d) && !confirm(`“${draftName(d)}” ট্যাবে ${T(netOf(d))} টাকার আইটেম আছে। বন্ধ করবেন?`)) return;
   dropDraft(k);
 }
@@ -1040,12 +1044,12 @@ function freeQty(x) {
     return Math.max(0, cart.reduce((s, c) => s + (key(c.n, c.p, c.pr) ? c.q : 0), 0) - old);
   }
   const same = (name, pr) => name === x.n && !!pr === !!x.pr;
-  const sent = (bill.kots || []).reduce((s, t) => s + t.items.reduce((a, k) => a + (same(k.name, k.parcel) ? k.qty : 0), 0), 0);
+  const sent = (bill.printed || []).reduce((s, k) => s + (same(k.name, k.parcel) ? k.qty : 0), 0); // শুধু কাস্টমার বিলে ছাপা পিস লক
   return Math.max(0, cart.reduce((s, c) => s + (same(c.n, c.pr) ? c.q : 0), 0) - sent);
 }
 // চলমান বিলে কিচেনে যাওয়া আইটেম অ্যাডমিন কন্ট্রোলে সরাসরি কমানো যায়
 const canAdminReduce = () => !!window.adminToken && !!bill && !isEditBill(bill);
-const lockedMsg = () => toast(isEditBill(bill) ? 'সেভ হওয়া আইটেম কমানো বা সরানো যাবে না, শুধু যোগ করা যাবে' : 'কিচেনে প্রিন্ট হওয়া আইটেম সরানো যাবে না', 1);
+const lockedMsg = () => toast(isEditBill(bill) ? 'সেভ হওয়া আইটেম কমানো বা সরানো যাবে না, শুধু যোগ করা যাবে' : 'কাস্টমার বিলে ছাপা হওয়া আইটেম সরানো যাবে না', 1);
 function removeLine(i) {
   if (printing) return;
   const x = cart[i], q = Math.min(x.q, freeQty(x));
@@ -1127,7 +1131,7 @@ function cartLineHtml(x, i) {
     </span>
     <b class="ln-amt">${T(x.p * x.q)}</b>
     ${freeQty(x) || canAdminReduce() ? `<button type="button" class="x${isEditBill(bill) ? '' : ' rm'}" onclick="removeLine(${i})" aria-label="সরান">${isEditBill(bill) ? '×' : 'সরান'}</button>` : isEditBill(bill) ? '<span class="ln-lock" role="img" aria-label="লক" title="সেভ হওয়া আইটেম, সরানো যাবে না">🔒</span>'
-      : `<button type="button" class="ln-lock" onclick="openUnlock(${i})" aria-label="লক খুলুন" title="কিচেনে গেছে। সরাতে ম্যানেজার PIN লাগবে">🔒</button>`}
+      : `<button type="button" class="ln-lock" onclick="openUnlock(${i})" aria-label="লক খুলুন" title="কাস্টমার বিলে ছাপা হয়েছে। সরাতে ম্যানেজার PIN লাগবে">🔒</button>`}
   </div>`;
 }
 
@@ -1302,7 +1306,6 @@ async function pr() {
   if (!cart.length) return toast('আগে আইটেম যোগ করুন', 1);
   if (!isEditBill(bill) && (sel.size !== 1 || !activeW().some(w => sel.has(w.name))))
     return toast('বিল সেভ করতে একজন সক্রিয় ওয়েটার বাছুন', 1);
-  if (window.kotPending?.()) return toast('আগে KOT প্রিন্ট করুন (F8), তারপর ফাইনাল বিল', 1);
   const free = cart.filter(x => !(x.p > 0));
   if (free.length && !confirm('দাম ছাড়া আইটেম আছে: ' + free.map(x => x.n).join(', ') + '। তবুও সেভ করবেন?')) return;
 
@@ -1435,10 +1438,12 @@ async function loadPhotos() {
 const clockTime = d => new Date(d).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
 /* ---------- All Sales (Hard-locked: View & Duplicate Reprint) ---------- */
+let DELLOG = [];
 let HELD_VIEW = false, HELD = [], VOIDED = [], GONE = [], EXTRA = null;
 const hl = G(async () => {
   const q = rangeQuery('h'); if (!q) return;
   await sendRemoved();
+  DELLOG = await api('/delete-log').catch(() => []);
   const [day, held, removed, extra] = await Promise.all([api('/bills?' + q), api('/bills?held=1'), api('/removed'),
     api('/reports/day-extras?date=' + $('hdate').value).catch(() => null)]);
   EXTRA = extra;
@@ -1495,6 +1500,15 @@ const voidRemoved = i => {
     run
   });
 };
+function deleteLogHtml() {
+  const rows = DELLOG.filter(r => (r.section || 'bangla') === SEC);
+  if (!rows.length) return '';
+  return `<details class="rmv-done" open><summary>ডিলিট history (${rows.length})</summary>${rows.map(r => `<div class="rmv"><div>
+    <b>${e(r.type)}${r.no ? ' · বিল #' + r.no : ''}</b> <span>${T(r.total || 0)}</span>
+    <small>${e((r.items || []).map(i => i.name + ' × ' + i.qty).join(', '))}</small>
+    <small>${r.tableNo ? e(tableName(r.tableNo)) + ' · ' : ''}ওয়েটার: ${e(r.waiter || '-')} · ক্যাশিয়ার: ${e(r.cashier || '-')}</small>
+    <small>ডিলিট: ${editTime(r.at)} · ${e(r.by || '-')}</small></div></div>`).join('')}</details>`;
+}
 // "সরানো" পাতার আইটেম ও ডিলিট করা রেকর্ড
 function removedHtml(cashier) {
   const when = d => new Date(d).toLocaleDateString('en-GB') + ' ' + clockTime(d);
@@ -1757,11 +1771,13 @@ function rh() {
   const activeCashier = groups.some(g => g.key === selectedCashier) ? selectedCashier : '';
   $('hcashier').value = activeCashier;
   paintCashierPick(groups, activeCashier);
+  // বিল নম্বর অনুযায়ী সাজানো: নতুন দিন আগে, একই দিনে বড় নম্বর আগে
+  const dayKey = x => new Date(+new Date(x.createdAt) + 3 * 36e5).toISOString().slice(0, 10);
   const list = H.map((x, i) => [x, i]).filter(([x]) => {
     const cashier = cashierMeta(x);
     const search = [x.no, cashier.name, cashier.id, ...(x.waiters || [])].join(' ').toLowerCase();
     return (!q || search.includes(q)) && (!activeCashier || cashier.key === activeCashier);
-  });
+  }).sort(([a], [b]) => (HELD_VIEW ? 0 : dayKey(b).localeCompare(dayKey(a)) || b.no - a.no));
   const canEditBills = !!(CURRENT_USER && CURRENT_USER.canEditBills);
   $('h-all').classList.toggle('on', !HELD_VIEW);
   $('h-held').classList.toggle('on', HELD_VIEW);
@@ -1812,7 +1828,7 @@ function rh() {
       </article>`;
     }).join('') + '</div>'
   ).join('');
-  if (HELD_VIEW) $('hb').innerHTML += removedHtml(activeCashier);
+  if (HELD_VIEW) $('hb').innerHTML += removedHtml(activeCashier) + deleteLogHtml();
   if (!$('hb').textContent.trim()) $('hb').innerHTML = `<div class="blank">${HELD_VIEW ? 'সরানো কিছু নেই' : 'এই সময়ে কোনো বিল পাওয়া যায়নি'}</div>`;
 }
 

@@ -167,19 +167,28 @@
   let printingPre = false;
   window.preBill = async () => {
     if (printing || printingPre || dlg.open || !cart.length || isEditBill(bill)) return;
-    // সব আইটেম সার্ভারে লক হওয়ার পরই ছাপা হয়, যেন বিল দেখিয়ে টাকা নিয়ে আইটেম মুছে ফেলা না যায়
-    if (KOT_ON && (!bill || cart.some(x => freeQty(x) > 0))) return toast('আগে KOT প্রিন্ট করুন (F8), তারপর কাস্টমার বিল', 1);
     if (sel.size !== 1 || !activeW().some(w => sel.has(w.name))) return toast('কাস্টমার বিল প্রিন্ট করতে একজন সক্রিয় ওয়েটার বাছুন', 1);
     printingPre = true;
     const k = calc();
     const lines = cart.map(x => ({ name: x.n, price: x.p, qty: x.q, parcel: !!x.pr }));
     const waiters = [...sel], table = tableNo, open = bill, draft = curDraft();
     try {
-      // খোলা বিল না থাকলে সার্ভার থেকে নম্বর নেওয়া হয়; Paid করলে একই নম্বর থাকে
-      const no = open ? open.no : (await api('/bill-no', 'POST', { requestId: requestIdOf(draft) })).no;
+      // আগে সার্ভারে লক, তারপর ছাপা; সার্ভার না পেলে ছাপা হয় না
+      printing = true;
+      let done;
+      try {
+        done = await api('/prebill', 'POST', {
+          billId: open && open._id, requestId: requestIdOf(draft), rev: open ? open.rev || 0 : undefined, section: curSection(), tableNo: table, waiters,
+          discount: { type: disc.type, value: k.dc.value },
+          lines: cart.map(x => ({ name: x.n, price: x.p, qty: x.q, special: x.sp, parcel: !!x.pr }))
+        });
+      } finally { printing = false; }
+      bill = draft.bill = done;
+      rc(true);
+      const no = done.no;
       await printReceipt(buildInvoiceHtml({
         no, createdAt: Date.now(), waiters, tableNo: table,
-        cashier: (open && open.cashierName) || (CURRENT_USER && CURRENT_USER.name),
+        cashier: done.cashierName || (CURRENT_USER && CURRENT_USER.name),
         lines,
         total: k.t, discount: k.dc, status: 'open', preBill: true
       }));
