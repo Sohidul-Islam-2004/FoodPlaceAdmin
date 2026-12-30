@@ -1688,6 +1688,12 @@ function paintSlotBoard(bills, extra) {
   const now = new Date(), nowHour = bdHour(now);
   const bonusSum = bills.reduce((s, x) => s + (+x.totalBonus || 0), 0);
   const isToday = $('hdate').value === bizToday();
+  // কোন ওয়েটার কত বোনাস পেল (বিলের প্রত্যেকের ভাগ bonus.each); নাম ছাড়া বাকি থাকলে আলাদা সারি
+  const byWaiter = new Map();
+  bills.forEach(x => (x.waiters || []).forEach(w => byWaiter.set(w, (byWaiter.get(w) || 0) + (+(x.bonus && x.bonus.each) || 0))));
+  const people = [...byWaiter].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const unnamed = Math.round((bonusSum - people.reduce((a, [, v]) => a + v, 0)) * 100) / 100;
+  if (unnamed >= 1) people.push(['নাম ছাড়া', unnamed]);
   const tr = (label, value, cls = '') => `<tr class="${cls}"><th scope="row">${label}</th><td>${bn(value)}</td></tr>`;
   const got = v => (v ? 'got' : '');
   const rows = [...slots, ['ক্লোজিং সেল']].map(([label, from, to], i) => {
@@ -1707,10 +1713,10 @@ function paintSlotBoard(bills, extra) {
   const form = part('সময় অনুযায়ী বিক্রি', rows + tr('মোট সেল', sell, 'total'))
     + part('খাবার অনুযায়ী বিক্রি', [['চাইনিজ ফুড', g.chinese], ['বাংলা ফুড', g.bangla], ['কোল্ড ড্রিংকস', g.drinks], ['পানি', g.water]].map(([label, v]) => tr(label, v, got(v))).join(''))
     + (extra ? part('অন্যান্য আয়', extras.map(inputRow).join('')) : '');
-  const bonusRow = `<section><table><tbody>${tr('ওয়েটার বোনাস', bonusSum, 'bonus')}</tbody></table></section>`;
+  const bonusRow = part('ওয়েটার বোনাস', people.map(([name, v]) => tr(e(name), v)).join('') + tr('মোট বোনাস', bonusSum, 'bonus'));
   box.innerHTML = `<div class="sb-head"><div><span>${extra ? 'গ্র্যান্ড টোটাল' : 'মোট বিক্রি'}</span><small>${bills.length.toLocaleString('bn-BD')}টি বিল</small></div><b>৳ ${bn(grand)}</b></div>${bonusRow}${form}`;
   SHEET_PRINT = {
-    count: bills.length, sell, grand, bonus: bonusSum, cash,
+    count: bills.length, sell, grand, bonus: bonusSum, people, cash,
     discount: bills.reduce((s, x) => s + (+(x.discount && x.discount.amount) || 0), 0),
     time: [...slots.map(([label], i) => [label, sums[i]]), ['রাত ১২টা – রাত ৩টা', sums[slots.length]], ['মোট সেল', sell]],
     food: [['চাইনিজ ফুড', g.chinese], ['বাংলা ফুড', g.bangla], ['কোল্ড ড্রিংকস', g.drinks], ['পানি', g.water]],
@@ -1779,6 +1785,7 @@ async function printSalesSheet() {
 ${part('ক্যাশ কালেকশন', rows(s.cash.map(c => [c.label, c.amount])))}
 ${part('সময় অনুযায়ী বিক্রি', rows(time) + rcRow('মোট সেল', bn(s.sell), 'r-subtotal'))}
 ${part('খাবার অনুযায়ী বিক্রি', rows(s.food) + rcRow('খাবারের মোট দাম', bn(items), 'r-subtotal'))}
+${s.people.length ? part('ওয়েটার বোনাস', rows(s.people.map(([name, v]) => [e(name), v])) + rcRow('মোট বোনাস', bn(s.bonus), 'r-subtotal')) : ''}
 ${part('চূড়ান্ত হিসাব', calc)}
 <div class="r-grand"><span>${s.extras.length ? 'গ্র্যান্ড টোটাল' : 'মোট বিক্রি'}</span><b>৳ ${bn(s.grand)}</b></div>
 <footer class="r-foot"><div>প্রিন্ট: ${new Date().toLocaleString('bn-BD')}</div></footer>
