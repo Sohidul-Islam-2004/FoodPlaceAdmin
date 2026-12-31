@@ -273,9 +273,9 @@ async function boot() {
   $('#app').hidden = true;
   $('#auth-check').hidden = false;
   try {
-    const { name, perm, photo } = await api('/auth/me');
+    const { name, perm, photo, dailyOn } = await api('/auth/me');
     $('#cashierEditPinBtn').hidden = !!perm && perm.logins !== 'edit';
-    if (perm) limitNav(perm); else show('staff');
+    if (perm || dailyOn === false) limitNav(perm, dailyOn); else show('staff');
     const displayName = String(name || '').trim() || 'Admin';
     $('#meName').textContent = displayName;
     $('#meAv').innerHTML = photo ? `<img src="${photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : avSvg('person');
@@ -290,11 +290,11 @@ async function boot() {
   }
 }
 // অনুমতি নেই এমন মেনু লুকানো (আসল যাচাই সার্ভারে)
-function limitNav(perm) {
+function limitNav(perm, dailyOn) {
   const EXTRA = { 'ইনভেন্টরি': 'inventory', 'মূল ভাণ্ডার': 'mainstock' };
   const keyOf = b => b.dataset.tab ? (b.dataset.view === 'sheet' ? 'pay' : b.dataset.tab === 'bsheet' ? 'balance' : b.dataset.tab)
     : EXTRA[Object.keys(EXTRA).find(t => b.textContent.includes(t))];
-  const allowed = k => perm[k] === 'view' || perm[k] === 'edit';
+  const allowed = k => !(k === 'acct' && dailyOn === false) && (!perm || perm[k] === 'view' || perm[k] === 'edit');
   const nav = $('#app aside nav');
   const apply = () => nav.querySelectorAll('button').forEach(b => { const k = keyOf(b); if (k) b.style.display = allowed(k) ? '' : 'none'; });
   apply();

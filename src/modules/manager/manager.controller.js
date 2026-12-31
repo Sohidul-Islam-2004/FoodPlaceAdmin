@@ -12,7 +12,7 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const path = require('path');
 
-const { Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS, BalanceSheet, SheetHistory } = require('../../config/schema');
+const { Admin, Staff, Attendance, Adjust, StaffLogin, CashierEditPin, StaffPhoto, DailySheet, SHEET_KEYS, BLOOD_GROUPS, BalanceSheet, SheetHistory, posSwitches } = require('../../config/schema');
 const { BANGLA_BREAKFAST_SLOTS, BANGLA_LUNCH_SLOTS, BANGLA_DINNER_SLOTS, CHINESE_SLOTS, isChineseSellRow, applyAdvanceDelta, withAdvances, emptyCashierDay, getCashierDaySales, getCashierMonthSales, mergeCashierIntoSheet, sheetTotals } = require('./dailyHisab.service');
 const { withLock } = require('../../utils/tx');
 const { createManagerAuth } = require('../../middlewares/auth.middleware');
@@ -307,6 +307,10 @@ app.use('/api/portal', (q, s) => s.status(404).json({ error: 'পাওয়া
 app.use('/api', createManagerAuth(SECRET, {
   loadAdmin: id => mongoose.isValidObjectId(id) ? Admin.findById(id).select('name username active ver perm').lean() : null
 }));
+// Super Admin দৈনিক হিসাব বন্ধ রাখলে কোনো ব্যবস্থাপকই শিট পড়তে বা বদলাতে পারবেন না
+app.use('/api/daily', (q, s, next) => posSwitches().then(({ dailyOn }) => dailyOn
+  ? next()
+  : s.status(403).json({ error: 'দৈনিক হিসাব এখন বন্ধ আছে।' }), next));
 // সুপার অ্যাডমিনের দেওয়া অনুমতি প্রতিটি অনুরোধে সার্ভারে যাচাই হয়
 const API_MODULE = { staff: 'staff', 'idcard-links': 'staff', attendance: 'att', payroll: 'pay', adjust: 'pay', logins: 'logins', 'cashier-edit-pin': 'logins', daily: 'acct', menu: 'menu', inventory: 'inventory', mainstock: 'mainstock', shops: 'shop', 'balance-sheet': 'balance' };
 app.use('/api', (q, s, next) => {
@@ -335,7 +339,7 @@ app.get('/api/auth/me', wrap(async (q, s) => {
   const found = mongoose.isValidObjectId(q.admin.id) ? await Admin.findById(q.admin.id).select('+photo').lean() : null;
   const b = found && found.photo;
   const photo = b ? 'data:image/jpeg;base64,' + Buffer.from(b.buffer || b).toString('base64') : undefined;
-  s.json({ name: q.admin.name, photo, perm: (q.admin.perm && q.admin.perm.manager) || null });
+  s.json({ name: q.admin.name, photo, perm: (q.admin.perm && q.admin.perm.manager) || null, dailyOn: (await posSwitches()).dailyOn });
 }));
 app.get('/api/cashier-edit-pin', wrap(async (q, s) => {
   const pin = await CashierEditPin.findById('cashier-edit').select('_id').lean();

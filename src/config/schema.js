@@ -105,11 +105,12 @@ const DeptSetting = mongoose.model('DeptSetting', new Schema({
   _id: { type: String, default: 'global' },
   banglaOn: { type: Boolean, default: true },
   kotOn: { type: Boolean, default: false },   // KOT (প্রিন্টার এলে Super Admin চালু করবেন)
-  printOn: { type: Boolean, default: false }  // ফাইনাল/কাস্টমার বিল প্রিন্ট
+  printOn: { type: Boolean, default: false }, // ফাইনাল/কাস্টমার বিল প্রিন্ট
+  dailyOn: { type: Boolean, default: true }   // ব্যবস্থাপক পোর্টালে দৈনিক হিসাব শিট
 }));
 const posSwitches = async () => {
   const d = mongoose.connection.readyState === 1 ? await DeptSetting.findById('global').lean() : null;
-  return { banglaOn: d?.banglaOn !== false, kotOn: d?.kotOn === true, printOn: d?.printOn === true };
+  return { banglaOn: d?.banglaOn !== false, kotOn: d?.kotOn === true, printOn: d?.printOn === true, dailyOn: d?.dailyOn !== false };
 };
 const banglaEnabled = async () => mongoose.connection.readyState !== 1 // সংযোগ না থাকলে ডিফল্ট: চালু
   || (await DeptSetting.findById('global').lean())?.banglaOn !== false;

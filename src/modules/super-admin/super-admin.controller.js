@@ -125,7 +125,7 @@ router.get('/api/departments', superAdminAuth, wrap(async (req, res) => {
 // যে সুইচটি পাঠানো হয় শুধু সেটিই বদলায়
 router.put('/api/departments', superAdminAuth, wrap(async (req, res) => {
   const db = salesDb(), set = {};
-  for (const key of ['banglaOn', 'kotOn', 'printOn']) if (typeof req.body?.[key] === 'boolean') set[key] = req.body[key];
+  for (const key of ['banglaOn', 'kotOn', 'printOn', 'dailyOn']) if (typeof req.body?.[key] === 'boolean') set[key] = req.body[key];
   if (!Object.keys(set).length) return fail(res, 400, 'কোন সুইচ বদলাবেন তা পাওয়া যায়নি');
   if (set.banglaOn === false) {
     // চলমান বাংলা বিল থাকলে বন্ধ করলে সেগুলো পর্দা থেকে হারিয়ে যেত

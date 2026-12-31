@@ -7,11 +7,13 @@ process.env.JWT_SECRET = 'portal-integration-test-secret';
 
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
-const { Admin, CashierEditPin, SiteTheme } = require('../src/config/schema');
+const { Admin, CashierEditPin, SiteTheme, DeptSetting } = require('../src/config/schema');
 const app = require('../src/app');
 
 const accounts = [];
 let siteTheme = null;
+let deptSetting = null;
+DeptSetting.findById = () => ({ lean: async () => deptSetting });
 const copy = value => value ? { ...value } : null;
 
 Admin.findOne = async query => copy(accounts.find(account => account.username === query.username));
@@ -183,8 +185,13 @@ test('Super Admin bootstraps and controls separate manager accounts', async () =
   const firstToken = firstLogin.body.token;
   assert.deepEqual((await json('/manager/api/auth/me', { token: firstToken })).body, {
     name: 'Manager One',
-    perm: defaultManagerPermissions
+    perm: defaultManagerPermissions,
+    dailyOn: true
   });
+  deptSetting = { dailyOn: false };
+  assert.equal((await json('/manager/api/auth/me', { token: firstToken })).body.dailyOn, false);
+  assert.equal((await json('/manager/api/daily/day/2026-01-01', { token: firstToken })).status, 403);
+  deptSetting = null;
   assert.equal((await json('/manager/api/cashier-edit-pin', { token: firstToken })).status, 200);
 
   accounts.find(account => account._id === validCreated.body.id).perm = { manager: { on: true } };
@@ -273,7 +280,8 @@ test('Super Admin bootstraps and controls separate manager accounts', async () =
   });
   assert.deepEqual((await json('/manager/api/auth/me', { token: firstToken })).body, {
     name: 'Updated Manager',
-    perm: defaultManagerPermissions
+    perm: defaultManagerPermissions,
+    dailyOn: true
   });
 
   await json(`/super-admin/api/admins/${validCreated.body.id}`, {
