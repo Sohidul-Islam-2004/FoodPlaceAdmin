@@ -17,6 +17,7 @@ const model = (name, schema) => menuDb.models[name] || menuDb.model(name, schema
 
 const SECTIONS = ['bangla', 'chinese']; // মেনুর দুটি সেকশন: বাংলা খাবার ও চাইনিজ
 const { newTickets, removedSent, trimTickets } = require('./kot');
+const { analyse, totals, topByMenu } = require('./analysis');
 const { bizDay, dayStart, dayEnd } = require('../../utils/bizDay');
 const Item = model('Item', new Schema({
   code: String, // কোড লিখলেই আইটেম আসে (যেমন 52, B1, L20)
@@ -914,6 +915,28 @@ app.get('/api/reports/waiters', ah(async (req, res) => {
     o.bills.push({ no: b.no, at: b.createdAt, total: b.total, share: b.bonus?.each || 0, with: b.waiters.length, lines: b.lines });
   }));
   res.json({ from, to, bills: bills.length, totalSales: bills.reduce((x, b) => x + b.total, 0), waiters: Object.values(out) });
+}));
+
+// বিক্রি বিশ্লেষণ: from/to ব্যবসার দিন (YYYY-MM-DD); আগের সমান সময়ের সাথে তুলনা
+app.get('/api/reports/analysis', ah(async (req, res) => {
+  const { from, to } = req.query, section = req.query.section === 'chinese' ? 'chinese' : 'bangla';
+  const valid = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(dayStart(v).getTime());
+  if (!valid(from) || !valid(to) || from > to) return res.status(400).json({ error: 'তারিখ ঠিক নেই।' });
+  const count = Math.round((dayStart(to) - dayStart(from)) / 864e5) + 1;
+  if (count > 93) return res.status(400).json({ error: 'একবারে সর্বোচ্চ ৯৩ দিনের বিশ্লেষণ দেখা যায়।' });
+  const dates = Array.from({ length: count }, (_, i) => bizDay(dayStart(from).getTime() + i * 864e5));
+  const start = dayStart(from), end = dayEnd(to), shift = count * 864e5;
+  const find = (a, b) => Bill.find({ status: { $ne: 'open' }, voidedAt: null, held: { $ne: true }, ...sectionBillFilter(req.user), createdAt: { $gte: a, $lte: b } })
+    .select('section createdAt total actualSell totalBonus discount waiters lines').lean();
+  // চলমান দিনের তুলনা আগের সময়ের একই ঘণ্টা পর্যন্ত, নইলে অর্ধেক দিন পুরো দিনের সাথে মিলত
+  const prevEnd = new Date(Math.min(end.getTime(), Date.now()) - shift);
+  const [bills, before, menu, categories] = await Promise.all([
+    find(start, end), find(new Date(start.getTime() - shift), prevEnd),
+    Item.find().select('name category section variants').lean(), Category.find().select('name section').lean()
+  ]);
+  // হিসাব ও গ্রাফ বাছা বিভাগের বিলের; সেরা খাবারের তালিকা দুই মেনুর আলাদা আলাদা
+  const of = (rows, k) => rows.filter(b => (b.section === 'chinese' ? 'chinese' : 'bangla') === k);
+  res.json({ ...analyse(of(bills, section), dates), top: topByMenu(bills, menu, categories), previous: totals(of(before, section)) });
 }));
 
 module.exports = app;

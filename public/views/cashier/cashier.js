@@ -343,7 +343,7 @@ async function boot() {
   }
 }
 
-const PG = ['bill', 'hist', 'wtr'];
+const PG = ['bill', 'hist', 'wtr', 'anl'];
 function go(p, refresh = true) {
   if (!PG.includes(p)) p = 'bill';
   PG.forEach(x => {
@@ -356,6 +356,7 @@ function go(p, refresh = true) {
   // রাত ১২টার পরেও "আজ" যেন নতুন তারিখই দেখায়
   if (p === 'hist') { setDay('h', DAY.h); loadPhotos(); hl(); }
   if (p === 'wtr') { setDay('w', DAY.w); loadPhotos(); wp(); }
+  if (p === 'anl') al();
   $('tabbar').hidden = p !== 'bill';
   document.body.classList.remove('has-tabs');
   if (p === 'bill') { renderDesk(); window.showFloor?.(); }
@@ -691,6 +692,7 @@ function setSec(k) {
   window.showFloor?.();
   if (!$('pg-hist').hidden) hl();
   if (!$('pg-wtr').hidden) wp();
+  if (!$('pg-anl').hidden) al();
 }
 
 function markQty() {

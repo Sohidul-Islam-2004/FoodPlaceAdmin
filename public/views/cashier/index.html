@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="pos-theme.css?v=25">
 <link rel="stylesheet" href="unlock.css?v=7">
 <link rel="stylesheet" href="history.css?v=20261230nocut">
+<link rel="stylesheet" href="analysis.css?v=3">
 <script src="/shared/js/theme.js" defer></script>
 </head>
 <body>
@@ -79,6 +80,10 @@
       <a id="n-wtr" title="ওয়েটার" class="nv" onclick="return go('wtr')">
         <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1"></path></svg>
         <span>ওয়েটার</span>
+      </a>
+      <a id="n-anl" title="বিক্রি বিশ্লেষণ" class="nv" onclick="return go('anl')">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h17M6 20v-7M11 20V5M16 20v-10"></path></svg>
+        <span>বিক্রি বিশ্লেষণ</span>
       </a>
     </nav>
 
@@ -297,6 +302,23 @@
 
       <div id="wt"></div>
     </div>
+
+    <!-- 4. SALES ANALYSIS -->
+    <div id="pg-anl" class="page page-wide" hidden>
+      <div class="an-top">
+        <div class="an-ranges" role="group" aria-label="সময় বাছুন">
+          <button type="button" data-r="today" onclick="anRange('today')">আজ</button>
+          <button type="button" data-r="yesterday" onclick="anRange('yesterday')">গতকাল</button>
+          <button type="button" data-r="7" onclick="anRange('7')">৭ দিন</button>
+          <button type="button" data-r="30" onclick="anRange('30')">৩০ দিন</button>
+          <button type="button" data-r="month" onclick="anRange('month')">এই মাস</button>
+        </div>
+        <label class="an-date">থেকে <input id="an-from" type="date" onchange="anCustom()"></label>
+        <label class="an-date">পর্যন্ত <input id="an-to" type="date" onchange="anCustom()"></label>
+        <button type="button" class="top-print" onclick="printAnalysis()">রিপোর্ট প্রিন্ট</button>
+      </div>
+      <div id="an-body" aria-live="polite"></div>
+    </div>
   </main>
 
   <!-- MOBILE BOTTOM NAVIGATION -->
@@ -312,6 +334,10 @@
     <a class="bn-item" data-page="wtr" onclick="return go('wtr')" aria-label="ওয়েটার">
       <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"></path></svg>
       <span class="bn-label">ওয়েটার</span>
+    </a>
+    <a class="bn-item" data-page="anl" onclick="return go('anl')" aria-label="বিক্রি বিশ্লেষণ">
+      <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h17M6 20v-7M11 20V5M16 20v-10"></path></svg>
+      <span class="bn-label">বিশ্লেষণ</span>
     </a>
     <button type="button" class="bn-item app-install-btn" hidden aria-label="অ্যাপ ইনস্টল করুন">
       <svg class="bn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0 5-5m-5 5-5-5M4 17v3h16v-3"></path></svg>
@@ -343,7 +369,8 @@
   <script src="/shared/js/bn-search.js"></script>
   <script src="receipt.js?v=20261227r2"></script>
   <script src="/shared/js/menu-search.js?v=1"></script>
-  <script src="cashier.js?v=20261230people"></script>
+  <script src="cashier.js?v=20261231analysis"></script>
+  <script src="analysis.js?v=4"></script>
   <script src="kot.js?v=20261229opt"></script>
   <script src="unlock.js?v=20261229lock"></script>
   <script src="tables.js?v=20261228k"></script>

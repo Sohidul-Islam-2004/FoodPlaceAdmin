@@ -1,4 +1,4 @@
-const CACHE_NAME = 'food-place-pwa-v287';
+const CACHE_NAME = 'food-place-pwa-v291';
 const CACHE_PREFIX = 'food-place-pwa-';
 const LEGACY_CACHE_PREFIXES = ['food-place-root-', 'food-place-manager-', 'food-place-staff-', 'food-place-cashier-', 'karmi-hisab-staff-'];
 const SHELL_FILES = [
@@ -42,6 +42,8 @@ const SHELL_FILES = [
   '/cashier/cashier.js',
   '/cashier/receipt.js',
   '/cashier/receipt.css',
+  '/cashier/analysis.js',
+  '/cashier/analysis.css',
   '/shared/fonts/noto-sans-bengali-bengali-400-normal.woff2',
   '/shared/fonts/noto-sans-bengali-bengali-700-normal.woff2',
   '/shared/fonts/noto-sans-bengali-latin-400-normal.woff2',
