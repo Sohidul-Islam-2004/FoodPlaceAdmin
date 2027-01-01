@@ -882,8 +882,6 @@ app.get('/api/reports/day-extras', ah(async (req, res) => {
 app.put('/api/reports/day-extras', ah(async (req, res) => {
   const date = String(req.body.date || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > bizDay()) return res.status(400).json({ error: 'তারিখ ঠিক নেই।' });
-  const sections = [].concat(req.user.section || []);
-  if (sections.length && !sections.includes('chinese')) return res.status(403).json({ error: 'এই হিসাব লেখার অনুমতি নেই।' });
   if (date < bizDay(Date.now() - 864e5) && !isAdminMode(req)) return res.status(403).json({ error: 'পুরনো তারিখের হিসাব বদলাতে অ্যাডমিন কন্ট্রোল লাগবে।' });
   const values = {};
   for (const key of ['party', 'ordery', 'hall']) {
