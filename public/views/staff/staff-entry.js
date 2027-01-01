@@ -134,7 +134,8 @@
     apply(d); render();
     if (keep) { const el = p.querySelector(`[data-i="${keep.i}"][data-f="${keep.f}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.a, keep.b); } catch { } } }
   }
-  setInterval(() => pull().catch(() => { }), 8000);
+  setInterval(() => { if (!document.hidden) pull().catch(() => { }); }, 8000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pull().catch(() => { }); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pull().catch(() => { }); });
 
   // ট্যাব: নিচের বারে বোতাম ও আলাদা প্যানেল; অন্য ট্যাবের কোড বদলানো হয়নি

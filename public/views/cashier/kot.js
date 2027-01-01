@@ -126,6 +126,7 @@
   window.clearKotMini = () => { $('kot-mini').hidden = true; $('kot-mini').innerHTML = ''; };
   new MutationObserver(() => { syncButton(); drawMini(); }).observe($('wl'), { childList: true });
   setInterval(() => document.querySelectorAll('#pg-bill [data-since]').forEach(x => { x.textContent = since(x.dataset.since, Date.now() + skew); }), 1000);
-  setInterval(refresh, 20000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   setTimeout(refresh, 800);
 })();

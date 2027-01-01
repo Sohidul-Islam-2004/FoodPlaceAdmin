@@ -374,8 +374,10 @@ app.delete('/api/items/:id', managerOnlyMenuError);
 
 // Categories — দুটি বিভাগের সব ক্যাটাগরি লোড হবে, কিন্তু পরিবর্তন শুধু ম্যানেজারের জন্য
 app.get('/api/categories', ah(async (req, res) => {
-  const items = await Item.find().sort('_id').select('category section').lean();
-  const docs = await Category.find().sort('_id').lean();
+  const [items, docs] = await Promise.all([
+    Item.find().sort('_id').select('category section').lean(),
+    Category.find().sort('_id').lean()
+  ]);
   const docSec = Object.fromEntries(docs.map(c => [c.name, c.section]));
   const out = [], seen = new Set();
   items.forEach(i => {
@@ -832,7 +834,7 @@ app.get('/api/delete-log', ah(async (req, res) =>
   res.json(await DeleteLog.find(sectionBillFilter(req.user)).sort('-at').limit(500).lean())));
 
 app.get('/api/removed', ah(async (req, res) =>
-  res.json(await RemovedItem.find({ voidedAt: null, ...sectionBillFilter(req.user) }).sort('-createdAt').limit(1000))));
+  res.json(await RemovedItem.find({ voidedAt: null, ...sectionBillFilter(req.user) }).sort('-createdAt').limit(1000).lean())));
 
 app.put('/api/removed/reason', ah(async (req, res) => {
   const reason = cleanReason(req.body.reason);

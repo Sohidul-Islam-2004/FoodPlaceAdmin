@@ -1890,10 +1890,6 @@ body.hs-print .ac-addrow {
     text-align: center;
 }
 
-:is(#acBody, html) .ac-seg .seg-scroll>table thead th:last-child {
-    text-align: center;
-}
-
 :is(#acBody, html) .ac-seg .seg-scroll>table tbody tr {
     border-bottom: 1px solid var(--sx-cell);
     background: var(--fp-surface,#fff);
@@ -2541,7 +2537,6 @@ body.hs-print .ac-addrow {
     #acBody .cb-col { display: flex; flex-direction: column; }
     #acBody .cb-sell .cb-card { display: flex; flex-direction: column; flex: 1 1 auto; }
     #acBody .cb-sell .cb-card table { flex: 1; }
-    #acBody .cb-sell .cb-card[data-card="other"] { flex-grow: 0; }
     #acBody .cb-cost .cb-card { flex: 1 0 auto; }
     #acBody .cb-sell .cb-card td.l, #acBody .cb-sell .cb-card td.a input { font-size: 1rem; }
 }

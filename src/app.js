@@ -1,5 +1,6 @@
 const express = require('express');
 const helmet = require('helmet');
+const compression = require('compression');
 const path = require('path');
 const mongoose = require('mongoose');
 
@@ -13,6 +14,7 @@ const app = express();
 const publicDirectory = path.join(__dirname, '..', 'public');
 
 app.set('trust proxy', 1);
+app.use(compression()); // ফাইল ও API উত্তর ছোট করে পাঠায়
 app.use(helmet({ contentSecurityPolicy: false }));
 // inline script/onclick চালু রেখেই যেটুকু নিরাপদে বন্ধ করা যায়
 app.use((req, res, next) => {

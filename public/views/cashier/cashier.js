@@ -1,10 +1,22 @@
-const api = (u, m = 'GET', b) => {
+const api = (u, m = 'GET', b, cancel) => {
   const headers = { 'Content-Type': 'application/json' };
   const token = localStorage.getItem('ctoken');
   if (token) headers.Authorization = 'Bearer ' + token;
   if (window.adminToken) headers['X-Admin-Token'] = window.adminToken;
-  const signal = AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined; // উত্তর না এলে অনন্তকাল অপেক্ষা নয়
-  return fetch('/cashier/api' + u, { method: m, headers, signal, body: b ? JSON.stringify(b) : undefined }).catch(() => {
+  let signal = AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined; // উত্তর না এলে অনন্তকাল অপেক্ষা নয়
+  if (cancel) { // অন্য তারিখ বাছলে আগের অনুরোধ বাতিল
+    const both = new AbortController();
+    const stop = () => both.abort();
+    cancel.addEventListener('abort', stop);
+    signal?.addEventListener('abort', stop);
+    if (cancel.aborted) stop();
+    signal = both.signal;
+  }
+  // চলমান বিলের সিঙ্ক ছাড়া যেকোনো সেভে জমানো তথ্য বাতিল
+  const writes = m !== 'GET' && !u.startsWith('/drafts');
+  if (writes) FPCache.clear();
+  return fetch('/cashier/api' + u, { method: m, headers, signal, body: b ? JSON.stringify(b) : undefined }).catch(error => {
+    if (cancel?.aborted) throw error;
     throw new Error('ইন্টারনেট বা সার্ভার সংযোগ নেই। সেভ হয়েছে কিনা “সব বিক্রি” দেখে আবার চেষ্টা করুন।');
   }).then(async r => {
     const d = await r.json().catch(() => ({ error: `সার্ভার সমস্যা (${r.status})। আবার চেষ্টা করুন।` }));
@@ -18,8 +30,18 @@ const api = (u, m = 'GET', b) => {
       throw Object.assign(new Error(d.error || 'সমস্যা হয়েছে'), { code: d.code });
     }
     return d;
-  });
+  }).finally(() => { if (writes) FPCache.clear(); });
 };
+
+const cachedGet = (url, ttl, signal) => FPCache.get(url, ttl, s => api(url, 'GET', undefined, s), signal);
+// তথ্য আসার আগে পুরোনো তারিখের হিসাব ঝাপসা থাকে, তাতে ক্লিক বা প্রিন্ট করা যায় না
+const setBusy = (ids, on) => ids.forEach(id => {
+  const el = typeof id === 'string' ? document.querySelector(id) : id;
+  if (!el) return;
+  el.style.opacity = on ? '.45' : '';
+  el.style.pointerEvents = on ? 'none' : '';
+  el.setAttribute('aria-busy', on);
+});
 
 const $ = id => document.getElementById(id);
 const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -231,12 +253,14 @@ const G = f => async (...a) => {
   catch (x) { toast(/E11000/.test(x.message) ? 'এই নামে আগেই আছে' : x.message, 1); }
 };
 
+let loadedAt = 0, photosAt = 0;
 const load = G(async () => {
   [M, W, CL] = await Promise.all([api('/menu'), api('/waiters'), api('/categories')]);
   CL.sort((a, b) => Object.keys(SECN).indexOf(a.section) - Object.keys(SECN).indexOf(b.section));
   CATS = CL.map(c => c.name);
   CSEC = Object.fromEntries(CL.map(c => [c.name, c.section]));
   rm(); rw(); ri(dirty);
+  loadedAt = Date.now();
 });
 
 // ম্যানেজার মেনু বা দাম বদলালে পাতা রিফ্রেশ ছাড়াই ক্যাশিয়ারে আসে: ৩০ সেকেন্ড পরপর ও পাতায় ফিরলে মিলিয়ে দেখা
@@ -352,7 +376,8 @@ function go(p, refresh = true) {
   });
   document.querySelectorAll('.bn-item').forEach(el => el.classList.toggle('on', el.dataset.page === p));
   if (p !== 'bill') closeSlipSheet();
-  if (p === 'bill' && refresh) load();
+  // ৩০ সেকেন্ডের মধ্যে আনা মেনু আবার আনা হয় না
+  if (p === 'bill' && refresh && Date.now() - loadedAt > 30000) load();
   // রাত ১২টার পরেও "আজ" যেন নতুন তারিখই দেখায়
   if (p === 'hist') { setDay('h', DAY.h); loadPhotos(); hl(); }
   if (p === 'wtr') { setDay('w', DAY.w); loadPhotos(); wp(); }
@@ -1422,6 +1447,7 @@ function paintMe() {
   $('who-avatar').innerHTML = src ? `<img src="${src}" alt="">` : e(u.name.trim().charAt(0) || '•');
 }
 async function loadPhotos() {
+  if (Date.now() - photosAt < 5 * 60000) return; // ছবি ভারী, বারবার নামানো হয় না
   try {
     const rows = await api('/photos');
     const next = { id: {}, name: {} };
@@ -1431,6 +1457,7 @@ async function loadPhotos() {
       next.name[r.name] = src;
     });
     PH = next;
+    photosAt = Date.now();
     paintMe();
     renderDesk(); // ছবি আসার পর ওয়েটার তালিকায় বসানো
     if (!$('pg-hist').hidden) rh();
@@ -1441,17 +1468,32 @@ const clockTime = d => new Date(d).toLocaleTimeString('en-US', { hour: '2-digit'
 
 /* ---------- All Sales (Hard-locked: View & Duplicate Reprint) ---------- */
 let DELLOG = [];
-let HELD_VIEW = false, HELD = [], VOIDED = [], GONE = [], EXTRA = null;
+let HELD_VIEW = false, HELD = [], GONE = [], EXTRA = null;
+const HIST_PARTS = ['#hb', '#h-slots', '#h-sum', '#h-print'];
+let histCtl = null;
 const hl = G(async () => {
   const q = rangeQuery('h'); if (!q) return;
-  await sendRemoved();
-  DELLOG = await api('/delete-log').catch(() => []);
-  const [day, held, removed, extra] = await Promise.all([api('/bills?' + q), api('/bills?held=1'), api('/removed'),
-    api('/reports/day-extras?date=' + $('hdate').value).catch(() => null)]);
+  histCtl?.abort();
+  const { signal } = histCtl = new AbortController();
+  const date = $('hdate').value, ttl = date === bizToday() ? 10000 : 60000;
+  setBusy(HIST_PARTS, true);
+  let results;
+  try {
+    await sendRemoved();
+    if (signal.aborted) return;
+    results = await Promise.all([cachedGet('/delete-log', 30000, signal).catch(() => []), cachedGet('/bills?' + q, ttl, signal),
+      cachedGet('/bills?held=1', 30000, signal), cachedGet('/removed', 30000, signal),
+      cachedGet('/reports/day-extras?date=' + date, ttl, signal).catch(() => null)]);
+  } catch (error) {
+    if (signal.aborted) return;
+    throw error;
+  }
+  if (signal.aborted) return; // এর মধ্যে অন্য তারিখ বাছা হয়েছে
+  const [log, day, held, removed, extra] = results;
+  DELLOG = log;
   EXTRA = extra;
   const here = x => (x.section || 'bangla') === SEC; // শুধু বাছা ফ্লোরের হিসাব
-  HELD = held.filter(b => !b.voidedAt && here(b));
-  VOIDED = held.filter(b => b.voidedAt && here(b));
+  HELD = held.filter(here);
   // একই অর্ডারের একই আইটেম এক সারিতে; ডিলিট করা ও বাকি আলাদা
   const groups = new Map();
   removed.filter(here).forEach(r => {
@@ -1462,13 +1504,20 @@ const hl = G(async () => {
   GONE = [...groups.values()];
   H = HELD_VIEW ? HELD : day.filter(here);
   rh();
+  setBusy(HIST_PARTS, false);
 });
 function showHeld(on) { HELD_VIEW = on; hl(); }
 // সরাতে কারণ বা নিশ্চিতকরণ লাগে না; সরানো বিল কোনো মোট হিসাবে ধরা হয় না
+let holding = false; // দুবার ক্লিকে দুবার অনুরোধ নয়
 const holdBill = G(async i => {
-  await api(`/bills/${H[i]._id}/hold`, 'PUT', {});
-  toast('বিল #' + H[i].no + ' সরানো তালিকায় গেল');
-  await hl();
+  if (holding) return;
+  holding = true;
+  try {
+    const { _id, no } = H[i];
+    await api(`/bills/${_id}/hold`, 'PUT', {});
+    toast('বিল #' + no + ' সরানো তালিকায় গেল');
+    await hl();
+  } finally { holding = false; }
 });
 const voidBill = i => {
   const b = H[i];
@@ -1513,7 +1562,6 @@ function deleteLogHtml() {
 }
 // "সরানো" পাতার আইটেম ও ডিলিট করা রেকর্ড
 function removedHtml(cashier) {
-  const when = d => new Date(d).toLocaleDateString('en-GB') + ' ' + clockTime(d);
   const sum = list => list.reduce((s, [g]) => s + g.price * g.qty, 0);
   const mine = GONE.map((g, i) => [g, i]).filter(([g]) => !cashier || cashierMeta(g).key === cashier);
   // একই দিন, টেবিল, ওয়েটার ও ক্যাশিয়ারের সরানো আইটেম একটি কার্ডে
@@ -1533,19 +1581,14 @@ function removedHtml(cashier) {
         </header>
         <ul class="hx-rows">${rows.map(([g, i]) => `<li>
           <time>${clockTime(g.createdAt)}</time>
-          <div class="hx-name"><b>${e(g.name)}</b> × ${g.qty}${g.parcel ? ' · পার্সেল' : ''}
-            ${g.voidedAt ? `<small>ডিলিট: ${when(g.voidedAt)} (${e(g.voidedBy || '-')})</small>` : ''}</div>
+          <div class="hx-name"><b>${e(g.name)}</b> × ${g.qty}${g.parcel ? ' · পার্সেল' : ''}</div>
           <b class="hx-tk">${T(g.price * g.qty)}</b>
-          <span class="hx-acts">${g.voidedAt ? '' : `<button type="button" class="btn btn-sm hx-danger" onclick="voidRemoved(${i})">ডিলিট</button>`}</span>
+          <span class="hx-acts"><button type="button" class="btn btn-sm hx-danger" onclick="voidRemoved(${i})">ডিলিট</button></span>
         </li>`).join('')}</ul>
       </article>`;
     }).join('');
   };
-  const open = mine.filter(([g]) => !g.voidedAt), gone = mine.filter(([g]) => g.voidedAt);
-  const done = VOIDED.filter(b => !cashier || cashierMeta(b).key === cashier).map(b => `<div class="rmv"><div><b>বিল #${b.no}</b> <span>${T(b.total)}</span>
-      <small>ডিলিট: ${when(b.voidedAt)} (${e(b.voidedBy || '-')})</small></div></div>`).join('') + cards(gone);
-  return (open.length ? `<div class="dayhead"><h3>সরানো আইটেম<span class="pill">${open.length}</span></h3><b>${T(sum(open))}</b></div>${cards(open)}` : '')
-    + (done ? `<details class="rmv-done"><summary>ডিলিট করা রেকর্ড</summary>${done}</details>` : '');
+  return mine.length ? `<div class="dayhead"><h3>সরানো আইটেম<span class="pill">${mine.length}</span></h3><b>${T(sum(mine))}</b></div>${cards(mine)}` : '';
 }
 const itemChips = lines => lines.map(l =>
   `<span class="bc-chip${l.parcel ? ' prc' : ''}">${e(l.name)} <b>× ${l.qty}</b>${l.parcel ? ' · পার্সেল' : ''}</span>`
@@ -1881,9 +1924,23 @@ async function reprintBill(i) {
 }
 
 /* ---------- Waiters: অর্ডার, বিক্রি, বোনাস ও বিস্তারিত ---------- */
+let waiterCtl = null;
 const wp = G(async () => {
   const q = rangeQuery('w'); if (!q) return;
-  const [waiterList, r] = await Promise.all([api('/waiters'), api('/reports/waiters?' + q + '&section=' + SEC)]);
+  waiterCtl?.abort();
+  const { signal } = waiterCtl = new AbortController();
+  const parts = ['#wt', '#ws', document.querySelector('#pg-wtr .top-print')];
+  setBusy(parts, true);
+  let results;
+  try {
+    results = await Promise.all([cachedGet('/waiters', 60000, signal),
+      cachedGet('/reports/waiters?' + q + '&section=' + SEC, $('wdate').value === bizToday() ? 10000 : 60000, signal)]);
+  } catch (error) {
+    if (signal.aborted) return;
+    throw error;
+  }
+  if (signal.aborted) return;
+  const [waiterList, r] = results;
   W = waiterList;
   const floorW = W.filter(inDept);
   const by = new Map(r.waiters.map(w => [w.name, w]));
@@ -1895,6 +1952,7 @@ const wp = G(async () => {
     ...r.waiters.filter(w => !listed.has(w.name)).map(w => row(w.name))
   ].sort((a, b) => idNum(a) - idNum(b) || a.name.localeCompare(b.name, 'bn'));
 
+  setBusy(parts, false);
   $('ws').innerHTML = `<span>মোট বোনাস</span><b>${T(WD.reduce((sum, w) => sum + w.bonus, 0))}</b>`;
   rwp();
 });

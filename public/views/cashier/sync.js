@@ -63,6 +63,9 @@
       if (changed) { storeDrafts(); renderDesk(); window.drawFloor?.(); }
     }
   }
-  setInterval(sync, 2000);
+  // পাতা আড়ালে থাকলে প্রতি ১০ সেকেন্ডে, সামনে এলে সঙ্গে সঙ্গে
+  let tick = 0;
+  setInterval(() => { if (!document.hidden || ++tick % 5 === 0) sync(); }, 2000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
   setTimeout(sync, 800);
 })();

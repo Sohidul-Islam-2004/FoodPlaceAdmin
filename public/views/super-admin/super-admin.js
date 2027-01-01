@@ -401,7 +401,8 @@
   $('#actSearch').addEventListener('input', drawActivity);
   $('#nav').addEventListener('click', () => setTimeout(loadActivity));
   $('#actPortal').addEventListener('change', loadActivity);
-  setInterval(loadActivity, 30000);
+  setInterval(() => { if (!document.hidden) loadActivity(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadActivity(); });
 
   // ---- বিল মোছা ----
   let salesFound = 0, salesSeq = 0;

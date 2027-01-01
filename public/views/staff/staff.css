@@ -2294,18 +2294,8 @@ main {
     background: #e3f5eb;
 }
 
-.legend-dot.off {
-    border-color: #d84a4a;
-    background: #d84a4a;
-}
-
 .legend-dot.fut {
     background: color-mix(in srgb,var(--fp-accent,#a26f21) 7%,var(--fp-surface,#fff));
-}
-
-.legend-dot.pre {
-    border-color: #f1cfca;
-    background: repeating-linear-gradient(135deg, #fde9e7 0 3px, var(--fp-surface,#fff) 3px 6px);
 }
 
 .legend-dot.today {
@@ -4859,10 +4849,6 @@ dialog form {
 }
 
 @media (max-width: 560px) {
-    main {
-        padding-right: .7rem;
-        padding-left: .7rem;
-    }
 
     .cats {
         grid-template-columns: auto 1fr 1fr;
@@ -6342,11 +6328,6 @@ dialog form {
 .xl-book.xl-cards .xl-title h3 {
     font-size: 1.05rem;
     line-height: 1.45;
-}
-
-.xl-book.xl-cards .xl-scroll {
-    max-height: none;
-    overflow: visible;
 }
 
 .xl-book.xl-cards table.xl,

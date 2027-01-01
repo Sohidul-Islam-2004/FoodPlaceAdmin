@@ -5,7 +5,6 @@
   #portal .po-top small { color: var(--fp-sidebar-ink,#fff); }
   #portal .po-top-actions .btn { background: color-mix(in srgb,var(--fp-sidebar-ink,#fff) 10%,var(--fp-sidebar,#242122)); border: 1px solid color-mix(in srgb,var(--fp-accent,#d9a752) 50%,var(--fp-sidebar)); color: var(--fp-sidebar-ink,#fff); border-radius: 999px; }
   #portal .po-nav button { border-radius: 12px; }
-  #portal .po-nav button.on { background: var(--fp-accent,#a26f21); color: var(--fp-accent-ink,#fff); box-shadow: none; }
   #portal .po-card { border: 1px solid var(--line); border-radius: var(--fp-radius,16px); box-shadow: 0 6px 20px rgb(21 19 20 / .06); }
   #portal .po-net { background: var(--fp-surface,#fff); border: 1px solid var(--line); color: var(--fp-text,#201e1e); border-radius: var(--fp-radius,16px); }
   #portal .po-info-item { background: var(--cream); border-color: var(--line); }

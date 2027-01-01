@@ -243,14 +243,14 @@ test('only active cashier staff can sign in; saved bills only allow additions', 
 
   // অ্যাডমিন কন্ট্রোলে সেভ হওয়া বিল সরাসরি ডিলিট; "সরানো"-তে রাখতে হয় না
   let voidFilter;
-  const original = Bill.findOneAndUpdate;
-  Bill.findOneAndUpdate = async filter => { voidFilter = filter; return storedBill; };
+  const original = Bill.findOneAndDelete;
+  Bill.findOneAndDelete = async filter => { voidFilter = filter; return storedBill; };
   const voided = await fetch(`${base}/cashier/api/bills/${storedBill._id}/void`, {
     method: 'POST', headers: { Authorization: `Bearer ${token}`, 'X-Admin-Token': mode.body.token }
   });
   assert.equal(voided.status, 200);
   assert.equal('held' in voidFilter, false);
-  Bill.findOneAndUpdate = original;
+  Bill.findOneAndDelete = original;
 
   cashierStaff.status = 'archived';
   const archivedSession = await json('/cashier/api/auth/session', { token });
