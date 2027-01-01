@@ -68,10 +68,19 @@ const hasSection = (staff, sec) => { // নির্দিষ্ট এক ব�
   const sections = sectionValues(staff.section);
   return isOfficeWideRole(staff.role) || sections.length !== 1 || sections[0] === sec;
 };
+// সরানো কর্মীর শেষ কাজের দিন = সরানোর আগের দিন। পুরনো রেকর্ডে leftDate নেই, তাই শেষ বদলের তারিখ ধরা হয়।
+const lastWorkDay = s => {
+  if (s.status !== 'archived') return null;
+  const removed = s.leftDate || (s.updatedAt ? new Date(s.updatedAt.getTime() + 6 * 3600e3).toISOString().slice(0, 10) : '');
+  return removed ? new Date(Date.parse(removed) - 86400e3).toISOString().slice(0, 10) : '';
+};
 async function calculatePayroll(ym) {
   const [Y, M] = ym.split('-').map(Number), days = new Date(Y, M, 0).getDate();
   const todayBd = bdNow().toISOString().slice(0, 10), nowYm = todayBd.slice(0, 7), nowDay = +todayBd.slice(8); // বাংলাদেশের আজকের তারিখ
-  const staff = await idOrder(Staff.find({ status: 'active' }));
+  const staff = (await idOrder(Staff.find({}))).filter(s => { // সরানো কর্মী যে মাসে কাজ করেছেন সেই মাসে থাকবেন
+    const last = lastWorkDay(s);
+    return last === null || last >= ym + '-01';
+  });
   const offs = await Attendance.find({ date: { $lte: ym + '-31' }, status: { $ne: 'present' } });
   const adj = await Adjust.find({ month: ym });
   const adjByStaff = new Map(adj.map(item => [String(item.staff), item]));
@@ -89,15 +98,18 @@ async function calculatePayroll(ym) {
       carry = r.carry; if (++m > 12) { m = 1; y++; }
     }
     const a = adjByStaff.get(String(s._id)) || {}, daily = s.salary / 30; // দৈনিক বেতন সবসময় মাসিক বেতন ÷ ৩০
-    const inMonth = r !== null; // এই মাসে স্টাফ যোগ দিয়েছিল কি না
+    const last = lastWorkDay(s);
+    const end = last && last.slice(0, 7) === ym ? +last.slice(8) : days; // এই মাসে চাকরি ছাড়লে শেষ কাজের দিন পর্যন্ত
+    const joined = new Date(s.joinDate).toISOString().slice(0, 10);
+    const inMonth = r !== null && (!last || last >= joined); // এই মাসে স্টাফ কাজে ছিল কি না
     r = r || { avail: 0, used: 0, unpaid: 0, carry: 0 };
     const pre = (j.getUTCFullYear() === Y && j.getUTCMonth() + 1 === M) ? j.getUTCDate() - 1 : 0; // যোগদানের আগের দিন
-    const upto = ym === nowYm ? Math.min(days, nowDay) : days; // চলতি মাসে শুধু আজ পর্যন্ত দিনের বেতন, আগের মাসে পুরো মাস
+    const upto = Math.min(end, ym === nowYm ? nowDay : days); // চলতি মাসে শুধু আজ পর্যন্ত দিনের বেতন, আগের মাসে পুরো মাস
     const paid = r.avail ? Math.max(0, upto - pre - r.unpaid) : 0; // বেতনের দিন = আজ পর্যন্ত দিন − যোগদানের আগের দিন − বিনা বেতনের ছুটি
     const leaveCut = r.avail ? Math.round(daily * r.unpaid) : 0; // ছুটির জন্য কর্তন
-    const base = Math.round(daily * paid), fullBase = r.avail ? Math.round(daily * Math.max(0, days - pre - r.unpaid)) : 0;
+    const base = Math.round(daily * paid), fullBase = r.avail ? Math.round(daily * Math.max(0, end - pre - r.unpaid)) : 0;
     return {
-      id: s._id, staffId: s.staffId, name: s.name, role: s.role, section: sectionValues(s.section), salary: s.salary, joinDate: s.joinDate, inMonth, pre, days, daily, ...r, upto, paid, leaveCut, fullBase,
+      id: s._id, staffId: s.staffId, name: s.name, role: s.role, section: sectionValues(s.section), salary: s.salary, joinDate: s.joinDate, lastDay: last, inMonth, pre, days, daily, ...r, upto, paid, leaveCut, fullBase,
       deduction: leaveCut, base, bonus: a.bonus || 0, loan: a.loan || 0, advance: a.advance || 0,
       net: base + (a.bonus || 0) - (a.loan || 0) - (a.advance || 0)
     };
@@ -397,7 +409,7 @@ app.get('/api/staff', wrap(async (q, s) => s.json(await idOrder(Staff.find(q.que
 
 app.post('/api/staff', wrap(async (q, s) => {
   const wantId = String(q.body.staffId ?? '').trim(); // ফাঁকা থাকলে নিজে থেকে পরের নম্বর
-  delete q.body.staffId; delete q.body.status; delete q.body.hasPhoto;
+  delete q.body.staffId; delete q.body.status; delete q.body.hasPhoto; delete q.body.leftDate;
   if (wantId) {
     const id = normStaffId(wantId);
     if (!id) throw new Error('আইডি শুধু সংখ্যা হতে হবে (যেমন: 15)');
@@ -434,7 +446,9 @@ app.put('/api/staff/:id', wrap(async (q, s) => {
   for (const key of Object.keys(q.body)) if (key.startsWith('$') || key.includes('.')) delete q.body[key];
   applyStoreAccess(q.body);
   const wantId = String(q.body.staffId ?? '').trim();
-  delete q.body.staffId; delete q.body.hasPhoto;
+  delete q.body.staffId; delete q.body.hasPhoto; delete q.body.leftDate;
+  if (q.body.status === 'archived') q.body.leftDate = bdNow().toISOString().slice(0, 10);
+  if (q.body.status === 'active') q.body.leftDate = '';
   let oldId = null;
   if (wantId) { // আইডি বদলানো: সংখ্যা দিলেই EMP-০১৫ ধরনের রূপ হবে
     const id = normStaffId(wantId);
@@ -477,7 +491,7 @@ app.delete('/api/staff/:id', wrap(async (q, s) => {
     await StaffLogin.deleteMany({ staff: q.params.id });
     await StaffPhoto.deleteMany({ staff: q.params.id });
   } else {
-    await Staff.findByIdAndUpdate(q.params.id, { status: 'archived' });
+    await Staff.findByIdAndUpdate(q.params.id, { status: 'archived', leftDate: bdNow().toISOString().slice(0, 10) });
   }
   s.json({ ok: true });
 }));

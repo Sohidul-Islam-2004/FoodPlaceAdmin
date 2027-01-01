@@ -32,6 +32,7 @@ const staffSchema = new Schema({
   trackFrom: String, // 'YYYY-MM' — এই মাস থেকে সিস্টেমে হিসাব শুরু
   openLeave: { type: Number, default: 0, min: 0 }, // হিসাব শুরুর আগে থেকে জমা ছুটি
   status: { type: String, enum: ['active', 'archived'], default: 'active' },
+  leftDate: String, // 'YYYY-MM-DD' — কোন দিন তালিকা থেকে সরানো হয়েছে (আগের মাসের বেতন শিটে রাখার জন্য)
   hasPhoto: { type: Boolean, default: false }, // ছবি আছে কি না (ছবি নিজে StaffPhoto-তে থাকে)
   invAccess: { type: [String], default: [] }, // যেসব ইনভেন্টরি সেকশনে স্টাফের অনুমতি
   portalAccess: { type: [String], default: [] }, // স্টাফ পোর্টালে অতিরিক্ত অনুমতি: 'mainstock' (মূল ভাণ্ডার), 'shop' (দোকান)

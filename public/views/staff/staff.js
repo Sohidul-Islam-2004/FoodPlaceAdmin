@@ -398,6 +398,15 @@ window.setStatus = safe(async (id, status) => {
   await api('/staff/' + id, 'PUT', { status }); toast(status === 'active' ? 'কর্মীকে আবার তালিকায় ফিরিয়ে আনা হয়েছে' : 'কর্মীকে সক্রিয় তালিকা থেকে সরানো হয়েছে'); loadStaff();
 });
 
+// ---- সরানো কর্মী ফিরিয়ে আনা ----
+$('#oldBtn').onclick = safe(async () => {
+  const list = await api('/staff?status=archived');
+  $('#viewBody').innerHTML = `<div style="padding:18px;min-width:min(420px,80vw)"><h3 style="margin:0 0 12px">সরানো কর্মী (${bnNum(list.length)} জন)</h3><div style="max-height:55vh;overflow-y:scroll;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#888 #eee;padding-right:12px">${list.map(s => `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #ddd"><div><b>${esc(s.name)}</b><div>${esc(s.staffId)} · ${esc(rLabel(s.role))}${s.leftDate ? ' · সরানো: ' + esc(s.leftDate) : ''}</div></div><button type="button" class="btn" data-back="${esc(s._id)}">ফিরিয়ে আনুন</button></div>`).join('') || '<p>কোনো সরানো কর্মী নেই</p>'}</div><div style="text-align:right;margin-top:14px"><button type="button" class="btn ghost" data-shut>বন্ধ করুন</button></div></div>`;
+  $('#viewBody').querySelectorAll('[data-back]').forEach(b => b.onclick = async () => { b.disabled = true; await window.setStatus(b.dataset.back, 'active'); b.disabled = false; $('#viewDlg').close(); });
+  $('#viewBody').querySelector('[data-shut]').onclick = () => $('#viewDlg').close();
+  if (!$('#viewDlg').open) $('#viewDlg').showModal();
+});
+
 // ---- attendance, leave and salary sheet ----
 $('#attMonth').innerHTML = monthOptions(today.slice(0, 7)); $('#attMonth').onchange = () => loadAtt();
 const shiftMonth = n => { const [Y, M] = $('#attMonth').value.split('-').map(Number), d = new Date(Y, M - 1 + n, 1), next = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; if (![...$('#attMonth').options].some(o => o.value === next)) return; $('#attMonth').value = next; loadAtt(); };
@@ -413,7 +422,7 @@ function calCard(r, i) {
     const date = `${m}-${pad(k + 1)}`, o = offSet.has(r.id + date), p = presentSet.has(r.id + date);
     const paidOff = o && paidOffLeft > 0;
     if (paidOff) paidOffLeft--;
-    const st = date < join ? 'pre' : date > today ? 'fut' : o ? (paidOff ? 'paid-off' : 'off') : p ? 'ok' : 'none', lock = st === 'pre' || st === 'fut';
+    const st = date < join ? 'pre' : r.lastDay && date > r.lastDay ? 'fut' : date > today ? 'fut' : o ? (paidOff ? 'paid-off' : 'off') : p ? 'ok' : 'none', lock = st === 'pre' || st === 'fut';
     const tip = { pre: 'যোগদানের আগে', fut: 'সামনের দিন', 'paid-off': 'ছুটি — বেতন কাটা হবে না', off: 'অনুপস্থিত — বেতন কাটা হবে', ok: 'উপস্থিত', none: 'নির্বাচন করা হয়নি' }[st];
     return `<button class="day ${st} ${date === today ? 'today' : ''}" data-s="${r.id}" data-d="${date}" ${lock ? 'disabled' : ''} title="${tip}" aria-label="${esc(r.name)} — ${date}, ${tip}">${bnNum(k + 1)}</button>`;
   }).join('');
@@ -426,7 +435,7 @@ function calCard(r, i) {
 // মোট উপস্থিতি = আজ পর্যন্ত যত দিন এসেছেন; বেতনের দিন = যত দিনের বেতন ধরা হয়েছে (বেতনের হিসাব আগের মতোই)
 function attDays(r) {
   const m = $('#attMonth').value, cur = today.slice(0, 7);
-  const upto = m < cur ? r.days : m === cur ? +today.slice(8) : 0;
+  const upto = m > cur ? 0 : r.upto;
   return { present: Math.max(0, upto - r.pre - r.used), paid: r.paid != null ? r.paid : Math.max(0, r.days - r.pre - r.unpaid) };
 }
 function xlRow(r, i, n) {
