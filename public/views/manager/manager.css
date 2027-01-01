@@ -10720,3 +10720,13 @@ html body #menu .mn-print .btn:hover{background:color-mix(in srgb,currentColor 8
   html body #menu .mn-bar .mn-print{order:4}
   html body #menu .mn-bar #mnAddBtn{order:5}
 }
+
+/* বেতন শিট (ডেস্কটপ): সমন্বয়ের ঘর ছোট, বাড়তি জায়গা নাম ও পদবীতে */
+@media screen and (min-width: 801px) {
+    html body .xl-book:not(.xl-cards) table.xl :is(th, td) { padding-inline: .4rem; }
+    html body .xl-book:not(.xl-cards) table.xl thead th { min-width: 0; }
+    html body .xl-book:not(.xl-cards) table.xl tbody td.nm { width: 18%; }
+    html body .xl-book:not(.xl-cards) table.xl tbody td.role { width: 14%; }
+    html body .xl-book:not(.xl-cards) table.xl tbody td.adj { width: 5.5%; }
+    html body .xl-book:not(.xl-cards) table.xl tbody td.adj input.n { width: 100%; min-width: 0; max-width: 84px; display: block; margin-inline: auto; text-align: center; }
+}
