@@ -683,21 +683,26 @@ function printSheet() {
   const S = f => vis.reduce((t, [r]) => t + (+f(r) || 0), 0), K = k => S(r => r[k]);
   const z = v => v ? money(v) : '–';
   const shortSec = r => { const s = sectionList(r.section); return s.length === 0 ? HEAD_OFFICE : s.length > 1 ? ALL_DEPARTMENTS : s[0].replace(' রেস্টুরেন্ট', ''); };
-  // কলামের চওড়া (মোট ১০০%): পাতায় ঠিক ধরে, তাই ব্রাউজার ছোট করে না
-  const cols = [3, 12, 8.5, 6.5, 7.5, 6.5, 4.5, 4, 5, 4.5, 6, 5.5, 5.5, 6, 8.2, 6.8];
+  // কলামের চওড়া মিলিমিটারে (মোট ২৮১ = A4 আড়াআড়ি, দুই পাশে ৮ মিমি বাদ)
+  const cols = [10, 40, 35, 16, 17, 19, 12, 9, 12, 12, 14, 10, 15, 18, 21, 21];
   const head = ['ক্রমিক', 'নাম', 'পদবী', 'বিভাগ', 'মাসিক বেতন', 'দৈনিক বেতন', 'উপস্থিত', 'ছুটি', 'কর্তনের দিন', 'বেতনের দিন', 'ভাতা (+)', 'লোন কর্তন (−)', 'অগ্রিম (−)'];
   const headHtml = `<tr><th colspan="4">কর্মীর তথ্য</th><th colspan="2" class="group-start">বেতন কাঠামো</th><th colspan="4" class="group-start">হাজিরা (দিন)</th><th rowspan="2" class="group-start">ছুটি কর্তন (৳)</th><th colspan="3" class="group-start">সমন্বয় (৳)</th><th rowspan="2" class="group-start">প্রদেয় বেতন</th><th rowspan="2">স্বাক্ষর</th></tr><tr>${head.map(t => `<th>${t}</th>`).join('')}</tr>`;
   const hd = `<div class="top"><div class="org">${ORG}</div><div class="addr">${ADDR}</div><h1>${title}</h1></div>`;
-  const pageSize = 15, pages = [];
-  for (let start = 0; start < vis.length; start += pageSize) {
-    const pageRows = vis.slice(start, start + pageSize);
+  // প্রথম পাতায় শিরোনাম থাকে বলে ১৩ সারি, পরের পাতায় ১৫; শেষ টেবিল পাতায় "সর্বমোট" সারির জায়গা রাখতে পুরো ভরা হলে এক সারি পরের পাতায় যায়
+  const chunks = [], pages = [];
+  for (let start = 0; start < vis.length;) {
+    const max = start ? 15 : 13, left = vis.length - start, n = left === max ? max - 1 : Math.min(left, max);
+    chunks.push([start, n]); start += n;
+  }
+  for (const [start, n] of chunks) {
+    const pageRows = vis.slice(start, start + n);
     const body = pageRows.map(([r], i) => {
       const d = attDays(r);
       return `<tr><td class="c">${bnNum(start + i + 1)}</td><td class="nm">${esc(r.name)}</td><td>${esc(rLabel(r.role))}</td><td class="c">${esc(shortSec(r))}</td><td class="n salary-c group-start">${money(r.salary)}</td><td class="n">${bnNum(r.daily, { maximumFractionDigits: 2 })}</td><td class="c att group-start">${bnNum(d.present)}</td><td class="c att">${z(r.used)}</td><td class="c att">${z(r.unpaid)}</td><td class="c att">${bnNum(d.paid)}</td><td class="n adj group-start">${z(r.leaveCut)}</td><td class="n adj group-start">${z(r.bonus)}</td><td class="n adj">${z(r.loan)}</td><td class="n adj">${z(r.advance)}</td><td class="n net group-start">${money(r.net)}</td><td class="sg"></td></tr>`;
     }).join('');
     const isLastPage = start + pageRows.length === vis.length;
     const footer = isLastPage ? `<tfoot><tr><td colspan="4" class="ttl">সর্বমোট (${bnNum(vis.length)} জন)</td><td class="n salary-c group-start">${money(K('salary'))}</td><td class="n">${bnNum(S(r => r.daily), { maximumFractionDigits: 2 })}</td><td class="c att group-start"></td><td class="c att"></td><td class="c att"></td><td class="c att"></td><td class="n adj group-start">${money(K('leaveCut'))}</td><td class="n adj group-start">${money(K('bonus'))}</td><td class="n adj">${money(K('loan'))}</td><td class="n adj">${money(K('advance'))}</td><td class="n net group-start">${money(K('net'))}</td><td></td></tr></tfoot>` : '';
-    pages.push(`<section class="sheet${start ? ' page-break' : ''}">${start ? '' : hd}<table class="main"><colgroup>${cols.map(p => `<col style="width:${p}%">`).join('')}</colgroup><thead>${headHtml}</thead><tbody>${body}</tbody>${footer}</table></section>`);
+    pages.push(`<section class="sheet${start ? ' page-break' : ''}">${start ? '' : hd}<table class="main"><colgroup>${cols.map(w => `<col style="width:${w}mm">`).join('')}</colgroup><thead>${headHtml}</thead><tbody>${body}</tbody>${footer}</table></section>`);
   }
   // শেষ পাতা: কাগজের ফর্মের মতো মোট হিসাব
   const row = (l, v, u, cls = '') => `<tr class="${cls}"><td class="lb">${l}</td><td class="am">${v}</td><td class="un">${u}</td></tr>`;
@@ -706,40 +711,33 @@ function printSheet() {
   w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>বেতন শিট - ${mName} ${yBn}</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  @page{size:A4 landscape;margin:6mm}
+  /* পাতা নম্বর কাগজের নিচের ডান কোণে */
+  @page{size:A4 landscape;margin:7mm 8mm;@bottom-right{content:"পাতা " counter(page,bengali) " / " counter(pages,bengali);font:11px 'Noto Sans Bengali','Nirmala UI',sans-serif;color:#000;vertical-align:top}}
+  /* সাদা-কালো প্রিন্ট: রঙ নেই, হালকা ধূসর শুধু শিরোনাম, সর্বমোট ও প্রদেয় বেতনে */
   *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html,body{margin:0}
-  body{color:#000;font:12.5px/1.4 'Noto Sans Bengali','Nirmala UI',sans-serif}
-  .top{text-align:center;margin:0 0 7px}
-  .org{font-size:21px;font-weight:700;line-height:1.35}
-  .addr{font-size:13px}
-  h1{margin:4px 0 0;font-size:15px;font-weight:700;line-height:1.4}
-  table.main{width:100%;border-collapse:collapse;table-layout:fixed}
-  .main th,.main td{border:1px solid #444;padding:2px 4px;vertical-align:middle;overflow-wrap:anywhere}
-  .main th{background:#e8eee9;font-size:11.5px;line-height:1.25;padding:4px 3px}
-  .main tbody td{height:11mm}
-  .main tbody tr:nth-child(even){background:#f6f7f6}
-  .main .group-start{border-left:2px solid #aea69e}
-  .main tbody td.att{background:#e6f7ee}
-  .main tbody td.salary-c{background:#f7f2ea}
-  .main tbody td.adj{background:#fff1df}
-  .main tbody td.net{background:#f7f2e9;color:#b77d25}
-  .main tfoot td{background:#e8eee9;font-weight:700;font-size:12px}
-  .main tfoot td.ttl{background:#161515;color:#fff}
-  .main tfoot td.net{background:#f7f2e9;color:#b77d25}
+  body{width:281mm;color:#000;background:#fff;font:13.33px/1.35 'Noto Sans Bengali','Nirmala UI',sans-serif}
+  .top{text-align:center;margin:0 0 6mm;padding-top:.2mm}
+  .org{font-size:25.33px;font-weight:700;line-height:1.3}
+  .addr{font-size:13.33px;line-height:1.35}
+  h1{display:inline-block;margin:0;padding:0 3mm;font-size:16px;font-weight:700;line-height:1.4;border-bottom:1.5px solid #000}
+  table.main{width:280.6mm;border-collapse:collapse;table-layout:fixed}
+  .main th,.main td{border:1px solid #222;padding:0 1mm;vertical-align:middle;overflow-wrap:anywhere}
+  .main th{background:#e6e8ec;font-size:12px;line-height:1.2;padding:0 1px;height:9.5mm}
+  .main tbody td{height:11.2mm;line-height:1.25}
+  .main tfoot td{background:#e6e8ec;font-weight:700;font-size:12px;height:11.2mm;padding:0 1mm;white-space:nowrap}
   thead{display:table-header-group}tfoot{display:table-row-group}tr{break-inside:avoid}
-  .c{text-align:center}.n{text-align:right}.nm{font-weight:600}.net{font-weight:700;font-size:13px}
+  .c{text-align:center}.n{text-align:right}.nm{font-weight:600}
+  .main tbody td.net{background:#f3f4f6;font-weight:700;font-size:14.67px}
   .page-break{break-before:page;page-break-before:always}
-  .end{break-before:page;page-break-before:always;break-inside:avoid;padding-top:4mm}
-  .sum{width:68%;margin:9mm auto 0;border:2px solid #82786d;border-collapse:separate;border-spacing:0;border-radius:3mm;overflow:hidden;font-size:17px}
-  .sum td{border-right:1px solid #c2bcb6;border-bottom:1px solid #c2bcb6;padding:5mm 4mm}
-  .sum td:last-child{border-right:0}.sum tr:last-child td{border-bottom:0}
-  .sum .lb{width:50%;text-align:left;font-weight:500}.sum .am{width:32%;text-align:right;font-weight:700;white-space:nowrap}.sum .un{width:18%;text-align:center;color:#605850}
-  .sum tr:nth-child(even):not(.sub):not(.last) td{background:#fcfbf8}
-  .sum .sub td{font-weight:700;background:#f8f3eb;border-top:2px solid #9a9085}
-  .sum .last td{font-weight:700;background:#161515;color:#fff;border-right-color:#4a443e}
-  .signs{display:flex;justify-content:space-between;gap:12mm;margin-top:26mm}
-  .signs span{flex:1;border-top:1px solid #000;padding-top:3px;text-align:center;font-weight:600;font-size:13px}
+  .end{break-before:page;page-break-before:always;break-inside:avoid;padding-top:1mm}
+  .sum{width:200mm;margin:0 auto;border-collapse:collapse;table-layout:fixed;font-size:17.33px}
+  .sum td{border:1px solid #222;height:13.5mm;padding:0 5mm}
+  .sum .lb{width:110mm;text-align:left}.sum .am{width:58mm;text-align:right;font-weight:700;white-space:nowrap}.sum .un{width:32mm;text-align:center}
+  .sum .sub td{font-weight:700;background:#e6e8ec}
+  .sum .last td{font-weight:700;background:#e6e8ec;font-size:21.33px;height:16mm}
+  .signs{display:flex;justify-content:space-between;gap:13mm;margin-top:53mm;padding:0 2mm}
+  .signs span{flex:1;border-top:1px solid #000;padding-top:3px;text-align:center;font-weight:600;font-size:13.33px}
 </style></head><body>
 ${pages.join('')}
 <section class="end">${hd}<table class="sum">${sum}</table>
